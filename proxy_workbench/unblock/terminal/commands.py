@@ -580,8 +580,8 @@ def _rotated(result):
     if result['ok']:
         return tr(f'Готово: {result["old"]} -> {result["active"]}. Ключи обновлены.',
                   f'Done: {result["old"]} -> {result["active"]}. The keys are updated.')
-    return tr(f'Не получилось ({result["code"]}). Сейчас адрес: {result["active"] or "неизвестен"}.',
-              f'It did not work ({result["code"]}). The address now: {result["active"] or "unknown"}.')
+    return tr(f'{say(TEXT, result["code"])} ({result["code"]}) Сейчас адрес: {result["active"] or "неизвестен"}.',
+              f'{say(TEXT, result["code"])} ({result["code"]}) The address now: {result["active"] or "unknown"}.')
 
 
 def _cdn(args):

@@ -448,8 +448,8 @@ public final class HomeScreen extends Screen {
         if (!now.services.isEmpty()) services(); // these two only for whoever has chosen services or sites
         must();
         exit(code);
+        quickActions();             // before the traffic card: on a usual phone its lower edge lay under the bar with the tabs
         graphs();
-        quickActions();
         if (shared() != null && !LocalPage.hotspot()) actionChip(foot, "tv", shared(), () -> app.open(new ShareVpnScreen())); // the card below has the same button
         if (LocalPage.hotspot()) {
             Parts p = new Parts(this, false);
@@ -951,11 +951,13 @@ public final class HomeScreen extends Screen {
             off.setGravity(Gravity.CENTER);
             off.setPadding(ui.dp(4),0,ui.dp(4),ui.dp(12));
         }
-        Trouble.Help bright = Trouble.bright(now.reason);
+        Trouble.Help bright = Trouble.bright(now.reason, now.help);
+        java.util.List<Trouble.Help> answers = Trouble.answers(now.reason, now.help);
         ui.button(foot,bright.text(),Ui.PRIMARY,() -> Model.take(app,bright));
+        for (Trouble.Help answer : answers) ui.button(foot,answer.text(),Ui.SECONDARY,() -> Model.take(app,answer));
         if (now.on) ui.button(foot,t("home_turn_off"),Ui.SECONDARY,app::disconnect);
         java.util.List<Trouble.Help> others = new java.util.ArrayList<>();
-        for (Trouble.Help help : now.help) if (help != bright) others.add(help);
+        for (Trouble.Help help : now.help) if (help != bright && !answers.contains(help)) others.add(help);
         if (!others.isEmpty()) {
             LinearLayout more = new Parts(this, false).details(foot, false, t("ui_other_ways"), t("ui_other_ways_hide"));
             for (Trouble.Help help : others) {

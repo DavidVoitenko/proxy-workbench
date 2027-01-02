@@ -350,7 +350,7 @@ public final class MoveScreen extends Screen {
             @Override public void failed(String code) {
                 stage = Stage.LOCKED;
                 redraw();
-                app.say(Problem.text("failed".equals(code) ? "invalid_file" : code), Ui.BAD);
+                app.say(Problem.text("failed".equals(code) || code.startsWith("invalid_") ? "invalid_file" : code), Ui.BAD); // it is a file here, never a link
             }
         });
     }

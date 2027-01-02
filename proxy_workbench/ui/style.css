@@ -25884,6 +25884,8 @@ html[data-theme="light"] #page-unblock .badge.fail { color: #be123c; }
 #page-unblock.ob-ready :focus-visible:not(.pw-lens, h2) {
   outline: 3px solid var(--pw-accent) !important; outline-offset: 3px;
 }
+/* The heading for readers takes the focus and is not drawn, so neither is an empty frame. */
+#page-unblock.ob-ready .ob-sr :focus-visible:not(.pw-lens) { outline: none !important; }
 #page-unblock:has(#ob-hero[data-phase="loading"]) > :is(.ob-group, .ob-section, #ob-main) { visibility: hidden; }
 /* The page opens before the connection is loaded. A wait that a person can notice is named, a short one shows nothing. */
 #page-unblock #ob-hero[data-phase="loading"] #ob-state { animation: ob-named 1ms .7s both; }
@@ -25903,6 +25905,11 @@ html[data-theme="light"] #page-unblock .badge.fail { color: #be123c; }
   position: relative; isolation: isolate; color: var(--ob-white);
 }
 .ob-ready .ob-light, #page-unblock.ob-ready #ob-better { display: none; }
+/* A small laptop has 650 pixels for the page: the button gives way, and the links below it stay in sight. */
+@media (max-height: 800px) and (min-width: 900px) {
+  #page-unblock.ob-ready .ob-hero { min-height: min(430px, 64svh) !important; padding-block: 8px 12px !important; }
+  #page-unblock.ob-ready #ob-hero #ob-connect { --pw-lens-size: clamp(300px, min(38cqw, 56svh), 430px); }
+}
 .ob-scene { pointer-events: none; }       /* A picture, never in the way of a press. */
 #page-unblock:not(.ob-ready) .ob-scene { display: none; }       /* It belongs to the new face. In the old one it made the page jump under the pointer. */
 .ob-scene {
@@ -26838,6 +26845,9 @@ html[data-theme="light"] #page-unblock.ob-ready .ob-hero-text > .ob-net-suggest 
 html[data-theme="light"] #page-unblock.ob-ready .ob-hero-text > .ob-net-suggest p { color: var(--ink-secondary); }
 html[data-theme="light"] #page-unblock.ob-ready .ob-hero-text > .ob-net-suggest b { color: var(--ink); }
 #page-unblock.ob-simple #ob-net-suggest { display: none !important; }
+/* The simple view is for old computers too: no blur that is calculated anew for every frame, and no moving sky. */
+html[data-theme] #page-unblock.ob-simple :is(*, *::before, *::after) { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+html[data-theme] #page-unblock.ob-simple #ob-scene-aurora { display: none !important; }
 #page-unblock .ob-net-checks {
   display: flex; flex-direction: column; gap: 12px;
   margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line);
@@ -27271,7 +27281,7 @@ html[data-theme="light"] #page-unblock :is(#ob-trial-call-verdict, #ob-call-apps
   #page-unblock #ob-hero .ob-hero-text .ob-faster-switch { min-height: 44px !important; }
   .ob-purpose-btn { min-width: 44px; }
 }
-#ob-road-ios.ob-picked > :is(#ob-apple, #ob-apple-manual) { display: none; }
+#ob-road-ios.ob-picked > :is(#ob-apple, #ob-ios-legacy) { display: none; }
 #ob-apple-name { min-width: 0; font-size: 18px; font-weight: 640; line-height: 1.25; }
 #ob-apple { align-items: stretch; min-width: 0; overflow-wrap: anywhere; }
 #ob-apple .ob-apple-ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 8px; }
@@ -29592,6 +29602,13 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
     visibility: hidden !important;
     pointer-events: none !important;
   }
+  html.start-pending body::after {
+    content: attr(data-starting);
+    position: fixed; inset: 0; display: grid; place-items: center;
+    color: var(--ink-secondary); font-size: 17px;
+    animation: start-named 1ms .5s both;            /* A quick start shows nothing at all. */
+  }
+  @keyframes start-named { from { visibility: hidden; } to { visibility: visible; } }
   [data-shell-layout="simple"] main > #start-guide:not(:has(.guide-step)),
   [data-shell-layout="simple"] main > footer > span {
     display: none !important;
@@ -31013,17 +31030,20 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   #shell-scan .shell-hero { gap: 16px; padding-top: clamp(26px, 9vh, 92px); }
   #shell-scan .shell-hero h1 { font-size: clamp(40px, 5.6vw, 68px) !important; margin: 0 !important; }
   .shell-lead { margin: -6px 0 14px !important; text-align: center; font: 500 clamp(18px, 1.9vw, 23px)/1.35 var(--font) !important; color: var(--ink-secondary) !important; text-wrap: balance; }
-  :is(#shell-site, #shell-country, #shell-submit, #shell-progress, #shell-feedback) { max-width: 620px !important; }
+  :is(#shell-site, #shell-country-row, #shell-submit, #shell-progress, #shell-feedback) { max-width: 620px !important; }
+  #shell-country-row { display: grid; grid-template-columns: minmax(0, 1fr) 118px; gap: 12px; width: 100%; margin: 0 auto !important; }
   #shell-check-options:not([open]) { max-width: 620px; width: 100%; margin-inline: auto; }
   #shell-site svg { inset-inline-start: 23px !important; width: 24px; height: 24px; color: var(--shell-accent) !important; }
-  #shell-country { position: relative; display: block; width: 100%; margin: 0 auto !important; }
+  :is(#shell-country, #shell-count) { position: relative; display: block; width: 100%; margin: 0 !important; }
   #shell-country svg { position: absolute; z-index: 1; inset-inline-start: 23px; top: 50%; width: 24px; height: 24px; margin-top: -12px; color: var(--shell-accent); pointer-events: none; }
-  #shell-country::after { content: ""; position: absolute; inset-inline-end: 27px; top: 50%; width: 9px; height: 9px; margin-top: -8px; border: solid var(--ink-secondary); border-width: 0 2.2px 2.2px 0; transform: rotate(45deg); pointer-events: none; }
-  #shell-country select {
-    width: 100% !important; height: 62px !important; padding-block: 0 !important; padding-inline: 62px 52px !important; border-radius: 22px !important; font: 500 19px/1.2 var(--font) !important; appearance: none; cursor: pointer; text-overflow: ellipsis;
+  :is(#shell-country, #shell-count)::after { content: ""; position: absolute; inset-inline-end: 22px; top: 50%; width: 9px; height: 9px; margin-top: -8px; border: solid var(--ink-secondary); border-width: 0 2.2px 2.2px 0; transform: rotate(45deg); pointer-events: none; }
+  :is(#shell-country, #shell-count) select {
+    width: 100% !important; height: 62px !important; padding-block: 0 !important; border-radius: 22px !important; font: 500 19px/1.2 var(--font) !important; appearance: none; cursor: pointer; text-overflow: ellipsis;
     border: 1px solid var(--shell-edge-strong) !important; color: var(--ink) !important; background: linear-gradient(168deg, rgb(26 50 48 / 86%), rgb(10 21 26 / 90%)) !important;
   }
-  [data-theme="light"] #shell-country select { background: var(--shell-glass) !important; }
+  #shell-country select { padding-inline: 62px 46px !important; }
+  #shell-count select { padding-inline: 22px 40px !important; }
+  [data-theme="light"] :is(#shell-country, #shell-count) select { background: var(--shell-glass) !important; }
   #shell-scan #quick-url, #shell-preset:not([hidden]) {
     height: 72px !important; padding-block: 0 !important; padding-inline: 62px 22px !important; border-radius: 22px !important; font-size: 20px !important;
     border: 1px solid var(--shell-edge-strong) !important; box-shadow: var(--shell-shade) !important;
@@ -31062,6 +31082,9 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   .shell-total-pill { font-size: 18px !important; padding: 6px 16px !important; }
   #shell-results-primary .pw-btn { min-height: 58px !important; padding-inline: 28px !important; border-radius: 18px !important; font-size: 18px !important; font-weight: 700 !important; gap: 10px; }
   #shell-results-primary .pw-btn svg { width: 22px; height: 22px; }
+  /* On a phone "Filters and export" stands right below, over the whole width. */
+  #shell-save { min-height: 58px !important; margin-inline-start: auto; border-radius: 18px !important; font-size: 17px !important; }
+  @media (max-width: 760px) { #shell-save { display: none !important; } }
   .shell-filter-bar { align-items: stretch; }
   #shell-filter-inline { grid-template-columns: 1.1fr 1.1fr .9fr 1fr; }
   /* The chosen countries stand in the field itself. Their number above it would push the row apart. */

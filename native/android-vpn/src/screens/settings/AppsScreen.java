@@ -236,7 +236,7 @@ public final class AppsScreen extends Screen {
                 return false;
             }
             if (add && !available(name)) {
-                app.notice(only ? t("error_generic") : t("apps_refused", Lang.quoted(found.name)));
+                app.notice(only ? t("apps_cannot") : t("apps_refused", Lang.quoted(found.name)));
                 return false;
             }
             Runnable change = () -> {

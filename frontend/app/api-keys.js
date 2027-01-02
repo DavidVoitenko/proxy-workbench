@@ -72,7 +72,8 @@ function showKeySecret(issued, message) {
   if (!card || !value) return;
   value.textContent = issued.secret || '';
   if (warnings) {
-    warnings.textContent = [message, ...(issued.warnings || [])].filter(Boolean).join(' · ');
+    // The first warning of the service repeats the message in the language of the program, not of the page.
+    warnings.textContent = [message, ...(issued.warnings || []).slice(message ? 1 : 0)].filter(Boolean).join(' · ');
   }
   card.hidden = false;
   card.scrollIntoView({behavior: 'smooth', block: 'center'});

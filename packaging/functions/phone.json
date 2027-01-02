@@ -2322,5 +2322,18 @@
   "where_en": "More → Traffic → Tell me about my limit",
   "guide": "docs/start/phone-android.md#traffic",
   "guide_ok": true
+ },
+ {
+  "id": "phone-48-iphone-singbox-first",
+  "group": "Подключение",
+  "level": "simple",
+  "ru": "Получить sing-box первым в подборе для iPhone",
+  "en": "Get sing-box first in the iPhone picker",
+  "what_ru": "Подборщик на сайте сначала предлагает профиль sing-box с автообновлением, на компьютере прежние способы свёрнуты, а в Telegram видны номер шага и задержка стран.",
+  "what_en": "The site picker offers the auto-updating sing-box profile first, desktop folds older methods under Other ways using this computer, and the Telegram mini-app shows step progress and country latency.",
+  "where": "Сайт → Ваш iPhone; Телефон и другие устройства → iPhone и Apple TV",
+  "where_en": "Site → Your iPhone; Phone and other devices → iPhone and Apple TV",
+  "guide": "docs/start/iphone.md",
+  "guide_ok": true
  }
 ]

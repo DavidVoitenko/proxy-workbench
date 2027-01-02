@@ -231,7 +231,7 @@ const messages = {
     'alltools.homepc.words': "remote desktop files moonlight steam link wireguard rdp vnc sftp smb invite friend minecraft port",
     'alltools.undo.title': "Remove everything from this computer",
     'alltools.undo.line': "Puts the settings of the computer back, then deletes data",
-    'alltools.undo.words': "uninstall remove delete app program reset clean get rid of",
+    'alltools.undo.words': "uninstall remove delete app program reset clean get rid of put back as it was revert",
     'alltools.vault.title': "Lock keys with the system",
     'alltools.vault.line': "Encrypts saved servers and passwords using the system key store",
     'alltools.vault.words': "lock vault keychain dpapi secret service encrypt password",
@@ -316,6 +316,7 @@ const messages = {
     'nav.results': 'Results',
     'nav.sources': 'Sources',
     'nav.help': 'How it works',
+    'start.opening': "Opening…",
     'sidebar.local': 'Runs on your device',
     'sidebar.data': 'Data and results are stored<br>in the local data folder.',
     'common.saveSettings': 'Save settings',
@@ -496,7 +497,7 @@ const messages = {
     'gateway.offline': 'Offline',
     'recovery.skippedInvalid': 'Skipped {count} unreadable or inconsistent measurements before filtering. The table counts only readable records. The database is unchanged.',
     'recovery.unreadable': 'None of the saved measurements in this scope could be read.',
-    'results.noneYet': 'No results yet. Start a check on the first tab.',
+    'results.noneYet': "No results yet. Open “Scan” and press “Find and check”.",
     'results.noneMatching': 'No matching proxies for these conditions yet.',
     'results.total': '{count} matching',
     'results.details': 'Details ↗',
@@ -542,6 +543,7 @@ const messages = {
     'unit.min': 'min',
     'unit.ms_badge': 'ms',
     'geo.countries': 'Countries',
+    'quickStart.multiCountries': "Multiple countries (comma-separated codes)",
     'geo.countriesHint': 'ISO codes. Other countries are skipped before checking, so the scan is much shorter.',
     'want.label': 'Stop after finding',
     'want.hint': '0 — check everything. Otherwise the scan ends as soon as this many proxies match.',
@@ -568,6 +570,7 @@ const messages = {
     'check.connectTimeoutHint': 'Dead addresses fail sooner; the full request still gets the main timeout.',
     'check.failFast': 'Stop early when a proxy can no longer pass',
     'check.checkCertificates': 'Check certificates of other sites',
+    'check.checkCertificatesHint': "For public lists. Your own lists are left out, because each connection there may cost you money.",
     'results.certNotCompared': 'Certificates not compared',
     'results.certNotComparedHint': 'This SOCKS4 proxy does not accept site names, so the app could not check its certificates.',
     'check.failFastHint': 'Skips the remaining attempts once the success threshold is out of reach. Much faster on big lists.',
@@ -681,7 +684,7 @@ const messages = {
     'toast.gatewayCopied': 'Proxy address copied.',
     'api.label': 'API for your programs:',
     'api.copy': 'Copy',
-    'api.hint': "Gives the proxies of the last export: /random one of them, /proxies the whole list. You can add country, protocol, max_latency, anonymity and limit.",
+    'api.hint': "Gives the latest export. You can add country, protocol, max_latency, anonymity, limit and format (txt or json). With /random in place of /proxies you get one address.",
     'toast.apiCopied': 'API address copied.',
     'toast.copied': 'Copied {count} proxies.',
     'toast.copyEmpty': 'Nothing to copy on this page.',
@@ -949,7 +952,7 @@ const messages = {
     'cat.reasons': 'Rejected because',
     'cat.previewTitle': 'Preview: {name}',
     'cat.previewNote': 'Availability and format only. These addresses were not checked as proxies and are not added to the database.',
-    'cat.previewFailed': 'The check did not finish: {reason}.',
+    'cat.previewFailed': "The source could not be checked: {reason}. Check its address and format, then try again.",
     'cat.previewTruncated': 'The check stopped at its own bound ({bytes} bytes, {records} records); the rest of the list was not read.',
     'cat.addTitle': 'Add your own list address',
     'cat.addUrl': 'Address of the list',
@@ -1007,17 +1010,17 @@ const messages = {
     'own.collect': 'Collect addresses only',
     'collect.starting': 'Starting address collection…',
     'collect.live': 'Collecting: {done} / {total} sources. Addresses in database: {count}.',
-    'collect.complete': 'Collection finished. Addresses in database: {count}. These addresses have not been checked by this collection. Start “Find and check” to check them.',
+    'collect.complete': "Collection finished. Addresses in database: {count}. They are not checked yet: open “Scan” and press “Find and check”.",
     'collect.stopped': 'Collection stopped. Addresses in database: {count}. These addresses have not been checked by this collection.',
-    'collect.failed': 'Collection failed: {reason}. Open Scan to see the log.',
-    'collect.workerError': 'worker exit code {code}',
+    'collect.failed': "Collection failed: {reason}. The reasons are under “Show source report”.",
+    'collect.workerError': "the background task ended with code {code}",
     'collect.disconnected': 'Collection status unavailable: {reason}. Waiting for connection…',
     'collect.empty': 'No usable addresses received. Addresses in database: {count}.',
     'collect.sourceErrors': ' Failed sources: {count}.',
     'collect.report': 'Show source report',
     'report.title': 'Source report',
     'report.none': 'No downloads yet',
-    'report.denylistError': 'Could not read the denylist — the check will be inconclusive',
+    'report.denylistError': "Could not read the denylist. Check its file and collect again.",
     'report.loaded': '{done} / {total} fully loaded',
     'report.empty': 'Results of the last collection will appear here.',
     'report.source': 'Source {number}',
@@ -1063,7 +1066,7 @@ const messages = {
     'target.sha256': 'Response body SHA-256 (optional)',
     'target.sha256Placeholder': 'Expected response hash',
     'error.app': 'Application error',
-    'error.timeout': 'The request took too long; the operation may still finish in the background.',
+    'error.timeout': "The reply took too long. The task may still go on: look at its state before you repeat it.",
     'error.network': 'The server is unreachable. Is the application still running?',
     'programClosed.title': "Proxy Workbench is closed",
     'programClosed.lead': "This tab works while the program is running. Open the program, and the tab comes back by itself.",
@@ -1083,14 +1086,15 @@ const messages = {
     'programClosed.back.text': "There is text of yours on this page. Copy it if you need it, then reload the page.",
     'programClosed.back.reload': "Reload the page",
     'programClosed.back.copy': "Copy the text first",
-    'error.langPack': 'This language pack failed to load.',
+    'error.langPack': "This language did not load. Refresh the page or choose another one.",
     'error.maxTargets': 'Maximum 20 services.',
     'error.needTarget': 'At least one service is required.',
     'error.statusFormat': 'Enter HTTP codes, for example 200, 204 or 200-299.',
     'error.statusRange': 'HTTP codes must be between 100 and 599.',
     'error.headersJson': 'Service headers must be valid JSON.',
     'error.urlRequired': 'Enter a URL for every service.',
-    'error.fileNotReady': 'The file is not ready yet.',
+    'error.fileNotReady': "The file is not ready yet. Wait for the check to finish and try again.",
+    'error.listTooLong': "The list is too long for this window. Save it as a file on the page with results.",
     'toast.saved': 'Settings saved.',
     'toast.exporting': 'Building files with the selected filters.',
     'toast.started': 'Start accepted. Progress will appear in a few seconds.',
@@ -1103,7 +1107,7 @@ const messages = {
     'sources.fileDropHint': 'or drag and drop file here (.txt, .list)',
     'report.statusDone': 'Done',
     'report.statusError': 'Error',
-    'report.statusBlocked': 'Blocked',
+    'report.statusBlocked': "In your denylist",
     'report.statusEmpty': 'Empty',
     'report.statusNoValid': 'No valid addresses',
     'details.attemptNum': 'Attempt #{number}',
@@ -1455,7 +1459,7 @@ const messages = {
     'targetHealth.response_limit': 'Response too large',
     'targetHealth.tip.response_limit': 'Check the expected response size against the configured limit.',
     'targetHealth.other': 'Other or unknown',
-    'targetHealth.tip.rate_limit': 'Check the service request limits and reduce the load.',
+    'targetHealth.tip.rate_limit': "The service or source asks for fewer requests. Wait a little and lower the speed of the check.",
     'targetHealth.tip.proxy_auth': 'Check the proxy access settings.',
     'targetHealth.tip.http_5xx': 'Check the service status before drawing conclusions about the addresses.',
     'targetHealth.tip.assertion': 'Compare the expected content with a known good response.',
@@ -1677,7 +1681,7 @@ const messages = {
     'marksFile.apply': 'Import marks',
     'marksFile.confirmReplace': 'Import and replace notes ({n})',
     'marksFile.select': 'Select at least one field.',
-    'marksFile.invalid': 'Choose a valid Proxy Workbench marks file.',
+    'marksFile.invalid': "This is not a file with marks from Proxy Workbench. Choose the one that was saved with “{export}”.",
     'marksFile.wrongPicker': 'Choose Restore marks to open this file.',
     'marksFile.large': 'Choose a marks file smaller than 32 MiB.',
     'marksFile.unchanged': 'No changes with these options.',
@@ -1782,11 +1786,11 @@ const messages = {
     'freshFile.save': 'Download fresh rows ({count})',
     'freshFile.saving': 'Preparing file…',
     'freshFile.archive': 'Original downloads contain the entire snapshot. {count} of {total} measurements are no longer current. For a filtered file, use Download fresh rows on the Fresh tab.',
-    'freshFile.scope': 'All filtered pages in table order, regardless of the Top setting or selected checkboxes. Only measurements still current in both the table and the published snapshot. This leaves the original files unchanged.',
+    'freshFile.scope': "All filtered pages in table order, whatever is ticked and whatever number stands above. Only measurements still current in both the table and the published snapshot. This leaves the original files unchanged.",
     'freshFile.none': 'No matching measurements are current in both the table and the snapshot.',
     'freshFile.limit': 'This file supports up to {limit} rows. Narrow the filters to continue.',
     'freshFile.changed': 'The measurements or filters changed. Review the refreshed table and try again.',
-    'freshFile.failed': 'Could not prepare the file. Refresh the table and check the filters.',
+    'freshFile.failed': "The file could not be prepared. Refresh the table, and if that does not help, run the check again.",
     'freshFile.saved': 'Download started for {count} rows.',
     'recovery.active': 'Active filters',
     'recovery.search': 'Search',
@@ -1881,7 +1885,7 @@ const messages = {
     'tb.anon': "Hides your address",
     'tb.min': "Successful checks",
     'tb.latency': "Slowest reply, ms (0: any)",
-    'tb.top': "How many to show (0: all)",
+    'tb.top': "At most in the file (0: all)",
     'tb.hosting': "Hosting companies",
     'tb.copyPage': 'Copy page',
     'gateway.poolSize': 'Proxies in pool',
@@ -1895,7 +1899,7 @@ const messages = {
     'mobile.android1': 'Install sing-box or Hiddify from Google Play',
     'mobile.android2': 'Add profile via imported file or scan LAN QR code',
     'mobile.android3': 'Tap Connect to route traffic through the proxy pool',
-    'toast.banned': 'Added {count} proxies to local denylist.',
+    'toast.banned': "Added {count} proxies to local denylist.",
     'toast.tested': 'Proxy test completed.',
     'toast.damagedFiles': 'These files were damaged, so the app has started new ones: {names}. The old ones are kept next to them in the data folder.',
     'region.top': '⭐ Top 5',
@@ -2116,6 +2120,8 @@ const messages = {
     'keys.listTitle': 'Your keys',
     'keys.apiUrl': 'Send the secret in the Authorization: Bearer header. A key in a query string is visible in every log on the way.',
     'keys.apiEndpoint': 'Base address: {url}/v1',
+    'keys.purposeExample': "reads the published list",
+    'keys.apiExample': "For example 50 proxies of one country:",
     'keys.empty': 'No keys yet.',
     'keys.state': 'State',
     'keys.prefix': 'Prefix',
@@ -2193,9 +2199,9 @@ const messages = {
     'maint.backupLoading': 'Loading local backups…',
     'maint.backupDone': 'Verified backup saved to {path}.',
     'maint.backupEmpty': 'No local database backups yet.',
-    'maint.backupDirectoryUnavailable': 'The local backup folder is unavailable.',
-    'maint.backupDatabaseMissing': 'The local database has not been created yet.',
-    'maint.backupVerificationFailed': 'The selected backup could not be verified.',
+    'maint.backupDirectoryUnavailable': "The folder with backups does not open. Check the access to the data folder and press “Refresh”.",
+    'maint.backupDatabaseMissing': "There is no database yet. It appears after the first check.",
+    'maint.backupVerificationFailed': "This backup did not pass the check. Choose another one or make a new one.",
     'maint.restorePathsRequired': 'Enter a restore source and a destination folder.',
     'maint.backupCreateFailed': 'Could not create the backup. {error}',
     'maint.backupCompare': "Verify and compare",
@@ -2207,11 +2213,11 @@ const messages = {
     'maint.compareProfiles': "Profiles",
     'maint.compareSchedules': "Schedules",
     'maint.compareHelp': "0 means empty. A dash means the table is missing. Choose a verified copy and preview a new folder outside the workspace.",
-    'maint.compareChanged': "File changed or has pending writes.",
-    'maint.compareInvalid': "Invalid or incompatible backup.",
-    'maint.compareMissing': "File or manifest missing or unreadable.",
+    'maint.compareChanged': "The file has changed or was not written to the end. Choose another backup.",
+    'maint.compareInvalid': "This backup is damaged or from another version. Choose another one.",
+    'maint.compareMissing': "The file of the backup or its description is missing. Refresh the list or choose another backup.",
     'maint.compareTarget': "Choose a new folder outside the workspace.",
-    'maint.compareFailed': "Could not restore the backup. Check free space and preview again.",
+    'maint.compareFailed': "The backup could not be restored. Check the free space, the access to the folder and the chosen backup, then preview again.",
     'maint.backupSelectionChanged': 'The selected backup has changed or is unavailable. Choose a backup again.',
     'maint.restoreTitle': 'Restore a database into a new folder',
     'maint.restoreLead': 'A restore never overwrites the folder you are working in: it writes a copy into a new, empty folder and leaves the current data exactly where it is. The copy goes through SQLite\'s own backup API, so a database with a write-ahead log is copied consistently.',
@@ -2223,7 +2229,7 @@ const messages = {
     'maint.restoredHash': "Restored database SHA-256",
     'maint.restoreMatch': "Schema and data match. Rebuilding can change the file hash.",
     'maint.restoreDifferent': "Schema or data differ. Keep both copies.",
-    'maint.restoreUnknown': "Could not confirm the restore. Close both databases and check the selection, folder and manifests.",
+    'maint.restoreUnknown': "Could not confirm the restore. Close other windows of the app, check the chosen backup and folder and compare again.",
     'maint.restoreNote': 'Verified copy of {size} into {target}. The current data folder is untouched.',
     'maint.restoreConflicts': 'The target folder is not empty: {names}. Choose another one.',
     'maint.restoreDone': 'Restored into {target}.',
@@ -5506,12 +5512,14 @@ const messages = {
     'workspace.selfUpdate.restarting': "Updating to version {version}. This page reopens by itself. If the connection does not come back, press Connect.",
     'workspace.selfUpdate.slow': "The update takes longer than usual. Open the app again.",
     'workspace.selfUpdate.done': "The app is updated to version {version}.",
-    'workspace.selfUpdate.offline': "Could not reach GitHub. The app will try again later.",
-    'workspace.selfUpdate.notReady': "The new version is still being prepared.",
-    'workspace.selfUpdate.cut': "The download was cut off. It will continue later from the same place.",
-    'workspace.selfUpdate.wrong': "The downloaded file did not pass the check, so it was deleted.",
-    'workspace.selfUpdate.space': "There is not enough disk space for the update.",
-    'workspace.selfUpdate.failed': "The update did not work. The old version keeps running as before.",
+    'workspace.selfUpdate.offline': "Could not reach the place with the updates. Check the internet and try again later.",
+    'workspace.selfUpdate.notReady': "This version is not there completely yet. Try again later.",
+    'workspace.selfUpdate.cut': "The download was cut off. The next try goes on from the same place.",
+    'workspace.selfUpdate.wrong': "The downloaded file did not pass the check, so it was deleted. Try again later.",
+    'workspace.selfUpdate.inUse': "Files of the app are in use. Close its other windows and copies and try again.",
+    'workspace.selfUpdate.untrusted': "The news about the version did not pass the check, so nothing was installed. Try again later.",
+    'workspace.selfUpdate.space': "There is not enough free space for the update. Free some and try again.",
+    'workspace.selfUpdate.failed': "The update did not work, the old version keeps running as before. Download the new one from the page of the release and install it yourself.",
     'workspace.selfUpdate.more': "Signed catalog and file check",
     'workspace.selfUpdate.fallbackTitle': "Backup download places",
     'workspace.selfUpdate.fallbackToggle': "Try backup places if GitHub does not respond",
@@ -5603,18 +5611,18 @@ const messages = {
     'workspace.downloadCheck.unknown': "Name absent from the list",
     'workspace.downloadCheck.missing': "Missing",
     'workspace.downloadCheck.duplicate': "Duplicate name",
-    'workspace.downloadCheck.unreadable': "Cannot read file or size exceeds 512 MiB",
+    'workspace.downloadCheck.unreadable': "The file cannot be read or is larger than 512 MB. Choose another one.",
     'workspace.downloadCheck.actual': "File",
     'workspace.downloadCheck.expected': "Release list",
     'workspace.downloadCheck.selected': "Selected files match by name and SHA-256 ({count}).",
     'workspace.downloadCheck.complete': "All {count} release files match by name and SHA-256.",
     'workspace.downloadCheck.failed': "Check failed. Do not run these files. Check the source and version.",
-    'workspace.downloadCheck.unavailable': "Cannot verify the built-in list or use SHA-256. No files checked.",
+    'workspace.downloadCheck.unavailable': "The files could not be checked. Close this window, open it again and repeat.",
     'workspace.downloadCheck.tooMany': "Choose at most 64 files.",
     'workspace.notice.checkNow': "Check now",
     'workspace.notice.checking': "Checking…",
     'workspace.notice.versionNotifications': "Version notifications",
-    'workspace.notice.checkFailedTryAgainLater': "Check failed. Try again later.",
+    'workspace.notice.checkFailedTryAgainLater': "Could not ask about a new version. Check the internet and try again later.",
     'workspace.notice.versionSkipped': "Version skipped.",
     'workspace.notice.youHaveTheLatestVersion': "You have the latest version.",
     'workspace.notice.couldNotCompleteTheRequestTry': "Could not complete the request. Try again.",
@@ -6613,7 +6621,7 @@ const messages = {
     'workspace.devExport.undo': "The proxy options end with the command. To undo, omit the options and delete the downloaded file.",
     'workspace.devExport.unavailable': "Start the selected gateway on 127.0.0.1 without a password and with a working route.",
     'workspace.devExport.copyFailed': "Copy the command below manually.",
-    'workspace.devExport.error': "Could not prepare the settings.",
+    'workspace.devExport.error': "The settings could not be prepared. Check that the rotating proxy is running and repeat.",
     'workspace.devExport.publicWarning': "Public proxy operators may see unencrypted traffic.",
     'workspace.runForecast.compare': "Compare forecasts",
     'workspace.runForecast.pick': "Compare",
@@ -7030,12 +7038,12 @@ const messages = {
     'workspace.findDesk.hint_timed_out': "Allow more time for the next search.",
     'workspace.findDesk.hint_expired': "Some results expired or changed. Start another search for current results.",
     'workspace.findDesk.hint_cancelled': "The search was stopped. You can save the available results.",
-    'workspace.findDesk.hint_paused': "Resume this job from Jobs or save what is available.",
+    'workspace.findDesk.hint_paused': "Go on with the job in “Jobs and their progress” on the page “Sources”, or save what is there.",
     'workspace.findDesk.hint_failed': "Review the saved profile and try again.",
     'workspace.findDesk.error_permission': "Confirm your permission to check these addresses.",
     'workspace.findDesk.error_invalid': "Review the profile, goal and limits.",
     'workspace.findDesk.error_countries': "Enter two-letter country codes separated by commas.",
-    'workspace.findDesk.error_worker': "The local job worker is unavailable. Reopen Desktop to start it.",
+    'workspace.findDesk.error_worker': "The part of the app that runs checks is not running. Close the app and open it again.",
     'workspace.findDesk.error_busy': "The workspace is busy. Refresh the status and try again.",
     'workspace.findDesk.error_changed': "The collection, profile or current search has changed. Refresh the lists.",
     'workspace.findDesk.error_invalid_profile': "Choose a saved profile with active checks.",
@@ -8343,23 +8351,23 @@ const messages = {
     'workspace.tailnet.changed': "The review expired or the device state changed. Refresh and review again.",
     'workspace.tailnet.unknown': "Status is uncertain. Check the exit directly in Tailscale before any further changes.",
     'workspace.failure.DNS_ERROR.title': "Name did not resolve to an address",
-    'workspace.failure.DNS_ERROR.action': "Check DNS and the name format: without an A/AAAA record the address is not measured.",
+    'workspace.failure.DNS_ERROR.action': "Check the name for typing errors and the DNS settings. Without an address behind the name nothing can be checked.",
     'workspace.failure.DNS_TIMEOUT.title': "DNS did not answer in time",
-    'workspace.failure.DNS_TIMEOUT.action': "Retry later or change the resolver: too many parallel names overload DNS.",
+    'workspace.failure.DNS_TIMEOUT.action': "Try again later, check fewer addresses at once or choose another DNS server.",
     'workspace.failure.UNREACHABLE.title': "Address accepts no connection",
     'workspace.failure.UNREACHABLE.action': "Check that the port is open and that your provider or network does not block the address.",
     'workspace.failure.TCP_TIMEOUT.title': "No answer while connecting",
-    'workspace.failure.TCP_TIMEOUT.action': "Raise the connect timeout or reduce the address batch; the port may be filtered.",
+    'workspace.failure.TCP_TIMEOUT.action': "Raise the connection timeout or check fewer addresses at once. The port may also be closed.",
     'workspace.failure.TCP_REFUSED.title': "Connection refused",
     'workspace.failure.TCP_REFUSED.action': "Nothing listens on that port. Check the source port or leave the address for a later round.",
     'workspace.failure.TCP_RESET.title': "Connection reset",
-    'workspace.failure.TCP_RESET.action': "The address resets right after accept. Retry later or exclude it.",
+    'workspace.failure.TCP_RESET.action': "The address breaks the connection at once. Try again later or take it out of the list.",
     'workspace.failure.TIMEOUT.title': "Target did not answer in time",
-    'workspace.failure.TIMEOUT.action': "Raise the timeout or try another target: the current one may be slow or unreachable.",
-    'workspace.failure.HANDSHAKE_ERROR.title': "Proxy handshake failed",
-    'workspace.failure.HANDSHAKE_ERROR.action': "The scheme does not match the address. Check http/socks and try the other scheme.",
+    'workspace.failure.TIMEOUT.action': "Raise the timeout in the settings of the check or take another site: this one may be slow or closed.",
+    'workspace.failure.HANDSHAKE_ERROR.title': "The proxy speaks another protocol",
+    'workspace.failure.HANDSHAKE_ERROR.action': "The chosen kind does not fit this address. Try another one: HTTP, SOCKS4 or SOCKS5.",
     'workspace.failure.TLS_ERROR.title': "TLS error",
-    'workspace.failure.TLS_ERROR.action': "Check the system clock and the certificate chain; a custom CA is available for a trusted scope.",
+    'workspace.failure.TLS_ERROR.action': "Check the clock of the computer and the address of the site. For your own server add its certificate in the settings.",
     'workspace.failure.TLS_CERT_INVALID.title': "TLS certificate did not validate",
     'workspace.failure.TLS_CERT_INVALID.action': "Check the server name against the certificate, the device clock, the validity dates and the chain of trust. Keep TLS verification enabled.",
     'workspace.failure.TLS_CERT_FORGED.title': "Forges websites: shows a false certificate",
@@ -8371,7 +8379,7 @@ const messages = {
     'workspace.failure.HTTP_5XX.title': "Target returned a server error",
     'workspace.failure.HTTP_5XX.action': "That is a target failure, not an address failure. Retry later or change the target.",
     'workspace.failure.BODY_TOO_LARGE.title': "Response larger than the limit",
-    'workspace.failure.BODY_TOO_LARGE.action': "Raise max_bytes for this target or reduce how much is downloaded.",
+    'workspace.failure.BODY_TOO_LARGE.action': "Raise the size limit of the answer in the settings of the check or take a smaller page.",
     'workspace.failure.CONTENT_TRUNCATED.title': "Response was cut short",
     'workspace.failure.CONTENT_TRUNCATED.action': "The connection breaks during transfer, which unstable addresses do.",
     'workspace.failure.BODY_TOO_SMALL.title': "Response below the minimum size",
@@ -8384,8 +8392,8 @@ const messages = {
     'workspace.failure.CONTENT_MISMATCH.action': "The target served different content. Update the assertion or choose another target.",
     'workspace.failure.HASH_MISMATCH.title': "Response hash did not match",
     'workspace.failure.HASH_MISMATCH.action': "Content changed or was substituted. Refresh the expected hash if that is intended.",
-    'workspace.failure.SCREEN_ERROR.title': "Reputation screen gave no verdict",
-    'workspace.failure.SCREEN_ERROR.action': "DNSBL was unavailable or errored. The verdict stays unknown; the address is not marked bad.",
+    'workspace.failure.SCREEN_ERROR.title': "The reputation of the address could not be checked",
+    'workspace.failure.SCREEN_ERROR.action': "The reputation list (DNSBL) did not answer. The address does not count as bad. Try again later.",
     'workspace.failure.NO_DNSBL_ZONES.title': "No DNSBL zones configured",
     'workspace.failure.NO_DNSBL_ZONES.action': "Configure DNSBL zones in the profile or turn off the strict reputation mode.",
     'workspace.failure.AUTH_FAILED.title': "Proxy rejected the credentials",
@@ -8399,7 +8407,7 @@ const messages = {
     'workspace.failure.SCOPE_FILTERED.title': "Address is outside the check scope",
     'workspace.failure.SCOPE_FILTERED.action': "Relax the filters (country, protocol, hosting) or add the address to the right collection.",
     'workspace.failure.SCOPE_DENYLIST.title': "Address is on the local denylist",
-    'workspace.failure.SCOPE_DENYLIST.action': "Remove the address from the denylist if the exception is no longer needed; the deny applies before probes.",
+    'workspace.failure.SCOPE_DENYLIST.action': "Take the address out of your denylist if you want to check it.",
     'workspace.failure.SCOPE_REPUTATION_LISTED.title': "Address is listed in a DNSBL",
     'workspace.failure.SCOPE_REPUTATION_LISTED.action': "That is an address state, not a check failure. Wait for the listing to clear or relax the strict mode.",
     'workspace.failure.SCOPE_FILTERED_ALL.title': "Everything passed the check, nothing reached the export",
@@ -8413,7 +8421,7 @@ const messages = {
     'workspace.failure.SOURCE_UNAVAILABLE.title': "Sources could not be downloaded",
     'workspace.failure.SOURCE_UNAVAILABLE.action': "Check the network and the source URL; the last good source data is kept.",
     'workspace.failure.SOURCE_EMPTY.title': "Source answered without addresses",
-    'workspace.failure.SOURCE_EMPTY.action': "The response format changed or the list was withdrawn. Update the source adapter.",
+    'workspace.failure.SOURCE_EMPTY.action': "Open the address of the list in a browser. If it is empty or has changed, choose another source.",
     'workspace.failure.INVALID_PROXY.title': "Line does not look like an address",
     'workspace.failure.INVALID_PROXY.action': "Check the source format; such lines are dropped and never checked.",
     'workspace.failure.SOURCE_TOO_LARGE.title': "Source larger than the limit",
@@ -8423,9 +8431,9 @@ const messages = {
     'workspace.failure.SOURCE_LINE_TOO_LARGE.title': "Source line larger than the limit",
     'workspace.failure.SOURCE_LINE_TOO_LARGE.action': "The source returns unexpectedly long lines. Cap the bytes per line or use another source.",
     'workspace.failure.SOURCE_PRIVATE_DESTINATION.title': "Source points at a private or metadata address",
-    'workspace.failure.SOURCE_PRIVATE_DESTINATION.action': "Public collection does not reach internal addresses. Drop such a source or enable the trusted mode explicitly.",
+    'workspace.failure.SOURCE_PRIVATE_DESTINATION.action': "The app does not ask addresses inside your network by itself. Remove this source or allow local addresses in its preview.",
     'workspace.failure.SOURCE_INVALID_UTF8.title': "Source is not UTF-8",
-    'workspace.failure.SOURCE_INVALID_UTF8.action': "Re-encode the source or use the text adapter that finds addresses in any encoding.",
+    'workspace.failure.SOURCE_INVALID_UTF8.action': "Save the list in UTF-8 or choose the format “text”: it finds addresses in any text.",
     'workspace.failure.DEVICE_NETWORK_DOWN.title': "This device has no network",
     'workspace.failure.DEVICE_NETWORK_DOWN.action': "Reconnect the network and retry. No address is judged bad: the network was down here, not there.",
     'workspace.failure.DEVICE_DNS_FAILURE.title': "This device cannot resolve names",
@@ -8433,7 +8441,7 @@ const messages = {
     'workspace.failure.TARGET_OUTAGE.title': "The target is down for every address",
     'workspace.failure.TARGET_OUTAGE.action': "Change the target or retry later. This is not an address error and must not lower their reputation.",
     'workspace.failure.TTL_EXPIRED.title': "Result expired",
-    'workspace.failure.TTL_EXPIRED.action': "Run a recheck or raise max-age in the profile revision if that is acceptable.",
+    'workspace.failure.TTL_EXPIRED.action': "Check the addresses again or let results stay fresh for longer in the settings.",
     'workspace.failure.TIME_UNKNOWN.title': "Measurement time is unknown",
     'workspace.failure.TIME_UNKNOWN.action': "A row without a measurement time proves nothing. Measure it again.",
     'workspace.failure.TIME_FUTURE.title': "Measurement time is in the future",
@@ -8453,13 +8461,13 @@ const messages = {
     'workspace.failure.RECIPE_NO_SAMPLES.title': "The row carries no samples",
     'workspace.failure.RECIPE_NO_SAMPLES.action': "A sample list (status and code per attempt) is required to reproduce a measurement honestly.",
     'workspace.failure.E_AUTH_RATE_LIMITED.title': "Key or client exceeded the request rate",
-    'workspace.failure.E_AUTH_RATE_LIMITED.action': "Wait for Retry-After and lower the request rate to the API.",
+    'workspace.failure.E_AUTH_RATE_LIMITED.action': "Wait a little and send requests to the API less often.",
     'workspace.failure.E_LIMIT_BUDGET.title': "The job budget is exhausted",
     'workspace.failure.E_LIMIT_BUDGET.action': "Raise the request, byte or time budget. A zero budget stops the run without bypassing policy.",
     'workspace.failure.E_LIMIT_CONCURRENCY.title': "The concurrency limit is reached",
     'workspace.failure.E_LIMIT_CONCURRENCY.action': "Lower the number of parallel checks or raise the limit if the machine can take it.",
     'workspace.failure.E_TIME_TTL_EXPIRED.title': "The row lifetime expired",
-    'workspace.failure.E_TIME_TTL_EXPIRED.action': "Expired rows await a recheck; raise max-age or run a recheck.",
+    'workspace.failure.E_TIME_TTL_EXPIRED.action': "Check the addresses again or let results stay fresh for longer in the settings.",
     'workspace.failure.E_TIME_UNKNOWN.title': "The row time is unknown",
     'workspace.failure.E_TIME_UNKNOWN.action': "A row without a measured time proves nothing and must be measured again.",
     'workspace.failure.E_TIME_FUTURE.title': "The row time is in the future",
@@ -8467,7 +8475,7 @@ const messages = {
     'workspace.failure.E_TIME_CLOCK_ROLLBACK.title': "The clock rolled back",
     'workspace.failure.E_TIME_CLOCK_ROLLBACK.action': "A previous measurement is void after a clock rollback. Fix the clock and measure again.",
     'workspace.failure.E_TIME_TTL_MISSING.title': "The row records no lifetime",
-    'workspace.failure.E_TIME_TTL_MISSING.action': "A new row without a recorded lifetime is inconsistent: measure it again. A legacy row gets one backfilled deadline.",
+    'workspace.failure.E_TIME_TTL_MISSING.action': "This result does not say how long it is good for. Check the address again.",
     'workspace.failure.E_STATE_SNAPSHOT_STALE.title': "The snapshot is stale",
     'workspace.failure.E_STATE_SNAPSHOT_STALE.action': "Publish a new snapshot: an expired one must not be served as current, while its fresh rows stay.",
     'workspace.failure.E_STATE_NO_SNAPSHOT.title': "No published snapshot",
@@ -8479,7 +8487,7 @@ const messages = {
     'workspace.failure.E_IMPORT_FORMAT.title': "File or source not recognised",
     'workspace.failure.E_IMPORT_FORMAT.action': "Check the format: TXT, CSV, JSON or URI. The failing line is visible in the import report.",
     'workspace.failure.E_STATE_POOL_EMPTY.title': "The pool is empty",
-    'workspace.failure.E_STATE_POOL_EMPTY.action': "The shortfall is shown with a number and a reason. A direct fallback is forbidden: refill from reserve and sources.",
+    'workspace.failure.E_STATE_POOL_EMPTY.action': "No working proxies are left. Add sources or run a check. The app does not go out directly in their place.",
     'workspace.familySteps.pictures': "Add screenshots to the printout or PDF (optional)",
     'workspace.familySteps.choices': "Add screenshots to the guide (optional)",
     'workspace.familySteps.privacy': "Choose a language and phone first. Changing either clears the local files. Use local PNG or JPEG files up to 5 MiB each, without names, links, QR codes or other private details. Check the print preview. Printing does not send files to the phone.",
@@ -8521,16 +8529,16 @@ const messages = {
     'workspace.helpErrors.busy': "Another operation is still using these data.",
     'workspace.helpErrors.wait': "Wait for that operation to finish. Refresh the list before trying again.",
     'workspace.helpErrors.changed': "The selection changed or the confirmation expired.",
-    'workspace.helpErrors.reselect': "Refresh the list, select the entries again and review the new preview.",
+    'workspace.helpErrors.reselect': "Refresh the list and repeat. If you had selected entries, select them again.",
     'workspace.helpErrors.credentials': "The account or key does not allow this action.",
-    'workspace.helpErrors.permission': "Review the permissions for the selected collection. Avoid sending the same request repeatedly.",
+    'workspace.helpErrors.permission': "Check the rights of the API key: it may have expired or been revoked. A new one is made on the page “API Keys”.",
     'workspace.helpErrors.invalid': "The application could not accept the input.",
     'workspace.helpErrors.invalidReply': "The local application returned an unreadable reply.",
     'workspace.helpErrors.storage': "The operation could not read or save local data.",
     'workspace.helpErrors.limit': "The request or selection exceeded a limit.",
     'workspace.helpErrors.smaller': "Reduce the selection or file size and review the request limits.",
     'workspace.helpErrors.disconnected': "The browser lost contact with the desktop app.",
-    'workspace.helpErrors.reconnect': "Open the running desktop app. Check the job status before repeating an action.",
+    'workspace.helpErrors.reconnect': "Check that the app is running and look at the state of the task before you repeat it.",
     'workspace.helpErrors.unknown': "The operation could not finish.",
     'workspace.helpErrors.report': "Review the selected settings. If the problem persists, open “How it works” and prepare a problem report without private data.",
     'workspace.helpErrors.service': "The service temporarily refused the request.",
@@ -8607,7 +8615,7 @@ const messages = {
     'workspace.devSave.version': "The client reported its version. The saved file matches. No build was started.",
     'workspace.devSave.missing': "Client not found in standard installation directories.",
     'workspace.devSave.conflict': "Check for an existing profile, file changes or environment overrides. Refresh your preview or view saved settings. Manage Docker profiles from the CLI.",
-    'workspace.devSave.error': "Could not complete the operation. Check POSIX account permissions and view saved settings before retrying.",
+    'workspace.devSave.error': "It did not work. Check the rights of your account on this computer and look at the saved settings before you repeat.",
     'workspace.wireReport.fields': "Recorded fields of this attempt",
     'workspace.wireReport.sent': "Client sent",
     'workspace.wireReport.received': "Proxy replied",
@@ -8676,7 +8684,7 @@ const messages = {
     'workspace.retentionAuto.plaintext_credentials_present': "Move plaintext credentials to protected storage first.",
     'workspace.retentionAuto.sqlite_version_unsupported': "Archiving requires SQLite 3.27 or newer.",
     'workspace.retentionAuto.saved': "Reduction in allocated database bytes — {n}. Archive files use additional disk space.",
-    'workspace.retentionAuto.reusable': "History archived. Compaction was deferred or the WAL is still in use. SQLite can reuse freed pages.",
+    'workspace.retentionAuto.reusable': "The history is in the archive. The file of the database gets smaller later, when nobody uses it.",
     'workspace.ownChain.skipped': "Skipped",
     'workspace.ownChain.blocked': "Redirect blocked",
     'workspace.ownChain.noResponse': "No HTTP response",
@@ -8929,11 +8937,18 @@ const messages = {
     'workspace.personal.balanceHeld': "An interrupted session left its balance reserved.",
     'error.unexpected': 'The operation could not be completed. Refresh the page and check the settings.',
     'error.accessDenied': 'Access denied. Check your permissions and the requested address.',
-    'error.sourceRead': 'Could not read the source. Check the list address and format.',
+    'error.siteRefuses': "The site does not let this address in or asks to sign in.",
+    'error.sourceRead': "Could not load or read the source. Check its address and the format of the list, then try again.",
+    'error.sourceWhich': "Choose a source from the catalog or enter the address of a list.",
+    'error.sourceFormat': "The list does not have the chosen format, or the site has changed it. Check the format of the source or choose another one.",
+    'error.sourceSlow': "The source did not answer in time. Try again later or choose another one.",
+    'error.sourceMoved': "The address of this source leads to another place. Open it in a browser and enter the final address of the list.",
+    'error.sourcePause': "This source failed several times and is resting. The app tries it again later by itself.",
+    'error.sourceRules': "The site of this source does not allow programs to read the list. Choose another source.",
     'error.input': 'Check the input and try again.',
-    'error.storage': 'Cannot access local data. Check folder permissions and free space.',
-    'error.connection': 'The connection failed. Check your network and the service address.',
-    'error.limit': 'A limit was reached. Reduce the workload or review the limits.',
+    'error.storage': "Could not read or save the data. Check the access to the data folder and the free space, then try again.",
+    'error.connection': "The connection failed. Check your internet, the address and the port, then try again.",
+    'error.limit': "A limit of time, size or number was reached. Take less at once or raise the limit in the settings.",
     'error.logHidden': 'Unrecognized log entry hidden to protect private data.',
     'error.retryAfter': 'Wait at least {seconds} seconds before trying again.',
     'workspace.comparison.networkType': "Network type",
@@ -9350,6 +9365,7 @@ const messages = {
     'workspace.unblock.keys.shown': "Shown {shown} of {total}",
     'workspace.unblock.keys.none': "Nothing found. Clear the search or try another name.",
     'workspace.unblock.keys.use': "Use",
+    'workspace.unblock.keys.useNew': "Use it now",
     'workspace.unblock.keys.current': "In use",
     'workspace.unblock.keys.off': "Off",
     'workspace.unblock.keys.untested': "Not checked",
@@ -9649,6 +9665,7 @@ const messages = {
     'workspace.unblock.buy.then': "Press “Set up” below: first you see everything that will change on the server. Then press “Set up the server” and “Connect”, and show the code to your phone.",
     'workspace.unblock.buy.run': "Set up",
     'workspace.unblock.buy.needKey': "Create a key in step 1 first and put it on the server. Without it the app cannot get in.",
+    'workspace.unblock.buy.hasKey': "I already have an SSH key",
     'workspace.unblock.buy.compare': "Compare: free, own, ready paid VPN",
     'workspace.unblock.buy.c.free': "Free servers.",
     'workspace.unblock.buy.c.freeText': "Nothing to pay or to set up. Strangers run them: the owner sees which sites you open, and a server can vanish any day. Good for reading, not for passwords and the bank.",
@@ -9992,25 +10009,41 @@ const messages = {
     'workspace.unblock.ev.other': "The connection state changed",
     'workspace.unblock.err.generic': "It did not work. Try again. If it repeats, open the details and send the code to the developers.",
     'workspace.unblock.err.badKey': "This does not look like a link or a proxy. Copy it once more, from the first letter to the last.",
+    'workspace.unblock.err.emptyField': "The field is empty. Paste the whole link there, from the first letter to the last.",
     'workspace.unblock.err.badKind': "The app does not support this kind of server. Ask for another one where you got it.",
-    'workspace.unblock.err.tooMany': "Too many keys at once. Add them in parts or delete the ones you do not need.",
+    'workspace.unblock.err.keyPassphrase': "This SSH key has a password of its own, and the app cannot enter it. Ask for a key without one.",
+    'workspace.unblock.err.localOnly': "This server works only on your computer, like Tor or a tunnel. It is no use to others. Choose another one.",
+    'workspace.unblock.err.tooMany': "That is too much at once. Take something out or add it in parts.",
     'workspace.unblock.err.subscription': "The subscription did not load. Your previous keys are kept. Check the address or try from another network.",
     'workspace.unblock.err.insecure': "The subscription address must start with https://. Check it and paste again.",
     'workspace.unblock.err.noKeys': "First add a server link, read a QR code, or choose a way without a server.",
+    'workspace.unblock.err.gone': "It is not here any more: it was deleted or moved earlier.",
     'workspace.unblock.err.noneWork': "No server answered. Try another country or switch networks.",
-    'workspace.unblock.err.component': "A part of the app did not download or does not start. Check the internet and try again.",
-    'workspace.unblock.err.busy': "The previous action is still running. Wait for it or press “Cancel”.",
+    'workspace.unblock.err.noServerThere': "No server in this country works right now. Choose another country.",
+    'workspace.unblock.err.component': "A part of the app does not start or is damaged. Try again: if it has to, the app downloads it anew.",
+    'workspace.unblock.err.notHere': "This part of the app does not exist for your computer. Choose another way.",
+    'workspace.unblock.err.downloadFailed': "A part of the app did not download. What has arrived is kept: try again, and it goes on from there.",
+    'workspace.unblock.err.busy': "This is already running or already on. Wait a moment.",
     'workspace.unblock.err.expired': "Something changed since the review. Look through it again and confirm.",
     'workspace.unblock.err.consent': "Only public servers are left. First read about the risk and agree to it.",
     'workspace.unblock.err.terms': "First accept the terms of the service.",
     'workspace.unblock.err.carrierNat': "Your provider does not let others connect to this computer. Try another provider or set up your own server.",
-    'workspace.unblock.err.ssh': "Could not work with the server. Check the address, user, key file and fingerprint.",
+    'workspace.unblock.err.router': "The router did not open a way in to this computer. Turn on UPnP in its settings or set up your own server.",
+    'workspace.unblock.err.ssh': "Could not sign in to the server. Check the address, the user name and the key file.",
+    'workspace.unblock.err.sshMissing': "This computer has no ssh program. In Windows add “OpenSSH Client” in the optional features, in Linux install openssh-client. Then try again.",
+    'workspace.unblock.err.sshSilent': "The server does not answer. Check its address and that it is on in the panel of the hosting company.",
     'workspace.unblock.err.cover': "This cover site is not suitable. Choose another large site.",
     'workspace.unblock.err.tor': "Tor did not start. Install Tor Browser and try again.",
+    'workspace.unblock.err.torOff': "Tor is not connected now. Turn it on and wait until it is connected.",
+    'workspace.unblock.err.torOn': "Tor is already running, here or in another copy of the app. Turn it off there and try again.",
     'workspace.unblock.err.bridges': "These bridges do not work. Get new ones and paste them in full.",
     'workspace.unblock.err.system': "The settings of the computer did not change. Try again: the system may ask for your password.",
+    'workspace.unblock.err.recovery': "The internet settings from the last connection are not back yet. Bring them back first, then connect again.",
     'workspace.unblock.err.port': "The port on this computer is taken. Close the program that uses it and try again.",
     'workspace.unblock.err.storage': "Could not save. Check free space and access to the app folder.",
+    'workspace.unblock.err.fileNewer': "A newer version of the app made this file. Update the app and try again.",
+    'workspace.unblock.err.fileExists': "There is already something with this name. Choose another folder or another name.",
+    'workspace.unblock.err.storeBusy': "Another copy of the app is changing the list of servers right now. Close it or wait a moment, then try again.",
     'workspace.unblock.err.offline': "There is no internet. Check Wi-Fi or the cable and try again.",
     'workspace.unblock.err.badSite': "Enter a site address, for example example.org.",
     'workspace.unblock.err.disabled': "This is not available in the current mode of the app. Restart it as usual on this computer.",
@@ -10247,7 +10280,7 @@ const messages = {
     'workspace.unblock.group.more': "More",
     'workspace.unblock.group.moreHint': "Your own server, a Cloudflare key, what happened",
     'workspace.unblock.invite.title': "An invitation from someone close",
-    'workspace.unblock.invite.hint': "Ask someone who lives where sites open freely to install this app and open “{ways}”, then “{experts}” and “{share}”. Paste what they send you here.",
+    'workspace.unblock.invite.hint': "Ask someone who lives where sites open freely to install this app and open “{ways}”, then “{experts}” and “{share}”. Paste what they send you here. An ordinary server link fits as well.",
     'workspace.unblock.invite.label': "Invitation",
     'workspace.unblock.copy': "Copy",
     'workspace.unblock.job.download': "Downloading the app…",
@@ -10491,7 +10524,7 @@ const messages = {
     'workspace.unblock.err.taskExpired': "The task has expired. Make a new one.",
     'workspace.unblock.err.notSame': "The fingerprint is different. Do not go on: this may be another server.",
     'workspace.unblock.err.wrongPassword': "The password does not fit. Check it and try again.",
-    'workspace.unblock.err.badFile': "The file is damaged or was changed on the way. Ask for it again.",
+    'workspace.unblock.err.badFile': "This file does not fit: it is empty, damaged or of another kind. Ask for it again.",
     'workspace.unblock.err.nothingToShare': "Choose keys or an app to give.",
     'workspace.unblock.err.bigCodes': "Too much for codes. Choose fewer keys or make a file.",
     'workspace.unblock.err.nothingToReport': "There is nothing to tell yet. First check your keys.",
@@ -10844,6 +10877,8 @@ const messages = {
     'workspace.unblock.mine.use': "Check and connect",
     'workspace.unblock.err.proxySilent': "There is no answer from this proxy. Check the address and the port, or ask the seller.",
     'workspace.unblock.err.ownProxies': "“My proxies” cannot be read now. Unlock the password store on that page and try again.",
+    'workspace.unblock.err.vaultLost': "The system no longer has the key to the lock of your servers. Open the page of the lock: a copy of your servers helps, or a new start without them.",
+    'workspace.unblock.err.vaultLocked': "Your servers are locked, and the system did not give the key. Unlock the password store of the computer and try again. Nothing is deleted.",
     'workspace.unblock.ev.siteStopped': "A site stopped opening",
     'workspace.unblock.ev.fewProxies': "Few checked proxies were left",
     'workspace.unblock.err.unclearProxy': "It is unclear where the login is in this line. Write it like this: login:password@address:port.",
@@ -10903,6 +10938,7 @@ const messages = {
     'workspace.unblock.reserve.note': "A reserve for the day when only approved sites open. Nothing can be downloaded then, so the app collects working public servers in advance and tries those at approved addresses first.",
     'shell.moreSettings': "More settings",
     'shell.country': "Country",
+    'shell.count': "How many to find",
     'shell.anyCountry': "Any country",
     'shell.foundMinute': "Found this minute",
     'shell.checkedOf': "Checked {done} of {total}",
@@ -11089,17 +11125,22 @@ const messages = {
     'workspace.unblock.undo.done': "Done and checked",
     'workspace.unblock.undo.none': "Checked: nothing was on",
     'workspace.unblock.undo.f.profile': "Remove the DNS profile in the settings of the computer, then check again.",
+    'workspace.unblock.undo.f.profileAfter': "Remove the DNS profile in the settings of the computer.",
     'workspace.unblock.undo.f.port_map_failed': "The router did not confirm it. Try again in your home network.",
+    'workspace.unblock.undo.f.recovery_pending': "The former internet settings are not back yet. Try again: the system may ask for the password.",
     'workspace.unblock.undo.f.login_other': "Another copy of the app starts with the computer. Turn it off there.",
     'workspace.unblock.undo.f.session_busy': "Another copy of the app holds the settings. Close it and try again.",
     'workspace.unblock.undo.f.administrator_required': "The DNS was changed as an administrator. Give it back the same way.",
     'workspace.unblock.undo.f.other': "It did not work. Try again.",
+    'workspace.unblock.undo.terminal': "The app runs from the terminal, so it is deleted there as well: proxy-workbench unblock undo --everything",
     'workspace.unblock.undo.run': "Put everything back",
+    'workspace.unblock.undo.verify': "Check and go on to deleting the data",
     'workspace.unblock.undo.again': "Check again",
     'workspace.unblock.undo.allDone': "The computer is set up as before.",
     'workspace.unblock.undo.notAll': "Not everything yet: look at the lines without a tick.",
     'workspace.unblock.undo.data': "Delete my servers, passwords and results too?",
     'workspace.unblock.undo.facts': "Servers: {servers}. Passwords: {passwords}. On the disk: {size}.",
+    'workspace.unblock.undo.factsLocked': "Servers: the lock is closed, so nobody can count them. Passwords: {passwords}. On the disk: {size}.",
     'workspace.unblock.undo.risk': "They cannot be brought back. Files that the app made go too: copy the ones you need to another folder.",
     'workspace.unblock.undo.list': "What exactly goes",
     'workspace.unblock.undo.strange': "The app leaves these alone:",
@@ -11259,32 +11300,32 @@ const messages = {
     'workspace.unblock.cable.state.done': "Done. Workbench VPN is installed and opened on the phone.",
     'workspace.unblock.cable.state.done_open_manual': "Done. Workbench VPN is installed. Open it on the phone.",
     'workspace.unblock.cable.state.failed': "Could not install: {reason}",
-    'workspace.unblock.cable.err.incompatible_update': "Another copy of Workbench VPN with a different signature is already on the phone. We do not remove it automatically.",
+    'workspace.unblock.cable.err.incompatible_update': "Another copy of Workbench VPN with a different signature is on the phone. Remove it there yourself, its servers go with it, and check again.",
     'workspace.unblock.cable.err.insufficient_storage': "Not enough free space on the phone. Free at least 200 MB and try again.",
     'workspace.unblock.cable.err.downgrade_refused': "A newer version is already installed on the phone.",
     'workspace.unblock.cable.err.device_policy_refused': "The phone refused USB installation. Allow Install via USB in Developer options (or turn off Auto Blocker on Samsung).",
     'workspace.unblock.cable.err.installation_cancelled': "The installation was cancelled on the phone.",
-    'workspace.unblock.cable.err.android_verification_failed': "Android refused to verify the app file.",
-    'workspace.unblock.cable.err.invalid_apk': "The downloaded file is damaged or does not match this phone.",
-    'workspace.unblock.cable.err.android_install_refused': "Android refused the installation.",
+    'workspace.unblock.cable.err.android_verification_failed': "Android could not check the app. Turn on the internet on the phone and check again.",
+    'workspace.unblock.cable.err.invalid_apk': "The downloaded file is damaged or does not fit this phone. Check again later.",
+    'workspace.unblock.cable.err.android_install_refused': "Android refused to install the app. Check the free space and the protection against unknown apps on the phone, then check again.",
     'workspace.unblock.cable.err.installation_unconfirmed': "Could not confirm the result. Check the phone before trying again.",
     'workspace.unblock.cable.err.device_changed': "The phone was disconnected or changed. Check again.",
     'workspace.unblock.cable.err.device_offline': "The phone stopped responding over USB. Reconnect the cable.",
     'workspace.unblock.cable.err.primary_user_required': "Switch the phone to its main user profile and try again.",
-    'workspace.unblock.cable.err.unsupported_abi': "This phone processor is not supported by the release APK.",
+    'workspace.unblock.cable.err.unsupported_abi': "The app does not work on the processor of this phone. Take another device.",
     'workspace.unblock.cable.err.unsupported_adb': "The installed adb is too old. Update Android Platform Tools from Google.",
     'workspace.unblock.cable.err.adb_server_version_mismatch': "Another adb version is already running on this computer. Close it or update Android Platform Tools.",
-    'workspace.unblock.cable.err.adb_server_required': "Could not start the local adb server on this computer.",
-    'workspace.unblock.cable.err.adb_command_failed': "adb returned an error. Reconnect the cable and check again.",
+    'workspace.unblock.cable.err.adb_server_required': "The adb program on this computer does not answer. Start it with “adb start-server” and check again.",
+    'workspace.unblock.cable.err.adb_command_failed': "The phone did not answer as expected. Reconnect the cable and check again.",
     'workspace.unblock.cable.err.android_tools_changed': "The adb file changed during the check. Check again.",
-    'workspace.unblock.cable.err.package_state_unavailable': "Could not read the installed app version on the phone.",
-    'workspace.unblock.cable.err.retained_package_or_state_changed': "Android still keeps data of an older removed copy on this phone.",
-    'workspace.unblock.cable.err.signer_mismatch': "The downloaded file does not have the project signing certificate.",
-    'workspace.unblock.cable.err.apk_signature_failed': "The app signature check failed.",
-    'workspace.unblock.cable.err.altered': "The downloaded file does not match the release checksum.",
-    'workspace.unblock.cable.err.unverified': "No trusted release checksum was found for this file.",
-    'workspace.unblock.cable.err.mirrors_failed': "Could not download the app file. Check your internet connection.",
-    'workspace.unblock.cable.err.tool_timeout': "The phone or adb took too long to respond.",
+    'workspace.unblock.cable.err.package_state_unavailable': "Could not read the version of the app on the phone. Unlock the screen and check again.",
+    'workspace.unblock.cable.err.retained_package_or_state_changed': "Android still keeps data of an older copy. Restart the phone and check again.",
+    'workspace.unblock.cable.err.signer_mismatch': "The downloaded file is not signed by this project, so it was not installed. Check again later.",
+    'workspace.unblock.cable.err.apk_signature_failed': "The signature of the app did not pass the check, so it was not installed. Check again later.",
+    'workspace.unblock.cable.err.altered': "The downloaded file does not match the release, so it was not installed. Check again later.",
+    'workspace.unblock.cable.err.unverified': "There is no checksum for this file, so it was not installed. Check again later.",
+    'workspace.unblock.cable.err.mirrors_failed': "The app did not download. Check the internet on this computer and check again.",
+    'workspace.unblock.cable.err.tool_timeout': "The phone or the app on this computer does not answer. Reconnect the cable and check again.",
     'workspace.unblock.cable.err.confirm_expired': "The check expired. Press Check again.",
     'workspace.unblock.cable.err.cancelled': "Installation cancelled.",
     'workspace.unblock.cable.err.fallback': "Unexpected error. Reconnect the cable and check again.",
@@ -11320,7 +11361,7 @@ const messages = {
     'workspace.unblock.tvinstall.unsupported': "Choose a supported TV with Android 8 or later, or Fire OS 7 or later.",
     'workspace.unblock.tvinstall.owner': "Switch to the main user on the TV and search again.",
     'workspace.unblock.tvinstall.present': "Workbench VPN or its saved data is already on the TV. Existing copies are kept.",
-    'workspace.unblock.tvinstall.unsafe': "The download or verification failed. No file was sent to the TV.",
+    'workspace.unblock.tvinstall.unsafe': "The app did not download or did not pass the check. Nothing was sent to the TV. Check the internet and search for the TV again.",
     'workspace.unblock.tvinstall.unknown': "Check the app list on the TV before trying again. The result could not be confirmed.",
     'workspace.unblock.tvinstall.failed': "Check debugging and the address on the TV, then search again. You can also use a USB stick.",
     'workspace.unblock.tvinstall.cancelled': "Stopped. If the transfer had begun, check the app list on the TV.",
@@ -11474,10 +11515,10 @@ const messages = {
     'workspace.unblock.err.proxyPaidOut': "The term or the traffic of the proxy is used up. Renew it with the seller.",
     'workspace.unblock.err.proxyBusy': "Too many connections at once. Wait, or close other programs that use this proxy.",
     'workspace.unblock.err.proxyNoHttps': "The proxy opens only pages without HTTPS. It is no use for today’s sites.",
-    'workspace.unblock.err.proxyForbids': "The proxy forbids this site.",
+    'workspace.unblock.err.proxyForbids': "The proxy does not allow this site. Take another proxy for it.",
     'workspace.unblock.err.proxyNoWay': "The proxy answers but has no way to the internet itself. Take another one.",
     'workspace.unblock.err.proxyOtherKind': "The proxy is of another kind than written. Delete it and paste the line without http:// or socks5://.",
-    'workspace.unblock.err.proxyCertificate': "The certificate of the proxy itself is wrong. Ask the seller for an address without encryption.",
+    'workspace.unblock.err.proxyCertificate': "The certificate of this proxy does not pass the check. Ask the seller for another address.",
     'workspace.unblock.err.socks4': "This is SOCKS4, it does not work here. Ask the seller for SOCKS5 or HTTP.",
     'workspace.unblock.err.brackets': "Put the IPv6 address in brackets: [2001:db8::1]:1080.",
     'workspace.unblock.err.intercepted': "Somebody opens protected connections on the way. Do not enter passwords here.",
@@ -11960,7 +12001,7 @@ const messages = {
     'workspace.unblock.ev.ownForges': "Your own server or its network forges sites. Enter no passwords",
     'workspace.unblock.ev.ownSilent': "Your server stopped answering",
     'workspace.unblock.err.addressVisible': "Sites would see your address through this server, so it was not used. Try another server or country.",
-    'workspace.unblock.err.addressUnknown': "Could not check which address sites see, so nothing was connected. Try again or allow it in “Which sites go through the connection”.",
+    'workspace.unblock.err.addressUnknown': "Could not check which address sites see, so we did not connect. Try again or turn off “Always hide my address”.",
     'workspace.unblock.err.serverForged': "The server forged sites, so we closed the connection. Choose another server or press “Disconnect”.",
     'workspace.unblock.err.ownSilent': "Your server does not answer.",
     'workspace.unblock.auto.r.unknown': "address not checked",
@@ -11973,11 +12014,11 @@ const messages = {
     'workspace.unblock.auto.r.device': "does not work for the whole computer",
     'workspace.unblock.home.bypass': "Opens around the block: {sites}",
     'workspace.unblock.own.mine': "My own proxy",
-    'workspace.unblock.own.paste': "Paste the line from the seller",
-    'workspace.unblock.own.example': "Paste a server link or an address like {line}",
+    'workspace.unblock.own.paste': "Paste a server link or a proxy",
+    'workspace.unblock.own.example': "From a friend, your own server or a seller. A proxy looks like this: {line}",
     'workspace.unblock.own.check': "Check and connect",
     'workspace.unblock.own.else': "What else fits",
-    'workspace.unblock.own.elseText': "VLESS, Trojan and Shadowsocks links, and subscription links. Paste them into the same field.",
+    'workspace.unblock.own.elseText': "VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC and WireGuard links, and subscription links. Paste them into the same field.",
     'workspace.unblock.wgConf.link': "I have a .conf or .ovpn file",
     'workspace.unblock.wgConf.title': "VPN file: WireGuard (.conf) or OpenVPN (.ovpn)",
     'workspace.unblock.wgConf.hint': "Choose a WireGuard, AmneziaWG (.conf) or OpenVPN (.ovpn) file or drop it here. The owner of this server will see which sites you open. Keys stay hidden and are not written to the log.",
@@ -12157,7 +12198,8 @@ const messages = {
     'workspace.unblock.check.speed.web': "Slow",
     'workspace.unblock.check.speed.webHint': "Enough for sites and music. Video may stop now and then.",
     'workspace.unblock.check.speed.slow': "Very slow",
-    'workspace.unblock.check.speed.slowHint': "Even sites will open slowly. The cause may be the server or your own internet.",
+    'workspace.unblock.check.speed.slowHint': "Even sites will open slowly. The cause is the server or your own internet: with the VPN off the check shows which.",
+    'workspace.unblock.check.speed.slowOwn': "Even sites open slowly. That is your internet itself, a VPN cannot make it faster.",
     'workspace.unblock.check.ip': "Address",
     'workspace.unblock.check.country': "Country",
     'workspace.unblock.check.provider': "Provider",
@@ -12229,7 +12271,7 @@ const messages = {
     'workspace.unblock.check.moved': "The connection has changed since then. Check again.",
     'workspace.unblock.check.nextFailed': "The app could not move to another server. Try again.",
     'workspace.unblock.check.real': "You are not connected, and your settings keep your address hidden. This check would show your real address to the services below. Connect first, or press the button if that is all right.",
-    'workspace.unblock.check.cost': "One check loads up to 25 MB.",
+    'workspace.unblock.check.cost': "One check loads up to 25 MB. On a slow connection that takes a few minutes.",
     'workspace.unblock.check.who': "Who is asked",
     'workspace.unblock.check.whoText': "Speed: Cloudflare. Address and lists: Cloudflare, Team Cymru, proxycheck.io, DroneBL, SpamCop, blocklist.de and the Tor Project. Address in the browser: Cloudflare (STUN). Names of sites: bash.ws. They see the address that is checked. They do not learn which sites you open.",
     'shell.checkRun': "Check speed and cleanliness",
@@ -12472,6 +12514,10 @@ const messages = {
     'quickStart.openSources': "Check sources",
     'eco.title': "Eco mode",
     'eco.advice': "Suggested limit on this device: {n} parallel checks. Applies to new checks until you quit.",
+    'eco.turnOff': "Turn it off",
+    'eco.on': "Eco mode is on: at most {n} addresses at once, until you quit the app.",
+    'eco.turnOn': "Turn on eco mode",
+    'eco.offer': "On this computer a check runs more calmly with at most {n} addresses at once.",
     'quality.live': "Auto-refresh",
     'quality.updated': "Updated",
     'quality.changed': "New data available",
@@ -13410,7 +13456,7 @@ const messages = {
     'alltools.homepc.words': "удалённый рабочий стол файлы moonlight steam link wireguard rdp vnc sftp smb пригласить друга minecraft порт",
     'alltools.undo.title': "Убрать всё с этого компьютера",
     'alltools.undo.line': "Вернёт настройки компьютера, потом удалит данные",
-    'alltools.undo.words': "удалить приложение программу деинсталляция стереть сбросить очистить",
+    'alltools.undo.words': "удалить убрать приложение программу деинсталляция стереть сбросить очистить вернуть всё как было откатить",
     'alltools.vault.title': "Замок для ключей",
     'alltools.vault.line': "Запирает серверы и пароли в хранилище ключей системы",
     'alltools.vault.words': "замок связка ключей keychain dpapi секреты шифрование пароль",
@@ -13495,6 +13541,7 @@ const messages = {
     'nav.results': 'Результаты',
     'nav.sources': 'Источники',
     'nav.help': 'Как это работает',
+    'start.opening': "Открываем…",
     'sidebar.local': 'Работает на вашем устройстве',
     'sidebar.data': 'Данные и результаты хранятся<br>в локальной папке data.',
     'common.saveSettings': 'Сохранить настройки',
@@ -13675,7 +13722,7 @@ const messages = {
     'gateway.offline': 'Отключён',
     'recovery.skippedInvalid': 'До фильтрации пропущено повреждённых замеров — {count}. Они не вошли в итоги таблицы. Записи в базе не изменены.',
     'recovery.unreadable': 'Не удалось прочитать ни одного замера в выбранной области.',
-    'results.noneYet': 'Ещё нет результатов. Запустите проверку на первой вкладке.',
+    'results.noneYet': "Результатов пока нет. Откройте «Проверка» и нажмите «Найти и проверить».",
     'results.noneMatching': 'По этим условиям пока нет подходящих прокси.',
     'results.total': '{count} подходящих',
     'results.details': 'Детали ↗',
@@ -13721,6 +13768,7 @@ const messages = {
     'unit.min': 'мин',
     'unit.ms_badge': 'мс',
     'geo.countries': 'Страны',
+    'quickStart.multiCountries': "Несколько стран (коды через запятую)",
     'geo.countriesHint': 'ISO-коды. Адреса из других стран пропускаются ещё до проверки, поэтому проход намного короче.',
     'want.label': 'Остановиться после',
     'want.hint': '0 — проверить всё. Иначе проверка завершится, как только найдётся столько подходящих прокси.',
@@ -13747,6 +13795,7 @@ const messages = {
     'check.connectTimeoutHint': 'Мёртвые адреса отсеиваются быстрее; на весь запрос по-прежнему действует основной таймаут.',
     'check.failFast': 'Досрочно отбраковывать безнадёжные прокси',
     'check.checkCertificates': 'Проверять сертификаты других сайтов',
+    'check.checkCertificatesHint': "Для публичных списков. Ваши собственные списки не трогаем: там каждое соединение может стоить вам денег.",
     'results.certNotCompared': 'Сертификаты не сверены',
     'results.certNotComparedHint': 'Этот прокси SOCKS4 не принимает имена сайтов, поэтому программа не смогла сверить его сертификаты.',
     'check.failFastHint': 'Оставшиеся попытки пропускаются, когда порог успешности уже недостижим. Сильно ускоряет большие списки.',
@@ -13860,7 +13909,7 @@ const messages = {
     'toast.gatewayCopied': 'Адрес прокси скопирован.',
     'api.label': 'API для своих программ:',
     'api.copy': 'Скопировать',
-    'api.hint': "Отдаёт прокси из последнего экспорта: /random один, /proxies весь список. Можно добавить country, protocol, max_latency, anonymity и limit.",
+    'api.hint': "Отдаёт последний экспорт. Можно добавить country, protocol, max_latency, anonymity, limit и format (txt или json). С /random вместо /proxies придёт один адрес.",
     'toast.apiCopied': 'Адрес API скопирован.',
     'toast.copied': 'Скопировано прокси: {count}.',
     'toast.copyEmpty': 'На этой странице нечего копировать.',
@@ -14128,7 +14177,7 @@ const messages = {
     'cat.reasons': 'Отклонено потому что',
     'cat.previewTitle': 'Предпросмотр: {name}',
     'cat.previewNote': 'Только доступность и формат. Эти адреса не проверялись как прокси и не попадают в базу.',
-    'cat.previewFailed': 'Проверка не завершилась: {reason}.',
+    'cat.previewFailed': "Не удалось проверить источник: {reason}. Проверьте его адрес и формат, затем повторите.",
     'cat.previewTruncated': 'Проверка остановилась по собственному лимиту ({bytes} байт, {records} записей); остаток списка не считывался.',
     'cat.addTitle': 'Добавить свой адрес списка',
     'cat.addUrl': 'Адрес списка',
@@ -14186,17 +14235,17 @@ const messages = {
     'own.collect': 'Только собрать адреса',
     'collect.starting': 'Запускаем сбор адресов…',
     'collect.live': 'Сбор: {done} / {total} источников. Адресов в базе: {count}.',
-    'collect.complete': 'Сбор завершён. Адресов в базе: {count}. Этот сбор не проверяет их работоспособность. Запустите «Найти и проверить» для проверки.',
+    'collect.complete': "Сбор завершён. Адресов в базе: {count}. Они ещё не проверены: откройте «Проверка» и нажмите «Найти и проверить».",
     'collect.stopped': 'Сбор остановлен. Адресов в базе: {count}. Этот сбор не проверяет их работоспособность.',
-    'collect.failed': 'Ошибка сбора: {reason}. Журнал доступен на вкладке «Проверка».',
-    'collect.workerError': 'код завершения процесса {code}',
+    'collect.failed': "Сбор не удался: {reason}. Причины покажет «Показать отчёт источников».",
+    'collect.workerError': "фоновое задание остановилось с кодом {code}",
     'collect.disconnected': 'Статус сбора недоступен: {reason}. Ожидаем соединение…',
     'collect.empty': 'Пригодных адресов не получено. Адресов в базе: {count}.',
     'collect.sourceErrors': ' Источников с ошибками: {count}.',
     'collect.report': 'Показать отчёт источников',
     'report.title': 'Отчёт по источникам',
     'report.none': 'Загрузки ещё не было',
-    'report.denylistError': 'Ошибка чтения denylist — проверка будет неопределённой',
+    'report.denylistError': "Не удалось прочитать чёрный список. Проверьте его файл и повторите сбор.",
     'report.loaded': '{done} / {total} загружены полностью',
     'report.empty': 'Здесь будут результаты последнего сбора.',
     'report.source': 'Источник {number}',
@@ -14242,7 +14291,7 @@ const messages = {
     'target.sha256': 'SHA-256 тела ответа (необязательно)',
     'target.sha256Placeholder': 'Ожидаемый хеш ответа',
     'error.app': 'Ошибка приложения',
-    'error.timeout': 'Запрос длился слишком долго; операция может ещё завершиться в фоне.',
+    'error.timeout': "Ответ не пришёл вовремя. Задание может ещё выполняться: посмотрите на его состояние, прежде чем повторять.",
     'error.network': 'Сервер недоступен. Приложение ещё запущено?',
     'programClosed.title': "Proxy Workbench закрыт",
     'programClosed.lead': "Вкладка работает, пока запущена программа. Откройте программу, и вкладка вернётся сама.",
@@ -14262,14 +14311,15 @@ const messages = {
     'programClosed.back.text': "На странице остался ваш текст. Скопируйте его, если он нужен, и обновите страницу.",
     'programClosed.back.reload': "Обновить страницу",
     'programClosed.back.copy': "Сначала скопировать текст",
-    'error.langPack': 'Не удалось загрузить этот языковой пакет.',
+    'error.langPack': "Этот язык не загрузился. Обновите страницу или выберите другой.",
     'error.maxTargets': 'Максимум 20 сервисов.',
     'error.needTarget': 'Нужен хотя бы один сервис.',
     'error.statusFormat': 'Укажите HTTP-коды: например 200, 204 или 200-299.',
     'error.statusRange': 'HTTP-код должен быть от 100 до 599.',
     'error.headersJson': 'Заголовки сервиса должны быть корректным JSON.',
     'error.urlRequired': 'Введите URL каждого сервиса.',
-    'error.fileNotReady': 'Файл ещё не готов.',
+    'error.fileNotReady': "Файл ещё не готов. Дождитесь конца проверки и повторите.",
+    'error.listTooLong': "Список слишком длинный для этого окна. Сохраните его файлом на странице с результатами.",
     'toast.saved': 'Настройки сохранены.',
     'toast.exporting': 'Формируем файлы по выбранным фильтрам.',
     'toast.started': 'Запуск принят. Прогресс появится через несколько секунд.',
@@ -14282,7 +14332,7 @@ const messages = {
     'sources.fileDropHint': 'или перетащите файл сюда (.txt, .list)',
     'report.statusDone': 'Выполнено',
     'report.statusError': 'Ошибка',
-    'report.statusBlocked': 'Заблокировано',
+    'report.statusBlocked': "В чёрном списке",
     'report.statusEmpty': 'Пустой список',
     'report.statusNoValid': 'Нет адресов',
     'details.attemptNum': 'Попытка #{number}',
@@ -14634,7 +14684,7 @@ const messages = {
     'targetHealth.response_limit': 'Ответ больше лимита',
     'targetHealth.tip.response_limit': 'Сверьте размер ожидаемого ответа с установленным лимитом.',
     'targetHealth.other': 'Прочее или неизвестно',
-    'targetHealth.tip.rate_limit': 'Проверьте ограничения сервиса на частоту запросов и снизьте нагрузку.',
+    'targetHealth.tip.rate_limit': "Сервис или источник просит меньше запросов. Подождите немного и снизьте скорость проверки.",
     'targetHealth.tip.proxy_auth': 'Проверьте настройки доступа к прокси.',
     'targetHealth.tip.http_5xx': 'Проверьте состояние сервиса, прежде чем оценивать адреса.',
     'targetHealth.tip.assertion': 'Сверьте требования к содержимому с образцом корректного ответа.',
@@ -14856,7 +14906,7 @@ const messages = {
     'marksFile.apply': 'Импортировать пометки',
     'marksFile.confirmReplace': 'Импортировать и заменить заметки ({n})',
     'marksFile.select': 'Выберите хотя бы одно поле.',
-    'marksFile.invalid': 'Выберите корректный файл пометок Proxy Workbench.',
+    'marksFile.invalid': "Это не файл пометок Proxy Workbench. Выберите тот, который сохранили кнопкой «{export}».",
     'marksFile.wrongPicker': 'Для этого файла выберите «Восстановить пометки».',
     'marksFile.large': 'Файл пометок должен быть меньше 32 МиБ.',
     'marksFile.unchanged': 'При этих настройках изменений нет.',
@@ -14961,11 +15011,11 @@ const messages = {
     'freshFile.save': 'Скачать свежие ({count})',
     'freshFile.saving': 'Готовим файл…',
     'freshFile.archive': 'Обычные файлы содержат снимок целиком. Потеряли актуальность {count} из {total} замеров. Для выгрузки с фильтрами выберите «Скачать свежие» на вкладке «Свежие».',
-    'freshFile.scope': 'Все страницы с текущими фильтрами и сортировкой, независимо от выделения и поля «Топ». Входят только замеры, актуальные одновременно в таблице и опубликованном снимке. Исходные файлы сохраняются.',
+    'freshFile.scope': "Все страницы с текущими фильтрами и сортировкой, независимо от выделения и числа выше. Входят только замеры, актуальные одновременно в таблице и опубликованном снимке. Исходные файлы сохраняются.",
     'freshFile.none': 'Нет подходящих замеров, актуальных одновременно в таблице и снимке.',
     'freshFile.limit': 'Для этого файла доступно до {limit} строк. Сузьте выборку с помощью фильтров.',
     'freshFile.changed': 'Замеры или фильтры изменились. Проверьте обновлённую таблицу и повторите скачивание.',
-    'freshFile.failed': 'Не удалось подготовить файл. Обновите таблицу и проверьте фильтры.',
+    'freshFile.failed': "Не удалось подготовить файл. Обновите таблицу, а если не поможет, запустите проверку ещё раз.",
     'freshFile.saved': 'Началось скачивание. Строк в файле — {count}.',
     'recovery.active': 'Активные фильтры',
     'recovery.search': 'Поиск',
@@ -15060,7 +15110,7 @@ const messages = {
     'tb.anon': "Скрывает ваш адрес",
     'tb.min': "Удачных проверок",
     'tb.latency': "Самый медленный ответ, мс (0: любой)",
-    'tb.top': "Сколько показать (0: все)",
+    'tb.top': "Не больше в файле (0: все)",
     'tb.hosting': "Хостинги",
     'tb.copyPage': 'Скопировать страницу',
     'gateway.poolSize': 'Прокси в пуле',
@@ -15074,7 +15124,7 @@ const messages = {
     'mobile.android1': 'Установите sing-box или Hiddify из Google Play',
     'mobile.android2': 'Добавьте профиль через файл конфига или LAN QR-код',
     'mobile.android3': 'Нажмите «Подключить» для маршрутизации трафика',
-    'toast.banned': 'Добавлено {count} прокси в локальный черный список.',
+    'toast.banned': "Добавлено {count} прокси в локальный чёрный список.",
     'toast.tested': 'Проверка прокси завершена.',
     'toast.damagedFiles': 'Эти файлы были повреждены, и программа начала новые: {names}. Прежние лежат рядом, в папке данных.',
     'region.top': '⭐ Топ-5',
@@ -15295,6 +15345,8 @@ const messages = {
     'keys.listTitle': 'Ваши ключи',
     'keys.apiUrl': 'Передавайте секрет в заголовке Authorization: Bearer. Ключ в строке запроса виден в каждом журнале по дороге.',
     'keys.apiEndpoint': 'Базовый адрес: {url}/v1',
+    'keys.purposeExample': "читает опубликованный список",
+    'keys.apiExample': "Например, 50 прокси одной страны:",
     'keys.empty': 'Ключей пока нет.',
     'keys.state': 'Состояние',
     'keys.prefix': 'Префикс',
@@ -15372,9 +15424,9 @@ const messages = {
     'maint.backupLoading': 'Загружаем локальные резервные копии…',
     'maint.backupDone': 'Проверенная резервная копия сохранена в {path}.',
     'maint.backupEmpty': 'Локальных резервных копий базы пока нет.',
-    'maint.backupDirectoryUnavailable': 'Недоступна локальная папка резервных копий.',
-    'maint.backupDatabaseMissing': 'Локальная база ещё не создана.',
-    'maint.backupVerificationFailed': 'Выбранная резервная копия не прошла проверку.',
+    'maint.backupDirectoryUnavailable': "Папка с резервными копиями не открывается. Проверьте доступ к папке данных и нажмите «Обновить».",
+    'maint.backupDatabaseMissing': "Базы пока нет. Она появится после первой проверки.",
+    'maint.backupVerificationFailed': "Эта резервная копия не прошла проверку. Выберите другую или сделайте новую.",
     'maint.restorePathsRequired': 'Укажите, откуда восстанавливать и в какую папку.',
     'maint.backupCreateFailed': 'Не удалось создать резервную копию. {error}',
     'maint.backupCompare': "Проверить и сравнить",
@@ -15386,11 +15438,11 @@ const messages = {
     'maint.compareProfiles': "Профили",
     'maint.compareSchedules': "Расписания",
     'maint.compareHelp': "0 означает, что записей нет. Прочерк означает, что таблицы нет. Выберите проверенную копию, укажите новую папку вне рабочей и откройте предпросмотр.",
-    'maint.compareChanged': "Файл изменился или запись не завершена.",
-    'maint.compareInvalid': "Копия повреждена или несовместима.",
-    'maint.compareMissing': "Файл или манифест отсутствует или не читается.",
+    'maint.compareChanged': "Файл изменился или записан не до конца. Выберите другую копию.",
+    'maint.compareInvalid': "Эта копия повреждена или от другой версии. Выберите другую.",
+    'maint.compareMissing': "Нет файла копии или его описания. Обновите список или выберите другую копию.",
     'maint.compareTarget': "Укажите новую папку вне рабочего каталога.",
-    'maint.compareFailed': "Не удалось восстановить копию. Проверьте свободное место и повторите предпросмотр.",
+    'maint.compareFailed': "Не удалось восстановить копию. Проверьте свободное место, доступ к папке и выбранную копию, затем повторите предпросмотр.",
     'maint.backupSelectionChanged': 'Выбранная копия изменилась или недоступна. Выберите резервную копию заново.',
     'maint.restoreTitle': 'Восстановить базу в новую папку',
     'maint.restoreLead': 'Восстановление никогда не перезаписывает папку, в которой вы работаете: оно делает копию в новую пустую папку и оставляет текущие данные ровно на месте. Копирование идёт через собственный API SQLite, поэтому база с журналом упреждающей записи переносится согласованно.',
@@ -15402,7 +15454,7 @@ const messages = {
     'maint.restoredHash': "SHA-256 восстановленной базы",
     'maint.restoreMatch': "Схема и данные совпадают. После пересборки хеши могут различаться.",
     'maint.restoreDifferent': "Схема или данные различаются. Сохраните обе копии.",
-    'maint.restoreUnknown': "Не удалось подтвердить восстановление. Закройте обе базы, проверьте выбор копии, папку и манифесты.",
+    'maint.restoreUnknown': "Не удалось подтвердить восстановление. Закройте другие окна программы, проверьте выбранную копию и папку и повторите сверку.",
     'maint.restoreNote': 'Проверенная копия {size} в {target}. Текущая папка данных не тронута.',
     'maint.restoreConflicts': 'Папка назначения не пуста: {names}. Выберите другую.',
     'maint.restoreDone': 'Восстановлено в {target}.',
@@ -18685,12 +18737,14 @@ const messages = {
     'workspace.selfUpdate.restarting': "Обновляем до версии {version}. Страница откроется сама. Если подключение не вернётся, нажмите «Подключить».",
     'workspace.selfUpdate.slow': "Обновление длится дольше обычного. Откройте программу ещё раз.",
     'workspace.selfUpdate.done': "Программа обновлена до версии {version}.",
-    'workspace.selfUpdate.offline': "Не удалось связаться с GitHub. Программа попробует позже.",
-    'workspace.selfUpdate.notReady': "Новая версия ещё готовится к выпуску.",
-    'workspace.selfUpdate.cut': "Загрузка прервалась. Позже она продолжится с того же места.",
-    'workspace.selfUpdate.wrong': "Скачанный файл не прошёл проверку, поэтому он удалён.",
-    'workspace.selfUpdate.space': "Не хватает места на диске для обновления.",
-    'workspace.selfUpdate.failed': "Обновиться не получилось. Старая версия работает как раньше.",
+    'workspace.selfUpdate.offline': "Не удалось связаться с местом, где лежат обновления. Проверьте интернет и повторите позже.",
+    'workspace.selfUpdate.notReady': "Эта версия ещё не выложена полностью. Повторите позже.",
+    'workspace.selfUpdate.cut': "Загрузка прервалась. Следующая попытка продолжит её с того же места.",
+    'workspace.selfUpdate.wrong': "Скачанный файл не прошёл проверку, поэтому он удалён. Повторите позже.",
+    'workspace.selfUpdate.inUse': "Файлы программы заняты. Закройте другие её окна и копии и повторите.",
+    'workspace.selfUpdate.untrusted': "Сведения о новой версии не прошли проверку, поэтому ничего не установлено. Повторите позже.",
+    'workspace.selfUpdate.space': "Для обновления не хватает места на диске. Освободите его и повторите.",
+    'workspace.selfUpdate.failed': "Обновиться не получилось, старая версия работает как раньше. Скачайте новую со страницы выпуска и установите её сами.",
     'workspace.selfUpdate.more': "Подписанный каталог и проверка файлов",
     'workspace.selfUpdate.fallbackTitle': "Запасные места для скачивания",
     'workspace.selfUpdate.fallbackToggle': "Пробовать запасные места, если GitHub не отвечает",
@@ -18782,18 +18836,18 @@ const messages = {
     'workspace.downloadCheck.unknown': "Имени нет в списке",
     'workspace.downloadCheck.missing': "Отсутствует",
     'workspace.downloadCheck.duplicate': "Имя повторяется",
-    'workspace.downloadCheck.unreadable': "Не удалось прочитать файл или размер больше 512 МиБ",
+    'workspace.downloadCheck.unreadable': "Файл не читается или больше 512 МБ. Выберите другой.",
     'workspace.downloadCheck.actual': "Файл",
     'workspace.downloadCheck.expected': "Список выпуска",
     'workspace.downloadCheck.selected': "Имена и SHA-256 выбранных файлов совпали ({count}).",
     'workspace.downloadCheck.complete': "Имена и SHA-256 всех файлов выпуска совпали ({count}).",
     'workspace.downloadCheck.failed': "Проверка не пройдена. Не запускайте эти файлы. Проверьте источник и версию.",
-    'workspace.downloadCheck.unavailable': "Не удалось проверить встроенный список или вычислить SHA-256. Файлы не проверены.",
+    'workspace.downloadCheck.unavailable': "Проверить файлы не удалось. Закройте это окно, откройте снова и повторите.",
     'workspace.downloadCheck.tooMany': "Выберите не более 64 файлов.",
     'workspace.notice.checkNow': "Проверить сейчас",
     'workspace.notice.checking': "Проверяем…",
     'workspace.notice.versionNotifications': "Уведомления о версиях",
-    'workspace.notice.checkFailedTryAgainLater': "Проверка не удалась. Попробуйте позже.",
+    'workspace.notice.checkFailedTryAgainLater': "Не удалось узнать о новой версии. Проверьте интернет и повторите позже.",
     'workspace.notice.versionSkipped': "Версия пропущена.",
     'workspace.notice.youHaveTheLatestVersion': "У вас последняя версия.",
     'workspace.notice.couldNotCompleteTheRequestTry': "Запрос не выполнен. Повторите попытку.",
@@ -19792,7 +19846,7 @@ const messages = {
     'workspace.devExport.undo': "Параметры прокси действуют одну команду. Для отмены не указывайте их и удалите скачанный файл.",
     'workspace.devExport.unavailable': "Запустите выбранный шлюз на 127.0.0.1 без пароля и с рабочим маршрутом.",
     'workspace.devExport.copyFailed': "Скопируйте команду ниже вручную.",
-    'workspace.devExport.error': "Не удалось подготовить настройки.",
+    'workspace.devExport.error': "Не удалось подготовить настройки. Проверьте, что ротирующий прокси запущен, и повторите.",
     'workspace.devExport.publicWarning': "Операторы публичных прокси могут видеть незашифрованный трафик.",
     'workspace.runForecast.compare': "Сравнить прогнозы",
     'workspace.runForecast.pick': "Сравнить",
@@ -20209,12 +20263,12 @@ const messages = {
     'workspace.findDesk.hint_timed_out': "Выделите больше времени на следующий поиск.",
     'workspace.findDesk.hint_expired': "Часть результатов устарела или изменилась. Повторите поиск для получения актуального списка.",
     'workspace.findDesk.hint_cancelled': "Поиск остановлен. Можно сохранить доступные результаты.",
-    'workspace.findDesk.hint_paused': "Продолжите задание в разделе «Задания» или сохраните доступные результаты.",
+    'workspace.findDesk.hint_paused': "Продолжите задание в блоке «Задания и их прогресс» на странице «Источники» или сохраните то, что уже есть.",
     'workspace.findDesk.hint_failed': "Проверьте сохранённый профиль и повторите попытку.",
     'workspace.findDesk.error_permission': "Подтвердите право на проверку этих адресов.",
     'workspace.findDesk.error_invalid': "Проверьте профиль, цель и лимиты.",
     'workspace.findDesk.error_countries': "Укажите двухбуквенные коды стран через запятую.",
-    'workspace.findDesk.error_worker': "Обработчик заданий недоступен. Перезапустите Desktop, чтобы его включить.",
+    'workspace.findDesk.error_worker': "Часть программы, которая ведёт проверки, не запущена. Закройте программу и откройте снова.",
     'workspace.findDesk.error_busy': "Рабочая папка занята. Обновите статус и повторите попытку.",
     'workspace.findDesk.error_changed': "Коллекция, профиль или текущий поиск изменились. Обновите списки.",
     'workspace.findDesk.error_invalid_profile': "Выберите сохранённый профиль с активными проверками.",
@@ -21522,23 +21576,23 @@ const messages = {
     'workspace.tailnet.changed': "Время подтверждения истекло или состояние устройства изменилось. Обновите статус и проверьте выбор заново.",
     'workspace.tailnet.unknown': "Статус неизвестен. Перед дальнейшими изменениями проверьте выход в Tailscale.",
     'workspace.failure.DNS_ERROR.title': "Имя не разрешилось в адрес",
-    'workspace.failure.DNS_ERROR.action': "Проверьте DNS и формат имени: без A/AAAA-записи адрес не измеряется.",
+    'workspace.failure.DNS_ERROR.action': "Проверьте, нет ли опечатки в имени, и настройки DNS. Пока имя не ведёт на адрес, проверять нечего.",
     'workspace.failure.DNS_TIMEOUT.title': "DNS не ответил вовремя",
-    'workspace.failure.DNS_TIMEOUT.action': "Повторите позже или смените резолвер: слишком много параллельных имён перегружает DNS.",
+    'workspace.failure.DNS_TIMEOUT.action': "Повторите позже, проверяйте меньше адресов сразу или выберите другой сервер DNS.",
     'workspace.failure.UNREACHABLE.title': "Адрес не принимает соединение",
     'workspace.failure.UNREACHABLE.action': "Проверьте, открыт ли порт, и не блокирует ли адрес ваш провайдер или сеть.",
     'workspace.failure.TCP_TIMEOUT.title': "Нет ответа на подключение",
-    'workspace.failure.TCP_TIMEOUT.action': "Увеличьте connect timeout или уменьшите число адресов в одной волне; порт может фильтроваться.",
+    'workspace.failure.TCP_TIMEOUT.action': "Увеличьте время ожидания соединения или проверяйте меньше адресов сразу. Порт может быть и закрыт.",
     'workspace.failure.TCP_REFUSED.title': "Соединение отклонено",
     'workspace.failure.TCP_REFUSED.action': "На этом порту никто не слушает. Проверьте порт источника или оставьте адрес для следующего круга.",
     'workspace.failure.TCP_RESET.title': "Соединение сброшено",
-    'workspace.failure.TCP_RESET.action': "Адрес сбрасывает соединение сразу после accept. Повторите позже или исключите адрес.",
+    'workspace.failure.TCP_RESET.action': "Адрес сразу обрывает соединение. Повторите позже или уберите его из списка.",
     'workspace.failure.TIMEOUT.title': "Цель не ответила вовремя",
-    'workspace.failure.TIMEOUT.action': "Поднимите timeout или попробуйте другую цель: текущая может быть медленной или недоступной.",
-    'workspace.failure.HANDSHAKE_ERROR.title': "Рукопожатие с прокси не удалось",
-    'workspace.failure.HANDSHAKE_ERROR.action': "Схема не совпадает с тем, что говорит адрес. Проверьте http/socks и попробуйте другую схему.",
+    'workspace.failure.TIMEOUT.action': "Увеличьте время ожидания в настройках проверки или возьмите другой сайт: этот может быть медленным или закрытым.",
+    'workspace.failure.HANDSHAKE_ERROR.title': "Прокси работает по другому протоколу",
+    'workspace.failure.HANDSHAKE_ERROR.action': "Выбранный вид не подходит к этому адресу. Попробуйте другой: HTTP, SOCKS4 или SOCKS5.",
     'workspace.failure.TLS_ERROR.title': "Ошибка TLS",
-    'workspace.failure.TLS_ERROR.action': "Проверьте системное время и цепочку сертификатов; для доверенного scope доступна своя CA.",
+    'workspace.failure.TLS_ERROR.action': "Проверьте часы компьютера и адрес сайта. Для своего сервера добавьте его сертификат в настройках.",
     'workspace.failure.TLS_CERT_INVALID.title': "Сертификат TLS не прошёл проверку",
     'workspace.failure.TLS_CERT_INVALID.action': "Сверьте имя сервера с сертификатом, проверьте часы устройства, срок действия сертификата и цепочку доверия. Оставьте проверку TLS включённой.",
     'workspace.failure.TLS_CERT_FORGED.title': "Подменяет сайты: показывает поддельный сертификат",
@@ -21550,7 +21604,7 @@ const messages = {
     'workspace.failure.HTTP_5XX.title': "Цель вернула ошибку сервера",
     'workspace.failure.HTTP_5XX.action': "Это ошибка цели, а не адреса. Попробуйте позже или смените цель.",
     'workspace.failure.BODY_TOO_LARGE.title': "Ответ больше лимита",
-    'workspace.failure.BODY_TOO_LARGE.action': "Поднимите max_bytes для этой цели или уменьшите объём загружаемого.",
+    'workspace.failure.BODY_TOO_LARGE.action': "Увеличьте в настройках проверки предел размера ответа или возьмите страницу поменьше.",
     'workspace.failure.CONTENT_TRUNCATED.title': "Ответ оборвался на середине",
     'workspace.failure.CONTENT_TRUNCATED.action': "Соединение рвётся при передаче. Это бывает у нестабильных адресов.",
     'workspace.failure.BODY_TOO_SMALL.title': "Ответ короче заданного минимума",
@@ -21563,8 +21617,8 @@ const messages = {
     'workspace.failure.CONTENT_MISMATCH.action': "Цель отдала другой контент. Обновите правило проверки или выберите другую цель.",
     'workspace.failure.HASH_MISMATCH.title': "Хеш ответа не совпал",
     'workspace.failure.HASH_MISMATCH.action': "Контент изменился или подменён. Обновите эталонный хеш, если это ожидаемо.",
-    'workspace.failure.SCREEN_ERROR.title': "Экран репутации не дал вердикта",
-    'workspace.failure.SCREEN_ERROR.action': "DNSBL недоступен или ответил ошибкой. Вердикт остаётся unknown, адрес не помечается как плохой.",
+    'workspace.failure.SCREEN_ERROR.title': "Репутацию адреса проверить не удалось",
+    'workspace.failure.SCREEN_ERROR.action': "Список репутации (DNSBL) не ответил. Адрес не считается плохим. Повторите позже.",
     'workspace.failure.NO_DNSBL_ZONES.title': "Нет настроенных зон DNSBL",
     'workspace.failure.NO_DNSBL_ZONES.action': "Настройте зоны DNSBL в профиле или отключите строгий режим репутации.",
     'workspace.failure.AUTH_FAILED.title': "Прокси отклонил учётные данные",
@@ -21576,13 +21630,13 @@ const messages = {
     'workspace.failure.BUDGET_EXHAUSTED.title': "Бюджет исчерпан",
     'workspace.failure.BUDGET_EXHAUSTED.action': "Увеличьте бюджет запросов, байтов или времени либо уменьшите объём задания.",
     'workspace.failure.SCOPE_FILTERED.title': "Адрес не попал в область проверки",
-    'workspace.failure.SCOPE_FILTERED.action': "Ослабьте фильтры (страна, протокол, hosting) или добавьте адрес в нужную коллекцию.",
+    'workspace.failure.SCOPE_FILTERED.action': "Ослабьте фильтры (страна, протокол, хостинг) или добавьте адрес в нужную коллекцию.",
     'workspace.failure.SCOPE_DENYLIST.title': "Адрес в локальном стоп-листе",
-    'workspace.failure.SCOPE_DENYLIST.action': "Уберите адрес из стоп-листа, если исключение больше не нужно: отзыв применяется до замеров.",
+    'workspace.failure.SCOPE_DENYLIST.action': "Уберите адрес из своего чёрного списка, если хотите его проверить.",
     'workspace.failure.SCOPE_REPUTATION_LISTED.title': "Адрес числится в DNSBL",
     'workspace.failure.SCOPE_REPUTATION_LISTED.action': "Это состояние адреса, а не сбой проверки. Дождитесь снятия листинга или отключите строгий режим.",
     'workspace.failure.SCOPE_FILTERED_ALL.title': "Проверку прошли все, в выдачу не попал никто",
-    'workspace.failure.SCOPE_FILTERED_ALL.action': "Ослабьте фильтры выдачи (страна, latency, запрос в строке, hosting) или снимите deny для этой выборки.",
+    'workspace.failure.SCOPE_FILTERED_ALL.action': "Ослабьте фильтры выгрузки (страна, задержка, поиск, хостинг) или уберите адреса из чёрного списка.",
     'workspace.failure.NO_PROXIES.title': "В выдаче нет ни одного адреса",
     'workspace.failure.NO_PROXIES.action': "Проверьте счётчики воронки: ниже указана стадия, на которой адреса терялись.",
     'workspace.failure.SCOPE_EMPTY.title': "В область проверки не попал ни один адрес",
@@ -21592,7 +21646,7 @@ const messages = {
     'workspace.failure.SOURCE_UNAVAILABLE.title': "Источники не скачались",
     'workspace.failure.SOURCE_UNAVAILABLE.action': "Проверьте сеть и адрес источника; последние удачные данные источника не выбрасываются.",
     'workspace.failure.SOURCE_EMPTY.title': "Источник ответил без адресов",
-    'workspace.failure.SOURCE_EMPTY.action': "Формат ответа изменился или список вычеркнут. Обновите адаптер источника.",
+    'workspace.failure.SOURCE_EMPTY.action': "Откройте адрес списка в браузере. Если он пуст или изменился, выберите другой источник.",
     'workspace.failure.INVALID_PROXY.title': "Строка не похожа на адрес",
     'workspace.failure.INVALID_PROXY.action': "Проверьте формат источника; такие строки отбрасываются и не попадают в проверку.",
     'workspace.failure.SOURCE_TOO_LARGE.title': "Источник больше лимита",
@@ -21602,9 +21656,9 @@ const messages = {
     'workspace.failure.SOURCE_LINE_TOO_LARGE.title': "Строка источника больше лимита",
     'workspace.failure.SOURCE_LINE_TOO_LARGE.action': "Источник отдаёт неожиданно длинные строки. Ограничьте байты на строку или возьмите другой источник.",
     'workspace.failure.SOURCE_PRIVATE_DESTINATION.title': "Источник указывает на служебный адрес",
-    'workspace.failure.SOURCE_PRIVATE_DESTINATION.action': "Публичный сбор не ходит во внутренние адреса. Уберите такой источник или включите доверенный режим явно.",
+    'workspace.failure.SOURCE_PRIVATE_DESTINATION.action': "К адресам внутри вашей сети программа сама не обращается. Уберите этот источник или разрешите локальные адреса в предпросмотре.",
     'workspace.failure.SOURCE_INVALID_UTF8.title': "Источник не в UTF-8",
-    'workspace.failure.SOURCE_INVALID_UTF8.action': "Перекодируйте источник или используйте текстовый адаптер, который ищет адреса в любой кодировке.",
+    'workspace.failure.SOURCE_INVALID_UTF8.action': "Сохраните список в кодировке UTF-8 или выберите формат «text»: он находит адреса в любом тексте.",
     'workspace.failure.DEVICE_NETWORK_DOWN.title': "Нет сети на этом устройстве",
     'workspace.failure.DEVICE_NETWORK_DOWN.action': "Подключите сеть и повторите. Адреса не признаны негодными: сеть была недоступна у вас, а не у них.",
     'workspace.failure.DEVICE_DNS_FAILURE.title': "Устройство не разрешает имена",
@@ -21612,7 +21666,7 @@ const messages = {
     'workspace.failure.TARGET_OUTAGE.title': "Цель недоступна для всех адресов",
     'workspace.failure.TARGET_OUTAGE.action': "Смените цель или повторите позже. Это не ошибка адресов и не повод снижать их репутацию.",
     'workspace.failure.TTL_EXPIRED.title': "Результат устарел",
-    'workspace.failure.TTL_EXPIRED.action': "Запустите перепроверку или увеличьте max-age в ревизии профиля, если это допустимо.",
+    'workspace.failure.TTL_EXPIRED.action': "Проверьте адреса заново или увеличьте в настройках срок, пока результат считается свежим.",
     'workspace.failure.TIME_UNKNOWN.title': "Время измерения неизвестно",
     'workspace.failure.TIME_UNKNOWN.action': "Строка без времени измерения не доказывает пригодность. Переизмерьте адрес.",
     'workspace.failure.TIME_FUTURE.title': "Время измерения из будущего",
@@ -21632,13 +21686,13 @@ const messages = {
     'workspace.failure.RECIPE_NO_SAMPLES.title': "У строки нет образцов замера",
     'workspace.failure.RECIPE_NO_SAMPLES.action': "Нужен список образцов (статус и код по каждой попытке), чтобы повторить замер честно.",
     'workspace.failure.E_AUTH_RATE_LIMITED.title': "Ключ или клиент превысил лимит запросов",
-    'workspace.failure.E_AUTH_RATE_LIMITED.action': "Подождите Retry-After и снизьте частоту запросов к API.",
+    'workspace.failure.E_AUTH_RATE_LIMITED.action': "Подождите немного и обращайтесь к API реже.",
     'workspace.failure.E_LIMIT_BUDGET.title': "Бюджет задания исчерпан",
     'workspace.failure.E_LIMIT_BUDGET.action': "Поднимите бюджет запросов, байтов или времени. Бюджет 0 останавливает работу без обхода политики.",
     'workspace.failure.E_LIMIT_CONCURRENCY.title': "Достигнут предел параллелизма",
     'workspace.failure.E_LIMIT_CONCURRENCY.action': "Уменьшите число одновременных проверок или увеличьте предел, если система это тянет.",
     'workspace.failure.E_TIME_TTL_EXPIRED.title': "Срок строки истёк",
-    'workspace.failure.E_TIME_TTL_EXPIRED.action': "Истёкшие строки ждут перепроверки; увеличьте max-age или запустите перепроверку.",
+    'workspace.failure.E_TIME_TTL_EXPIRED.action': "Проверьте адреса заново или увеличьте в настройках срок, пока результат считается свежим.",
     'workspace.failure.E_TIME_UNKNOWN.title': "Время строки неизвестно",
     'workspace.failure.E_TIME_UNKNOWN.action': "Строка без измеренного времени не доказывает пригодность и требует переизмерения.",
     'workspace.failure.E_TIME_FUTURE.title': "Время строки из будущего",
@@ -21646,7 +21700,7 @@ const messages = {
     'workspace.failure.E_TIME_CLOCK_ROLLBACK.title': "Часы откатились назад",
     'workspace.failure.E_TIME_CLOCK_ROLLBACK.action': "Прежнее измерение недействительно после отката часов. Исправьте часы и измерьте заново.",
     'workspace.failure.E_TIME_TTL_MISSING.title': "У строки нет записанного срока",
-    'workspace.failure.E_TIME_TTL_MISSING.action': "Новая строка без срока несостоятельна: измерьте адрес заново. Для legacy-строк срок восстанавливается один раз.",
+    'workspace.failure.E_TIME_TTL_MISSING.action': "У этого результата не записан срок годности. Проверьте адрес заново.",
     'workspace.failure.E_STATE_SNAPSHOT_STALE.title': "Снимок истёк",
     'workspace.failure.E_STATE_SNAPSHOT_STALE.action': "Опубликуйте новый снимок: истёкший нельзя выдать за актуальный, но свежие строки в нём остаются.",
     'workspace.failure.E_STATE_NO_SNAPSHOT.title': "Нет опубликованного снимка",
@@ -21658,7 +21712,7 @@ const messages = {
     'workspace.failure.E_IMPORT_FORMAT.title': "Файл или источник не распознан",
     'workspace.failure.E_IMPORT_FORMAT.action': "Проверьте формат: TXT, CSV, JSON или URI. Строка с ошибкой видна в отчёте импорта.",
     'workspace.failure.E_STATE_POOL_EMPTY.title': "Пул пуст",
-    'workspace.failure.E_STATE_POOL_EMPTY.action': "Недобор показан числом и причиной. Прямой обход запрещён: пополняйте пул из резерва и источников.",
+    'workspace.failure.E_STATE_POOL_EMPTY.action': "Рабочих прокси не осталось. Добавьте источники или запустите проверку. Напрямую вместо них программа не выходит.",
     'workspace.familySteps.pictures': "Добавить снимки экрана в распечатку или PDF (необязательно)",
     'workspace.familySteps.choices': "Добавить снимки экрана в памятку (необязательно)",
     'workspace.familySteps.privacy': "Сначала выберите язык и телефон. При их смене локальные файлы сбросятся. Выбирайте локальные PNG или JPEG до 5 МиБ каждый без имён, ссылок, QR-кодов и других личных данных. Проверьте предпросмотр. Печать не отправляет снимки на телефон.",
@@ -21700,16 +21754,16 @@ const messages = {
     'workspace.helpErrors.busy': "Данные пока заняты другой операцией.",
     'workspace.helpErrors.wait': "Дождитесь завершения операции. Перед повтором обновите список.",
     'workspace.helpErrors.changed': "Выбор изменился или подтверждение устарело.",
-    'workspace.helpErrors.reselect': "Обновите список, снова выберите записи и изучите новый предварительный расчёт.",
+    'workspace.helpErrors.reselect': "Обновите список и повторите. Если вы отмечали записи, отметьте их снова.",
     'workspace.helpErrors.credentials': "Для этого действия не хватает прав учётной записи или ключа.",
-    'workspace.helpErrors.permission': "Проверьте права на выбранную коллекцию. Не отправляйте один и тот же запрос многократно.",
+    'workspace.helpErrors.permission': "Проверьте права ключа API: он мог устареть или быть отозван. Новый выдают на странице «Ключи API».",
     'workspace.helpErrors.invalid': "Приложение не приняло введённые данные.",
     'workspace.helpErrors.invalidReply': "Не удалось прочитать ответ локального приложения.",
     'workspace.helpErrors.storage': "Не удалось прочитать или сохранить локальные данные.",
     'workspace.helpErrors.limit': "Запрос или выборка превысили ограничение.",
     'workspace.helpErrors.smaller': "Уменьшите выборку или размер файла и проверьте лимиты запроса.",
     'workspace.helpErrors.disconnected': "Браузер потерял связь с приложением.",
-    'workspace.helpErrors.reconnect': "Откройте запущенное приложение. Перед повтором действия проверьте состояние задания.",
+    'workspace.helpErrors.reconnect': "Проверьте, что программа запущена, и посмотрите на состояние задания, прежде чем повторять.",
     'workspace.helpErrors.unknown': "Не удалось завершить операцию.",
     'workspace.helpErrors.report': "Проверьте выбранные настройки. Если проблема повторяется, откройте «Как это работает» и подготовьте отчёт без личных данных.",
     'workspace.helpErrors.service': "Сервис временно отклонил запрос.",
@@ -21786,7 +21840,7 @@ const messages = {
     'workspace.devSave.version': "Клиент сообщил версию. Файл совпадает с сохранённым. Сборка не запускалась.",
     'workspace.devSave.missing': "Клиент не найден в стандартных папках установки.",
     'workspace.devSave.conflict': "Проверьте наличие профиля, изменения файлов и переменные окружения. Обновите предпросмотр или откройте сохранённые настройки. Профилями с Docker управляйте из командной строки.",
-    'workspace.devSave.error': "Не удалось выполнить действие. Проверьте права обычного пользователя POSIX и сохранённые настройки перед повтором.",
+    'workspace.devSave.error': "Не получилось. Проверьте права своей учётной записи на этом компьютере и посмотрите сохранённые настройки, прежде чем повторять.",
     'workspace.wireReport.fields': "Записанные поля этой попытки",
     'workspace.wireReport.sent': "Клиент отправил",
     'workspace.wireReport.received': "Прокси ответил",
@@ -21855,7 +21909,7 @@ const messages = {
     'workspace.retentionAuto.plaintext_credentials_present': "Сначала перенесите открытые учётные данные в защищённое хранилище.",
     'workspace.retentionAuto.sqlite_version_unsupported': "Для архивации нужна SQLite 3.27 или новее.",
     'workspace.retentionAuto.saved': "Рабочая база уменьшилась на {n} байт. Архивы занимают дополнительное место.",
-    'workspace.retentionAuto.reusable': "История перенесена. Уплотнение отложено или журнал WAL занят. SQLite может повторно использовать освобождённые страницы.",
+    'workspace.retentionAuto.reusable': "История перенесена в архив. Сам файл базы уменьшится позже, когда её никто не использует.",
     'workspace.ownChain.skipped': "Пропущено",
     'workspace.ownChain.blocked': "Переход заблокирован",
     'workspace.ownChain.noResponse': "Нет ответа HTTP",
@@ -22108,11 +22162,18 @@ const messages = {
     'workspace.personal.balanceHeld': "Сеанс прервался. Остаток лимита зарезервирован.",
     'error.unexpected': 'Не удалось выполнить операцию. Обновите страницу и проверьте настройки.',
     'error.accessDenied': 'Доступ запрещён. Проверьте права доступа и адрес запроса.',
-    'error.sourceRead': 'Не удалось прочитать источник. Проверьте адрес списка и формат.',
+    'error.siteRefuses': "Сайт не пускает этот адрес или просит войти.",
+    'error.sourceRead': "Не удалось загрузить или прочитать источник. Проверьте его адрес и формат списка, затем повторите.",
+    'error.sourceWhich': "Выберите источник из каталога или впишите адрес списка.",
+    'error.sourceFormat': "Список не в том формате, который выбран, или сайт его изменил. Проверьте формат источника или выберите другой.",
+    'error.sourceSlow': "Источник не ответил вовремя. Повторите позже или выберите другой.",
+    'error.sourceMoved': "Адрес этого источника ведёт в другое место. Откройте его в браузере и впишите окончательный адрес списка.",
+    'error.sourcePause': "Этот источник несколько раз не ответил, и программа дала ему отдохнуть. Позже она попробует сама.",
+    'error.sourceRules': "Сайт этого источника не разрешает программам читать список. Выберите другой источник.",
     'error.input': 'Проверьте введённые данные и повторите попытку.',
-    'error.storage': 'Нет доступа к локальным данным. Проверьте права на папку и свободное место.',
-    'error.connection': 'Соединение не установлено. Проверьте сеть и адрес сервиса.',
-    'error.limit': 'Достигнут лимит. Уменьшите объём работы или проверьте ограничения.',
+    'error.storage': "Не удалось прочитать или сохранить данные. Проверьте доступ к папке данных и свободное место, затем повторите.",
+    'error.connection': "Соединение не установлено. Проверьте интернет, адрес и порт, затем повторите.",
+    'error.limit': "Достигнут предел времени, размера или количества. Возьмите меньше за один раз или поднимите предел в настройках.",
     'error.logHidden': 'Нераспознанная строка журнала скрыта для защиты личных данных.',
     'error.retryAfter': 'Повторите попытку не раньше чем через {seconds} с.',
     'workspace.comparison.networkType': "Тип сети",
@@ -22529,6 +22590,7 @@ const messages = {
     'workspace.unblock.keys.shown': "Показано {shown} из {total}",
     'workspace.unblock.keys.none': "Ничего не найдено. Очистите поиск или введите другое имя.",
     'workspace.unblock.keys.use': "Использовать",
+    'workspace.unblock.keys.useNew': "Перейти на него сейчас",
     'workspace.unblock.keys.current': "Используется",
     'workspace.unblock.keys.off': "Выключен",
     'workspace.unblock.keys.untested': "Не проверен",
@@ -22828,6 +22890,7 @@ const messages = {
     'workspace.unblock.buy.then': "Нажмите ниже «Настроить»: сначала вы увидите всё, что изменится на сервере. Потом нажмите «Настроить сервер» и «Подключить», а телефону покажите код.",
     'workspace.unblock.buy.run': "Настроить",
     'workspace.unblock.buy.needKey': "Сначала создайте ключ в шаге 1 и добавьте его на сервер. Без него приложение туда не войдёт.",
+    'workspace.unblock.buy.hasKey': "У меня уже есть ключ SSH",
     'workspace.unblock.buy.compare': "Сравнить: бесплатный, свой, готовый платный",
     'workspace.unblock.buy.c.free': "Бесплатные серверы.",
     'workspace.unblock.buy.c.freeText': "Не нужно платить и настраивать. Их держат незнакомые люди: владелец видит, какие сайты вы открываете, а сервер может пропасть в любой день. Подходят, чтобы читать, но не для паролей и банка.",
@@ -23171,25 +23234,41 @@ const messages = {
     'workspace.unblock.ev.other': "Состояние подключения изменилось",
     'workspace.unblock.err.generic': "Не получилось. Повторите. Если ошибка не проходит, откройте подробности и отправьте код разработчикам.",
     'workspace.unblock.err.badKey': "Это не похоже на ссылку или прокси. Скопируйте ещё раз, от первой буквы до последней.",
+    'workspace.unblock.err.emptyField': "Поле пустое. Вставьте туда ссылку целиком, от первой буквы до последней.",
     'workspace.unblock.err.badKind': "Приложение не поддерживает такой вид сервера. Попросите другой у того, кто его дал.",
-    'workspace.unblock.err.tooMany': "Слишком много ключей сразу. Добавьте их частями или удалите лишние.",
+    'workspace.unblock.err.keyPassphrase': "У этого ключа SSH свой пароль, а ввести его программа не может. Попросите ключ без пароля.",
+    'workspace.unblock.err.localOnly': "Этот сервер работает только на вашем компьютере, например Tor или туннель. Другим он не пригодится. Выберите другой.",
+    'workspace.unblock.err.tooMany': "Это слишком много за один раз. Уберите лишнее или добавьте частями.",
     'workspace.unblock.err.subscription': "Подписка не загрузилась. Прежние ключи сохранены. Проверьте адрес или попробуйте из другой сети.",
     'workspace.unblock.err.insecure': "Адрес подписки должен начинаться с https://. Проверьте его и вставьте снова.",
     'workspace.unblock.err.noKeys': "Сначала добавьте ссылку сервера, прочитайте QR-код или выберите способ без сервера.",
+    'workspace.unblock.err.gone': "Здесь этого уже нет: удалено или перенесено раньше.",
     'workspace.unblock.err.noneWork': "Серверы не ответили. Выберите другую страну или смените сеть.",
-    'workspace.unblock.err.component': "Часть приложения не скачалась или не запускается. Проверьте интернет и попробуйте ещё раз.",
-    'workspace.unblock.err.busy': "Предыдущее действие ещё не закончилось. Подождите или нажмите «Отмена».",
+    'workspace.unblock.err.noServerThere': "В этой стране сейчас нет работающего сервера. Выберите другую страну.",
+    'workspace.unblock.err.component': "Часть программы не запускается или повреждена. Повторите: если нужно, программа скачает её заново.",
+    'workspace.unblock.err.notHere': "Для вашего компьютера такой части программы нет. Выберите другой способ.",
+    'workspace.unblock.err.downloadFailed': "Часть программы не скачалась. То, что уже пришло, сохранено: повторите, и загрузка продолжится.",
+    'workspace.unblock.err.busy': "Это уже идёт или уже включено. Подождите немного.",
     'workspace.unblock.err.expired': "После просмотра что-то изменилось. Просмотрите ещё раз и подтвердите.",
     'workspace.unblock.err.consent': "Остались только публичные серверы. Сначала прочитайте о риске и согласитесь с ним.",
     'workspace.unblock.err.terms': "Сначала примите условия сервиса.",
     'workspace.unblock.err.carrierNat': "Ваш провайдер не даёт подключиться к этому компьютеру снаружи. Попробуйте другого провайдера или настройте свой сервер.",
-    'workspace.unblock.err.ssh': "Не удалось поработать с сервером. Проверьте адрес, пользователя, файл ключа и отпечаток.",
+    'workspace.unblock.err.router': "Роутер не открыл вход к этому компьютеру. Включите в его настройках UPnP или настройте свой сервер.",
+    'workspace.unblock.err.ssh': "Не удалось войти на сервер. Проверьте адрес, имя пользователя и файл ключа.",
+    'workspace.unblock.err.sshMissing': "На этом компьютере нет программы ssh. В Windows добавьте «Клиент OpenSSH» в дополнительных компонентах, в Linux установите openssh-client. Затем повторите.",
+    'workspace.unblock.err.sshSilent': "Сервер не отвечает. Проверьте адрес и то, что он включён в панели хостинга.",
     'workspace.unblock.err.cover': "Этот сайт для маскировки не подходит. Выберите другой крупный сайт.",
     'workspace.unblock.err.tor': "Tor не запустился. Установите Tor Browser и повторите.",
+    'workspace.unblock.err.torOff': "Tor сейчас не подключён. Включите его и дождитесь, пока он подключится.",
+    'workspace.unblock.err.torOn': "Tor уже запущен: здесь или в другой копии программы. Выключите его там и повторите.",
     'workspace.unblock.err.bridges': "Эти мосты не работают. Получите новые и вставьте их целиком.",
     'workspace.unblock.err.system': "Настройки компьютера не изменились. Повторите: система может спросить пароль.",
+    'workspace.unblock.err.recovery': "Настройки интернета после прошлого подключения ещё не вернулись. Сначала верните их, затем подключитесь снова.",
     'workspace.unblock.err.port': "Порт на этом компьютере занят. Закройте программу, которая его использует, и повторите.",
     'workspace.unblock.err.storage': "Не удалось сохранить. Проверьте свободное место и доступ к папке приложения.",
+    'workspace.unblock.err.fileNewer': "Этот файл сделала более новая версия программы. Обновите программу и повторите.",
+    'workspace.unblock.err.fileExists': "Там уже есть что-то с таким именем. Выберите другую папку или другое имя.",
+    'workspace.unblock.err.storeBusy': "Список серверов сейчас меняет другая копия программы. Закройте её или немного подождите и повторите.",
     'workspace.unblock.err.offline': "Интернета нет. Проверьте Wi-Fi или кабель и повторите.",
     'workspace.unblock.err.badSite': "Введите адрес сайта, например example.org.",
     'workspace.unblock.err.disabled': "В этом режиме приложения функция недоступна. Запустите его как обычно на этом компьютере.",
@@ -23426,7 +23505,7 @@ const messages = {
     'workspace.unblock.group.more': "Дополнительно",
     'workspace.unblock.group.moreHint': "Свой сервер, ключ Cloudflare, что происходило",
     'workspace.unblock.invite.title': "Приглашение от близкого человека",
-    'workspace.unblock.invite.hint': "Попросите того, у кого сайты открываются свободно, установить это приложение и открыть «{ways}», затем «{experts}» и «{share}». Вставьте сюда то, что он пришлёт.",
+    'workspace.unblock.invite.hint': "Попросите того, у кого сайты открываются свободно, установить это приложение и открыть «{ways}», затем «{experts}» и «{share}». Вставьте сюда то, что он пришлёт. Обычная ссылка сервера тоже подойдёт.",
     'workspace.unblock.invite.label': "Приглашение",
     'workspace.unblock.copy': "Копировать",
     'workspace.unblock.job.download': "Скачиваем приложение…",
@@ -23670,7 +23749,7 @@ const messages = {
     'workspace.unblock.err.taskExpired': "Срок задания закончился. Создайте новое.",
     'workspace.unblock.err.notSame': "Отпечаток другой. Не продолжайте: возможно, это чужой сервер.",
     'workspace.unblock.err.wrongPassword': "Пароль не подходит. Проверьте его и повторите.",
-    'workspace.unblock.err.badFile': "Файл повреждён или изменён по дороге. Попросите передать его ещё раз.",
+    'workspace.unblock.err.badFile': "Файл не подходит: он пустой, повреждён или другого вида. Попросите прислать его ещё раз.",
     'workspace.unblock.err.nothingToShare': "Выберите, что передать: ключи или приложение.",
     'workspace.unblock.err.bigCodes': "Для кодов это слишком много. Выберите меньше ключей или сделайте файл.",
     'workspace.unblock.err.nothingToReport': "Рассказывать пока не о чем. Сначала проверьте ключи.",
@@ -24023,6 +24102,8 @@ const messages = {
     'workspace.unblock.mine.use': "Проверить и подключить",
     'workspace.unblock.err.proxySilent': "Этот прокси не отвечает. Проверьте адрес и порт или спросите продавца.",
     'workspace.unblock.err.ownProxies': "«Мои прокси» сейчас нельзя прочитать. Откройте там хранилище паролей и повторите.",
+    'workspace.unblock.err.vaultLost': "В системе больше нет ключа от замка ваших серверов. Откройте страницу замка: поможет копия серверов или начало заново без них.",
+    'workspace.unblock.err.vaultLocked': "Ваши серверы закрыты замком, а система не дала ключ. Разблокируйте хранилище паролей компьютера и повторите. Ничего не удалено.",
     'workspace.unblock.ev.siteStopped': "Сайт перестал открываться",
     'workspace.unblock.ev.fewProxies': "Проверенных прокси осталось мало",
     'workspace.unblock.err.unclearProxy': "Непонятно, где в этой строке логин. Запишите так: логин:пароль@адрес:порт.",
@@ -24082,6 +24163,7 @@ const messages = {
     'workspace.unblock.reserve.note': "Запас на день, когда открываются только одобренные сайты. Тогда уже ничего не скачать, поэтому приложение заранее собирает рабочие публичные серверы и сначала пробует те, у которых одобренный адрес.",
     'shell.moreSettings': "Ещё настройки",
     'shell.country': "Страна",
+    'shell.count': "Сколько найти",
     'shell.anyCountry': "Любая страна",
     'shell.foundMinute': "Найдено за минуту",
     'shell.checkedOf': "Проверено {done} из {total}",
@@ -24268,17 +24350,22 @@ const messages = {
     'workspace.unblock.undo.done': "Готово и проверено",
     'workspace.unblock.undo.none': "Проверено: ничего не было включено",
     'workspace.unblock.undo.f.profile': "Удалите профиль DNS в настройках компьютера и проверьте снова.",
+    'workspace.unblock.undo.f.profileAfter': "Удалите профиль DNS в настройках компьютера.",
     'workspace.unblock.undo.f.port_map_failed': "Роутер не подтвердил. Повторите дома, в своей сети.",
+    'workspace.unblock.undo.f.recovery_pending': "Прежние настройки интернета ещё не вернулись. Повторите: система может спросить пароль.",
     'workspace.unblock.undo.f.login_other': "Вместе с компьютером запускается другая копия приложения. Выключите это в ней.",
     'workspace.unblock.undo.f.session_busy': "Настройки держит другая копия приложения. Закройте её и повторите.",
     'workspace.unblock.undo.f.administrator_required': "DNS меняли от имени администратора. Верните его так же.",
     'workspace.unblock.undo.f.other': "Не получилось. Попробуйте ещё раз.",
+    'workspace.unblock.undo.terminal': "Программа запущена из терминала, поэтому и удаляют её там: proxy-workbench unblock undo --everything",
     'workspace.unblock.undo.run': "Вернуть всё как было",
+    'workspace.unblock.undo.verify': "Проверить и перейти к удалению данных",
     'workspace.unblock.undo.again': "Проверить снова",
     'workspace.unblock.undo.allDone': "Компьютер настроен как раньше.",
     'workspace.unblock.undo.notAll': "Ещё не всё: посмотрите строки без галочки.",
     'workspace.unblock.undo.data': "Удалить и мои серверы, пароли и результаты?",
     'workspace.unblock.undo.facts': "Серверы: {servers}. Пароли: {passwords}. На диске: {size}.",
+    'workspace.unblock.undo.factsLocked': "Серверы: замок закрыт, сосчитать их нельзя. Пароли: {passwords}. На диске: {size}.",
     'workspace.unblock.undo.risk': "Вернуть их будет нельзя. Файлы, которые сделало приложение, тоже удалятся: нужные скопируйте в другую папку.",
     'workspace.unblock.undo.list': "Что именно удалится",
     'workspace.unblock.undo.strange': "Это приложение не трогает:",
@@ -24438,32 +24525,32 @@ const messages = {
     'workspace.unblock.cable.state.done': "Готово. Workbench VPN установлен и открыт на телефоне.",
     'workspace.unblock.cable.state.done_open_manual': "Готово. Workbench VPN установлен. Откройте его на телефоне.",
     'workspace.unblock.cable.state.failed': "Не получилось установить: {reason}",
-    'workspace.unblock.cable.err.incompatible_update': "На телефоне уже стоит другая копия Workbench VPN с чужой подписью. Мы не удаляем её сами.",
+    'workspace.unblock.cable.err.incompatible_update': "На телефоне уже стоит другая копия Workbench VPN с чужой подписью. Удалите её там сами, её серверы тоже удалятся, и проверьте снова.",
     'workspace.unblock.cable.err.insufficient_storage': "На телефоне не хватает места. Освободите хотя бы 200 МБ и попробуйте снова.",
     'workspace.unblock.cable.err.downgrade_refused': "На телефоне уже установлена более новая версия.",
     'workspace.unblock.cable.err.device_policy_refused': "Телефон запретил установку по USB. Включите «Установка через USB» в разделе «Для разработчиков» (на Samsung выключите Auto Blocker).",
     'workspace.unblock.cable.err.installation_cancelled': "Установка отменена на телефоне.",
-    'workspace.unblock.cable.err.android_verification_failed': "Android не смог проверить файл приложения.",
-    'workspace.unblock.cable.err.invalid_apk': "Скачанный файл повреждён или не подходит для этого телефона.",
-    'workspace.unblock.cable.err.android_install_refused': "Android отклонил установку.",
+    'workspace.unblock.cable.err.android_verification_failed': "Android не смог проверить приложение. Включите на телефоне интернет и проверьте снова.",
+    'workspace.unblock.cable.err.invalid_apk': "Скачанный файл повреждён или не подходит для этого телефона. Проверьте снова позже.",
+    'workspace.unblock.cable.err.android_install_refused': "Android отказался ставить приложение. Проверьте на телефоне свободное место и защиту от неизвестных приложений, затем проверьте снова.",
     'workspace.unblock.cable.err.installation_unconfirmed': "Не удалось подтвердить результат. Проверьте телефон перед новой попыткой.",
     'workspace.unblock.cable.err.device_changed': "Телефон отключился или сменился. Нажмите «Проверить снова».",
     'workspace.unblock.cable.err.device_offline': "Телефон перестал отвечать по USB. Переподключите кабель.",
     'workspace.unblock.cable.err.primary_user_required': "Переключите телефон на основной профиль и попробуйте снова.",
-    'workspace.unblock.cable.err.unsupported_abi': "Процессор этого телефона не поддерживается файлом выпуска.",
+    'workspace.unblock.cable.err.unsupported_abi': "Приложение не работает на процессоре этого телефона. Возьмите другое устройство.",
     'workspace.unblock.cable.err.unsupported_adb': "Установленный adb слишком старый. Обновите Android Platform Tools с сайта Google.",
     'workspace.unblock.cable.err.adb_server_version_mismatch': "На компьютере уже запущена другая версия adb. Закройте её или обновите Android Platform Tools.",
-    'workspace.unblock.cable.err.adb_server_required': "Не удалось запустить локальный сервер adb на этом компьютере.",
-    'workspace.unblock.cable.err.adb_command_failed': "adb вернул ошибку. Переподключите кабель и проверьте снова.",
+    'workspace.unblock.cable.err.adb_server_required': "Программа adb на этом компьютере не отвечает. Запустите её командой «adb start-server» и проверьте снова.",
+    'workspace.unblock.cable.err.adb_command_failed': "Телефон ответил не так, как нужно. Переподключите кабель и проверьте снова.",
     'workspace.unblock.cable.err.android_tools_changed': "Файл adb изменился во время проверки. Проверьте снова.",
-    'workspace.unblock.cable.err.package_state_unavailable': "Не удалось прочитать версию приложения на телефоне.",
-    'workspace.unblock.cable.err.retained_package_or_state_changed': "В Android остались данные от старой удалённой копии на этом телефоне.",
-    'workspace.unblock.cable.err.signer_mismatch': "У скачанного файла нет сертификата подписи проекта.",
-    'workspace.unblock.cable.err.apk_signature_failed': "Проверка подписи приложения не прошла.",
-    'workspace.unblock.cable.err.altered': "Скачанный файл не совпал с контрольной суммой выпуска.",
-    'workspace.unblock.cable.err.unverified': "Для этого файла нет проверенной контрольной суммы выпуска.",
-    'workspace.unblock.cable.err.mirrors_failed': "Не удалось скачать файл приложения. Проверьте интернет.",
-    'workspace.unblock.cable.err.tool_timeout': "Телефон или adb слишком долго не отвечают.",
+    'workspace.unblock.cable.err.package_state_unavailable': "Не удалось прочитать версию приложения на телефоне. Разблокируйте экран и проверьте снова.",
+    'workspace.unblock.cable.err.retained_package_or_state_changed': "В Android остались данные от старой копии. Перезагрузите телефон и проверьте снова.",
+    'workspace.unblock.cable.err.signer_mismatch': "Скачанный файл подписан не этим проектом, поэтому он не установлен. Проверьте снова позже.",
+    'workspace.unblock.cable.err.apk_signature_failed': "Подпись приложения не прошла проверку, поэтому оно не установлено. Проверьте снова позже.",
+    'workspace.unblock.cable.err.altered': "Скачанный файл не совпал с выпуском, поэтому он не установлен. Проверьте снова позже.",
+    'workspace.unblock.cable.err.unverified': "Для этого файла нет контрольной суммы, поэтому он не установлен. Проверьте снова позже.",
+    'workspace.unblock.cable.err.mirrors_failed': "Приложение не скачалось. Проверьте интернет на компьютере и проверьте снова.",
+    'workspace.unblock.cable.err.tool_timeout': "Телефон или программа на компьютере не отвечает. Переподключите кабель и проверьте снова.",
     'workspace.unblock.cable.err.confirm_expired': "Проверка устарела. Нажмите «Проверить снова».",
     'workspace.unblock.cable.err.cancelled': "Установка отменена.",
     'workspace.unblock.cable.err.fallback': "Неожиданная ошибка. Переподключите кабель и проверьте снова.",
@@ -24499,7 +24586,7 @@ const messages = {
     'workspace.unblock.tvinstall.unsupported': "Выберите совместимый телевизор с Android 8 или новее либо Fire OS 7 или новее.",
     'workspace.unblock.tvinstall.owner': "Выберите основной профиль на телевизоре и повторите поиск.",
     'workspace.unblock.tvinstall.present': "На телевизоре уже есть Workbench VPN или его данные. Существующую копию оставили как есть.",
-    'workspace.unblock.tvinstall.unsafe': "Не удалось скачать или проверить приложение. Файл на телевизор не отправлен.",
+    'workspace.unblock.tvinstall.unsafe': "Приложение не скачалось или не прошло проверку. На телевизор ничего не отправлено. Проверьте интернет и найдите телевизор заново.",
     'workspace.unblock.tvinstall.unknown': "Не удалось подтвердить результат. Перед повтором проверьте список приложений на телевизоре.",
     'workspace.unblock.tvinstall.failed': "Проверьте отладку и адрес на телевизоре, затем повторите поиск. Можно также воспользоваться флешкой.",
     'workspace.unblock.tvinstall.cancelled': "Остановлено. Если передача уже началась, проверьте список приложений на телевизоре.",
@@ -24653,10 +24740,10 @@ const messages = {
     'workspace.unblock.err.proxyPaidOut': "Срок или трафик прокси закончились. Продлите у продавца.",
     'workspace.unblock.err.proxyBusy': "Слишком много соединений сразу. Подождите или закройте другие программы с этим прокси.",
     'workspace.unblock.err.proxyNoHttps': "Прокси открывает только страницы без HTTPS. Для сайтов он не подходит.",
-    'workspace.unblock.err.proxyForbids': "Прокси запрещает открывать этот сайт.",
+    'workspace.unblock.err.proxyForbids': "Прокси запрещает открывать этот сайт. Возьмите для него другой.",
     'workspace.unblock.err.proxyNoWay': "Прокси отвечает, но сам не выходит в интернет. Возьмите другой.",
     'workspace.unblock.err.proxyOtherKind': "Прокси другого вида, чем указано. Удалите его и вставьте строку без http:// или socks5://.",
-    'workspace.unblock.err.proxyCertificate': "Сертификат самого прокси не подходит. Спросите у продавца адрес без шифрования.",
+    'workspace.unblock.err.proxyCertificate': "Сертификат этого прокси не проходит проверку. Попросите у продавца другой адрес.",
     'workspace.unblock.err.socks4': "Это SOCKS4, он здесь не работает. Попросите у продавца SOCKS5 или HTTP.",
     'workspace.unblock.err.brackets': "Адрес IPv6 возьмите в скобки: [2001:db8::1]:1080.",
     'workspace.unblock.err.intercepted': "Кто-то вскрывает защищённые соединения по пути. Не вводите здесь пароли.",
@@ -25139,7 +25226,7 @@ const messages = {
     'workspace.unblock.ev.ownForges': "Ваш сервер или его сеть подменяет сайты. Не вводите пароли",
     'workspace.unblock.ev.ownSilent': "Ваш сервер перестал отвечать",
     'workspace.unblock.err.addressVisible': "Через этот сервер сайты увидели бы ваш адрес, поэтому мы его не подключили. Попробуйте другой сервер или страну.",
-    'workspace.unblock.err.addressUnknown': "Не удалось проверить, какой адрес видят сайты, поэтому мы не подключились. Попробуйте ещё раз или разрешите это в разделе «Какие сайты идут через подключение».",
+    'workspace.unblock.err.addressUnknown': "Не удалось проверить, какой адрес видят сайты, поэтому мы не подключились. Повторите или выключите «Всегда скрывать мой адрес».",
     'workspace.unblock.err.serverForged': "Сервер подменял сайты, поэтому мы закрыли соединение. Выберите другой сервер или нажмите «Отключить».",
     'workspace.unblock.err.ownSilent': "Ваш сервер не отвечает.",
     'workspace.unblock.auto.r.unknown': "адрес не проверен",
@@ -25152,11 +25239,11 @@ const messages = {
     'workspace.unblock.auto.r.device': "не работает для всего компьютера",
     'workspace.unblock.home.bypass': "В обход блокировки открывается: {sites}",
     'workspace.unblock.own.mine': "Свой прокси",
-    'workspace.unblock.own.paste': "Вставьте строку от продавца",
-    'workspace.unblock.own.example': "Вставьте ссылку сервера или адрес вида {line}",
+    'workspace.unblock.own.paste': "Вставьте ссылку сервера или строку прокси",
+    'workspace.unblock.own.example': "От знакомого, своего сервера или продавца. Прокси выглядит так: {line}",
     'workspace.unblock.own.check': "Проверить и подключить",
     'workspace.unblock.own.else': "Что ещё подойдёт",
-    'workspace.unblock.own.elseText': "Ссылки VLESS, Trojan и Shadowsocks, а также ссылки на подписку. Вставьте их в то же поле.",
+    'workspace.unblock.own.elseText': "Ссылки VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC и WireGuard, а также ссылки на подписку. Вставьте их в то же поле.",
     'workspace.unblock.wgConf.link': "Есть файл .conf или .ovpn",
     'workspace.unblock.wgConf.title': "Файл VPN: WireGuard (.conf) или OpenVPN (.ovpn)",
     'workspace.unblock.wgConf.hint': "Выберите файл WireGuard, AmneziaWG (.conf) или OpenVPN (.ovpn) либо перетащите его сюда. Владелец этого сервера увидит, какие сайты вы открываете. Ключи скрыты и не попадают в журнал.",
@@ -25336,7 +25423,8 @@ const messages = {
     'workspace.unblock.check.speed.web': "Медленно",
     'workspace.unblock.check.speed.webHint': "Хватит для сайтов и музыки. Видео может останавливаться.",
     'workspace.unblock.check.speed.slow': "Очень медленно",
-    'workspace.unblock.check.speed.slowHint': "Даже сайты будут открываться долго. Причина может быть в сервере или в вашем интернете.",
+    'workspace.unblock.check.speed.slowHint': "Даже сайты будут открываться долго. Дело в сервере или в самом интернете: проверка с выключенным VPN покажет, в чём.",
+    'workspace.unblock.check.speed.slowOwn': "Даже сайты открываются долго. Так работает сам ваш интернет, VPN его не ускорит.",
     'workspace.unblock.check.ip': "Адрес",
     'workspace.unblock.check.country': "Страна",
     'workspace.unblock.check.provider': "Провайдер",
@@ -25408,7 +25496,7 @@ const messages = {
     'workspace.unblock.check.moved': "С тех пор подключение изменилось. Проверьте ещё раз.",
     'workspace.unblock.check.nextFailed': "Перейти на другой сервер не получилось. Попробуйте ещё раз.",
     'workspace.unblock.check.real': "Вы не подключены, а в настройках выбрано скрывать ваш адрес. Эта проверка покажет ваш настоящий адрес сервисам, которые названы ниже. Сначала подключитесь или нажмите кнопку, если вас это устраивает.",
-    'workspace.unblock.check.cost': "Одна проверка загружает до 25 МБ.",
+    'workspace.unblock.check.cost': "Одна проверка загружает до 25 МБ. На медленном интернете это займёт несколько минут.",
     'workspace.unblock.check.who': "Кого мы спрашиваем",
     'workspace.unblock.check.whoText': "Скорость: Cloudflare. Адрес и списки: Cloudflare, Team Cymru, proxycheck.io, DroneBL, SpamCop, blocklist.de и Tor Project. Адрес в браузере: Cloudflare (STUN). Имена сайтов: bash.ws. Они видят адрес, который проверяется. Какие сайты вы открываете, они не узнают.",
     'shell.checkRun': "Проверить скорость и чистоту",
@@ -25651,6 +25739,10 @@ const messages = {
     'quickStart.openSources': "Проверить источники",
     'eco.title': "Экономный режим",
     'eco.advice': "На этом устройстве рекомендуем до {n} параллельных проверок. Режим действует для новых проверок до выхода из программы.",
+    'eco.turnOff': "Выключить",
+    'eco.on': "Экономный режим включён: не больше {n} адресов сразу, пока вы не выйдете из программы.",
+    'eco.turnOn': "Включить экономный режим",
+    'eco.offer': "На этом компьютере проверка пойдёт спокойнее, если брать не больше {n} адресов сразу.",
     'quality.live': "Автообновление",
     'quality.updated': "Обновлено",
     'quality.changed': "Есть новые данные",
@@ -26601,9 +26693,87 @@ const serverMessagesEn = {
   'некорректный порт': 'invalid port',
   'некорректный hostname': 'invalid hostname',
   'слишком длинный hostname': 'hostname is too long',
-  'Не удалось получить список источников с GitHub.': 'Could not get the source list from GitHub.'
+  'Не удалось получить список источников с GitHub.': 'Could not get the source list from GitHub.',
+  'В этой области нет строк.': 'There are no rows here. Loosen the filters.',
+  'В этой выборке нет строк для экспорта.': 'This selection has no rows to export. Loosen the filters.',
+  'Выбранные адреса не распознаны.': 'The selected addresses were not recognized. Select them again.',
+  'Для экспорта всей выборки сначала сохраните настройки.': 'Save the settings first, then export the whole selection.',
+  'Укажите тег.': 'Enter a tag.',
+  'Укажите изменения избранного, тегов или заметки.': 'Say what to change: favorites, tags or the note.',
+  'Файл пометок слишком велик для переноса.': 'The file with marks is too large to move.',
+  'Запись об отмене пометок повреждена.': 'The record for undoing the marks is damaged.',
+  'Запись об отмене повреждена.': 'The record for undoing this is damaged.',
+  'Не удалось прочитать файл пометок. Проверьте gui-annotations.json.': 'Could not read the marks. Check gui-annotations.json in the data folder.',
+  'Заметка должна быть строкой длиной до 2000 символов.': 'A note holds at most 2000 characters.',
+  'Теги должны быть непустыми строками до 40 символов без переносов.': 'A tag holds 1 to 40 characters in one line.',
+  'Не удалось прочитать историю. Проверьте gui-history.json.': 'Could not read the history. Check gui-history.json in the data folder.',
+  'Нет операции, которую можно отменить.': 'There is nothing to undo.',
+  'Эту операцию нельзя отменить автоматически.': 'This cannot be undone by itself.',
+  'Выберите две разные коллекции.': 'Choose two different collections.',
+  'Поиск по адресам ограничен 128 символами.': 'A search for addresses holds at most 128 characters.',
+  'Название коллекции: от 1 до 160 символов.': 'The name of a collection holds 1 to 160 characters.',
+  'Укажите адрес прокси.': 'Enter the address of a proxy.',
+  'Нужен адрес прокси в виде host:port или protocol://host:port.': 'Enter the proxy as host:port or protocol://host:port.',
+  'Вставьте список адресов или выберите файл.': 'Paste a list of addresses or choose a file.',
+  'Неизвестный формат импорта.': 'This format cannot be imported.',
+  'Выберите отклонённые строки или дубликаты и укажите причину строкой.': 'Choose the rejected lines or the duplicates.',
+  'Подтвердите точное количество удаляемых адресов.': 'Confirm the exact number of addresses to delete.',
+  'Не удалось прочитать историю импорта или отчёт повреждён.': 'Could not read the history of imports, or the report is damaged.',
+  'Фоновый слой на этой платформе недоступен.': 'This system has no background part of the app.',
+  'Имя файла пакета: латиница, цифры, «-», «_» или «.», оканчивается на .json.': 'The file name may hold Latin letters, digits, “-”, “_” and “.”, and it ends in .json.',
+  'Пустой диагностический пакет. Обновите предпросмотр.': 'The report is empty. Refresh the preview.',
+  'Пакет содержит секрет и не сохранён.': 'The report holds a password or key, so it was not saved.',
+  'Проверьте JSON в предпросмотре пакета.': 'Check the JSON in the preview of the report.',
+  'Задание не найдено.': 'This job does not exist any more. Refresh the list.',
+  'Для продолжения повторите исходную команду run в терминале.': 'This job was started in the terminal. Repeat its run command there.',
+  'Административного ключа ещё нет. Выпустите его на этой странице — управление ключами откроется сразу после этого.': 'There is no administrator key yet. Make one on this page, and the keys can be managed.',
+  'Срок действия должен быть числом дней.': 'Enter the lifetime as a number of days.',
+  'Срок действия: от 1 до 3650 дней.': 'The lifetime is 1 to 3650 days.',
+  'Укажите название ключа.': 'Enter a name for the key.',
+  'Укажите ключ.': 'Choose a key.',
+  'Локальная база недоступна; ключи создать нельзя.': 'The database is not available, so no keys can be made. Close other copies of the app and try again.',
+  'Окно ротации: от 0 до 86400 секунд.': 'The old key may work on for 0 to 86400 seconds.',
+  'Нечего менять: укажите название, описание или срок.': 'Nothing to change: enter a name, a description or a lifetime.',
+  'Ротирующий прокси отключён при запуске приложения (--no-gateway).': 'The rotating proxy is off: the app was started with --no-gateway.',
+  'Не удалось запустить наблюдение за сетью.': 'Could not start watching the network. Turn the rotating proxy on again.',
+  'Ротирующий прокси не запущен.': 'The rotating proxy is not running. Turn it on first.',
+  'Не удалось остановить ротирующий прокси.': 'Could not stop the rotating proxy. Close the app and open it again.',
+  'Ревизия профиля должна быть числом.': 'The revision of a profile is a number.',
+  'Проверьте режим сохранения истории.': 'Check how the history is kept.',
+  'Выберите, что чистить: измерения, результаты или оба.': 'Choose what to clean: measurements, results or both.',
+  'В этом режиме можно удалять только архивные измерения.': 'Only archived measurements can be deleted in this mode.',
+  'Сначала проверьте список архивных измерений.': 'Look at the list of archived measurements first.',
+  'Проверьте параметры очистки ещё раз.': 'Check the cleaning settings once more.',
+  'Проверьте параметры переноса.': 'Check the settings of the move.',
+  'Срок хранения должен быть конечным неотрицательным числом.': 'The time to keep is a number from zero up.',
+  'Срок хранения должен быть числом секунд.': 'Enter the time to keep as a number of seconds.',
+  'Выберите TXT, CSV или JSON.': 'Choose TXT, CSV or JSON.',
+  'Скачивание доступно на вкладке свежих результатов.': 'Downloads are on the tab with fresh results.',
+  'Укажите публичный IP-адрес и порт прокси без credentials.': 'Enter a public IP address and the port of the proxy, without a login.',
+  'Некорректный порог успешности.': 'The share of successful answers is a number from 0 to 100.',
+  'Детали прокси не найдены в текущем снимке.': 'This proxy is not in the current results any more. Refresh the table.',
+  'Не удалось прочитать результаты.': 'Could not read the results. Refresh the table.',
+  'Не удалось прочитать выбранные результаты.': 'Could not read the selected results. Refresh the table.',
+  'Укажите имя пула.': 'Enter a name for the pool.',
+  'Укажите пул.': 'Choose a pool.',
+  'Пул привязан к профилю проверки: сначала выполните проверку или укажите профиль.': 'This pool belongs to a check. Run a check first or choose its profile.',
+  'Укажите имя расписания.': 'Enter a name for the schedule.',
+  'Укажите набор сервисов.': 'Choose a set of services.',
+  'Идентификатор набора: строчные латинские буквы, цифры, точка и дефис.': 'The short name of a set holds small Latin letters, digits, dots and hyphens.',
+  'Название набора: от 1 до 120 символов.': 'The name of a set holds 1 to 120 characters.',
+  'Сначала примените набор: обновлять нечего.': 'Apply the set first: there is nothing to update.',
+  'Нет сохранённого набора для обновления.': 'There is no saved set to update.',
+  'Denylist не должен содержать логин или пароль.': 'The denylist must not hold a login or password.',
+  'Выберите набор источников.': 'Choose a set of sources.',
+  'Неизвестный набор источников.': 'This set of sources does not exist. Refresh the page.',
+  'Дайте представлению название.': 'Give the view a name.',
+  'Поиск по тексту заметки действует только в этом окне.': 'The search in notes works only in this window and cannot be saved.',
+  'Представление не найдено.': 'This view does not exist any more. Refresh the page.',
+  'Проверьте правила отбора по стране.': 'Check the rules for countries.',
+  'Некорректные условия выборки.': 'Check the filters and try again.'
 };
 // Only known codes and typed counters may contribute text to an error.
+// A code with a sentence of its own in workspace.failure.* does not stand here, or this wide one would hide it.
 // The original code stays available to dialogs that handle their own recovery.
 const serverErrorKeys = {
   clash_unsupported: 'error.clashUnsupported',
@@ -26620,34 +26790,29 @@ const serverErrorKeys = {
   E_CONFLICT_REVISION: 'toast.scopeChanged', E_CONFLICT_ACCESS_REVISION: 'measure.revisionMismatch',
   E_VALIDATION_FIELD: 'error.input', E_IMPORT_REVISION: 'fix.expired',
   E_IMPORT_SIZE: 'error.limit', E_IMPORT_NO_COLLECTION: 'pickedList.changed',
-  E_IMPORT_FORMAT: 'imp.mappingHint', E_IMPORT_ENCODING: 'error.input', E_IMPORT_EMPTY: 'imp.needFile',
-  E_STATE_SNAPSHOT_STALE: 'results.exportStale', E_TIME_TTL_EXPIRED: 'results.exportStale',
+  E_IMPORT_ENCODING: 'error.input', E_IMPORT_EMPTY: 'imp.needFile',
+  E_STATE_SNAPSHOT_STALE: 'results.exportStale',
   E_STATE_NO_SNAPSHOT: 'results.noneYet', E_STATE_NO_OBSERVATION: 'measure.unavailable',
   E_STATE_POOL_EMPTY: 'workspace.clients.ifThePoolIsEmptyRun',
   E_SECRET_VAULT_LOCKED: 'workspace.provider.unlockThePasswordStore',
   vault_locked: 'workspace.provider.unlockThePasswordStore', vault_unavailable: 'workspace.personal.passwordStoreUnavailable',
-  E_SECRET_NOT_PROVIDED: 'targetHealth.tip.proxy_auth',
   E_DATA_WRITE: 'error.storage', E_DATA_READ: 'error.storage', E_AUTH_FORBIDDEN: 'error.accessDenied',
   E_DATA_BACKUP_FAILED: 'error.storage', E_STATE_JOB_RUNNING: 'results.exportRunning',
   E_AUTH_MISSING: 'error.accessDenied', E_AUTH_INVALID: 'error.accessDenied',
   E_AUTH_EXPIRED: 'error.accessDenied', E_AUTH_REVOKED: 'error.accessDenied',
   E_AUTH_PERMISSION: 'error.accessDenied', E_AUTH_SCOPE: 'error.accessDenied',
-  E_AUTH_REQUIRED: 'error.accessDenied', E_AUTH_RATE_LIMITED: 'targetHealth.tip.rate_limit',
+  E_AUTH_REQUIRED: 'error.accessDenied',
   E_VALIDATION_SCHEMA: 'error.input', E_VALIDATION_UNKNOWN_FIELD: 'error.input',
   E_LIMIT_BODY: 'error.limit', E_LIMIT_QUEUE: 'error.limit', E_GATEWAY_SLOT_UNAVAILABLE: 'error.limit',
   E_GATEWAY_NO_UPSTREAM: 'workspace.clients.ifThePoolIsEmptyRun',
   E_STATE_NO_PROXIES: 'workspace.clients.ifThePoolIsEmptyRun',
-  E_LIMIT_BUDGET: 'error.limit', E_LIMIT_CONCURRENCY: 'error.limit', BUDGET_EXHAUSTED: 'error.limit',
-  LOCAL_NETWORK_UNAVAILABLE: 'error.connection', DEVICE_NETWORK_DOWN: 'error.connection',
-  TARGET_UNAVAILABLE: 'targetHealth.tip.http_5xx', TARGET_OUTAGE: 'targetHealth.tip.http_5xx',
-  NO_SOURCES: 'error.sourceRead', SOURCE_UNAVAILABLE: 'error.sourceRead',
-  SOURCE_URL_INVALID: 'error.sourceRead', SOURCE_PRIVATE_DESTINATION: 'error.sourceRead',
-  SOURCE_EMPTY: 'error.sourceRead', SOURCE_INVALID_JSON: 'error.sourceRead',
-  SOURCE_INVALID_UTF8: 'error.sourceRead', SOURCE_HTTP_ERROR: 'error.sourceRead',
-  SOURCE_TOO_LARGE: 'error.limit', SOURCE_LINE_TOO_LARGE: 'error.limit',
-  SOURCE_CANDIDATE_LIMIT: 'error.limit', SOURCE_RECORD_LIMIT: 'error.limit',
+  LOCAL_NETWORK_UNAVAILABLE: 'error.connection',
+  TARGET_UNAVAILABLE: 'targetHealth.tip.http_5xx',
+  SOURCE_URL_INVALID: 'error.sourceRead',
+  SOURCE_HTTP_ERROR: 'error.sourceRead',
+  SOURCE_RECORD_LIMIT: 'error.limit',
   SOURCE_PAGE_LIMIT: 'error.limit', SOURCE_TRUNCATED: 'error.limit',
-  SOURCE_RATE_LIMITED: 'targetHealth.tip.rate_limit', RATE_LIMITED: 'targetHealth.tip.rate_limit',
+  SOURCE_RATE_LIMITED: 'targetHealth.tip.rate_limit',
   NO_PROXIES: 'workspace.clients.ifThePoolIsEmptyRun',
 };
 
@@ -26665,14 +26830,22 @@ function failureDescription(code, action=false) {
     uiLabel(action ? 'helpErrors.report' : 'helpErrors.unknown');
 }
 
+// What an adapter of a list says is long and exact. For a person these are a few cases, and each has its next step.
+const sourceKeys = [
+  [/^SOURCE_ROBOTS_/, 'error.sourceRules'], [/^SOURCE_(?:QUARANTINED|BACKOFF)$/, 'error.sourcePause'], [/^SOURCE_REDIRECT_/, 'error.sourceMoved'],
+  [/^SOURCE_(?:\w+_BUDGET|\w+_LIMIT|\w+_DEPTH|STRING_TOO_LARGE)$/, 'error.limit'], [/^SOURCE_(?:DEADLINE|TIMEOUT)$/, 'error.sourceSlow'],
+  [/^SOURCE_(?:UNAVAILABLE|HTTP_ERROR|DNS_ERROR|TLS_ERROR|RATE_LIMITED|URL_INVALID|TRUNCATED|NEVER_FETCHED)$/, ''], [/^SOURCE_/, 'error.sourceFormat']
+];
+
 function serverCodeText(code) {
   if (typeof code !== 'string' || code.length > 64) return '';
+  if (code === 'E_SCOPE_DENYLIST') code = 'SCOPE_DENYLIST';
   if (Object.hasOwn(serverErrorKeys, code)) return t(serverErrorKeys[code]);
   const advice = (reason, tip = reason) => t('targetHealth.' + reason) + ' · ' + t('targetHealth.tip.' + tip);
   if (/^HTTP_[345]\d\d$/.test(code)) {
     if (code === 'HTTP_429') return advice('rate_limit');
     if (code === 'HTTP_407') return advice('proxy_auth');
-    const tip = code === 'HTTP_403' || code === 'HTTP_401' ? 'error.accessDenied'
+    const tip = code === 'HTTP_403' || code === 'HTTP_401' ? 'error.siteRefuses'
       : code[5] === '5' ? 'targetHealth.tip.http_5xx' : 'targetHealth.tip.status';
     return 'HTTP ' + code.slice(5) + ' · ' + t(tip);
   }
@@ -26684,10 +26857,10 @@ function serverCodeText(code) {
       return advice('dns');
     case 'TLS_ERROR': case 'TLS_CERT_INVALID': case 'SOURCE_TLS_ERROR':
       return advice('tls');
-    case 'TIMEOUT': case 'SOURCE_TIMEOUT': case 'TCP_TIMEOUT': case 'ReadTimeout': case 'ConnectTimeout':
+    case 'ReadTimeout': case 'ConnectTimeout':
     case 'TimeoutError': case 'E_GATEWAY_DEADLINE':
       return t('targetHealth.timeout') + ' · ' + t('error.connection');
-    case 'UNREACHABLE': case 'TCP_REFUSED': case 'TCP_RESET': case 'HANDSHAKE_ERROR': case 'ConnectError':
+    case 'UNREACHABLE': case 'ConnectError':
       return t('error.connection');
     case 'AUTH_FAILED': case 'E_SECRET_UPSTREAM_AUTH_FAILED': case 'E_SECRET_UPSTREAM_AUTH_REQUIRED':
       return t('diag.stage.auth') + ' · ' + t('targetHealth.tip.proxy_auth');
@@ -26697,8 +26870,8 @@ function serverCodeText(code) {
     case 'HASH_MISMATCH': case 'CONTENT_MISMATCH': case 'JSON_ASSERT': case 'CONTENT_TYPE':
       return advice('assertion');
     default: {
-      const known = failureText(code);
-      return known ? [known, failureText(code, 'action')].filter(Boolean).join(' · ') : '';
+      const known = failureText(code), source = sourceKeys.find(([shape]) => shape.test(code))?.[1];
+      return known ? [known, failureText(code, 'action')].filter(Boolean).join(' · ') : source ? t(source) : '';
     }
   }
 }
@@ -26728,6 +26901,29 @@ const legacyServerKeys = {
   'Некорректный адрес прокси.': 'workspace.personal.invalidAddress',
   'Не удалось прочитать локальный denylist; обновите список.': 'report.denylistError',
   'Не удалось получить список источников с GitHub.': 'error.sourceRead',
+  'Сначала выполните проверку: быстрый тест использует её targets.': 'results.noneYet',
+  'В активном профиле нет targets для быстрого теста.': 'error.needTarget',
+  'Не удалось прочитать локальный denylist.': 'report.denylistError',
+  'Область изменилась: обновите таблицу и повторите действие.': 'toast.scopeChanged',
+  'Обновите таблицу и выберите свежие результаты.': 'toast.scopeChanged',
+  'Обновите таблицу перед скачиванием.': 'toast.scopeChanged',
+  'Обновите таблицу перед экспортом выборки.': 'toast.scopeChanged',
+  'Локальная база ещё не создана. Сначала соберите адреса.': 'results.noneYet',
+  'Повторите предпросмотр.': 'fix.expired',
+  'Не удалось проверить резервную копию.': 'maint.backupVerificationFailed',
+  'Укажите новую папку данных.': 'maint.compareTarget',
+  'Коллекция не найдена. Проверьте выбранный список.': 'pickedList.changed',
+  stale_selection: 'toast.scopeChanged', geoip_changed: 'toast.scopeChanged',
+  'Проверка идёт и держит базу. Дождитесь окончания или остановите её.': 'results.exportRunning',
+  'Сохранённый результат повреждён.': 'measure.unavailable',
+  'Каталог источников недоступен.': 'error.sourceRead',
+  'Укажите источник.': 'error.sourceWhich',
+  'Укажите источники.': 'error.sourceWhich',
+  'Выберите хотя бы один источник для сравнения.': 'error.sourceWhich',
+  'Укажите адрес списка.': 'error.sourceWhich',
+  'Укажите источник или адрес списка.': 'error.sourceWhich',
+  'Такого источника нет в каталоге.': 'error.sourceWhich',
+  'Это не список прокси-адресов: формат источника не поддерживается сборщиком.': 'error.sourceFormat',
   'Система сообщает об отключении сети. Незавершённые проверки отложены.': 'error.connection',
   'The operating system reports the network is down. Unfinished checks were deferred.': 'error.connection',
   'Start at login is off.': 'desk.autostartStateOff',
@@ -26757,8 +26953,10 @@ function serverText(text, context = {}) {
   if (prefix) return prefix;
   if (Object.hasOwn(maintenanceErrorKeys, trimmed)) return t(maintenanceErrorKeys[trimmed]);
   if (Object.hasOwn(legacyServerKeys, trimmed)) return t(legacyServerKeys[trimmed]);
-  if (trimmed.startsWith('Не удалось создать резервную копию:')) {
-    return t('maint.backupCreateFailed', {error:t('error.storage')});
+  // What follows the colon can hold a path, so only its kind is told: somebody else holds the file, or it cannot be read.
+  if (/^Не удалось (?:создать резервную копию|удалить данные|посчитать объём очистки|прочитать папку data|прочитать источник|восстановить|перенести папку данных):/.test(trimmed)) {
+    const why = t(/\b(?:locked|busy)\b|занят/i.test(trimmed) ? 'results.exportRunning' : 'error.storage');
+    return trimmed.startsWith('Не удалось создать') ? t('maint.backupCreateFailed', {error:why}) : trimmed.startsWith('Не удалось восстановить') ? t('maint.compareFailed') : why;
   }
   if (/^(?:База данных занята другой операцией|Данные уже используются другим процессом)/.test(trimmed)) {
     return t('results.exportRunning');
@@ -31868,8 +32066,17 @@ function chooseStartTab(name) {
   try { localStorage.setItem(START_TAB_KEY, name); } catch {}
   const field = $('start-tab');
   if (field) field.value = name;
+  askFirst(false);
+}
+
+// The question lies over the whole page. What is below it must not take the focus either.
+function askFirst(open) {
   const question = $('first-run');
-  if (question) question.hidden = true;
+  if (!question) return;
+  question.hidden = !open;
+  for (const node of [$('skip-to-main'), document.querySelector('.sidebar'), ...question.parentElement.children]) {
+    if (node && node !== question && !['toast', 'pw-toaster'].includes(node.id)) node.inert = open;
+  }
 }
 
 // Settings that were saved once belong to somebody who has worked already. The browser cannot
@@ -31915,9 +32122,11 @@ function setupStartChoice() {
   root.classList.add('start-pending');
   const timeout = setTimeout(() => root.classList.remove('start-pending'), 4000);
   // On a slow computer the answers come later than that. The question is still right, unless the person has begun.
+  // Until the page is there nobody can begin: a press on the empty window is only impatience. A word says that it is alive.
+  document.body.dataset.starting = t('start.opening');
   let begun = false;
-  const begin = () => { begun = true; };
-  for (const kind of ['pointerdown', 'keydown']) document.addEventListener(kind, begin, {once: true, capture: true});
+  const begin = () => { begun ||= !root.classList.contains('start-pending'); };
+  for (const kind of ['pointerdown', 'keydown']) document.addEventListener(kind, begin, {capture: true});
   document.addEventListener('pwb:mode', async () => {
     try {
       if (state.running || state.job?.id || state.export?.profile ||
@@ -31928,11 +32137,12 @@ function setupStartChoice() {
         if (plans.pools?.length || plans.schedules?.length || keys.bootstrapped || keys.keys?.length) return;
       } else if ($('workspace-mode').getAttribute('aria-pressed') === 'true') return;
       if (await hasOwnSettings() || savedStartTab() || window.location.hash || begun) return;
-      question.hidden = false;
+      askFirst(true);
     } catch { /* Keep existing tools available if the local service is unavailable. */ }
     finally {
       clearTimeout(timeout);
       root.classList.remove('start-pending');
+      for (const kind of ['pointerdown', 'keydown']) document.removeEventListener(kind, begin, {capture: true});
       if (!question.hidden) question.querySelector('h1').focus({preventScroll: true});
     }
   }, {once: true});
@@ -31943,7 +32153,6 @@ function setupSimpleView(page, toggle) {
   const key = 'proxy-workbench-simple-view-v1';
   function show(simple) {
     page.classList.toggle('ob-simple', simple);
-    toggle.setAttribute('aria-pressed', String(simple));
     toggle.dataset.i18n = simple ? 'workspace.simpleView.full' : 'workspace.simpleView.simple';
     toggle.textContent = t(toggle.dataset.i18n);
     toggle.hidden = false;
@@ -33631,6 +33840,7 @@ function setupNetworkChoices({el, click, node, task, work, notice, copy, picture
     hide();
     available = false;
     notice('strong');
+    notice('own');               // What the other kind of server has said does not belong to this one.
     el('strong').hidden = !strong();
     el('strong-normal').hidden = true;
     el('strong-direct').hidden = true;
@@ -37804,11 +38014,11 @@ const HELP_TREE = {
 {"id": "offline", "name": "~home.offline", "guide": "connected-but-nothing-opens", "keys": "~home.offline ~err.offline ~why.offline ~note.offline ~ev.offline ~entry.c.offline ~report.nothing_worked"},
 {"id": "sign-in", "name": "#hotel-wifi", "guide": "hotel-wifi", "tool": "computer", "keys": "~home.signInTitle ~home.signIn ~home.signInClosed ~ev.networkStrange tray.noticeStrangeAsk tray.noticeStrangeFailed"},
 {"id": "not-yet", "name": "~home.trouble", "guide": "connect", "tool": "computer", "keys": "~home.trouble ~err.nothingWorked ~err.sitesNotOpen ~home.strangersOff ~phase.blocked ~note.blocked ~now.apps"},
-{"id": "server", "name": "alltools.country.title", "guide": "choose-country", "tool": "country", "keys": "tray.noticePreviousGone ~err.noneWork ~err.keyFailed ~err.timeout ~err.refused ~err.tls ~err.noCalls ~err.serverForged ~err.addressVisible ~err.addressUnknown ~check.failedServer ~err.avoided ~err.noProxies ~err.consent ~home.troubleCountry ~home.troubleAvoided ~pub.none ~ev.siteStopped ~ev.fewProxies ~ev.serverForged ~chain.unavailable ~calls.blocked ~calls.unknown"},
+{"id": "server", "name": "alltools.country.title", "guide": "choose-country", "tool": "country", "keys": "tray.noticePreviousGone ~err.noneWork ~err.noServerThere ~err.keyFailed ~err.timeout ~err.refused ~err.tls ~err.noCalls ~err.serverForged ~err.addressVisible ~err.addressUnknown ~check.failedServer ~err.avoided ~err.noProxies ~err.consent ~home.troubleCountry ~home.troubleAvoided ~pub.none ~ev.siteStopped ~ev.fewProxies ~ev.serverForged ~chain.unavailable ~calls.blocked ~calls.unknown"},
 {"id": "closed", "name": "~entry.title", "guide": "allowed-sites-only", "tool": "site", "keys": "~err.entryNeeded ~err.noReserve ~err.noDnsWay ~err.noResolver ~why.whitelistYes ~why.whitelist_only ~why.whitelistUnclear ~reserve.none ~a.dns_tunnel"},
 {"id": "site", "name": "alltools.site.title", "guide": "site-does-not-open", "tool": "site", "keys": "~err.badSite ~err.noSite ~err.manySites ~err.siteRefusesAll ~why.ok ~why.okPast ~why.dns_poisoned ~why.ip_blocked ~why.sni_blocked ~why.throttled ~why.block_page ~why.quic_blocked ~why.site_refused ~why.site_rate_limited ~why.unknown ~why.already ~why.here ~why.redirect ~why.unsure ~routes.needSite ~desync.none ~a.wait_retry_after ~a.change_exit_ip ~a.noKeyAddress ~must.recheck"},
 {"id": "forged", "name": "#certificate-error", "guide": "certificate-error", "keys": "~err.intercepted ~why.tls_intercepted ~ev.ownForges ~guard.page.title workspace.failure.TLS_CERT_FORGED.title"},
-{"id": "key", "name": "~keys.title", "guide": "i-have-a-key", "tool": "one", "keys": "~err.badKey ~err.badKind ~err.ovpnFile ~err.tooMany ~err.subscription ~err.insecure ~err.noKeys ~err.auth ~err.keyAddress ~err.invalidNode ~err.exitPlain ~err.secondAddress ~err.otherApp ~err.udpKey ~err.tcpKey ~err.ownSilent ~err.keysPlain ~err.sameServer ~keys.failed ~ev.ownSilent ~ev.recovered ~ev.helper ~home.sealedOwn ~guard.ask.title ~guard.ask.sites ~phone.skipped ~receive.expired ~vault.s.locked ~vault.s.keyLost"},
+{"id": "key", "name": "~keys.title", "guide": "i-have-a-key", "tool": "one", "keys": "~err.badKey ~err.emptyField ~err.badKind ~err.ovpnFile ~err.tooMany ~err.keyPassphrase ~err.vaultLocked ~err.vaultLost ~err.subscription ~err.insecure ~err.noKeys ~err.auth ~err.keyAddress ~err.invalidNode ~err.exitPlain ~err.secondAddress ~err.otherApp ~err.udpKey ~err.tcpKey ~err.ownSilent ~err.keysPlain ~err.sameServer ~keys.failed ~ev.ownSilent ~ev.recovered ~ev.helper ~home.sealedOwn ~guard.ask.title ~guard.ask.sites ~phone.skipped ~receive.expired ~vault.s.locked ~vault.s.keyLost"},
 {"id": "proxy", "name": "~mine.title", "guide": "own-proxy", "tool": "one", "keys": "~err.proxySilent ~err.proxyClosed ~err.proxyLoginNeeded ~err.proxyLoginWrong ~err.proxyAddress ~err.proxyPaidOut ~err.proxyBusy ~err.proxyNoHttps ~err.proxyForbids ~err.proxyNoWay ~err.proxyOtherKind ~err.proxyCertificate ~err.socks4 ~err.brackets ~err.unclearProxy ~err.ownProxies ~err.ownPlain ~proxy.none ~err.browserMissing"},
 {"id": "telegram", "name": "alltools.telegram.title", "guide": "telegram", "tool": "telegram", "keys": "~err.telegramProxy"},
 {"id": "other-vpn", "name": "#turn-off-vpn", "guide": "turn-off-vpn", "tool": "computer", "keys": "~err.otherVpn ~err.otherVpnOn ~err.vpnOn ~err.systemBusy ~err.pac ~torrents.otherVpn tray.systemProxyRecovery tray.systemProxyError"},
@@ -37816,20 +38026,20 @@ const HELP_TREE = {
 {"id": "address", "name": "alltools.check.title", "guide": "check-connection", "tool": "check", "keys": "~phase.bypass ~auto.ownAddress ~home.openAnyway ~ev.addressOpen ~ev.pastStopped ~home.addressUnknown ~err.showsAddress tray.noticeOpen tray.noticeSeen"},
 {"id": "two", "name": "~shield.title", "guide": "is-it-safe", "tool": "chain", "keys": "~err.chain ~err.chainMissing ~err.sameCountry ~err.shieldOn ~err.noPair ~shield.none ~shield.noneKept ~shield.noTor ~shield.closedWhole ~shield.consent ~seal.none ~seal.noneKept ~seal.consent ~seal.closedWhole"},
 {"id": "clock", "name": "~home.clockOpen", "guide": "connected-but-nothing-opens", "keys": "~home.clock"},
-{"id": "after-vpn", "name": "~repair.title", "guide": "fix-internet", "at": "#ob-repair > summary", "keys": "~repair.retry ~repair.managed ~repair.protected ~repair.storage ~repair.unknown ~repair.conflict ~repair.state.missing ~repair.state.routeMissing ~repair.state.dnsMissing ~repair.state.local ~repair.state.writer ~repair.state.suspect ~repair.state.custom ~repair.628 ~repair.691 ~repair.720 ~repair.789 ~repair.806 ~repair.809 ~repair.868"},
-{"id": "leave", "name": "~undo.title", "guide": "remove-the-app", "at": "#ob-undo > summary", "keys": "~undo.f.port_map_failed ~undo.f.session_busy ~undo.f.other"},
+{"id": "after-vpn", "name": "~repair.title", "guide": "fix-internet", "at": "#ob-repair > summary", "keys": "~err.recovery ~repair.retry ~repair.managed ~repair.protected ~repair.storage ~repair.unknown ~repair.conflict ~repair.state.missing ~repair.state.routeMissing ~repair.state.dnsMissing ~repair.state.local ~repair.state.writer ~repair.state.suspect ~repair.state.custom ~repair.628 ~repair.691 ~repair.720 ~repair.789 ~repair.806 ~repair.809 ~repair.868"},
+{"id": "leave", "name": "~undo.title", "guide": "remove-the-app", "at": "#ob-undo > summary", "keys": "~undo.f.port_map_failed ~undo.f.session_busy ~undo.f.recovery_pending ~undo.terminal ~undo.f.other"},
 {"id": "dns", "name": "alltools.dns.title", "guide": "vpn-proxy-tor-dns", "tool": "dns", "keys": "~err.dnsSystem ~err.dnsOn"},
-{"id": "tor", "name": "~ways.g.more", "guide": "connect", "tool": "tor", "keys": "~err.tor ~err.bridges ~err.terms ~err.warp ~err.psiphonConfig ~err.program ~err.programChanged ~err.programFailed ~err.tunnelData ~err.turnServer ~tor.bridges"},
-{"id": "own", "name": "alltools.own.title", "guide": "own-server", "tool": "own", "keys": "~err.ssh ~err.cover ~err.sudo ~err.python ~err.serverSystem ~err.serverCpu ~err.serverDownload ~err.serverStart ~err.notSame ~err.wrongStep ~err.badAddress ~own.refused ~own.portBusy ~own.shut ~buy.needKey ~own.notYet"},
+{"id": "tor", "name": "~ways.g.more", "guide": "connect", "tool": "tor", "keys": "~err.tor ~err.torOn ~err.torOff ~err.notHere ~err.bridges ~err.terms ~err.warp ~err.psiphonConfig ~err.program ~err.programChanged ~err.programFailed ~err.tunnelData ~err.turnServer ~tor.bridges"},
+{"id": "own", "name": "alltools.own.title", "guide": "own-server", "tool": "own", "keys": "~err.ssh ~err.sshSilent ~err.sshMissing ~err.cover ~err.sudo ~err.python ~err.serverSystem ~err.serverCpu ~err.serverDownload ~err.serverStart ~err.notSame ~err.wrongStep ~err.badAddress ~own.refused ~own.portBusy ~own.shut ~buy.needKey ~own.notYet"},
 {"id": "entry", "name": "#own-entry-server", "guide": "own-entry-server", "at": "#ob-entry > summary", "keys": "~entry.c.network_not_checked ~entry.c.entry_not_needed ~entry.c.whitelist_off ~entry.c.network_unclear ~entry.c.exit_needed ~entry.c.owner_identified ~entry.c.choose_hosting ~entry.c.address_not_checked ~entry.c.whitelist_off_now ~entry.c.server_silent ~entry.c.greeting_lost ~entry.c.address_silent ~entry.c.entry_blocked ~entry.c.compare_fingerprint ~entry.c.review_needed ~entry.c.review_changes ~entry.c.chain_not_checked ~entry.c.check_from_limited_network ~entry.c.entry_passes ~entry.c.chain_works ~entry.c.entry_down ~entry.c.name_rejected ~entry.c.waiting_for_phone ~entry.c.address_unsure ~entry.c.exit_down ~entry.w.clock_skew ~entry.w.firewall_failed ~entry.w.exit_not_verified"},
 {"id": "new-address", "name": "alltools.changeip.title", "guide": "own-server", "tool": "changeip", "keys": "~err.link ~err.linkHttp ~err.modemReach ~err.modemLogin ~err.modemKind ~err.modemLost ~err.modemOnly ~err.cloudToken ~err.keychain ~err.cloudServer ~err.cloudAddress ~err.cloudLimit ~err.cloudBusy ~err.cloudFailed ~renew.unchanged ~renew.unverified ~renew.refused ~renew.unreachable"},
-{"id": "share", "name": "alltools.share.title", "guide": "help-relatives", "tool": "share", "keys": "~err.carrierNat ~err.port ~help.outdated ~help.full"},
+{"id": "share", "name": "alltools.share.title", "guide": "help-relatives", "tool": "share", "keys": "~err.carrierNat ~err.router ~err.localOnly ~err.port ~help.outdated ~help.full"},
 {"id": "homeexit", "name": "alltools.homeexit.title", "guide": "home-exit", "tool": "homeexit", "keys": "~err.meetingRandom ~err.meetingUdp ~err.meetingSilent ~err.meetingDenied ~err.meetingFull ~err.meetingTaken ~err.invalidMeeting ~err.homeAway ~ev.doorOpen ~help.addressOpen"},
 {"id": "devices", "name": "alltools.devices.title", "guide": "tv-console-router", "tool": "devices", "keys": "~err.manyDevices ~err.deviceGone ~err.wifiNone ~devices.noServer ~devices.noWireguard ~devices.masked ~devices.w.over ~tvinstall.refused ~tvinstall.unsafe ~tvinstall.unknown ~apple.failed ~apple.shield ~apple.ended ~apple.cancelFailed ~winhot.admin ~winhot.adapter ~winhot.busy ~winhot.failed"},
 {"id": "cable", "name": "~cable.title", "guide": "phone-android", "tool": "phone", "keys": "~cable.err.incompatible_update ~cable.err.insufficient_storage ~cable.err.downgrade_refused ~cable.err.device_policy_refused ~cable.err.installation_cancelled ~cable.err.android_verification_failed ~cable.err.invalid_apk ~cable.err.android_install_refused ~cable.err.installation_unconfirmed ~cable.err.device_changed ~cable.err.device_offline ~cable.err.primary_user_required ~cable.err.unsupported_abi ~cable.err.unsupported_adb ~cable.err.adb_server_version_mismatch ~cable.err.adb_server_required ~cable.err.adb_command_failed ~cable.err.android_tools_changed ~cable.err.package_state_unavailable ~cable.err.retained_package_or_state_changed ~cable.err.signer_mismatch ~cable.err.apk_signature_failed ~cable.err.altered ~cable.err.unverified ~cable.err.mirrors_failed ~cable.err.tool_timeout ~cable.err.confirm_expired ~cable.err.cancelled ~cable.err.fallback ~cable.state.no_adb ~cable.state.android_too_old"},
-{"id": "files", "name": "~receive.title", "guide": "without-internet", "tool": "handoff", "keys": "~tripkit.err.invalidCountry ~tripkit.err.noServers ~err.component ~err.mirrors ~err.badFile ~err.noFile ~err.upload ~err.notInFile ~err.wrongPassword ~err.needPassword ~err.nothingToShare ~err.bigCodes ~err.diskFull ~err.storage ~err.folder ~err.noDialog error.fileNotReady error.fileTooLarge error.storage error.logHidden"},
+{"id": "files", "name": "~receive.title", "guide": "without-internet", "tool": "handoff", "keys": "~tripkit.err.invalidCountry ~tripkit.err.noServers ~err.component ~err.downloadFailed ~err.storeBusy ~err.fileExists ~err.fileNewer ~err.gone ~err.mirrors ~err.badFile ~err.noFile ~err.upload ~err.notInFile ~err.wrongPassword ~err.needPassword ~err.nothingToShare ~err.bigCodes ~err.diskFull ~err.storage ~err.folder ~err.noDialog error.fileNotReady error.fileTooLarge error.storage error.logHidden"},
 {"id": "helpers", "name": "#help-others-connect", "guide": "help-others-connect", "keys": "~err.badAnswer ~err.notTask ~err.taskExpired ~err.nothingToReport ~family.badCode ~family.protected ~family.issue.sites ~family.issue.other"},
-{"id": "fields", "name": "shell.settings", "guide": "check-my-list", "keys": "~err.hours ~err.limits error.input error.limit error.maxTargets error.needTarget error.statusFormat error.statusRange error.headersJson error.urlRequired error.sourceRead error.clashUnsupported"}
+{"id": "fields", "name": "shell.settings", "guide": "check-my-list", "keys": "~err.hours ~err.limits error.input error.limit error.maxTargets error.needTarget error.statusFormat error.statusRange error.headersJson error.urlRequired error.sourceRead error.sourceWhich error.sourceFormat error.sourceMoved error.sourcePause error.sourceRules error.sourceSlow error.siteRefuses error.listTooLong error.clashUnsupported"}
 ],
 "pairs": [["workspace.helpErrors.expired", "error.session"], ["workspace.helpErrors.busy", "workspace.helpErrors.wait"], ["workspace.helpErrors.changed", "workspace.helpErrors.reselect"], ["workspace.helpErrors.storage", "error.storage"], ["workspace.helpErrors.privateStore", "workspace.helpErrors.unlock"], ["workspace.helpErrors.limit", "workspace.helpErrors.smaller"], ["workspace.helpErrors.credentials", "workspace.helpErrors.permission"], ["workspace.helpErrors.invalid", "error.input"], ["workspace.helpErrors.disconnected", "workspace.helpErrors.reconnect"], ["workspace.helpErrors.invalidReply", "workspace.helpErrors.reconnect"], ["workspace.helpErrors.plan", "plan.incomplete"], ["workspace.helpErrors.unknown", "workspace.helpErrors.report"], ["workspace.helpErrors.service", "workspace.helpErrors.delay"]],
 "fine": "~phase.stopped ~phase.connected ~why.whitelistNo ~why.title ~why.host ~why.check ~why.whitelist ~why.other ~why.again ~why.open ~why.willOpen ~ev.connected ~ev.stopped ~ev.other ~ev.restored ~ev.networkOn ~ev.networkOff ~ev.pauseOver ~ev.turnedOff ~entry.c.address_passed ~entry.c.address_answers ~entry.c.ready tray.noticeBack tray.noticeStrange tray.noticeHome tray.noticePauseOver tray.noticeTurnedOff",
@@ -38948,6 +39158,9 @@ function renderState(value) {
     $('export-note').textContent = reportText + (snapshotText ? ' ' + snapshotText : '') + (diagnosticText ? ' ' + diagnosticText : '');
   }
   else if ($('export-note')) $('export-note').textContent = '';
+  // The buttons can stand in the window with the filters. What they do is said there too: behind the window nobody sees it.
+  const said = $('shell-export-status'), now = value.running ? t(job.action === 'export' ? 'toast.exporting' : 'results.exportRunning') : $('export-note')?.textContent || '';
+  if (said && said.textContent !== now) said.textContent = now;
   const marksChanged = Array.isArray(value.history) && markHistoryKey(value.history) !== markHistoryKey(recentActions);
   if (Array.isArray(value.history)) renderActionHistory(value.history);
   updateTagSuggestions(value.tags);
@@ -39070,7 +39283,7 @@ function renderState(value) {
       $('gateway-stats').removeAttribute('title');
     }
   }
-  if ($('api-example')) $('api-example').textContent = value.api ? `${value.api}/random?format=txt` : '';
+  if ($('api-example')) $('api-example').textContent = value.api ? `${value.api}/proxies?limit=50&format=txt` : '';
   const snapshotUnavailable = exportReport.reader_state === 'broken' ||
     Boolean(exportReport.profile && (snapshot.stale || snapshot.state === 'error'));
   document.querySelectorAll('[data-download]').forEach(node => { node.disabled = Boolean(node.dataset.downloadBusy) || snapshotUnavailable || !(value.downloads || []).includes(node.dataset.download) || (value.running && progress.phase === 'exporting'); });
@@ -42639,7 +42852,7 @@ function setupMarkTransfer() {
       message.textContent = t('marksFile.saved', {n:fmt(file.entries.length)});
       include.checked = false;
     } catch (error) {
-      message.textContent = error.message || t('marksFile.invalid');
+      message.textContent = error.message || t('marksFile.invalid', {export:t('marksFile.export')});
     } finally {
       save.disabled = include.disabled = false;
     }
@@ -42682,7 +42895,7 @@ function setupMarkTransfer() {
       current.confirmed = {...request, preview_token:report.preview_token};
       show('ready', t('marksFile.change', {n:fmt(stats.changed)}), stats);
     } catch (error) {
-      if (active(current) && seq === current.sequence) show('retry', error.message || t('marksFile.invalid'));
+      if (active(current) && seq === current.sequence) show('retry', error.message || t('marksFile.invalid', {export:t('marksFile.export')}));
     }
   }
 
@@ -42704,7 +42917,7 @@ function setupMarkTransfer() {
       const data = JSON.parse(await file.text());
       if (!active(current)) return;
       if (data?.kind !== 'proxy-workbench-annotations' || !Array.isArray(data.entries)) {
-        show('invalid', t('marksFile.invalid'));
+        show('invalid', t('marksFile.invalid', {export:t('marksFile.export')}));
         return;
       }
       const n = data.entries.filter(row => typeof row?.note === 'string' && row.note).length;
@@ -42713,7 +42926,7 @@ function setupMarkTransfer() {
       current.document = data;
       await preview();
     } catch {
-      if (active(current)) show('invalid', t('marksFile.invalid'));
+      if (active(current)) show('invalid', t('marksFile.invalid', {export:t('marksFile.export')}));
     }
   };
   choices.onchange = preview;
@@ -42742,7 +42955,7 @@ function setupMarkTransfer() {
     } catch (error) {
       if (!active(current)) return;
       current.confirmed = null;
-      show('retry', error.status === 409 ? t('marksFile.stale') : error.message || t('marksFile.invalid'));
+      show('retry', error.status === 409 ? t('marksFile.stale') : error.message || t('marksFile.invalid', {export:t('marksFile.export')}));
     }
   };
 }
@@ -45720,7 +45933,7 @@ function setupEnhancedListeners() {
       const res = await guiFetch('/api/download/' + filename);
       if (res.ok) {
         const text = await res.text();
-        await navigator.clipboard.writeText(text);
+        try { await navigator.clipboard.writeText(text); } catch { return void toast(t('toast.copyFailed'), true); }
         if (button) markCopied(button);
         toast(t('toast.copied', {count: 1}));
         return;
@@ -46843,11 +47056,14 @@ async function loadImportIssues(offset = 0) {
     });
   } catch (error) {
     if (seq !== importState.issueSeq || plan !== importState.plan) return;
-    importState.expired = error.status === 409;
-    label.textContent = t(importState.expired ? 'fix.expired' : 'fix.failed');
+    importState.expired = previewOver(error);
+    label.textContent = importState.expired ? t('fix.expired') : error.code === 'busy' ? error.message : t('fix.failed');
     updateImportButtons();
   }
 }
+
+/** A busy data folder is a conflict too, but the preview is still good: the same press works a moment later. */
+const previewOver = error => error.status === 409 && error.code !== 'busy';
 
 function setupIssueBrowser() {
   if (!$('import-issues')) return;
@@ -47107,7 +47323,7 @@ async function runImportCommit() {
     importNote('');
     await loadCollections();
   } catch (error) {
-    if (error.status === 409) importState.expired = true;
+    if (previewOver(error)) importState.expired = true;
     importNote(importState.expired ? t('fix.expired') : error.message);
   } finally {
     importState.committing = false;
@@ -48245,7 +48461,8 @@ function showKeySecret(issued, message) {
   if (!card || !value) return;
   value.textContent = issued.secret || '';
   if (warnings) {
-    warnings.textContent = [message, ...(issued.warnings || [])].filter(Boolean).join(' · ');
+    // The first warning of the service repeats the message in the language of the program, not of the page.
+    warnings.textContent = [message, ...(issued.warnings || []).slice(message ? 1 : 0)].filter(Boolean).join(' · ');
   }
   card.hidden = false;
   card.scrollIntoView({behavior: 'smooth', block: 'center'});
@@ -48873,21 +49090,8 @@ function setupDiagnosticsListeners() {
     });
   }
 
-  function setupThemeToggleState() {
-    const btn = $('theme-toggle');
-    if (!btn) return;
-    const sync = () => {
-      const isDark = document.documentElement.dataset.theme === 'dark';
-      btn.setAttribute('aria-pressed', String(isDark));
-    };
-    sync();
-    new MutationObserver(sync).observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['data-theme'],
-    });
-  }
-
-  // The word of the button says what a press does. "Pressed" on top of it would turn "Disconnect" around.
+  // The names of these buttons say what a press does: "Disconnect", "Light theme". A pressed state on top of that says
+  // the opposite to a reader: "Disconnect, pressed". So they have no aria-pressed.
   // The state and the note are live: they are announced when they change. As a description of the button that has the
   // focus they would be read a second and a third time, so the new words come only while the focus is elsewhere. The old
   // ones go at once: "Connected" on a button that is read again after a break would be wrong, and nothing is silent.
@@ -48925,6 +49129,16 @@ function setupDiagnosticsListeners() {
       moment = setTimeout(back, 1500);
     }, true);
     btn.addEventListener('blur', () => setTimeout(back));
+  }
+
+  // Chrome spends the first Escape in a search field on its text and says nothing. In a window Escape closes the window.
+  function setupEscapeFromSearch() {
+    document.addEventListener('keydown', event => {
+      const field = event.target, dialog = field?.closest?.('dialog[open]');
+      if (event.key !== 'Escape' || event.isComposing || !dialog || !field.matches('input[type="search"]') || !field.value) return;
+      event.preventDefault();
+      if (dialog.dispatchEvent(new Event('cancel', {cancelable: true}))) dialog.close();
+    });
   }
 
   const seen = node => Boolean(node) && !node.closest('[hidden], [inert]') && (typeof node.checkVisibility !== 'function' || node.checkVisibility());
@@ -49029,8 +49243,8 @@ function setupDiagnosticsListeners() {
   }
 
   setupSkipLink();
-  setupThemeToggleState();
   setupConnectButtonState();
+  setupEscapeFromSearch();
   setupAnnouncer();
   setupConnectFocusKeeper();
   setupDialogFocusReturn();
@@ -49902,6 +50116,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
   document.addEventListener('pwb:self-update', () => { if (menu?.open) renderSettingsRows(); });
   $('shell-gear').onclick = () => openSheet(menu);
   $('shell-filter').onclick = () => openSheet(filters);
+  $('shell-save').onclick = () => { openSheet(filters); ($('export').disabled ? $('shell-downloads').querySelector('button:enabled') : $('export'))?.focus(); };
   for (const dialog of [menu, filters]) {
     if (!dialog) continue;
     attachSheetGestures(dialog);
@@ -49973,6 +50188,30 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
   countryCodes.addEventListener('change', showCountries);
   document.addEventListener('pwb:language', showCountries);
   showCountries();
+
+  // The count is visible before the search and stays in sync with #quick-count under "More settings".
+  const countInput = $('quick-count'), countSelect = $('shell-count-select');
+  function showCount() {
+    if (!countInput || !countSelect) return;
+    const value = String(countInput.value || '20').trim();
+    countSelect.querySelector('[data-custom]')?.remove();
+    if (value && ![...countSelect.options].some(option => option.value === value)) {
+      const custom = new Option(value, value);
+      custom.dataset.custom = '';
+      countSelect.add(custom);
+    }
+    countSelect.value = value || '20';
+  }
+  if (countInput && countSelect) {
+    countSelect.addEventListener('change', () => {
+      countInput.value = countSelect.value;
+      countInput.dispatchEvent(new Event('input', {bubbles: true}));
+      countInput.dispatchEvent(new Event('change', {bubbles: true}));
+    });
+    countInput.addEventListener('input', showCount);
+    countInput.addEventListener('change', showCount);
+    showCount();
+  }
 
   function completeHost() {
     const value = address.value.trim();

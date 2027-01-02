@@ -229,6 +229,7 @@
  ],
  "whole": [
   "trouble_not_allowed",
+  "trouble_consent",
   "vpn_refused",
   "health_msg_perm_refused",
   "health_msg_battery_optimized",
@@ -236,9 +237,12 @@
   "health_msg_battery_data_saver",
   "health_msg_notif_off",
   "apps_refused",
+  "apps_cannot",
   "note_apps_stale",
   "note_check_apps",
   "note_check_keys",
+  "note_tor_off",
+  "note_warp_terms",
   "note_check_pool",
   "past_car_off"
  ],

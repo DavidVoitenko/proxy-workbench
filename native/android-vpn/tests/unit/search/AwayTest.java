@@ -124,7 +124,7 @@ public final class AwayTest {
         same(end(true, AutoWay.SERVICES, false, "no_key"), AutoWay.SERVICES);
         same(end(true, null, false, "not_saved"), "not_saved");
         same(Trouble.of(AutoWay.AWAY), Trouble.Reason.AVOIDED);
-        same(Trouble.bright(Trouble.Reason.AVOIDED), Trouble.Help.COUNTRIES);
+        same(Trouble.bright(Trouble.Reason.AVOIDED, Trouble.help(Trouble.Reason.AVOIDED, false, true, false)), Trouble.Help.COUNTRIES);
         expect(Trouble.help(Trouble.Reason.AVOIDED, false, true, false).contains(Trouble.Help.RETRY)
             && Trouble.help(Trouble.Reason.AVOIDED, false, false, false).contains(Trouble.Help.ALLOW_OTHERS), "The buttons");
     }

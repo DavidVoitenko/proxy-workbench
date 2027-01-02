@@ -32,9 +32,9 @@ On the computer, **Country checked** means the app checked the address seen by s
 
 ## On an Android phone
 
-1. In [Workbench VPN](phone-android.md), wait for **Connected**, then tap **More** and **Speed and address**. The card with the traffic on the main page opens the same page.
+1. In [Workbench VPN](phone-android.md), wait for **Connected**, then tap **More** and **Speed and cleanliness**. The card with the traffic on the main page opens the same page.
 2. Tap **Check**. It takes about half a minute and up to 25 MB. On mobile data the app asks first.
-3. A bad result? Tap **Another server** and choose another country or server.
+3. A bad result? Tap **Choose a country** and take another country or server.
 
 ## What the words mean
 

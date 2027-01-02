@@ -64,11 +64,12 @@ layout: base
           <p class="small iphone-note" id="ip-add-note">{{ p.add_note_browser | replace: hole, "sing-box" }}</p>
           <p class="small iphone-note" id="ip-import-note">{{ p.singbox_import }}</p>
           <p class="iphone-status" id="ip-status" role="status" aria-live="polite" hidden>{{ p.status_loading }}</p>
-          <label class="iphone-field" for="ip-country">{{ p.country_label }}</label>
-          <select class="slot iphone-select" id="ip-country" disabled>
+          <label class="iphone-field" id="ip-country-label" for="ip-country" hidden>{{ p.country_label }}</label>
+          <select class="slot iphone-select" id="ip-country" disabled hidden>
             <option value="ALL">{{ p.country_default }}</option>
           </select>
           <p class="actions"><button type="button" class="button quiet" id="ip-load" hidden>{{ p.country_load }}</button></p>
+          <p class="small iphone-note caution" id="ip-mirror-hint" hidden>{% if lang == "ru" %}{{ p.mirror_handoff_hint | default: "В Telegram использовалось зеркало. Отметьте галочку ниже, если основной адрес GitHub не открывается." }}{% else %}{{ p.mirror_handoff_hint | default: "Telegram used the mirror. Check the box below if the main GitHub address does not open." }}{% endif %}</p>
           <label id="ip-mirror-box" class="small iphone-note" hidden>
             <input id="ip-mirror" type="checkbox" autocomplete="off">
             {{ p.mirror_note }}

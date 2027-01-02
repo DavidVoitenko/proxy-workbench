@@ -117,48 +117,53 @@
       'unsupported_node unsupported unsupported_amnezia unsupported_chain unsupported_cipher unsupported_ech ' +
       'unsupported_encryption unsupported_flow unsupported_key_file unsupported_obfs unsupported_pin unsupported_protocol ' +
       'unsupported_security unsupported_tls unsupported_version nothing_supported not_eligible cdn_not_eligible ' +
-      'local_key_file local_only key_passphrase_required no_import_form insecure_tls_removed unsupported_reserved',
-    tooMany: 'too_many_files too_many_guests too_many_nodes too_many_ports too_large too_many too_many_subscriptions too_many_domains',
+      'local_key_file insecure_tls_removed unsupported_reserved',
+    localOnly: 'local_only', keyPassphrase: 'key_passphrase_required',
+    tooMany: 'too_many_files too_many_guests too_many_nodes too_many_ports too_large too_many too_many_subscriptions too_many_domains limit_reached',
     subscription: 'subscription_failed subscription_empty subscription_changed invalid_subscription empty_subscription ' +
       'subscription_inactive fetch_failed source_failed source_timeout source_empty source_invalid',
     insecure: 'https_required insecure_url invalid_url not_encrypted',
-    noKeys: 'no_nodes no_keys no_usable_nodes unknown_node unknown_id node_missing not_found',
-    noPair: 'no_pair no_first_server second_server_seen address_unknown one_owner', shieldOn: 'shield_on', ownPlain: 'own_not_encrypted', sameCountry: 'same_country',
+    noKeys: 'no_nodes no_keys no_usable_nodes unknown_node unknown_id node_missing', gone: 'not_found', noServerThere: 'no_server_there no_exit_in_country',
+    noPair: 'no_pair no_first_server second_server_seen one_owner', shieldOn: 'shield_on', ownPlain: 'own_not_encrypted', sameCountry: 'same_country',
     noneWork: 'no_working_node no_working_nodes all_failed node_unavailable nodes_failed no_node',
-    component: 'not_installed core_missing core_not_installed binary_mismatch hash_mismatch download_failed core_failed ' +
+    downloadFailed: 'download_failed download_timeout archive_unavailable', notHere: 'unsupported_platform',
+    component: 'not_installed core_missing core_not_installed binary_mismatch hash_mismatch core_failed ' +
       'core_unavailable core_crashed core_start_failed invalid_config invalid_core_config controller_unavailable ' +
-      'controller_failed controller_denied archive_unavailable restart_failed interrupted core_check_failed ' +
+      'controller_failed controller_denied restart_failed interrupted core_check_failed ' +
       'core_mismatch',
     notInFile: 'component_not_in_file archive_mismatch', upload: 'upload_damaged upload_out_of_order upload_incomplete upload_missing',
     diskFull: 'disk_full', folder: 'file_manager_failed',
     invalidNode: 'invalid_node invalid',
     busy: 'busy modem_busy stop_first relay_running already_running already_started already_on job_running in_use',
     expired: 'review_expired review_changed stale_review confirm_expired confirm_required invalid_confirm confirmation_used ' +
-      'confirmation_required preview_required confirm_mismatch review_required stale_preview wizard_changed address_changed',
+      'confirmation_required preview_required confirm_mismatch review_required stale_preview wizard_changed address_changed cdn_edge_not_verified',
     wrongStep: 'wrong_step',
     consent: 'public_nodes_need_consent consent_required',
     terms: 'terms_required',
-    carrierNat: 'carrier_nat port_map_failed no_public_address no_gateway no_router router_refused no_port_control',
-    ssh: 'ssh_failed ssh_unavailable ssh_auth ssh_auth_failed login_refused host_key_changed host_key_mismatch invalid_host_key invalid_identity ' +
-      'invalid_login private_identity_required openssh_required unsupported_system unsupported_server server_unavailable ' +
-      'server_timeout install_failed',
+    carrierNat: 'carrier_nat no_public_address no_gateway', router: 'port_map_failed no_router router_refused no_port_control',
+    ssh: 'ssh_failed ssh_auth ssh_auth_failed login_refused invalid_host_key invalid_identity ' +
+      'invalid_login private_identity_required unsupported_server install_failed',
+    sshSilent: 'ssh_unavailable server_unavailable server_timeout port_closed', sshMissing: 'openssh_required',
     sudo: 'sudo_without_password_required', python: 'python_required', serverSystem: 'debian_or_ubuntu_required systemd_required',
     serverCpu: 'amd64_or_arm64_required', serverDownload: 'core_download_failed', serverStart: 'start_failed',
     secondAddress: 'exit_has_second_address',
     cover: 'no_cover_name no_names invalid_cover cover_failed cover_unsuitable cover_unavailable bad_cover',
     tor: 'tor_missing tor_unavailable tor_not_found tor_failed tor_start_failed tor_start_timeout tor_invalid tor_outdated ' +
-      'tor_already_running tor_running tor_config_rejected tor_changed tor_not_ready tor_not_running tor_control_refused tor_signature_invalid',
+      'tor_config_rejected tor_changed tor_control_refused tor_signature_invalid transport_failed program_too_large',
+    torOn: 'tor_already_running tor_running', torOff: 'tor_not_ready tor_not_running',
     bridges: 'invalid_bridge invalid_bridges unsupported_bridge transport_missing tor_transport_missing no_bridges too_many_bridges',
     system: 'system_proxy_failed system_proxy_unavailable system_proxy_changed system_proxy_needs_open_port system_proxy_unsupported ' +
-      'authorization_denied recovery_pending write_failed read_failed switch_failed restore_failed settings_changed',
-    pac: 'pac_in_use', warp: 'warp_rejected', keysPlain: 'keys_not_encrypted',
+      'authorization_denied write_failed read_failed switch_failed restore_failed settings_changed',
+    recovery: 'recovery_pending recovery_available', pac: 'pac_in_use', warp: 'warp_rejected warp_invalid_response', keysPlain: 'keys_not_encrypted',
     browserMissing: 'browser_missing', port: 'port_busy port_unavailable port_in_use port_conflict listener_failed listener_unverified address_in_use',
-    storage: 'storage_failed storage_unavailable store_failed store_locked store_busy file_unwritable destination_exists destination_unavailable wizard_file_damaged ' +
-      'wizard_file_newer identity_unavailable ssh_storage telegram_storage_failed private_storage_unavailable unsafe_storage',
+    storage: 'storage_failed storage_unavailable storage_error store_failed file_unwritable destination_unavailable wizard_file_damaged ' +
+      'identity_unavailable ssh_storage telegram_storage_failed private_storage_unavailable unsafe_storage warp_storage psiphon_storage ' +
+      'rotation_record_unreadable rotation_record_unwritable',
+    storeBusy: 'store_locked store_busy', fileExists: 'destination_exists file_exists output_exists', fileNewer: 'wizard_file_newer store_newer',
     vpnOn: 'vpn_is_on', badAddress: 'address_required public_address_required invalid_price invalid_provider invalid_user',
     exitPlain: 'exit_not_encrypted', sameServer: 'same_server',
     badAnswer: 'invalid_result newer_result unknown_task invalid_task newer_task wrong_answer', taskExpired: 'task_expired',
-    notSame: 'fingerprint_mismatch fingerprint_required',
+    notSame: 'fingerprint_mismatch fingerprint_required host_key_changed host_key_mismatch',
     wrongPassword: 'wrong_password password_error weak_password', needPassword: 'password_required',
     proxyClosed: 'proxy_closed', proxyLoginNeeded: 'proxy_login_needed', proxyLoginWrong: 'proxy_login_wrong', proxyAddress: 'proxy_address_refused',
     proxyPaidOut: 'proxy_paid_out', proxyBusy: 'proxy_busy', proxyNoHttps: 'proxy_no_https', proxyForbids: 'proxy_forbids', proxyNoWay: 'proxy_no_way',
@@ -166,9 +171,9 @@
     deviceLost: 'device_lost device_failed tun_failed', deviceTimeout: 'device_timeout', deviceBusy: 'device_busy',
     devicePkexec: 'pkexec_missing', deviceUnavailable: 'device_unavailable device_folder_unavailable device_without_geoip kill_switch_unavailable',
     wayIn: 'remote_login_lost remote_login_tunnel remote_port_unknown', localHelper: 'local_helper_needs_bypass', wifiNone: 'no_home_network', notRunning: 'not_running',
-    manyDevices: 'too_many_devices', deviceGone: 'unknown_device', telegramProxy: 'telegram_proxy_link telegram_proxy', nothingWorked: 'nothing_worked', otherVpn: 'other_vpn',
-    noReserve: 'reserve_empty', entryNeeded: 'entry_needed', otherApp: 'unsupported_by_client', noProxies: 'no_free_proxies nothing_usable no_sources check_failed', proxySilent: 'proxy_silent',
-    unclearProxy: 'ambiguous_proxy', manySites: 'too_many_sites', ownProxies: 'own_proxies_unavailable vault_locked', otherVpnOn: 'other_vpn', noCalls: 'no_calls_server',
+    manyDevices: 'too_many_devices', deviceGone: 'unknown_device', telegramProxy: 'telegram_proxy_link telegram_proxy', nothingWorked: 'nothing_worked',
+    noReserve: 'reserve_empty', entryNeeded: 'entry_needed', otherApp: 'unsupported_by_client no_import_form no_subscription unsupported_system', noProxies: 'no_free_proxies nothing_usable no_sources check_failed', proxySilent: 'proxy_silent',
+    unclearProxy: 'ambiguous_proxy', manySites: 'too_many_sites', ownProxies: 'own_proxies_unavailable', vaultLocked: 'vault_locked', vaultLost: 'vault_key_lost', otherVpnOn: 'other_vpn', noCalls: 'no_calls_server',
     badFile: 'bundle_damaged bundle_altered file_altered altered file_changed file_unreadable folder_missing keys_damaged invalid_file ' +
       'empty_file invalid_manifest no_chunks chunks_missing chunk_damaged different_series conf_extension_required ' +
       'wg_not_conf wg_missing_interface wg_missing_peer wg_missing_endpoint wg_invalid_preshared_key ' +
@@ -221,7 +226,8 @@
   const theirs = new Set(('badKey tooMany insecure noKeys diskFull busy expired wrongStep consent terms carrierNat sudo python serverSystem serverCpu ' +
     'badAddress sameServer badAnswer notTask taskExpired notSame wrongPassword needPassword proxyLoginNeeded proxyLoginWrong proxyPaidOut proxyAddress vpnOn ' +
     'offline badSite noSite systemBusy disabled admin hours limits cancelled entryNeeded noReserve modemLogin cloudToken cloudLimit nothingToShare ' +
-    'nothingToReport wifiNone siteRefusesAll noFile badFile ovpnFile program otherVpn dnsOn chainMissing').split(' ').map(name => 'err.' + name));
+    'nothingToReport wifiNone siteRefusesAll noFile badFile ovpnFile program otherVpnOn dnsOn chainMissing noServerThere localOnly keyPassphrase gone router ' +
+    'sshMissing torOn torOff recovery storeBusy fileExists fileNewer vaultLocked vaultLost otherApp').split(' ').map(name => 'err.' + name));
   const errorKeys = new Map(Object.entries(groups).flatMap(([key, codes]) => codes.split(' ').map(code => [code, 'err.' + key])));
   for (const name of 'ext empty large manyFiles notConf noInterface noPeer privateKey publicKey presharedKey address endpoint settings'.split(' ')) theirs.add('wgConf.err.' + name);
   // These have a better message elsewhere on the page.
@@ -231,7 +237,7 @@
     ['guests_see_address', 'help.addressOpen'], ['invalid_country', 'tripkit.err.invalidCountry'], ['tripkit_no_servers', 'tripkit.err.noServers'],
     ['expired_or_incomplete_list', 'tripkit.err.noServers'], ['no_usable_servers', 'tripkit.err.noServers']]) errorKeys.set(code, key);
   // The service may answer with a wider code. These reasons say what to do about it.
-  const precise = new Set(['sudo_without_password_required', 'pac_in_use', 'invalid_node']);
+  const precise = new Set(['sudo_without_password_required', 'pac_in_use', 'invalid_node', 'no_home_network', 'store_newer', 'recovery_pending']);
   const errorKey = error => (precise.has(error.reason) && errorKeys.get(error.reason)) || errorKeys.get(error.code) || 'err.generic';
   const findings = new Set(('ok dns_poisoned ip_blocked sni_blocked throttled tls_intercepted block_page quic_blocked ' +
     'whitelist_only site_refused site_rate_limited offline unknown').split(' '));
@@ -287,10 +293,11 @@
   // The same code means different things in different sections.
   const areaErrors = {
     dns: (key, code) => ['err.busy', 'err.systemBusy'].includes(key) ? 'err.dnsOn' :
-      ['err.system', 'err.pac', undefined].includes(key) || code === 'storage_error' ? 'err.dnsSystem' : '',
+      ['err.system', 'err.pac', undefined].includes(key) || code === 'storage_failed' ? 'err.dnsSystem' : '',
     'entry-help': key => key === 'err.badAnswer' ? 'err.notTask' : '',
     programs: (key, code) => ({invalid_app: 'programs.wrong', app_only_starts: 'programs.starter', too_many_entries: 'programs.tooMany'}[code] || ''),
     ads: () => adsAsked ? 'ads.failed' : '',
+    undo: (key, code) => code === 'not_allowed' ? 'undo.terminal' : '',
     own: (key, code, reason) => reason === 'login_refused' ? 'own.refused' : code === 'port_busy' ? 'own.portBusy' : '',
     'wg-conf': (key, code) => ({
       conf_extension_required: 'wgConf.err.ext',
@@ -360,12 +367,24 @@
       'err.avoided': [['avoid.change', () => openSection('avoid')]],
       'err.consent': [['pub.title', () => openSection('free', 'public-agree')]],
       'err.carrierNat': area === 'buy' ? [] : [...(area === 'help' ? [['meeting.title', () => openSection('help', 'help-meeting-box')]] : []), ['buy.title', () => openSection('buy')]],
+      'err.router': area === 'buy' ? [] : [['buy.title', () => openSection('buy')]],
+      'err.noServerThere': area === 'tor' ? [] : [['home.changeCountry', () => openSection('countries')]],
+      'err.ownSilent': other,
+      'err.downloadFailed': homeReady && view?.core?.installed === false && area === 'main' ? [['coreFile.run', () => {
+        el('core-file').hidden = false;
+        goTo('connection', inWays, false, 'core-file-input');
+      }]] : [],
+      'err.vaultLocked': [['vault.title', () => openSection('vault')]],
+      'err.vaultLost': [['vault.title', () => openSection('vault')]],
       'err.noPair': area === 'guard' ? [] : [['shield.title', () => openSection('guard')]],
       'err.terms': area === 'warp' ? [] : [['warp.title', () => openSection('warp')]],
       'err.tor': area === 'tor' ? [] : [['tor.title', () => openSection('tor')]],
+      'err.torOff': area === 'tor' ? [] : [['tor.title', () => openSection('tor')]],
+      'err.torOn': area === 'tor' ? [] : [['tor.title', () => openSection('tor')]],
       'err.bridges': [['tor.bridges', () => openSection('tor', 'tor-bridges')]],
       'tor.bridges': [['tor.bridges', () => openSection('tor', 'tor-bridges')]],
       'err.system': area === 'repair' ? [] : [['repair.title', () => openSection('repair')]],
+      'err.recovery': area === 'repair' ? [] : [['repair.title', () => openSection('repair')]],
       'err.pac': area === 'repair' ? [] : [['repair.title', () => openSection('repair')]],
       'err.dnsSystem': area === 'repair' ? [] : [['repair.title', () => openSection('repair')]],
       'err.noResolver': [['addKey', openAdd]],
@@ -3397,8 +3416,11 @@
     el('next').before(el('core-note'));
     el('connection').append(el('find-steps'), el('main').querySelector('[data-ob-job]'));
     el('next').hidden = false;
+    // A reader hears the same heading that stands there. What changes is told beside it: a live region inside a heading leaves it without a name.
     el('state').classList.add('ob-sr');
     el('headline').hidden = false;
+    el('headline').removeAttribute('aria-hidden');
+    el('headline').closest('h2').after(el('state'));
 
     const body = el('panel-body'), connection = el('connection');
     sheets.set('connection', {title: () => label('home.connection')});
@@ -4139,8 +4161,10 @@
     ring = renderSteps(searching);
     const unrestored = Boolean(view?.recovery || view?.dns_recovery);
     // Another network does not help against a server that forges sites.
-    el('helps').hidden = !pictured || gone || silent || offline || unrestored || session().code === 'server_forged' || networkWants() === 'home.clock' || signIn;
-    el('home-own').hidden = gone || !el('helps').hidden;       // The same words are a card above.
+    // Without the part that connects neither a key nor another country helps: first it has to arrive.
+    const noModule = pictured && view?.core?.installed === false && ['download_failed', 'download_timeout'].includes(auto().code);
+    el('helps').hidden = !pictured || gone || silent || offline || unrestored || noModule || session().code === 'server_forged' || networkWants() === 'home.clock' || signIn;
+    el('home-own').hidden = gone || noModule || !el('helps').hidden;       // The same words are a card above.
     el('home-conf').hidden = gone;
     const limitedHere = auto().network === 'limited' || auto().code === 'entry_needed';
     el('help-few').hidden = !limitedHere;
@@ -4196,7 +4220,7 @@
     write(el('country-now'), wantedCountry() ? countryName(wantedCountry()) : label('home.fastest'));
     // While connected the card above names the country. During a search another choice begins it anew.
     // A pair has a drawing of its own there, and the country stays beside it.
-    el('tile-country').hidden = on && Boolean(current) && !shield.routed || pictured && signIn;
+    el('tile-country').hidden = on && Boolean(current) && !shield.routed || pictured && signIn || noModule;
     write(el('country-title'), label(on && current ? 'home.changeCountry' : 'home.country'));
 
     el('help-avoid').hidden = limitedHere || !leftOut();
@@ -4664,13 +4688,13 @@
   async function submitKeys(name = 'text', area = 'main') {
     const field = el(name);
     if (!field.value.trim()) {
-      notice(area, {key: area === 'main' ? 'err.noKeys' : 'err.badKey', tone: 'bad'});
+      notice(area, {key: area === 'main' ? 'err.noKeys' : 'err.emptyField', tone: 'bad'});
       field.focus();
       return false;
     }
     const lines = field.value.split(/\r?\n/);
     const addresses = lines.filter(isSubscription).map(line => line.trim()), other = lines.some(line => line.trim() && !isSubscription(line));
-    const known = nodes().length;
+    const known = nodes().length, before = new Set(nodes().map(item => item.id));
     let added = 0, duplicates = 0, skipped = [], unclear = [];
     freshProxies = null;
     if (other) {
@@ -4704,8 +4728,11 @@
     if (unclear.length) { askKind(area, unclear, added); return 'ask'; }
     const lost = skipped.map(item => [Number.isInteger(item.line) ? 'line' : 'code',
       [item.line, codeText(item.code)].filter(value => value || value === 0).join(' · ')]);
+    // While another server works, a new one waits in the list. Who has just pasted it wants it now, and that is one press.
+    const fresh = running() ? nodes().filter(item => !before.has(item.id)) : [];
+    const turnTo = !running() || !(added || duplicates) ? [] : [...(fresh.length === 1 && !guard?.paired() ? [['keys.useNew', () => work('main', () => useKey(fresh[0].id))]] : []), ['keys.title', () => openSection('keys')]];
     // A key that most sites go past would not be used, whatever the message says.
-    const some = options().mode === 'blocked' && (bypassing() || limited()) || limited(), next = {buttons: [...(some ? [['allSites', allSites]] : []), ...(area === 'main' || running() ? [] : [connectButton()])],
+    const some = options().mode === 'blocked' && (bypassing() || limited()) || limited(), next = {buttons: [...(some ? [['allSites', allSites]] : []), ...turnTo, ...(area === 'main' || running() ? [] : [connectButton()])],
       also: some ? () => ['addedSome', {sites: siteNames(listedSites())}] : null};
     if (skipped.length) notice(area, {key: 'addedPart', values: {count: added, skipped: skipped.length}, rows: lost.slice(0, 50), ...(hasTgProxy && {also: ['err.telegramProxy']}), ...(added || duplicates ? next : {})});
     else notice(area, added ? {key: 'added', values: {count: added}, tone: 'good', ...next} : {key: 'addedDuplicate', ...next});
@@ -4789,7 +4816,8 @@
           if (error.code === 'cancelled') throw error;
           el('core-file').hidden = false;
           report('main', error);
-          return void notice('main', {...notices.get('main'), buttons: [connectButton(changes)]});
+          // The big button below says the same already.
+          return void notice('main', {...notices.get('main'), ...(!homeReady && {buttons: [connectButton(changes)]})});
         }
       }
       if (mine.stopped) return;
@@ -7212,6 +7240,7 @@
     }
     el('ios-key').hidden = !ownKeys().length;
     for (const way of ['key', 'free', 'wifi']) el('ios-' + way).setAttribute('aria-pressed', String(iosWay === way));
+    if (iosWay && el('ios-legacy')) el('ios-legacy').open = true;
     el('road-ios').classList.toggle('ob-picked', Boolean(iosWay));
     el('ios-step').hidden = el('ios-other').hidden = !iosWay;
     const {feed, wifi} = tools(), shown = iosWay === 'wifi' ? wifi : iosWay === 'free' ? feed : null;
@@ -7337,12 +7366,12 @@
         cableView = reply;
         cableConfirm = reply.state === 'ready' && typeof reply.confirm === 'string' ? reply.confirm : '';
       } else {
-        cableView = {state: 'failed', code: reply?.code || 'adb_command_failed'};
+        cableView = {state: 'failed', code: reply?.code || 'tool_timeout'};
         cableConfirm = '';
       }
     } catch {
       if (!cableOpen || cableBusy) return;
-      cableView = {state: 'failed', code: 'adb_command_failed'};
+      cableView = {state: 'failed', code: 'tool_timeout'};
       cableConfirm = '';
     } finally {
       cableInflight = false;
@@ -7667,7 +7696,11 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   }
   async function setUpBought() {
     if (!el('own-identity').value.trim()) {
-      notice('buy', {key: 'buy.needKey', tone: 'bad', buttons: [['buy.key', () => el('buy-key').click()]]});
+      notice('buy', {key: 'buy.needKey', tone: 'bad', buttons: [['buy.key', () => el('buy-key').click()], ['buy.hasKey', () => {
+        for (const name of ['host', 'user']) el('own-' + name).value = el('buy-' + name).value.trim();
+        notice('buy');
+        openSection('own', 'own-identity');
+      }]]});
       return el('buy-key').focus();
     }
     notice('buy');
@@ -8927,6 +8960,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('ios-other', () => {
     forgetIos();
     notice('phone');
+    if (el('ios-legacy')) el('ios-legacy').open = true;
     renderPhoneRoad();
   });
   click('ios-stop', () => work('phone', async () => {
@@ -9169,7 +9203,12 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     // The firewall of the hosting company stands before the server, and only the person can open it.
     const shut = result.outside?.ok === false && ['port_closed', 'no_answer'].includes(result.outside.code);
     notice('own', {...(shut ? {key: 'own.shut', values: {ports: list(result.ports).join(', ')}} :
-      {key: 'keysReady', values: {count: result.nodes || 0}, tone: 'good'}), buttons: [connectButton(), ['own.phone', () => openSection('phone')]]});
+      {key: 'keysReady', values: {count: result.nodes || 0}, tone: 'good'}), buttons: [connectButton(), ['own.phone', () => {
+        openSection('phone', 'phone-app');
+        // The code is for the server that was just set up, not for the one of somebody else that stood there before.
+        const made = nodes().find(item => list(result.ids).includes(item.id));
+        if (made) { fillPhone(); el('phone-key').value = made.id; }
+      }]]});
   }));
   click('own-status', () => work('own', async () => {
     await task('server.status');

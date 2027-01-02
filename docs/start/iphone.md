@@ -71,6 +71,39 @@ In the desktop app open **Phone and other devices → iPhone and Apple TV**. You
 <span class="site-hidden iphone-live" role="status" aria-live="polite"></span>
 
 <div class="iphone-ways" markdown="1">
+<section class="iphone-way" id="sing-box" data-short="sing-box with our profile" markdown="1">
+<i class="iphone-cable-in" data-cable="down 34" aria-hidden="true"></i>
+<p class="iphone-way-badge"><i class="lamp is-on" aria-hidden="true"></i><span>Best match for you</span></p>
+
+## sing-box with our profile in one tap
+
+Works for all apps on iPhone and iPad with no computer needed. The list refreshes itself and switches away from silent servers.
+
+1. Install **sing-box** from the [App Store](https://apps.apple.com/app/id6785326793). It is free and open source.
+2. On the iPhone, tap the one-tap button below to add our profile. Allow sing-box to open.
+
+   <p class="actions"><a class="button" href="sing-box://import-remote-profile?url=https%3A%2F%2Fraw.githubusercontent.com%2FDavidVoitenko%2Fproxy-workbench%2Fservers%2Fiphone.json#Workbench">Add our profile to sing-box</a></p>
+
+3. In sing-box, tap **Import**, then **Create**.
+4. The first time, tap **Install Network Extension**, then **Allow**, and enter your iPhone passcode. You only do this once.
+5. Select the new profile and tap the start button (**▶︎**).
+
+If the one-tap link does not open, open the [free VPN on iPhone page](https://proxyworkbench.com/iphone.html), expand **Button did not work?**, copy the profile link, and add it inside sing-box as a remote profile.
+
+<div class="caution" role="note"><p>Strangers run these free servers and see which sites you open. Do not type passwords or open your bank through them.</p></div>
+
+More details: [sing-box · Profile with controls](iphone-auto-switch.md).
+
+<div class="iphone-fallback" hidden>
+  <p class="iphone-fallback-label">It does not work?</p>
+  <div class="iphone-fallback-actions">
+    <button type="button" class="station iphone-next">Try the next way</button>
+    <button type="button" class="station iphone-prev" hidden>Previous way</button>
+    <a class="iphone-alt-link" href="it-does-not-work.html" hidden>Open the help guide</a>
+  </div>
+</div>
+</section>
+
 <section class="iphone-way" id="hiddify" data-short="Hiddify with our list" markdown="1">
 <i class="iphone-cable-in" data-cable="down 34" aria-hidden="true"></i>
 <p class="iphone-way-badge"><i class="lamp is-on" aria-hidden="true"></i><span>Best match for you</span></p>

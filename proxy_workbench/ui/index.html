@@ -248,7 +248,7 @@
 
     <div id="toast" role="status" hidden></div>
     <div id="pw-toaster" class="pw-toaster" aria-live="polite" aria-atomic="false"></div>
-    <div id="lang-menu" class="lang-menu hidden" role="menu" aria-label="Language"></div>
+    <div id="lang-menu" class="lang-menu hidden" role="menu" aria-label="Language" data-i18n-aria-label="shell.langLabel"></div>
 
     <p id="gh-updated" hidden></p>
     <!-- The way back from a place that a tile of the page with all tools has opened. -->
@@ -383,7 +383,7 @@
             </div>
             <button type="button" class="ob-place ob-glass" id="ob-tile-country" data-ob-open="countries">
               <span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a13 13 0 0 1 0 18M12 3a13 13 0 0 0 0 18"/></svg></span>
-              <span class="ob-place-text"><b id="ob-country-title" data-i18n="workspace.unblock.home.country">Country</b><small id="ob-country-now">The fastest one</small></span>
+              <span class="ob-place-text"><b id="ob-country-title" data-i18n="workspace.unblock.home.country">Country</b><small id="ob-country-now" data-i18n="workspace.unblock.home.fastest">The fastest one</small></span>
             </button>
             <button type="button" class="gh-problem-link" id="ob-problem" hidden data-i18n="workspace.github.writeUs">It did not work? Write to us</button>
             <div id="ob-guard-ask" role="status" hidden></div>
@@ -393,8 +393,8 @@
               <button type="button" id="ob-review" class="button light" data-ob-open="connection" data-i18n="workspace.unblock.details" hidden>Details</button>
             </div>
           </div>
-          <div class="ob-tip" id="ob-tip" hidden role="status">
-            <p><span id="ob-tray-note" data-i18n="workspace.unblock.trayNote">You can close this page, the connection stays. Disconnect in the menu next to the clock.</span> <button type="button" class="ob-link" id="ob-tip-autostart" data-i18n="workspace.unblock.autostart">Connect when the computer starts</button></p>
+          <div class="ob-tip" id="ob-tip" hidden>
+            <p><span id="ob-tray-note" role="status" data-i18n="workspace.unblock.trayNote">You can close this page, the connection stays. Disconnect in the menu next to the clock.</span> <button type="button" class="ob-link" id="ob-tip-autostart" data-i18n="workspace.unblock.autostart">Connect when the computer starts</button></p>
             <button type="button" class="ob-icon" id="ob-tip-close" aria-label="Close" data-i18n-aria-label="common.close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
           </div>
         </div>
@@ -443,7 +443,7 @@
           <div id="ob-own-answer"></div>
           <details id="ob-own-else" hidden>
             <summary data-i18n="workspace.unblock.own.else">What else fits</summary>
-            <p class="hint" data-i18n="workspace.unblock.own.elseText">VLESS, Trojan and Shadowsocks links, and subscription links. Paste them into the same field.</p>
+            <p class="hint" data-i18n="workspace.unblock.own.elseText">VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC and WireGuard links, and subscription links. Paste them into the same field.</p>
             <button type="button" class="ob-link" data-ob-open="buy" data-i18n="workspace.unblock.buy.nothing">Nothing to paste? Make a VPN of your own</button>
             <div class="ob-actions" id="ob-own-more"><button type="button" class="ob-quiet" id="ob-own-open" data-i18n="workspace.unblock.own.openFile">Open the file</button></div>
           </details>
@@ -738,7 +738,7 @@
         <button type="button" class="ob-quiet" id="ob-check-stop" data-i18n="monitor.stop" hidden>Stop</button>
         <button type="button" class="ob-quiet pic-open" id="ob-check-share" aria-haspopup="dialog" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M8 7l4-4 4 4M6 11H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1"/></svg><span><span data-i18n="card.share">Share the result</span><small data-i18n="card.showsVpn">The picture shows that you use a VPN</small></span></button>
         <button type="button" class="gh-problem-link" id="ob-check-write" data-i18n="workspace.github.writeUs" hidden>It did not work? Write to us</button>
-        <p class="hint" id="ob-check-cost" data-i18n="workspace.unblock.check.cost">One check loads up to 25 MB.</p>
+        <p class="hint" id="ob-check-cost" data-i18n="workspace.unblock.check.cost">One check loads up to 25 MB. On a slow connection that takes a few minutes.</p>
         <button type="button" class="ob-quiet ob-check-guard" id="ob-check-guard" data-ob-open="guard" data-i18n="seal.checkHint" hidden>Hide which sites you open from this server: turn on Sealed protection</button>
         <details class="ob-check-who" id="ob-check-who">
           <summary data-i18n="workspace.unblock.check.who">Who is asked</summary>
@@ -1014,8 +1014,9 @@
           <h3 id="ob-undo-data-title" data-i18n="workspace.unblock.undo.data">Delete my servers, passwords and results too?</h3>
           <p id="ob-undo-facts"></p>
           <div class="ob-risk" id="ob-undo-risk" data-i18n="workspace.unblock.undo.risk">They cannot be brought back. Files that the app made go too: copy the ones you need to another folder.</div>
+          <div class="ob-risk" id="ob-undo-rented" hidden></div>
           <button type="button" class="button light" data-ob-open="move" data-i18n="workspace.unblock.move.title">Move to another computer</button>
-          <details><summary data-i18n="workspace.unblock.undo.list">What exactly goes</summary><ul id="ob-undo-list"></ul></details>
+          <details><summary data-i18n="workspace.unblock.undo.list">What exactly goes</summary><ul id="ob-undo-list"></ul><div id="ob-undo-keep"></div></details>
           <label class="check-label"><input type="checkbox" id="ob-undo-agree" autocomplete="off" aria-describedby="ob-undo-risk"><span data-i18n="workspace.unblock.undo.agree">I understand that nothing can be brought back</span></label>
           <button type="button" class="button danger" id="ob-undo-erase" disabled data-i18n="workspace.unblock.undo.erase">Delete everything and close the app</button>
         </section>
@@ -1667,6 +1668,8 @@
               </section>
             </div>
             <div class="ob-road" id="ob-road-ios" hidden>
+              <details id="ob-ios-legacy">
+                <summary id="ob-apple-manual"><span data-i18n="workspace.unblock.apple.manual">Other ways using this computer</span></summary>
               <button type="button" class="ob-choice-card" id="ob-ios-key" aria-pressed="false">
                 <span class="ob-choice-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9m-3 3 2.5 2.5M14 9l2 2"/></svg></span>
                 <span class="ob-choice-copy"><b data-i18n="workspace.unblock.phone.i1">With my server</b><small data-i18n="workspace.unblock.phone.i1Hint">One page on the phone: install the app and add the server</small></span>
@@ -1679,6 +1682,7 @@
                 <span class="ob-choice-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2.5 9.5a14 14 0 0 1 19 0M6 13a9 9 0 0 1 12 0m-8.6 3.4a4 4 0 0 1 5.2 0"/><circle cx="12" cy="19.6" r=".7"/></svg></span>
                 <span class="ob-choice-copy"><b data-i18n="workspace.unblock.phone.i3">Without apps, over this Wi‑Fi</b><small data-i18n="workspace.unblock.phone.i3Hint">Set up the proxy manually. Sites may open directly if it stops</small></span>
               </button>
+              </details>
               <button type="button" class="ob-link" id="ob-ios-other" hidden data-i18n="workspace.unblock.auto.w.other">Another way</button>
               <div class="ob-step" id="ob-ios-step" hidden>
                 <p class="ob-stranger" id="ob-ios-risk" hidden data-i18n="workspace.unblock.phone.freeRisk">Strangers run these servers and see which sites you open. Do not enter passwords or open your bank through them.</p>
@@ -2776,7 +2780,6 @@
       </div>
     </div>
   </section>
-  <p class="ob-lead" id="ob-apple-manual" data-i18n="workspace.unblock.apple.manual">Other ways using this computer</p>
 </template>
     <!-- The one-time permission for the whole computer. The script of the same name puts it into its place on the page "Internet". -->
     <div hidden data-ob-part="stay-allowed"></div>
@@ -3034,7 +3037,7 @@
                 <option value="custom" data-i18n="target.url">URL to check</option>
               </select>
             </label>
-            <label><span data-i18n="geo.countries">Countries</span>
+            <label><span data-i18n="quickStart.multiCountries">Multiple countries (comma-separated codes)</span>
               <input id="quick-countries" type="text" maxlength="1000" placeholder="DE, NL" autocomplete="off">
             </label>
             <label><span data-i18n="want.label">Stop after finding</span>
@@ -3455,6 +3458,7 @@
                     </div>
                     <div class="toggle-switch-text">
                       <span class="check-headline" data-i18n="check.checkCertificates">Check certificates of other sites</span>
+                      <small class="hint" data-i18n="check.checkCertificatesHint">For public lists. Your own lists are left out, because each connection there may cost you money.</small>
                     </div>
                   </label>
                   <div class="hstack-8">
@@ -3948,7 +3952,7 @@
           </label>
 
           <label class="tb-mini-field">
-            <span data-i18n="tb.top">How many to show (0: all)</span>
+            <span data-i18n="tb.top">At most in the file (0: all)</span>
             <input type="number" id="result-top" value="0" min="0" data-i18n-placeholder="unit.zeroAll" placeholder="0 = all">
           </label>
 
@@ -4269,7 +4273,7 @@
                 <td colspan="15" class="empty">
                   <div class="empty-table-state">
                     <div class="empty-table-icon" aria-hidden="true"><svg class="pw-ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></div>
-                    <div class="empty-table-title" data-i18n="results.noneYet">No results yet. Start a check on the first tab.</div>
+                    <div class="empty-table-title" data-i18n="results.noneYet">No results yet. Open “Scan” and press “Find and check”.</div>
                   </div>
                 </td>
               </tr>
@@ -4558,13 +4562,13 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
         <div class="api-card-row">
           <span class="api-method-tag">GET</span>
           <span class="api-title-text" data-i18n="api.label">API for your programs:</span>
-          <code id="api-example">http://127.0.0.1:8765/random?format=txt</code>
+          <code id="api-example">http://127.0.0.1:8765/proxies?limit=50&amp;format=txt</code>
           <button class="button chip copy-action-btn" id="copy-api">
             <span class="btn-icon"><svg class="pw-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="11" height="12" rx="2.2"/><path d="M16 8V6a2.2 2.2 0 0 0-2.2-2.2H6A2.2 2.2 0 0 0 3.8 6v8.8A2.2 2.2 0 0 0 6 17h2"/></svg></span>
             <span class="btn-text" data-i18n="api.copy">Copy</span>
           </button>
         </div>
-        <small class="api-hint" data-i18n="api.hint">Returns the latest export, filtered by protocol, country, latency and anonymity. See README → Local API.</small>
+        <small class="api-hint" data-i18n="api.hint">Gives the latest export. You can add country, protocol, max_latency, anonymity, limit and format (txt or json). With /random in place of /proxies you get one address.</small>
       </div>
     </section>
 
@@ -5445,7 +5449,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
           </label>
           <label>
             <span data-i18n="keys.purpose">What it is for</span>
-            <input id="keys-purpose" maxlength="400" spellcheck="false" placeholder="reads the published list">
+            <input id="keys-purpose" maxlength="400" spellcheck="false" placeholder="reads the published list" data-i18n-placeholder="keys.purposeExample">
           </label>
           <label>
             <span data-i18n="keys.ttl">Valid for, days (0 = forever)</span>
@@ -5482,6 +5486,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
         </div>
         <p class="hint" data-i18n="keys.apiUrl">Send the secret in the <code>Authorization: Bearer</code> header. A key in a query string is visible in every log on the way.</p>
         <p class="hint" id="keys-api-url"></p>
+        <p class="hint" id="keys-api-example" hidden><span data-i18n="keys.apiExample">For example 50 proxies of one country:</span> <code dir="ltr"></code></p>
         <div class="catalog-list" id="keys-list"></div>
       </section>
 
@@ -6151,10 +6156,19 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
           <svg class="pw-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13.5a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.5 1.5"/><path d="M14 10.5a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.5-1.5"/></svg>
           <button type="button" id="shell-preset" aria-label="For which site? (optional)" data-i18n-aria-label="shell.website" hidden></button>
         </div>
-        <label id="shell-country">
-          <svg class="pw-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.5 3.8 5.5 3.8 9s-1.2 6.5-3.8 9c-2.6-2.5-3.8-5.5-3.8-9S9.4 5.5 12 3z"/></svg>
-          <select id="shell-country-select" aria-label="Country" data-i18n-aria-label="shell.country"></select>
-        </label>
+        <div id="shell-country-row">
+          <label id="shell-country">
+            <svg class="pw-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.5 3.8 5.5 3.8 9s-1.2 6.5-3.8 9c-2.6-2.5-3.8-5.5-3.8-9S9.4 5.5 12 3z"/></svg>
+            <select id="shell-country-select" aria-label="Country" data-i18n-aria-label="shell.country"></select>
+          </label>
+          <label id="shell-count">
+            <select id="shell-count-select" aria-label="How many to find" data-i18n-aria-label="shell.count">
+              <option value="20" selected>20</option>
+              <option value="50">50</option>
+              <option value="100">100</option>
+            </select>
+          </label>
+        </div>
         <div id="shell-submit"></div>
         <div class="shell-need" id="shell-need" role="group" aria-labelledby="shell-need-title" hidden>
           <span id="shell-need-title" data-i18n="shell.need">What matters</span>
@@ -6181,6 +6195,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
       </div>
       <div id="shell-feedback"></div>
       <div id="shell-network"></div>
+      <p class="hint" id="eco-offer" hidden><span></span> <button type="button" class="button light chip"></button></p>
       <details class="shell-fold" id="shell-check-options">
         <summary><span data-i18n="shell.moreSettings">More settings</span></summary>
       </details>
@@ -6193,6 +6208,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
           <h1 data-i18n="shell.results">Proxies</h1>
           <span class="shell-total-pill" id="shell-total-wide">0</span>
         </div>
+        <button type="button" class="button light" id="shell-save" data-i18n="programExport.download">Save the file</button>
         <div id="shell-results-primary"></div>
       </div>
       <div id="shell-results-tool"></div>
@@ -6248,6 +6264,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
         </div>
         <div id="shell-common"></div>
         <div id="shell-downloads"></div>
+        <p class="hint" id="shell-export-status" role="status"></p>
         <div id="shell-programs"></div>
         <div id="shell-secondary"></div>
         <details class="shell-fold">

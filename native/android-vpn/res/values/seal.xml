@@ -18,7 +18,7 @@
     <string name="seal_direct_reg">Your WARP registration was created directly earlier, so Cloudflare saw it together with your address. Delete it and register again through a server.</string>
     <string name="seal_reregister">Register again through a server</string>
     <string name="seal_reregistered">New registration created through a server.</string>
-    <string name="seal_reregister_fail">Could not register through a server right now. Try again later.</string>
+    <string name="seal_reregister_fail">Could not register through a server. Check that the VPN is on and works, and try again later.</string>
     <string name="seal_all_sites">With sealed protection all sites go through the VPN. To route only blocked sites, choose usual protection first.</string>
     <string name="seal_only_sealed">Sealed protection only uses a server with Cloudflare behind it. Choose usual protection first.</string>
     <string name="seal_games">Not available while sealed protection is turned on.</string>

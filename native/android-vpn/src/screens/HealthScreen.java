@@ -241,7 +241,7 @@ public final class HealthScreen extends Screen {
         input.reserveCount = reserve.count;
         input.reserveAtSeconds = reserve.at;
         input.reserveRunning = reserve.running;
-        input.doubled = Shield.doubled(app);
+        input.doubled = Shield.doubled(app) && !Shield.sealed(app); // sealed protection does collect spare servers, see ReserveKeeper
         PowerManager power = app.getSystemService(PowerManager.class);
         input.ignoringBattery = power == null || power.isIgnoringBatteryOptimizations(app.getPackageName());
         input.powerSave = power != null && power.isPowerSaveMode();

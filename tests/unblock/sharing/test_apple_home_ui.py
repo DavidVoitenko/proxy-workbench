@@ -72,6 +72,9 @@ class AppleWindow(unittest.TestCase):
             expect(road.locator('#ob-apple')).to_have_count(1)
             expect(road.locator('#ob-apple-manual')).to_be_visible()
             for method in ('free', 'wifi'):
+                expect(road.locator('#ob-ios-' + method)).to_be_hidden()
+            road.locator('#ob-apple-manual').click()
+            for method in ('free', 'wifi'):
                 expect(road.locator('#ob-ios-' + method)).to_be_visible()
             expect(box.locator('#ob-apple-copy')).to_be_enabled()
             expect(self.page.locator('#ob-phone-os-ios')).to_contain_text(
