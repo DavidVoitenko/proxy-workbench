@@ -6219,7 +6219,7 @@
     return work('site-countries', async () => {
       const reply = await task('site_countries.find', {country: code}).catch(error => {
         // The look at new servers goes past the connection, which this wish forbids.
-        if (error.code !== 'not_allowed' || !(options().kill_switch || session().kill_switch)) throw error;
+        if (error.code !== 'not_allowed' || !(view?.options?.kill_switch === true || session().kill_switch === true)) throw error;
       });
       if (!reply) return notice('site-countries', {key: 'siteCountry.findClosed', tone: 'bad'});
       if (reply?.need_public) return notice('site-countries', {key: 'siteCountry.needPublic', values: {country: place}, tone: 'bad'});
