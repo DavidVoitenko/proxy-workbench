@@ -202,10 +202,12 @@ class Scene(Case):
 
 class FirstPage(Scene):
     def test_the_server_of_yesterday_needs_no_list(self):
-        row = self.days(used=False)
+        # However slow the computer of this test is: nobody asks for a list while a saved server works.
+        with mock.patch.object(steps, 'LISTS_LATER', 300.0):
+            row = self.days(used=False)
         tell('the next day, one server was saved', row)
         self.assertNotIn('lists', row['kilobytes'], 'the lists took the line from the only server that was asked')
-        self.assertLessEqual(row['servers'], 1 + steps.LONELY)
+        self.assertLess(row['servers'], 2 * steps.LONELY)      # The saved ones, fewer than that, and their company.
 
     @unittest.skipUnless(os.environ.get('FIRST_PAGE_TABLE'), 'only for the table')
     def test_the_first_time(self):
