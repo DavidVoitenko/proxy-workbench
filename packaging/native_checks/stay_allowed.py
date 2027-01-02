@@ -229,8 +229,10 @@ class Person:
 
         def poll():
             code = self.administrator.ended(number)
+            question.detail = f'exit {code}'
             return None if code is None else 'device_failed'
-        return SimpleNamespace(passed=True, detail=None, poll=poll, owns=lambda _peer: True, cancel=int, finish=int)
+        question = SimpleNamespace(passed=True, detail=None, poll=poll, owns=lambda _peer: True, cancel=int, finish=int)
+        return question
 
     def state(self):
         return self.helper.state()['state']
