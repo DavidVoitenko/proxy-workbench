@@ -193,6 +193,18 @@ class DeviceChecks(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(phone.shell.await_args_list[-2:], [
             call("dumpsys", "battery", "reset"), call("dumpsys", "deviceidle", "disable", "deep")])
 
+    async def test_a_vpn_that_comes_back_after_a_manual_disconnect_is_a_failure(self):
+        phone = life.Phone("emulator-5554")
+        phone.explain = AsyncMock()
+        phone.shell = AsyncMock(return_value="")
+        phone.probe = AsyncMock(side_effect=["INSTRUMENTATION_RESULT: probe=offline", "INSTRUMENTATION_RESULT: probe=no VPN"])
+        with redirect_stdout(StringIO()) as said, patch.object(asyncio, "sleep", new_callable=AsyncMock):
+            await phone.disconnected(stays=True)
+            self.assertIn("no service, offline", said.getvalue())
+            phone.probe = AsyncMock(return_value="INSTRUMENTATION_RESULT: probe=echo")
+            with self.assertRaisesRegex(RuntimeError, "came back after a manual disconnect"):
+                await phone.disconnected(stays=True)
+
     async def test_a_television_is_started_with_the_remote_control(self):
         phone = life.Phone("emulator-5554")
         phone.api = 36

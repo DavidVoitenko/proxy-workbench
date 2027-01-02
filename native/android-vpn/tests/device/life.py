@@ -142,13 +142,14 @@ class Phone(Device):
                 await asyncio.sleep(2)
         await self.wake()
 
-    async def disconnected(self):
-        """No service, and the probe has an ordinary network. After an update Wi-Fi of an emulator can be away for a minute."""
+    async def disconnected(self, stays=False):
+        """`stays`: it was off before, so one page through the VPN is one too many. No service, and the probe has an ordinary network. After an update Wi-Fi of an emulator can be away for a minute."""
         end, seen = time.monotonic() + 120, []
         while time.monotonic() < end:
             running = "TunnelService" in await self.shell("dumpsys", "activity", "services", APP)
             found = re.search(r"^INSTRUMENTATION_RESULT: probe=(.*)$", await self.probe(), re.M)
             now = ("the service runs" if running else "no service") + ", " + (found[1] if found else "no answer of the probe")
+            require(not stays or found is None or found[1] != "echo", "The VPN came back after a manual disconnect")
             if now == "no service, no VPN":
                 if seen:
                     print("Before the network was back:", "; ".join(seen), flush=True)
@@ -171,7 +172,7 @@ class Phone(Device):
         require("Success" in result.splitlines(), "Update while disconnected failed")
         idle = await self.adb("shell", "am", "wait-for-broadcast-idle", timeout=90)
         require("idle" in idle.lower() and "Error" not in idle, "Broadcasts did not finish")
-        await self.disconnected()
+        await self.disconnected(stays=True)
         print("Manual disconnect survived replacement", flush=True)
 
     def switch_off(self):
