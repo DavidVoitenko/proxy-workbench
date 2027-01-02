@@ -27,7 +27,7 @@ jobs:
         run: |
           mkdir -p pics/shots
           for c in "ru 390 light" "ru 390 dark" "ar 390 light" "ar 1280 light" "ru 1280 dark" "ar 1280 dark"; do set -- $c; echo "== $c"; L=$1 W=$2 T=$3 timeout 240 python packaging/homepc_shots_tmp.py 2>&1 | grep -v "^PWDOOR" | tail -24; done
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with: {name: homepc-pictures, path: pics, retention-days: 1}
       - env: {PROXY_WORKBENCH_TEST_CHROME: "1"}
         run: |
