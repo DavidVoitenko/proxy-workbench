@@ -107,7 +107,7 @@ The essential guides are built right into the program. Open **How it works → G
 
 - Search by title and heading in your language.
 - Links from the help tree and other built-in guides stay inside the program; links to pages outside it carry a small arrow and open on the website.
-- Press **Print** to print a guide or save it as PDF. Pictures are not stored inside the app and stay on the website.
+- Press “Print” to print a guide or save it as PDF. Pictures are not stored inside the app and stay on the website.
 - If a guide is not yet translated into your language, the program shows the English text with a short notice at the top.
 
 ## If it did not work
