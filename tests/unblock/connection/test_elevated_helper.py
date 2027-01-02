@@ -464,6 +464,7 @@ class FileTests(unittest.TestCase):
 class SystemTests(unittest.TestCase):
     """What launchd and systemd are told."""
 
+    @unittest.skipUnless(POSIX, 'paths of macOS and Linux')
     def test_launchd_listens_for_one_account_and_starts_nothing_by_itself(self):
         mac = helper.Mac()
         found = plistlib.loads(mac.settings('501', ['/Library/x/Proxy Workbench', '--wireguard-guard', 'device']))
@@ -477,6 +478,7 @@ class SystemTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             mac.settings('0x1', [])
 
+    @unittest.skipUnless(POSIX, 'paths of macOS and Linux')
     def test_systemd_listens_for_one_account_and_starts_nothing_by_itself(self):
         linux = helper.Linux()
         door, work = (text.decode().splitlines() for text in linux.settings('1000', ['/usr/bin/python3.12', '-I', '/opt/x/start.py']))
