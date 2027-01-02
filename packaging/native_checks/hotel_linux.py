@@ -42,6 +42,9 @@ from split_tun import CheckFailed, disposable, require, wait        # noqa: E402
 GUEST, HOTEL = 'pwb-guest', 'pwb-hotel'
 ROUTER, VPN_PORT = '10.77.0.1', 8388
 DOOR, CHECK, TEST = 'wifi.harbor-hotel.example', 'example.com', 'cp.cloudflare.com'
+#: After the sign-in these sites show a certificate. The guest knows who has signed it, as he would know a real one.
+SITES = (CHECK, 'www.wikipedia.org', 'www.youtube.com', 'telegram.org', 'www.bbc.com', 'www.gstatic.com', 'www.mozilla.org',
+         'signal.org', 'github.com', 'www.cloudflare.com', TEST)
 TEXT = {False: ('en', 'Harbor Hotel', 'Guest Wi-Fi', 'Room number', 'Sign in'), True: ('ru', 'Отель «Гавань»', 'Wi-Fi для гостей', 'Номер комнаты', 'Войти')}
 PAGE = '''<!doctype html><html lang="{0}"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>{1}</title>
 <link rel="dns-prefetch" href="//prefetch.spy.example"><style>
@@ -70,8 +73,8 @@ def run(*argv, check=True):
 class Town:
     """Every address on earth is here, and each name has one of its own."""
 
-    def __init__(self, lies, book):
-        self.lies, self.book, self.signed, self.names = lies, book, False, {}
+    def __init__(self, lies, book, secret):
+        self.lies, self.book, self.signed, self.names, self.secret = lies, book, False, {}, secret
         self.lock = threading.Lock()
 
     def note(self, **row):
@@ -171,13 +174,18 @@ class Town:
             threading.Thread(target=serve, args=(found,), daemon=True).start()
 
     def closed(self, sock):
-        with sock:
-            pass                                # Nobody here has a certificate for these names.
+        with suppress(OSError):
+            if not self.signed:                 # No router has a certificate for the names of others.
+                return sock.close()
+            sock.settimeout(10)
+            self.serve(self.secret.wrap_socket(sock, server_side=True))
 
 
 def hotel(lies, book, binary, password):
     """The router and the internet, in a namespace of its own, until somebody ends it."""
-    town = Town(lies, Path(book))
+    authority = split_tun.Authority(Path(book).parent, SITES)
+    os.chmod(authority.root, 0o644)
+    town = Town(lies, Path(book), authority.server)
     for work in (town.packets, town.resolver, lambda: town.door(80, town.serve), lambda: town.door(443, town.closed)):
         threading.Thread(target=work, daemon=True).start()
     while not town.signed:
@@ -198,6 +206,10 @@ def hotel(lies, book, binary, password):
 def guest(data, password, picture):
     """The application of the guest, as an ordinary user. The last line of its output is the report."""
     import base64
+    import certifi
+    place, bundle = certifi.where(), Path(data) / 'known.pem'
+    bundle.write_text(Path(place).read_text(encoding='ascii') + (Path(data).parent / 'root.pem').read_text(encoding='ascii'), encoding='ascii')
+    certifi.where = certifi.core.where = lambda: str(bundle)
     from proxy_workbench.gateway import launch_browser
     from proxy_workbench.unblock.service.service import Service
 
