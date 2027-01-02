@@ -1299,6 +1299,19 @@
   "guide_ok": true
  },
  {
+  "id": "phone-48-open-kit",
+  "group": "Передача и получение",
+  "level": "simple",
+  "ru": "Открыть файл проекта или набор для поездки на Android",
+  "en": "Open the project file or a travel kit on Android",
+  "what_ru": "Открывает .pwpack и набор ZIP с компьютера без интернета. Говорит, от разработчиков ли файл и свежи ли серверы, ставит новую версию приложения и добавляет серверы.",
+  "what_en": "Opens a .pwpack file and a ZIP kit from a computer without internet. Says whether the file is from the developers and how old the servers are, installs the newer app and adds the servers.",
+  "where": "Ещё → Помощь → Мне передали файл → Открыть файл",
+  "where_en": "More → Help → I was given a file → Open the file",
+  "guide": "docs/start/without-internet.ru.md",
+  "guide_ok": true
+ },
+ {
   "id": "android-fix-notifications-battery",
   "group": "Помощь",
   "level": "simple",

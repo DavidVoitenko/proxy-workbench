@@ -1,0 +1,302 @@
+name: Spare places
+
+# If GitHub does not open, a person can let the program ask other places about a new version. This workflow fills them after
+# a release: the branch `spare` has one signed note, and the files lie in pieces in a commit of their own.
+#
+# SWITCHED OFF until the repository variable SPARE_PLACES is `on`. The note has a signature of the key that signs the lists
+# of servers, and only the owner can agree to that. Read docs/development/spare-places.md before switching it on.
+on:
+  # Source release publishes with GITHUB_TOKEN, so no release event comes from it.
+  workflow_run:
+    workflows: [Source release]
+    types: [completed]
+  # The file without internet needs a list of servers that is younger than three days, and a release can be taken back.
+  schedule:
+    - cron: '37 */6 * * *'
+  # After a release was taken back: do not wait for the schedule.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: spare-places
+  cancel-in-progress: false
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONUTF8: "1"
+
+jobs:
+  look:
+    if: >-
+      vars.SPARE_PLACES == 'on' &&
+      github.repository == 'DavidVoitenko/proxy-workbench' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      action: ${{ steps.decide.outputs.action }}
+      version: ${{ steps.decide.outputs.version }}
+      base: ${{ steps.decide.outputs.base }}
+    steps:
+      - &source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - &python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+      - &packages
+        name: Install pinned dependencies
+        run: |
+          python -m pip install --no-cache-dir --only-binary=:all: \
+            "$(grep '^cryptography==' requirements.txt)" "$(grep '^httpx\[socks\]==' requirements.txt)"
+      - &decide
+        name: Compare the newest release with the published note
+        id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          base=$(git ls-remote "https://github.com/${GITHUB_REPOSITORY}.git" refs/heads/spare | cut -f1)
+          if [ -n "$base" ]; then
+            git fetch --quiet --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" "$base"
+            git show FETCH_HEAD:updates.json > "$RUNNER_TEMP/updates.json"
+          fi
+          gh api "repos/${GITHUB_REPOSITORY}/releases/latest" > "$RUNNER_TEMP/release.json"
+          python packaging/spare_places.py decide --release "$RUNNER_TEMP/release.json" --note "$RUNNER_TEMP/updates.json" > "$RUNNER_TEMP/decision.json"
+          cat "$RUNNER_TEMP/decision.json"
+          {
+            echo "action=$(jq -er .action "$RUNNER_TEMP/decision.json")"
+            echo "version=$(jq -er .version "$RUNNER_TEMP/decision.json")"
+            echo "base=${base:-absent}"
+          } >> "$GITHUB_OUTPUT"
+
+  cut:
+    needs: look
+    if: needs.look.outputs.action == 'publish'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      attestations: read
+    outputs:
+      files: ${{ steps.files.outputs.artifact-id }}
+      plan: ${{ steps.plan.outputs.artifact-id }}
+    steps:
+      - *source
+      - *python
+      - *packages
+      - name: Take the files of the release and check their origin
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.look.outputs.version }}
+        run: python packaging/spare_places.py fetch --tag "v$VERSION" --out "$RUNNER_TEMP/release"
+      - name: Cut them into pieces
+        env:
+          VERSION: ${{ needs.look.outputs.version }}
+        run: |
+          set -eu
+          python packaging/spare_places.py cut --release "$RUNNER_TEMP/release" --version "$VERSION" \
+            --out "$RUNNER_TEMP/files" --plan "$RUNNER_TEMP/plan.json"
+          du -sh "$RUNNER_TEMP/files"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        id: files
+        with:
+          name: spare-files
+          path: ${{ runner.temp }}/files
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        id: plan
+        with:
+          name: spare-plan
+          path: ${{ runner.temp }}/plan.json
+          retention-days: 1
+          if-no-files-found: error
+
+  # The files are not trusted because of this step. Every program compares each piece with the signed note.
+  store:
+    needs: [look, cut]
+    if: needs.look.outputs.action == 'publish' && needs.cut.outputs.files != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    outputs:
+      commit: ${{ steps.push.outputs.commit }}
+    steps:
+      - name: Require one artifact
+        env:
+          ARTIFACT: ${{ needs.cut.outputs.files }}
+        run: |
+          [[ "$ARTIFACT" =~ ^[1-9][0-9]{0,19}$ ]]
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          artifact-ids: ${{ needs.cut.outputs.files }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/files
+      # A name outside of refs/heads and refs/tags holds the commit, so nobody gets 650 MB with a clone.
+      - name: Keep the files in a commit without history
+        id: push
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.look.outputs.version }}
+        run: |
+          set -eu
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          cd "$RUNNER_TEMP/files"
+          test -z "$(find . \( -name '.*' ! -name . -o ! \( -type f -o -type d \) -o -size +50M \) -print -quit)"
+          test "$(ls)" = "README.md
+          v$VERSION"
+          git init --quiet -b files
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config credential.helper '!f() { echo "username=x-access-token"; echo "password=$GH_TOKEN"; }; f'
+          git config core.compression 0
+          git add README.md "v$VERSION"
+          git commit --quiet -m "The files of $VERSION in pieces"
+          GIT_TERMINAL_PROMPT=0 git push --force "https://github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/spare/files
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  # The only machine with the key. It takes no decision and no checksum from the others.
+  sign:
+    needs: [look, cut, store]
+    if: >-
+      !cancelled() && needs.look.result == 'success' &&
+      (needs.look.outputs.action == 'publish' && needs.store.result == 'success' ||
+       needs.look.outputs.action == 'withdraw' || needs.look.outputs.action == 'keep' && needs.look.outputs.version != '')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      attestations: read
+    outputs:
+      signed: ${{ steps.upload.outputs.artifact-id }}
+      digest: ${{ steps.seal.outputs.digest }}
+    steps:
+      - *source
+      - *python
+      - *packages
+      - *decide
+      - name: Require the same decision
+        env:
+          HERE: ${{ steps.decide.outputs.action }} ${{ steps.decide.outputs.version }} ${{ steps.decide.outputs.base }}
+          THERE: ${{ needs.look.outputs.action }} ${{ needs.look.outputs.version }} ${{ needs.look.outputs.base }}
+          PLAN: ${{ needs.cut.outputs.plan }}
+          ACTION: ${{ steps.decide.outputs.action }}
+        run: |
+          test "$HERE" = "$THERE"
+          [[ "$ACTION" != publish || "$PLAN" =~ ^[1-9][0-9]{0,19}$ ]]
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        if: steps.decide.outputs.action == 'publish'
+        with:
+          artifact-ids: ${{ needs.cut.outputs.plan }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/plan
+      - name: Compare every checksum with the release itself
+        if: steps.decide.outputs.action == 'publish'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.decide.outputs.version }}
+        run: python packaging/spare_places.py confirm --tag "v$VERSION" --plan "$RUNNER_TEMP/plan/plan.json"
+      - name: Take the present list of servers
+        run: |
+          set -eu
+          git fetch --quiet --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" refs/heads/servers
+          git show FETCH_HEAD:fresh.txt > "$RUNNER_TEMP/fresh.txt"
+      - name: Sign the note
+        env:
+          LIST_SIGNING_KEY: ${{ secrets.LIST_SIGNING_KEY }}
+          ACTION: ${{ steps.decide.outputs.action }}
+          COMMIT: ${{ needs.store.outputs.commit }}
+        run: |
+          set -eu
+          more=()
+          if [ "$ACTION" = publish ]; then more=(--plan "$RUNNER_TEMP/plan/plan.json" --commit "$COMMIT"); fi
+          if [ "$ACTION" = keep ]; then more=(--note "$RUNNER_TEMP/updates.json"); fi
+          if [ "$ACTION" != withdraw ]; then more+=(--fresh "$RUNNER_TEMP/fresh.txt"); fi
+          python -I packaging/spare_places.py sign --decision "$RUNNER_TEMP/decision.json" "${more[@]}" --out "$RUNNER_TEMP/spare"
+      - name: Read it with the keys that are built into the programs
+        run: python packaging/spare_places.py check --dir "$RUNNER_TEMP/spare"
+      - name: Seal the branch
+        id: seal
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP"
+          tar -cf spare.tar -C spare .
+          digest=$(sha256sum spare.tar)
+          echo "digest=${digest%% *}" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        id: upload
+        with:
+          name: spare-branch
+          path: ${{ runner.temp }}/spare.tar
+          retention-days: 1
+          if-no-files-found: error
+
+  publish:
+    needs: [look, sign]
+    if: "!cancelled() && needs.sign.result == 'success' && needs.sign.outputs.signed != ''"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    outputs:
+      commit: ${{ steps.push.outputs.commit }}
+    steps:
+      - name: Require one artifact
+        env:
+          ARTIFACT: ${{ needs.sign.outputs.signed }}
+          EXPECTED: ${{ needs.sign.outputs.digest }}
+        run: |
+          [[ "$ARTIFACT" =~ ^[1-9][0-9]{0,19}$ && "$EXPECTED" =~ ^[0-9a-f]{64}$ ]]
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          artifact-ids: ${{ needs.sign.outputs.signed }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/download
+      - name: Replace the branch with one commit
+        id: push
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED: ${{ needs.sign.outputs.digest }}
+          BASE: ${{ needs.look.outputs.base }}
+        run: |
+          set -eu
+          [[ "$BASE" = absent || "$BASE" =~ ^[0-9a-f]{40}$ ]]
+          if [ "$BASE" = absent ]; then BASE=''; fi
+          cd "$RUNNER_TEMP"
+          echo "$EXPECTED  download/spare.tar" | sha256sum -c -
+          mkdir spare
+          tar -xf download/spare.tar -C spare --no-same-owner --no-same-permissions
+          cd spare
+          test -z "$(find . \( ! \( -type f -o -type d \) -o -size +16M \) -print -quit)"
+          test -s updates.json
+          git init --quiet -b spare
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config credential.helper '!f() { echo "username=x-access-token"; echo "password=$GH_TOKEN"; }; f'
+          for name in README.md updates.json SHA256SUMS one; do if [ -e "$name" ]; then git add "$name"; fi; done
+          git commit --quiet -m "The newest version for the spare places"
+          GIT_TERMINAL_PROMPT=0 git push --force-with-lease="refs/heads/spare:$BASE" "https://github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/spare
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  # As a program sees it, from outside and without a token.
+  read:
+    needs: publish
+    if: "!cancelled() && needs.publish.result == 'success'"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - *source
+      - *python
+      - *packages
+      - name: Take the note and every piece from the spare place
+        env:
+          COMMIT: ${{ needs.publish.outputs.commit }}
+        run: python packaging/spare_places.py read --commit "$COMMIT"

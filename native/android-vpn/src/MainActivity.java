@@ -52,6 +52,7 @@ import org.proxyworkbench.vpn.screens.keys.LoadScreen;
 import org.proxyworkbench.vpn.screens.keys.MovedScreen;
 import org.proxyworkbench.vpn.screens.keys.OvpnScreen;
 import org.proxyworkbench.vpn.screens.keys.PasswordScreen;
+import org.proxyworkbench.vpn.screens.keys.KitScreen;
 import org.proxyworkbench.vpn.screens.keys.ReceiveScreen;
 import org.proxyworkbench.vpn.screens.keys.ReviewScreen;
 import org.proxyworkbench.vpn.screens.keys.ScanScreen;
@@ -62,6 +63,7 @@ import org.proxyworkbench.vpn.search.ReserveKeeper;
 import org.proxyworkbench.vpn.servers.FamilyAddress;
 import org.proxyworkbench.vpn.servers.Handoff;
 import org.proxyworkbench.vpn.servers.Incoming;
+import org.proxyworkbench.vpn.servers.KitFile;
 import org.proxyworkbench.vpn.servers.OpenLinks;
 import org.proxyworkbench.vpn.servers.OpenNodes;
 import org.proxyworkbench.vpn.servers.OvpnFile;
@@ -991,14 +993,15 @@ public final class MainActivity extends Activity {
         top().run(() -> {
             Object found = read(uri);
             // Screen drops a late result. The bundle still owns its open channel.
-            if (found instanceof Handoff) cancelled.setOnCancelListener(() -> {
-                try { ((Handoff) found).close(); }
+            if (found instanceof java.io.Closeable) cancelled.setOnCancelListener(() -> {
+                try { ((java.io.Closeable) found).close(); }
                 catch (IOException ignored) { }
             });
             return found;
         }, cancelled::cancel, new Look.Answer<Object>() {
             @Override public void done(Object found) {
                 if (found instanceof String) take((String) found, false);
+                else if (found instanceof KitFile) open(new KitScreen((KitFile) found));
                 else if (found instanceof Handoff) open(((Handoff) found).hasPhoneMove() ? new MoveScreen((Handoff) found) : new ReceiveScreen((Handoff) found));
                 else if (((PoolFile) found).open != null) take(((PoolFile) found).open, false);
                 else open(new PasswordScreen((PoolFile) found));
@@ -1013,6 +1016,11 @@ public final class MainActivity extends Activity {
         if (type != null && type.startsWith("image/")) return ScanScreen.read(this, uri);
         SeekableByteChannel file = ShareFiles.open(this, uri);
         try {
+            if (KitFile.claims(file)) {
+                KitFile kit = new KitFile(file);
+                file = null;
+                return kit;
+            }
             ByteBuffer head = ByteBuffer.allocate(4);
             while (head.hasRemaining() && file.read(head) > 0) { /* Four bytes tell a ZIP from the rest. */ }
             file.position(0);

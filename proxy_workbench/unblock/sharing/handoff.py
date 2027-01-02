@@ -158,8 +158,13 @@ class _Known:
                         self._learn('core', part['version'], pin['archive'], pin['archive_sha256'])
 
     def _signed(self, raw):
-        from proxy_workbench.delivery import update_preflight
+        from proxy_workbench.delivery import spare_note, update_preflight
 
+        if spare_note.ours(raw):
+            with suppress(spare_note.Refused):
+                for name, item in spare_note.read(raw).files.items():
+                    self._learn('signed', item.version, name, item.sha256)
+            return
         with suppress(Exception):       # the text comes from anywhere: whatever is wrong with it, it proves nothing
             payload = json.loads(raw, object_pairs_hook=_pairs)
             found = update_preflight._verify_catalog(payload, None, require_newer=False)

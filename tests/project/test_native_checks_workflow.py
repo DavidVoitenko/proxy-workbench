@@ -55,6 +55,11 @@ class Workflow(unittest.TestCase):
                              ['pull_request', 'workflow_dispatch'])
             self.assertEqual({os.partition('-')[0] for os in re.search(r'os: \[(.+?)\]', text)[1].split(', ')}, wanted)
         scripts -= OWN.keys()
+        # It builds two versions of the program and closes GitHub for its machine, so it has workflows of its own.
+        own = (FOLDER.parents[1] / '.github/workflows/spare-check.yml').read_text(encoding='utf-8')
+        self.assertEqual(set(re.findall(r'machine: (macos|windows|ubuntu)', own)), {'macos', 'windows', 'ubuntu'})
+        self.assertIn('packaging/native_checks/spare_update.py', own)
+        scripts.remove('spare_update')
         for name in scripts:
             with self.subTest(script=name):
                 native = {'macos'} if 'macos' in name else {'ubuntu'} if 'linux' in name else {'windows'}

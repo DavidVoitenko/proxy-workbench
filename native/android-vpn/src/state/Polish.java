@@ -129,6 +129,7 @@ public final class Polish {
             case "NoKeyScreen":
             case "EntryScreen":
             case "ReceiveScreen":
+            case "KitScreen":
             case "FamilyScreen":
             case "MovedScreen":
                 return "gift";

@@ -571,7 +571,7 @@
     <string name="update_loading_start">Downloading the app…</string>
     <string name="update_mirror">Another download address, if the site of the project is closed</string>
     <string name="update_fallback">Backup download places</string>
-    <string name="update_fallback_hint">Tries GitHub raw, jsDelivr, proxyworkbench.com and your address if GitHub does not respond. Those sites see your IP without VPN; signatures and checksums are checked everywhere.</string>
+    <string name="update_fallback_hint">If GitHub does not answer, the app asks raw.githubusercontent.com, cdn.jsdelivr.net and proxyworkbench.com about a new version. It believes only a note with the signature of the project, and it checks the file itself. Without VPN those sites see your IP address.</string>
     <string name="update_new_ready">A new version is ready</string>
     <string name="update_no_installer">Android did not open the installer. Try again, or install the app from the file.</string>
     <string name="update_none">There is nothing newer than your version.</string>

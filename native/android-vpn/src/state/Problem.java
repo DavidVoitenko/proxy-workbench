@@ -24,6 +24,7 @@ public final class Problem {
         {"error_nothing_to_share", "nothing_to_share", "no_nodes"},
         {"error_nothing_to_report", "nothing_to_report"},
         {"error_unverified", "unverified"},
+        {"kit_foreign", "kit_foreign"},
         {"update_gone", "update_gone"},
         {"error_mirrors", "mirrors_failed"},
         {"error_site", "invalid_site"},

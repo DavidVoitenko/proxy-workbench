@@ -372,6 +372,18 @@ class FirstPress(Case):
         self.assertEqual(self.start(allow_public=True)['result'], dict(way='public'), self.steps())
         self.assertEqual(self.view()['current']['name'], 'Packed')
 
+    def test_the_servers_of_a_file_from_a_stick_are_tried_where_github_is_closed(self):
+        """Other sites open here, so this is no network with an approved list, and the reserve had no turn."""
+        self.opens.add('Stick')
+        for saved in ([], [stranger('Yesterday', 2)]):
+            with self.subTest(saved=len(saved)):
+                self.lists, self.packed = [], [stranger('Packed', 1)]
+                self.service.store.save_public(saved)
+                self.service.reserve.merge([stranger('Stick', 3)], time.time(), first=True)
+                self.assertEqual(self.start(allow_public=True)['result'], dict(way='public'), self.steps())
+                self.assertEqual(self.view()['current']['name'], 'Stick')
+                self.ok('stop')
+
     def test_they_wait_for_the_consent(self):
         self.lists, self.packed = [], [stranger('Packed', 1)]
         self.opens.add('Packed')
@@ -412,6 +424,11 @@ class FirstPress(Case):
             return await real(auto, way, .05 if way == 'public' else seconds)
         with mock.patch.object(service_steps.Steps, '_wait', impatient), \
                 mock.patch.object(service_auto.Auto, '_step_proxies', self.nothing):
+            self.assertEqual(self.start(allow_public=True)['result'], dict(way='public'), self.steps())
+            # A reserve in which nobody lives any more does not take that second turn away.
+            self.ok('stop')
+            self.service.store.save_public([])
+            self.service.reserve.merge([stranger('Dead', 9)], time.time())
             self.assertEqual(self.start(allow_public=True)['result'], dict(way='public'), self.steps())
 
     async def nothing(self, *_):

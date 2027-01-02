@@ -14,12 +14,16 @@ An ordinary update interrupts the VPN for a few seconds. On macOS and Linux you 
 
 1. Shortly after a start, and then once a day, the app asks GitHub for the newest release.
 2. It downloads the file for your system in the background. While your connection is on, the download goes through it.
-3. It compares the file with `SHA256SUMS` of the same release from `github.com`. A file that differs is deleted. By default mirrors take no part. The switch **Backup download places** under **How it works → Updates** lets the app look for an update in other places too when GitHub does not respond. An ordinary installation takes it from there only if the project has signed the release. [For now we publish updates only on GitHub](../start/without-internet.md#backup-places-on-desktop-and-android). Once they are in other places too, the app takes the newest signed version of all of them. A place that is behind does not replace an update the app already knows, and only GitHub can withdraw a release. The latest source is shown there and in **Diagnostics**.
+3. It compares the file with `SHA256SUMS` of the same release from `github.com`. A file that differs is deleted. By default mirrors take no part. The switch **Backup download places** under **How it works → Updates** lets the app look for an update in other places too when GitHub does not respond. It takes one from there only if the project has signed the note about it. [For now we publish updates only on GitHub](../start/without-internet.md#backup-places-on-desktop-and-android). Once they are in other places too, the app takes the newest signed version of all of them. A place that is behind does not replace an update the app already knows. Only GitHub or the signed note can withdraw a release. The latest source is shown there and in **Diagnostics**.
 4. When you quit the app, it copies your data, exchanges the program and checks that the new version starts.
 
 You do not have to wait. Press **Update now** in **How it works → Updates**, **Update to VERSION** at the top of the page, or the same line in the menu near the clock. The app restarts, the page opens again by itself and a connection that was on comes back. A connection as a network adapter waits for you, because the system asks for a password.
 
 If the app starts together with the computer and an update is ready, it is installed before the app opens. Many people switch the computer off without quitting.
+
+## Out of a file
+
+GitHub does not open at all? Somebody can bring the new version on a USB stick. Drop the `.pwpack` file on the page **Internet** and press **Update the program to VERSION**. The app checks the signature of the project and the whole file, and then installs it like every other update: with a copy of your data, and with the old version coming back if the new one does not start. On a Mac you drag the new app to **Applications** yourself. No internet is needed. [One file for four systems](../start/without-internet.md#one-file-for-four-systems).
 
 ## Without a break
 
