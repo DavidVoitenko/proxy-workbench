@@ -19,10 +19,11 @@ Vous ne savez pas quel système utilise votre téléviseur ? [Quelle méthode co
 
 ## Sur Android TV, Google TV, un boîtier ou Fire TV
 
-Il vous faut Android 8 ou une version ultérieure. Prenez `android-arm64.apk`. Si le téléviseur le refuse, prenez `android-armv7.apk`. Consultez [quel fichier choisir](../phone/personal-vpn-android.md#which-file-to-take).
+Il vous faut Android 8 ou une version ultérieure ([ce qui change sur Android 8 et 9](../phone/old-android.md)). Prenez `android-arm64.apk`. Si le téléviseur le refuse, prenez `android-armv7.apk`. Consultez [quel fichier choisir](../phone/personal-vpn-android.md#which-file-to-take).
 
 ### Transférer l’APK sur le téléviseur
 
+- **Depuis un ordinateur sur votre réseau domestique.** Connectez les deux appareils au même réseau domestique de confiance. Activez le débogage réseau (ou le débogage sans fil sur les Android TV et Google TV récents, ou le débogage ADB sur Fire TV avec Fire OS 7 ou une version ultérieure) dans les options pour les développeurs du téléviseur. Ouvrez Proxy Workbench sur l’ordinateur et allez dans **Toutes les méthodes et réglages → Connecter un téléphone, une télé, une console ou un routeur → Télé et console → Android TV, Google TV ou Fire TV → Rechercher un téléviseur**. La recherche et le transfert se font directement vers les appareils locaux, hors du VPN. Le débogage sans fil avec code d’association utilise les outils Android Platform Tools (`adb`) installés sur l’ordinateur. Vérifiez l’adresse du téléviseur, cliquez sur **Installer sur le téléviseur** et autorisez le débogage sur le téléviseur (choisissez une seule fois et laissez « Toujours autoriser » décoché). L’ordinateur vérifie la somme SHA-256 et la signature de l’APK avant de l’envoyer. Une fois l’installation terminée, désactivez le débogage et retirez cet ordinateur de la liste des appareils associés sur le téléviseur.
 - **Avec un navigateur ou Downloader sur le téléviseur.** Ouvrez un navigateur ou l’application Downloader sur le téléviseur, allez sur la [page de téléchargement](https://proxyworkbench.com/download.fr.html) et téléchargez l’APK Android.
 - **Avec une clé USB.** Téléchargez l’APK sur un ordinateur, copiez-le sur une clé USB, branchez-la au téléviseur et ouvrez le fichier avec un gestionnaire de fichiers.
 - **Depuis un téléphone Android avec le partage par Wi-Fi.** Sur le téléphone, ouvrez **Workbench VPN**, puis **Plus → Partager l’application → GitHub ne s’ouvre pas ? → Partager par Wi-Fi**. Dans le navigateur du téléviseur ou Downloader, connecté au même Wi-Fi, ouvrez l’adresse affichée sur le téléphone, saisissez le numéro du code et téléchargez l’APK, même sans internet.
@@ -39,6 +40,14 @@ Les intitulés des menus varient légèrement selon la version du système.
 3. Avec les flèches, choisissez **Compris, se connecter** ou **Sans serveurs gérés par des inconnus**, puis confirmez la demande d’autorisation VPN d’Android. La touche Retour revient à l’écran précédent. Depuis la dernière ligne, appuyez vers le bas pour accéder aux onglets du bas.
 4. Après l’installation, désactivez l’autorisation d’installer des applications inconnues pour le navigateur ou Downloader.
 5. Pour que le VPN démarre avec le téléviseur après un redémarrage, ouvrez **Plus → Activer automatiquement**, puis activez VPN permanent dans les paramètres Android.
+
+Avec la télécommande :
+
+- Petits boutons dans une ligne, comme l’étoile et les trois points d’un serveur : appuyez sur la flèche droite sur la ligne. La flèche gauche permet de revenir.
+- Pages longues, comme **Pays** et **Plus** : la flèche gauche amène directement de n’importe quelle ligne aux onglets du bas.
+- Les textes longs défilent avec la flèche bas, même là où il n’y a rien sur lequel appuyer.
+- **Liens.** Si le téléviseur n’a pas de navigateur, il affiche l’adresse et un code pour votre téléphone.
+- **Votre propre serveur sans rien saisir à la télécommande.** Ouvrez **Plus → Mon serveur ou proxy → Saisir sur un téléphone**. Connectez le téléphone au même Wi-Fi, scannez le code, collez le lien ou la ligne, puis appuyez sur **Envoyer au téléviseur**. Le téléviseur affiche ce qu’il a reçu et demande votre confirmation avant d’enregistrer. Le texte passe par le Wi-Fi sans chiffrement : faites-le uniquement sur votre réseau domestique. La page sur le téléphone reste active tant que le code est à l’écran, pendant 15 minutes au maximum.
 
 Quand l’application fonctionne directement sur le téléviseur, la boutique, les vidéos, les téléchargements et les applications passent par le VPN. Les applications désactivées dans **Plus → Applications utilisant le VPN** passent directement. Les jeux en ligne en UDP fonctionnent si le serveur choisi accepte l’UDP.
 

@@ -57,8 +57,8 @@
   // ---- Away from this one ---------------------------------------------------------
 
   const NAMES = ['connection', 'sharing', 'dns', 'login'], EXTRA = ['helper', 'developer'];
-  const reasons = {recovery_pending: '', profile: 'profile', port_map_failed: 'port_map_failed', login_other: 'login_other', session_busy: 'session_busy', administrator_required: 'administrator_required', developer: 'developer', helper_left: 'helper_left'};
-  const why = code => reasons[code] ? text('undo.f.' + reasons[code]) : page.why(code) || text('undo.f.other');
+  const reasons = {recovery_pending: 'recovery_pending', restore_failed: 'recovery_pending', system_proxy_failed: 'recovery_pending', profile: 'profile', port_map_failed: 'port_map_failed', login_other: 'login_other', session_busy: 'session_busy', administrator_required: 'administrator_required', developer: 'developer', helper_left: 'helper_left'};
+  const why = (code, closed) => closed && code === 'profile' ? text('undo.f.profileAfter') : reasons[code] ? text('undo.f.' + reasons[code]) : page.why(code) || text('undo.f.other');
 
   function undo(bridge) {
     page = bridge;
@@ -91,16 +91,26 @@
     el('undo-end').textContent = over ? text(good ? 'undo.allDone' : 'undo.notAll') : heard ? text('undo.heard') : '';
     el('undo-run').hidden = good;
     el('undo-run').disabled = running;
-    el('undo-run').textContent = text(over ? 'undo.again' : 'undo.run');
+    // Nothing is on: then "put everything back" is no question any more, and how the app itself goes away is the answer.
+    const calm = Boolean(looked) && steps.every(row => !row.state && row.now === 'off');
+    el('undo-run').textContent = text(over ? 'undo.again' : calm ? 'undo.verify' : 'undo.run');
     const blocked = steps.some(row => (row.step === 'connection' || row.step === 'helper') && row.state !== 'done');
     const settled = !blocked && over && looked;
     el('undo-data').hidden = !settled;
-    el('undo-app').hidden = !settled;
+    el('undo-app').hidden = !settled && !calm;
     allowErase();
+    if (calm) el('undo-app').replaceChildren(...lastWords());
     if (!settled) return;
-    el('undo-facts').textContent = text('undo.facts', {servers: looked.servers, passwords: looked.passwords, size: page.size(looked.size)});
-    lines(el('undo-list'), [...list(looked.items).map(item => item.path), ...(list(looked.strange).length ? [text('undo.strange'), ...looked.strange] : [])]);
-    el('undo-app').replaceChildren(...lastWords());
+    // Behind the lock nobody can count. "Servers: 0" would say that there is nothing to lose.
+    el('undo-facts').textContent = text(looked.vault_locked ? 'undo.factsLocked' : 'undo.facts', {servers: looked.servers, passwords: looked.passwords, size: page.size(looked.size)});
+    lines(el('undo-list'), list(looked.items).map(item => item.path));
+    // What the app leaves alone never stands in the list of what goes.
+    const kept = node('ul');
+    lines(kept, list(looked.strange));
+    el('undo-keep').replaceChildren(...(list(looked.strange).length ? [node('p', '', text('undo.strange')), kept] : []));
+    el('undo-rented').hidden = !looked.rented;
+    el('undo-rented').textContent = looked.rented ? text('undo.rented', {host: looked.rented}) : '';
+    el('undo-app').replaceChildren(...lastWords(false, true));
   }
   const allowErase = () => { el('undo-erase').disabled = running || !el('undo-agree').checked; };
   function goBack() {
@@ -134,9 +144,9 @@
 
   const programs = new Set(['app', 'installed', 'folder', 'file', 'source']);
   /** How this copy itself is deleted, what no application can delete, and what goes on costing money. */
-  function lastWords(closed = false) {
+  function lastWords(closed = false, told = false) {
     const {node} = page, more = node('details'), cannot = node('ul'), parts = [];
-    if (looked.rented) parts.push(node('div', 'ob-risk', text('undo.rented', {host: looked.rented})));
+    if (looked.rented && !told) parts.push(node('div', 'ob-risk', text('undo.rented', {host: looked.rented})));
     const how = 'undo.p.' + (programs.has(looked.program) ? looked.program : 'source');
     parts.push(node('h3', '', text('undo.app')), node('p', '', [!closed && looked.program !== 'installed' && text('undo.quit'), text(how)].filter(Boolean).join(' ')));
     lines(cannot, ['download', 'browser', 'provider', 'others', 'telegram', 'phone'].map(name => text('undo.c.' + name)));
@@ -173,10 +183,11 @@
     const result = await lastAnswer(reply.receipt);
     const paths = result ? list(result.left) : folder;
     title.textContent = text(result?.done ? 'undo.gone' : result ? 'undo.left' : 'undo.unknown');
-    screen.classList.toggle('ob-good', result?.done === true);
     const left = node('ul'), strange = node('ul'), open = node('ul'), undone = list(reply.undone).filter(row => [...NAMES, ...EXTRA].includes(row?.step));
+    // The tick means that nothing is left to do.
+    screen.classList.toggle('ob-good', result?.done === true && !undone.length && !(reply.passwords_left > 0));
     lines(left, result?.done ? [] : paths);
-    lines(open, undone.map(row => text('undo.s.' + row.step) + '. ' + why(row.code)));
+    lines(open, undone.map(row => text('undo.s.' + row.step) + '. ' + why(row.code, true)));
     lines(strange, list(result?.strange));
     body.append(...[!result?.done && left, undone.length > 0 && node('div', 'ob-risk', text('undo.open')), undone.length > 0 && open, list(result?.strange).length && node('p', '', text('undo.strange')), list(result?.strange).length && strange,
       reply.passwords_left > 0 && node('div', 'ob-risk', text('undo.passwords', {count: reply.passwords_left})),

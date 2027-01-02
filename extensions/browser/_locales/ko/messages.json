@@ -3,7 +3,7 @@
     "message": "Proxy Workbench"
   },
   "ext_description": {
-    "message": "확인된 무료 프록시, 내 프록시 또는 로컬 Proxy Workbench 게이트웨이를 통해 브라우저를 연결하는 버튼 하나"
+    "message": "버튼 하나로 확인된 무료 프록시, 내 프록시 또는 로컬 Proxy Workbench 게이트웨이에 브라우저를 연결해요."
   },
   "connect": {
     "message": "연결"
@@ -55,7 +55,7 @@
     "message": "프록시 목록이 비어 있어요. 나중에 다시 시도하세요."
   },
   "err_no_country_candidates": {
-    "message": "현재 이 국가의 프록시가 목록에 없어요. 가장 빠른 프록시를 선택하세요."
+    "message": "현재 이 국가의 프록시가 목록에 없어요. ‘가장 빠른 프록시’를 선택해 보세요."
   },
   "err_invalid_own_proxy": {
     "message": "올바른 프록시 호스트와 포트를 입력하세요."
@@ -79,7 +79,7 @@
     "message": "가장 빠른 프록시"
   },
   "country_unverified_note": {
-    "message": "일반 텍스트 목록에는 각 줄마다 국가 표시가 없어요. 확인된 항목 중 가장 빠른 프록시를 확인해요."
+    "message": "일반 텍스트 목록에는 줄마다 국가 표시가 없어요. 확인된 항목 중 가장 빠른 프록시부터 시도해요."
   },
   "source_label": {
     "message": "프록시 출처"
@@ -115,7 +115,7 @@
     "message": "프록시 우회"
   },
   "bypass_hint": {
-    "message": "이 사이트와 로컬 주소는 프록시 보호 없이 직접 열립니다."
+    "message": "이 사이트와 로컬 주소는 프록시 보호 없이 직접 열려요."
   },
   "bypass_placeholder": {
     "message": "bank.example"
@@ -130,7 +130,7 @@
     "message": "프로토콜"
   },
   "own_host": {
-    "message": "주소"
+    "message": "호스트"
   },
   "own_port": {
     "message": "포트"
@@ -174,7 +174,7 @@
     "message": "이 서버들은 모르는 사람들이 운영해요. 운영자는 어떤 사이트를 여는지 볼 수 있고, 보호되지 않은 페이지를 읽을 수 있어요. 이 프록시로 비밀번호를 입력하거나 은행 사이트를 열지 마세요."
   },
   "consent_https_note": {
-    "message": "이 확장 프로그램은 무료 프록시를 통해 HTTPS만 전송해요. 일반 http:// 페이지는 암호화되지 않은 채 전송하지 않고 차단해요."
+    "message": "이 확장 프로그램은 무료 프록시를 통해 HTTPS만 보내요. 일반 http:// 페이지는 그대로 보내지 않고 차단해요."
   },
   "consent_accept": {
     "message": "확인, 연결"
@@ -189,10 +189,10 @@
     "message": "연결 중에는 프록시를 거치지 않는 WebRTC 데이터 전송이 제한돼요."
   },
   "honest_webrtc_off": {
-    "message": "브라우저에서 이 설정을 바꿀 수 없으면 WebRTC가 실제 주소를 표시할 수 있어요."
+    "message": "브라우저가 이 설정을 막으면 WebRTC로 실제 주소가 드러날 수 있어요."
   },
   "honest_nothing_sent": {
-    "message": "설정은 이 브라우저에 보관됩니다."
+    "message": "설정은 이 브라우저에만 저장돼요."
   },
   "theme_toggle_label": {
     "message": "테마"
@@ -210,7 +210,7 @@
     "message": "언어"
   },
   "latency_ms": {
-    "message": "$1밀리초",
+    "message": "$1 ms",
     "placeholders": {
       "1": {
         "content": "$1"
@@ -230,7 +230,7 @@
     "message": "이 탭만"
   },
   "direct_warning": {
-    "message": "나머지 트래픽은 직접 연결되며 이 프록시의 보호를 받지 않습니다."
+    "message": "나머지 트래픽은 직접 연결되며 이 프록시의 보호를 받지 않아요."
   },
   "group_video": {
     "message": "동영상"
@@ -245,7 +245,7 @@
     "message": "규칙 가져오기"
   },
   "domains_only": {
-    "message": "도메인과 하위 도메인만 해당합니다. 저장 전에 변경 내용을 확인하세요."
+    "message": "도메인과 하위 도메인만 적용돼요. 저장 전에 변경 내용을 확인하세요."
   },
   "skipped": {
     "message": "건너뜀 (프로필 / 규칙 또는 줄)"
@@ -257,7 +257,7 @@
     "message": "파일과 한도를 확인하세요 (1 MiB, 규칙 4096개)."
   },
   "err_invalid_scope": {
-    "message": "예외에 없는 공개 사이트를 선택하세요."
+    "message": "우회 목록 외 공개 사이트를 선택하세요."
   },
   "err_auth_required": {
     "message": "프록시 로그인을 허용하고 HTTP를 선택하세요."
@@ -269,7 +269,7 @@
     "message": "사이트에 보이는 정보"
   },
   "check_note": {
-    "message": "ipify에 이 페이지의 IP가 표시됩니다. 요청이 직접 전송될 수 있습니다. WebRTC는 로컬 주소만 확인합니다."
+    "message": "ipify에 이 페이지의 IP가 보여요. 요청이 직접 전송될 수 있어요. WebRTC는 로컬 주소만 확인해요."
   },
   "check_ip": {
     "message": "IP 및 WebRTC 확인"

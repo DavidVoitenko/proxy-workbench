@@ -127,6 +127,7 @@ class SelfCheckWiring(unittest.TestCase):
             'Model.others(',
             'SelfCheck.evaluate(',
             'app.copy(report.plainText)',
+            'input.doubled = Shield.doubled(app) && !Shield.sealed(app);',
         ):
             self.assertIn(needed, src)
 

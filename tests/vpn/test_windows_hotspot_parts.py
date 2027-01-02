@@ -419,6 +419,13 @@ class ServiceIntegrationTests(unittest.TestCase):
         self.assertEqual(reply, dict(status='vpn'))
         runner.assert_not_called()
 
+    def test_tor_is_refused_because_a_console_asks_for_names_over_udp(self):
+        self.service.connection.view.return_value = dict(phase='connected', device=True, way='key', current=dict(tool='tor'))
+        with patch.object(hotspot.hotspot_winrt, 'run') as runner:
+            reply = hotspot.change(self.service, 'start')
+        self.assertEqual(reply, dict(status='vpn'))
+        runner.assert_not_called()
+
     def test_refresh_checks_after_interval_and_closes_wall_before_stop_on_mismatch(self):
         calls = []
         stopped = threading.Event()

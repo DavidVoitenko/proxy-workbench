@@ -35,7 +35,7 @@ Android quraşdırma xətaları (Samsung **Auto Blocker** daxil olmaqla), USB il
 1. [App Store](https://apps.apple.com/app/id6596777532)-dan **Hiddify Proxy & VPN** quraşdırın (tərtibatçı: Holistic Resilience, iPadOS 15.5 və ya daha yeni). Regionunuzda yoxdursa, [App Store](https://apps.apple.com/app/id6472431552)-dan **Karing** quraşdırın (tərtibatçı: Supernova Nebula LLC, iPadOS 15.0 və ya daha yeni).
 2. iPad-də [serverlər səhifəsini](https://proxyworkbench.com/servers.az.html) açın və **Ölkələr** bölməsinə qədər enin.
 3. Hiddify-da öz ölkənizdən başqa istənilən ölkə sətrində **Hiddify** üzərinə toxunun, **Profil əlavə edilsin?** → **OK** təsdiqləyin və **Qoşulmaq üçün toxunun** düyməsini basın. Karing-də **Kopyalayın** düyməsinə toxunun və onu [iPhone və iPad təlimatında](iphone-without-computer.az.md#hiddify-app-store-unuzda-yoxdursa) göstərildiyi kimi idxal edin.
-4. iPadOS soruşanda VPN konfiqurasiyasına icazə verin ([Apple](https://support.apple.com/en-gb/guide/platform-support/sup7e57396ba/web)) və **Qoşuldu** yazısını gözləyin.
+4. iPadOS soruşanda VPN konfiqurasiyasına icazə verin ([Apple](https://support.apple.com/en-gb/guide/platform-support/sup7e57396ba/web)) və **Qoşulub** yazısını gözləyin.
 
 iPad-i həmçinin [kompüter vasitəsilə](phone-iphone.az.md) və ya [Android telefondan](android-hotspot-vpn.az.md) qoşmaq olar.
 

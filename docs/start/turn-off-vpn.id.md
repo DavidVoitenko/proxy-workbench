@@ -31,7 +31,7 @@ Mematikan VPN membiarkannya tetap ada di perangkat. Menghapusnya akan membuangny
 1. Buka **Setelan → Jaringan & internet → VPN**. Nama menu bisa berbeda antarponsel: jika tidak menemukannya, cari “VPN” di setelan.
 2. Ketuk ikon roda gigi di samping VPN. Matikan VPN. Apakah **VPN selalu aktif** (Always-on VPN) menyala? Matikan juga.
 3. Untuk menghapusnya, ketuk **Lupakan** ([Google](https://support.google.com/android/answer/9089766)).
-4. Apakah datang bersama aplikasi? Di **Google Play**, ketuk foto profil Anda, **Kelola aplikasi & perangkat**, **Kelola**, pilih aplikasinya, lalu ketuk **Uninstal** ([Google](https://support.google.com/googleplay/answer/13627402)).
+4. Apakah VPN ini terpasang bersama aplikasi? Di **Google Play**, ketuk foto profil Anda, **Kelola aplikasi & perangkat**, **Kelola**, pilih aplikasinya, lalu ketuk **Uninstal** ([Google](https://support.google.com/googleplay/answer/13627402)).
 
 ## Windows
 
@@ -57,9 +57,9 @@ VPN bisa meninggalkan setelan proxy atau DNS. Mulai ulang komputer dulu, lalu li
 
 ## Jika VPN-nya adalah Proxy Workbench
 
-- **Disconnect** (Putuskan) mengembalikan setelan internet yang diubah aplikasi.
-- Setelah aplikasi berhenti mendadak, jalankan lagi. Jika muncul pesan bahwa setelan belum kembali, tekan **Details** (Detail), lalu **Restore the settings** (Pulihkan setelan).
-- Apakah Anda mengaktifkan DNS terenkripsi untuk seluruh komputer? Tekan **Put the previous settings back** (Kembalikan setelan sebelumnya).
+- **Putuskan** mengembalikan setelan internet yang diubah aplikasi.
+- Setelah aplikasi berhenti mendadak, jalankan lagi. Jika muncul pesan bahwa setelan belum kembali, tekan **Detail**, lalu **Pulihkan setelan**.
+- Apakah Anda mengaktifkan DNS terenkripsi untuk seluruh komputer? Tekan **Kembalikan setelan sebelumnya**.
 - Untuk menghapus semuanya, ikuti [Hapus aplikasi](remove-the-app.id.md).
 
 Aplikasi hanya mengembalikan perubahannya sendiri. Apa yang ditinggalkan VPN lain harus dihapus secara manual seperti di atas.

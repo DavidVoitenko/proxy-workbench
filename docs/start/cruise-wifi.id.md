@@ -17,7 +17,7 @@ Wi-Fi satelit di kapal pesiar sering membatasi VPN, membatasi paket hanya untuk 
 2. Siapkan semuanya selagi masih terhubung ke Wi-Fi di darat: perbarui Proxy Workbench, tambahkan [server sendiri](i-have-a-key.id.md) jika Anda memakainya, dan simpan cadangan server sebelumnya ([Persiapan sebelum bepergian](before-a-trip.id.md)).
 3. Sebelum meninggalkan pelabuhan, aktifkan Mode Pesawat di ponsel Anda lalu hidupkan kembali Wi-Fi agar Anda tidak terhubung ke roaming seluler laut yang mahal.
 4. Hubungkan ke Wi-Fi kapal dan selesaikan halaman masuknya terlebih dahulu ([Wi-Fi hotel, kafe, atau bandara](hotel-wifi.id.md)).
-5. Jika perusahaan kapal pesiar Anda mengizinkan VPN, tekan **Connect** (Hubungkan) di komputer atau **Hubungkan** di Android. Harapkan jeda yang lebih tinggi pada sambungan satelit, dan hindari unduhan besar atau pembaruan otomatis pada paket terbatas.
+5. Jika perusahaan kapal pesiar Anda mengizinkan VPN, tekan **Hubungkan** di komputer atau di Android. Perkirakan jeda yang lebih tinggi pada sambungan satelit, dan hindari unduhan besar atau pembaruan otomatis pada paket terbatas.
 
 Jangan masukkan kata sandi atau membuka perbankan melalui server gratis milik orang asing ([Seberapa amankah ini?](is-it-safe.id.md)).
 

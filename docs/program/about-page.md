@@ -9,10 +9,11 @@ The app is free and open source. People find it because others tell about it, st
 - On a computer: **About the project** at the lower end of the side bar.
 - In a narrow window: the gear, then **About the project**.
 
-The page names the version with a link to **What is new**, the people who took part, and six ways to help:
+The page names the version with a link to **What is new**, the people who took part, **What is new** inside the app, and six ways to help:
 
 | Button | What it opens | GitHub account |
 | --- | --- | --- |
+| What is new | Up to eight main changes in this version with a **Show** button for each place, plus a link to the full list on GitHub | Not needed |
 | Give it a star | The page of the project. You press the star there yourself. | Needed |
 | Tell a friend | A link to GitHub, a QR code of it and a ready text to copy | Not needed |
 | Say whether it works for you | The [report about your operator](#say-what-works). You read it first. | Needed to post it; a file or a QR code works without one |
@@ -50,6 +51,6 @@ The link is missing where a report would help nobody: a wrong key, a wrong passw
 
 ## After an update
 
-One line says "Updated to <version>: what is new", with a link to the release, a link to the Telegram channel and thanks to those who took part. It shows once.
+One line says "Updated to <version>: what is new", with a link to the Telegram channel and thanks to those who took part. **What is new** opens the in-app page with up to eight main changes, a **Show** button for each place (nothing is switched on by it), **Everything that changed** (GitHub) and **Tell a friend**. A small dot stays on **About the project** until you open **What is new** once. It shows only after an update, never on a new installation, and never opens by itself.
 
 Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

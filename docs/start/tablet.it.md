@@ -19,7 +19,7 @@ Sì, funziona anche sui tablet. Su un tablet Android (Android 8 o successivo) pu
 
 Ti serve Android 8 o successivo e nessun account.
 
-1. Sul tablet apri la [pagina di download](https://proxyworkbench.com/download.it.html#android) e tocca il file Android (`.apk`). Prendi prima `ARM64`; se il tablet lo rifiuta, usa `ARMv7` (o `x86-64` su un Chromebook o un emulatore).
+1. Sul tablet apri la [pagina di download](https://proxyworkbench.com/download.it.html#android) e tocca il file Android (`.apk`). Scegli prima `ARM64`; se il tablet lo rifiuta, usa `ARMv7` (o `x86-64` su un Chromebook o un emulatore).
 2. Apri il file scaricato. Consenti al browser di installare app quando te lo chiede, poi tocca **Installa**.
 3. Apri **Workbench VPN**, tocca **Inizia**, poi **Connetti**.
 4. Scegli **Ho capito, connetti** per includere anche i server gratuiti di sconosciuti, oppure **Senza server di altre persone** per saltarli.

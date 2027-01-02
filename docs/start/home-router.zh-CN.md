@@ -11,12 +11,12 @@ order: 34.1
 
 [English](home-router.md)
 
-您需要[自己的服务器](own-server.zh-CN.md)，并为路由器单独准备一份客户端配置。不要让手机同时使用同一个 WireGuard 客户端。请不要在路由器上使用免费公开列表。该命令只读取一个本地文件，无法验证服务器归谁所有。
+您需要[自己的服务器](own-server.zh-CN.md)，并为路由器单独准备一份客户端配置。不要同时在手机上共用同一份 WireGuard 客户端配置。请不要在路由器上使用免费公开列表。该命令只读取一个本地文件，无法验证服务器归谁所有。
 
 ## 准备文件
 
 1. **先在电脑上保存备份。** 记录当前的 DNS、路由、设备规则和 VPN 设置。测试期间请使用网线连接路由器，并使用一个新的配置名称。
-2. 在已安装 Proxy Workbench 的 Linux 或 macOS 电脑上，将您的个人配置文件保存为私密本地文件夹中的 `input.conf`。文件上限为 16 KiB。请使用普通文件，不要把密钥写进命令行。
+2. 在已安装 Proxy Workbench 的 Linux 或 macOS 电脑上，将您的个人配置文件保存到私密本地文件夹中，命名为 `input.conf`。文件上限为 16 KiB。请使用普通文件，不要把密钥写进命令行。
 3. 从下表第一列选择一个名称。例如，针对 Keenetic 运行：
 
    ```sh
@@ -24,15 +24,15 @@ order: 34.1
    python -m proxy_workbench.vpn.home_router --own-server keenetic input.conf router-kit
    ```
 
-4. 导入前先打开 `router-kit/steps.txt`。程序会离线检查配置，以 `0600` 权限写出导入文件，且不会改动路由器。每次请使用一个新的文件夹。请妥善保管该文件夹和备份，不要泄露给他人。
+4. 导入前先打开 `router-kit/steps.txt`。程序会离线检查配置，以 `0600` 权限生成导入文件，且不会改动路由器。每次请使用一个新的文件夹。请妥善保管该文件夹和备份，不要泄露给他人。
 
-WireGuard 需要标准客户端文件，包含一个接口、一个对端、一个 IPv4 地址以及 `AllowedIPs = 0.0.0.0/0`。如果包含 IPv6 地址，请同时提供 `::/0`。纯 IPv4 配置也可以列出 `::/0`，防止 IPv6 流量绕过隧道。脚本、搜索域、AmneziaWG 和重叠路由会被拒绝。程序会生成干净的 `home.conf` 并重新解析校验。导入前请确认您的型号是否支持 IPv6、DNS 及额外字段。
+WireGuard 需要标准客户端文件，包含一个接口、一个对端、一个 IPv4 地址以及 `AllowedIPs = 0.0.0.0/0`。如果包含 IPv6 地址，请同时提供 `::/0`。纯 IPv4 配置也可以列出 `::/0`，防止 IPv6 流量绕过隧道。脚本、搜索域、AmneziaWG 和重叠路由会被拒绝。程序会生成干净的 `home.conf` 并重新解析校验。导入前请确认您的路由器型号是否支持 IPv6、DNS 及额外字段。
 
-VLESS 仅适用于安装了 [OpenClash](https://github.com/vernesong/OpenClash) 和兼容 Mihomo 内核的 `openwrt`。请在输入文件中保存一条带 TLS 证书校验或 Reality 的 VLESS 链接。命令会生成 `home.yaml`。在 OpenClash 中使用 **Config Manage → Upload** 上传。启用前请先检查其路由和 DNS 设置。这是 OpenWrt 上的独立组件，表格中其他目标在此命令下都不接受 VLESS。
+VLESS 仅适用于安装了 [OpenClash](https://github.com/vernesong/OpenClash) 和兼容 Mihomo 内核的 `openwrt`。请在输入文件中保存一条带 TLS 证书校验或 Reality 的 VLESS 链接。命令会生成 `home.yaml`。在 OpenClash 中使用 **Config Manage → Upload** 上传。启用前请先检查其路由和 DNS 设置。这是 OpenWrt 上的独立组件，表格中的其他路由器在此命令下都不支持 VLESS。
 
 ## 在哪里导入 WireGuard
 
-请参考您型号的厂商指南。如果找不到对应的客户端或导入选项，请停止操作。
+请参考您路由器型号的厂商指南。如果找不到对应的客户端或导入选项，请停止操作。
 
 | 名称 | 导入与路由 |
 | --- | --- |
@@ -45,7 +45,7 @@ VLESS 仅适用于安装了 [OpenClash](https://github.com/vernesong/OpenClash) 
 
 ## 检查与撤销
 
-启用前，请检查 DNS、IPv6，以及隧道断开时阻止流量的选项，否则路由器可能会直接转发流量。条件允许的话，先从一台设备开始测试。[检查该设备的地址](check-connection.zh-CN.md)，并确认断开 VPN 服务器后新页面无法继续加载。
+启用前，请检查 DNS、IPv6，以及隧道断开时阻止流量的选项，否则路由器可能会不经过 VPN 直接发送流量。条件允许的话，先从一台设备开始测试。[检查该设备的地址](check-connection.zh-CN.md)，并确认断开 VPN 服务器后新页面无法继续加载。
 
 撤销时，请先移除新建的设备规则，禁用并删除新配置，然后恢复原有的路由、防火墙和 DNS。在 OpenWrt 上，`ifdown pwhome` 只会停止您以此名称创建的接口。对于 OpenClash，请停止它并恢复之前的配置文件和模式。在 MikroTik 上，禁用前请先核对接口名称。恢复完整备份会一并撤销之后的改动并重启路由器。请先阅读 `steps.txt` 中的分步说明。
 

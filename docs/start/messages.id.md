@@ -33,7 +33,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Aplikasi telah dijalankan ulang, dan halaman ini berasal dari sesi sebelumnya. Muat ulang halaman.
 - Dibatalkan.
 - Sebagian komponen aplikasi terlalu lama dimulai. Komputer mungkin sedang sibuk. Tunggu sebentar lalu coba lagi.
-- Setelan komputer tidak berubah. Atur alamat secara manual atau coba lagi.
+- Setelan komputer tidak berubah. Coba lagi: sistem mungkin meminta kata sandi Anda.
 - Ini tidak tersedia dalam mode aplikasi saat ini. Jalankan ulang seperti biasa di komputer ini.
 - Tidak dapat memperoleh status
 - Aplikasi tidak merespons, jadi status koneksi tidak diketahui
@@ -108,8 +108,8 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 [Wi-Fi hotel, kafe, atau bandara](hotel-wifi.id.md)
 
 - Masuk ke Wi-Fi dulu
-- Jaringan ini meminta login atau pembayaran terlebih dahulu. Buka situs apa saja di browser dan lakukan itu: pencarian berlanjut otomatis.
-- Jaringan ini meminta login atau pembayaran terlebih dahulu, dan internet ditutup untuk menyembunyikan alamat Anda. Tekan “Putuskan”, login ke jaringan, lalu hubungkan lagi.
+- Jaringan ini meminta login atau pembayaran dulu. Tekan “Buka halaman masuk”: setelah itu pencarian berlanjut otomatis.
+- Jaringan ini meminta login atau pembayaran dulu, dan internet ditutup untuk menyembunyikan alamat Anda. Tekan “Buka halaman masuk”: hanya halaman itu yang terbuka, lalu aplikasi lanjut sendiri.
 - Jaringan tidak dikenal. VPN tidak aktif otomatis
 - Jaringan asing. Buka aplikasi dan nyalakan VPN.
 - Jaringan asing, dan VPN tidak menyala otomatis. Buka aplikasi.
@@ -375,12 +375,12 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Belum ada perlindungan ganda: tidak ditemukan dua server yang bekerja bersama. Coba lagi atau pakai satu server.
 - Belum ada perlindungan ganda: tidak ditemukan dua server yang bekerja bersama. Coba lagi.
 - Tor tidak berfungsi di sini sekarang, dan tidak ada opsi lain yang diaktifkan sebagai gantinya.
-- Tidak ada pasangan server yang berfungsi, jadi koneksi ditutup. Untuk mencari lagi, tekan Putuskan lalu Hubungkan. Di sela itu situs melihat alamat Anda.
+- Tidak ada pasangan server yang berfungsi sekarang, jadi koneksi ditutup. Untuk mencari pasangan baru, tekan “Putuskan: situs akan melihat alamat Anda”, lalu “Hubungkan”. Tutup halaman pribadi dulu: di sela itu situs melihat alamat Anda.
 - Perlindungan ganda memerlukan dua server. Anda belum mengizinkan server gratis milik orang lain, dan Anda belum punya dua server sendiri.
 - Belum ada perlindungan tersegel: server UDP dan jalur Cloudflare yang berfungsi tidak ditemukan. Coba lagi atau pilih satu server.
 - Belum ada perlindungan tersegel: server UDP dan jalur Cloudflare yang berfungsi tidak ditemukan. Coba lagi.
 - Perlindungan tersegel memerlukan server dengan UDP sebelum Cloudflare. Izinkan server gratis atau tambahkan server sendiri.
-- Jalur tersegel terputus, jadi lalu lintas ditutup. Untuk mencari lagi, tekan Putuskan lalu Hubungkan. Di sela itu situs melihat alamat Anda.
+- Jalur tersegel terputus, jadi koneksi ditutup. Untuk mencari lagi, tekan “Putuskan: situs akan melihat alamat Anda”, lalu “Hubungkan”. Tutup halaman pribadi dulu: di sela itu situs melihat alamat Anda.
 
 <a id="clock"></a>
 
@@ -651,7 +651,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Folder gagal dibuka. Salin jalurnya lalu cari file sendiri.
 - Jendela pilih file tidak dapat dibuka di sini. Ketik jalur lengkap ke kolom.
 - File belum siap.
-- Ukuran file lebih dari 32 MB.
+- Ukuran file lebih dari 20 MB.
 - Tidak dapat mengakses data lokal. Periksa izin folder dan ruang kosong.
 - Entri log yang tidak dikenali disembunyikan untuk melindungi data pribadi.
 
@@ -782,7 +782,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - **Browser kehilangan koneksi dengan aplikasi desktop.**<br>Buka aplikasi desktop yang berjalan. Periksa status tugas sebelum mengulang tindakan.
 - **Aplikasi lokal mengembalikan balasan yang tidak dapat dibaca.**<br>Buka aplikasi desktop yang berjalan. Periksa status tugas sebelum mengulang tindakan.
 - **Profil pemeriksaan memiliki setelan yang tidak valid.**<br>Perbaiki nilai ini sebelum meninjau rencana.
-- **Operasi tidak dapat diselesaikan.**<br>Periksa setelan yang dipilih. Jika masalah berlanjut, buka Bantuan dan siapkan laporan tanpa data pribadi.
+- **Operasi tidak dapat diselesaikan.**<br>Periksa setelan yang dipilih. Jika masalah berlanjut, buka “Cara kerja” dan siapkan laporan masalah tanpa data pribadi.
 - **Layanan menolak permintaan untuk sementara.**<br>Tunggu sampai … sebelum mencoba lagi.
 
 <a id="start"></a>
@@ -1141,6 +1141,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Perlu server aktif untuk berbagi. Mode tanpa server tidak bisa berbagi.
 - Belum ada perangkat yang diizinkan dalam sesi ini.
 - Tidak ada aplikasi di sini yang bisa membuka tautan ini. Pindai kode dengan ponsel atau ketik alamatnya.
+- Android keeps this app away from devices in your Wi-Fi. Open the app settings, then Permissions → Nearby devices → Allow. The VPN works without it.
 
 <a id="android-cable"></a>
 
@@ -1159,6 +1160,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Alamat harus diawali https:// dan mengarah ke folder.
 - Versi lebih baru dari pengembang. Tanda tangannya cocok.
 - Aplikasi lain. Kami tidak tahu siapa pembuatnya.
+- The file needs … of free space on this device.
 
 <a id="android-files"></a>
 
@@ -1173,6 +1175,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Tidak dapat menyimpan. Pastikan ruang penyimpanan ponsel cukup.
 - File ini milik program lain. Minta tautan biasa.
 - Pilih yang ingin dibagikan: server atau aplikasi.
+- The picture was not saved. Check the free space and try again.
 - Tidak dapat menyimpan. Periksa ruang penyimpanan yang tersedia.
 - Ruang kosong hampir habis (…).
 - Ruang kosong mulai sedikit (…).

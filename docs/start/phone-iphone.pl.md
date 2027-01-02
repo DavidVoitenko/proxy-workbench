@@ -2,7 +2,7 @@
 layout: guide
 lang: pl
 title: "Połącz iPhone’a: trzy sposoby"
-description: "Z darmowymi serwerami z komputera, bez aplikacji przez tę samą sieć Wi-Fi albo z własnym proxy."
+description: "Użyj sing-box, połącz się z własnym serwerem IKEv2 albo skonfiguruj domowe Wi-Fi jednym profilem."
 entrance: open
 order: 3
 ---
@@ -11,11 +11,7 @@ order: 3
 
 [English](phone-iphone.md)
 
-**Telefon i inne urządzenia → iPhone i Apple TV → VPN z automatyczną zmianą serwera**
-
-Zainstaluj bezpłatną aplikację sing-box w wersji na iPhone’a lub iPada. Wybierz „Nowy profil” → „Zeskanuj kod QR”. Zapisz profil i zezwól na połączenie VPN. Działa bez tego komputera. Lista aktualizuje się automatycznie. Administratorzy publicznych serwerów mogą widzieć, jakie strony odwiedzasz.
-
-[sing-box · Profil z dodatkowymi opcjami](iphone-auto-switch.pl.md) · [Bez aplikacji i App Store](iphone-built-in-vpn.pl.md) · [Dodaj Proxy Workbench do ekranu początkowego](iphone-home-screen.pl.md)
+W Proxy Workbench otwórz **Telefon i inne urządzenia → iPhone i Apple TV**, aby skonfigurować iPhone’a lub iPada. Do sing-box wystarczy dostęp do internetu. Aby przekazać prywatny profil, połącz oba urządzenia z tą samą siecią domową. Płatne konto Apple Developer nie jest potrzebne.
 
 Nie masz komputera? [Skonfiguruj darmowy VPN na iPhonie bez komputera](iphone-without-computer.pl.md). Nie wiesz, który sposób wybrać? [Odpowiedz na trzy krótkie pytania](iphone.pl.md).
 
@@ -23,11 +19,20 @@ Nie masz komputera? [Skonfiguruj darmowy VPN na iPhonie bez komputera](iphone-wi
 
 | | Czego potrzebujesz | Działa poza domem |
 | --- | --- | --- |
-| [1. Z darmowymi serwerami](#1-z-darmowymi-serwerami) | Niczego własnego | Tak, dopóki serwery z listy działają |
-| [2. Bez aplikacji](#2-bez-aplikacji-przez-tę-sieć-wi-fi) | Włączonego komputera | Nie |
-| [3. Z własnym proxy](#3-z-własnym-proxy) | Kupionego proxy | Tak |
+| [sing-box](#1-z-darmowymi-serwerami) | Darmowej aplikacji | Tak, lista aktualizuje się przez internet |
+| [Wbudowany VPN](iphone-built-in-vpn.pl.md) | Własnego serwera IKEv2 | Tak |
+| [Domowa sieć Wi-Fi](#2-bez-aplikacji-przez-tę-sieć-wi-fi) | Włączonego komputera | Nie |
+| [Z własnym proxy](#3-z-własnym-proxy) | Kupionego proxy | Tak |
 
 ## 1. Z darmowymi serwerami
+
+Wybierz sing-box. Zainstaluj [darmową aplikację](https://apps.apple.com/app/sing-box-mt/id6785326793), otwórz ją, dotknij **Install Network Extension**, potem **Zezwól** i wpisz kod iPhone’a. Następnie wybierz **Nowy profil** → **Zeskanuj kod QR**, zeskanuj kod z komputera i dotknij **Utwórz**. Automatyczna aktualizacja jest już włączona. Dotknij ▶︎, aby uruchomić VPN. Ten kod odczyta też aparat iPhone’a. Jeśli skaner jest niedostępny, [dodaj profil z poziomu telefonu](iphone-auto-switch.pl.md). [Profil przełącza serwery automatycznie](iphone-auto-switch.pl.md) i aktualizuje się nawet poza domem, bez komputera.
+
+Na Macu z systemem macOS 13 lub nowszym zainstaluj [sing-box dla macOS](https://sing-box.sagernet.org/en/docs/clients/apple/). Naciśnij **Kopiuj link** w Proxy Workbench. Utwórz w sing-box profil typu Remote, wklej link, zapisz i włącz VPN. Profil możesz przenieść na [Apple TV](apple-tv.pl.md) z iPhone’a lub iPada.
+
+Jeśli masz [własny serwer IKEv2](iphone-built-in-vpn.pl.md), wybierz **Wbudowany VPN**. Po zainstalowaniu profilu możesz łączyć się bez komputera i bez dodatkowej aplikacji. [Ustaw szybkie uruchamianie w aplikacji Skróty](iphone-auto-vpn.pl.md).
+
+### Lista z tego komputera dla innej aplikacji
 
 1. Na komputerze wybierz **Przez bezpłatne serwery** i naciśnij **Znajdź serwery i pokaż kod**. Komputer wyszuka darmowe serwery, sprawdzi je i pokaże kod.
 2. Skieruj aparat iPhone’a na kod i otwórz stronę. Safari ostrzeże, że połączenie nie jest prywatne. To normalne, bo strona znajduje się na Twoim komputerze: naciśnij **Pokaż szczegóły**, a potem **odwiedź tę witrynę**.
@@ -45,32 +50,35 @@ Serwery prowadzą nieznajome osoby i widzą, jakie strony otwierasz. Nie wpisuj 
 
 ## 2. Bez aplikacji, przez tę sieć Wi-Fi
 
-**Domowa sieć Wi-Fi**
+### Zainstaluj jeden profil
 
-Dla iPhone’a i iPada w tej sieci. Komputer musi być włączony i korzystać z serwera dla wszystkich stron. Profil skonfiguruje Wi-Fi i proxy. Hasło pozostanie w profilu na urządzeniu. Bez tego komputera strony w Safari będą się długo wczytywać lub pojawi się błąd. Aplikacje, które pomijają proxy, mogą łączyć się bezpośrednio. Udostępnianie trwa, aż je wyłączysz.
+1. Połącz komputer przez serwer dla wszystkich stron. Używaj tej metody tylko we własnej sieci. Połącz iPhone’a lub iPada z tą samą domową siecią Wi-Fi. W oknie wybierz **Domowa sieć Wi-Fi**.
+2. Wpisz dokładną nazwę sieci oraz hasło WPA2 lub WPA3. Naciśnij **Pokaż kod QR**. Profil zawiera to hasło. Proxy Workbench nie zapisuje go na komputerze.
+3. Otwórz kod aparatem w Safari. Nie pokazuj kodu innym, bo daje dostęp do hasła. Link pozwala na jedno pobranie w ciągu pięciu minut. Jeśli Safari ostrzeże przed certyfikatem, porównaj adres i odcisk SHA-256 z ekranem komputera. Anuluj, jeśli się różnią albo nie możesz ich sprawdzić.
+4. Zezwól na pobranie. W ciągu ośmiu minut otwórz **Ustawienia → Pobrano profil**, sprawdź nazwę sieci i dotknij **Instaluj**. W ustawieniach Wi-Fi sprawdź, czy opcja **Konfiguruj proxy** jest ustawiona na **Automatycznie**. Otwórz stronę w Safari. Aby zobaczyć listę urządzeń na komputerze, zamknij i ponownie otwórz **Telefon i inne urządzenia**.
 
-**Pokaż kod QR** · Jedno pobranie w sieci domowej w ciągu 5 minut. Nie pokazuj kodu innym. Otwórz link z kodu w Safari w tej samej sieci. Jeśli pojawi się ostrzeżenie, porównaj adres i odcisk certyfikatu. Zezwól na pobranie. W ciągu 8 minut wybierz Ustawienia → Pobrano profil → Instaluj.
+Gdy komputer jest wyłączony, strony w Safari zwykle czekają albo pokazują błąd. Możesz zaznaczyć opcję zezwalającą na bezpośredni dostęp w razie awarii proxy. Wtedy strony mogą zobaczyć Twój adres. To pozwolenie zostaje na urządzeniu nawet wtedy, gdy później zmienisz ochronę na komputerze. Aby je cofnąć, zainstaluj nowy profil z odznaczoną opcją. Aplikacje ignorujące systemowe proxy nadal łączą się bezpośrednio. Dla takich aplikacji użyj VPN.
 
-**Przestań udostępniać wszystkim urządzeniom** · Wyłączono udostępnianie. Usuń profil Wi-Fi w ustawieniach urządzenia, aby przywrócić poprzedni sposób łączenia.
+Naciśnij **Anuluj pobieranie**, aby wycofać link przed pobraniem. Aby cofnąć konfigurację po instalacji, usuń profil w **Ustawienia → Ogólne → VPN i zarządzanie urządzeniami**. Może być konieczne ponowne połączenie z Wi-Fi. **Przestań udostępniać wszystkim urządzeniom** na komputerze kończy udostępnianie, ale zostawia zainstalowany profil. Jeśli komputer lub telefon zmieni adres, wygeneruj nowy kod.
 
-### Inne sposoby z użyciem tego komputera
+### Ręczna konfiguracja z bezpośrednim połączeniem w razie awarii
 
 1. Na komputerze naciśnij **Połącz** i poczekaj na komunikat **Połączono**.
 2. Wybierz **Bez aplikacji, przez to Wi-Fi**. Pojawi się kod.
-3. Zeskanuj go iPhone’em, a na stronie naciśnij **Skopiuj adres**.
+3. Zeskanuj go iPhone’em, a na stronie naciśnij **Kopiuj adres**.
 4. Na iPhonie otwórz **Ustawienia → Wi-Fi** i naciśnij ikonę „i” obok swojej sieci.
 5. Na samym dole otwórz **Konfiguruj proxy**, wybierz **Automatycznie**, wklej adres w polu **URL** i naciśnij **Zapisz**.
 6. Wróć na stronę i naciśnij **Sprawdź**.
 
 Ta metoda działa w Safari i większości aplikacji. Połączenia, gry, poczta i niektóre komunikatory łączą się z pominięciem komputera. Telegram ma na tej samej stronie własny przycisk. To działa, dopóki nie wyłączysz udostępniania na komputerze, na maksymalnie ośmiu urządzeniach jednocześnie: aby dodać kolejny telefon, naciśnij **Jeszcze jeden telefon**. Jeśli komputer jest wyłączony albo przez około półtorej minuty nie ma połączenia, iPhone Cię o tym nie powiadomi: połączy się bezpośrednio z internetem, a strony zobaczą Twój prawdziwy adres. Gdy połączenie wróci, ten sam adres znów będzie działać. Nowy kod i nowy adres są potrzebne tylko wtedy, gdy router przydzieli komputerowi inny adres.
 
-**Gdy skończysz,** w tym samym miejscu wybierz **Wyłącz**. W przeciwnym razie, gdy komputer będzie wyłączony, strony będą otwierać się powoli, wcale się nie otworzą albo otworzą się bezpośrednio i zobaczą Twój prawdziwy adres.
+**Gdy skończysz,** w tym samym miejscu wybierz **Wył.**. W przeciwnym razie, gdy komputer będzie wyłączony, strony będą otwierać się powoli, wcale się nie otworzą albo otworzą się bezpośrednio i zobaczą Twój prawdziwy adres.
 
 ## 3. Z własnym proxy
 
 1. Na komputerze [dodaj swoje proxy](own-proxy.pl.md) i połącz się.
 2. Naciśnij **Wszystkie sposoby i ustawienia**, potem **Połącz telefon, telewizor, konsolę lub router**, **iPhone i Apple TV** i **Przez mój serwer**. Pojawi się kod.
-3. Na iPhonie wykonaj kroki od 2 do 7 z pierwszego sposobu.
+3. Na iPhonie wykonaj kroki od 2 do 7 z sekcji „Lista z tego komputera dla innej aplikacji”.
 
 Od tej pory telefon działa bez komputera. Kod daje dostęp do Twojego proxy, więc nie pokazuj go nieznajomym. Link do [własnego serwera](i-have-a-key.pl.md) możesz przekazać na telefon w ten sam sposób.
 
@@ -82,6 +90,8 @@ Od tej pory telefon działa bez komputera. Kod daje dostęp do Twojego proxy, wi
 - **Telefon jest połączony, ale strony się nie otwierają.** Pokaż kod ponownie i przekaż nową listę albo skorzystaj z drugiego sposobu.
 - **Twoje proxy nie pasuje.** Komputer poda przyczynę. Naciśnij **Wybierz inną aplikację**.
 - **Nie masz komputera.** Skorzystaj z [instrukcji konfiguracji darmowego VPN bez komputera](iphone-without-computer.pl.md). Dla trzeciego sposobu z własnym proxy wystarczy jednorazowo komputer kogoś bliskiego.
+
+Te aplikacje tworzą inne osoby i ten projekt nie ma nad nimi kontroli.
 
 Zobacz też: [szyfrowany DNS w jednym pliku i proxy w Wi-Fi](iphone-dns-proxy.pl.md) · [pięć darmowych aplikacji bez komputera](iphone-apps.pl.md).
 

@@ -150,7 +150,7 @@ Nếu bạn đã có liên kết máy chủ (`vless://`, `vmess://`, `ss://`, `t
 4. Chạm nút kết nối lớn (trong Karing là chiếc khiên tròn). Khi iPhone hỏi về cấu hình VPN, chạm **Cho phép** rồi nhập mật mã của bạn.
 5. Mở trang web hoặc ứng dụng bạn cần.
 
-**Có proxy trả phí kèm tên đăng nhập và mật khẩu, hoặc muốn máy tính tạo mã QR?** Chương trình trên máy tính chưa có bằng tiếng Việt và hiển thị bằng tiếng Anh, nên tên các nút được ghi bằng tiếng Anh kèm nghĩa trong ngoặc. Mở Proxy Workbench trên máy tính, chọn **Internet**, nhấn **I have my own proxy** (Tôi có proxy riêng), dán dòng đó vào rồi nhấn **Check and connect** (Kiểm tra và kết nối). Sau đó nhấn **All ways and settings** (Tất cả cách và cài đặt), **Connect a phone, a TV, a console or a router** (Kết nối điện thoại, TV, máy chơi game hoặc bộ định tuyến), **iPhone và Apple TV** và **With my server** (Bằng máy chủ của tôi). Quét mã bằng camera iPhone rồi làm theo hướng dẫn trên trang.
+**Có proxy trả phí kèm tên đăng nhập và mật khẩu, hoặc muốn máy tính tạo mã QR?** Mở Proxy Workbench trên máy tính, chọn **Internet**, nhấn **Tôi có proxy riêng**, dán dòng đó vào rồi nhấn **Kiểm tra và kết nối**. Sau đó nhấn **Tất cả cách và cài đặt**, **Kết nối điện thoại, TV, máy chơi game hoặc bộ định tuyến**, **iPhone và Apple TV** và **Qua máy chủ của tôi**. Quét mã bằng camera iPhone rồi làm theo hướng dẫn trên trang.
 
 Giữ bí mật liên kết của bạn: bất kỳ ai có liên kết đều dùng được máy chủ của bạn. Đơn vị lưu trữ hoặc người bán proxy sẽ thấy lưu lượng đi tới đâu. Hướng dẫn: [Kết nối máy chủ riêng](i-have-a-key.vi.md) · [Kết nối qua proxy riêng của tôi](own-proxy.vi.md) · [Thiết lập máy chủ riêng](own-server.vi.md).
 
@@ -170,14 +170,14 @@ Giữ bí mật liên kết của bạn: bất kỳ ai có liên kết đều d�
 
 ## Qua máy tính trong cùng mạng Wi-Fi (một mã QR)
 
-Bạn không cần cài ứng dụng nào trên iPhone. Máy tính luôn bật và chia sẻ kết nối VPN cho Safari cùng hầu hết ứng dụng qua Wi-Fi tại nhà. Chưa có Proxy Workbench? [Tải xuống cho máy tính của bạn](https://proxyworkbench.com/download.vi.html). Chương trình trên máy tính hiển thị bằng tiếng Anh nên tên các nút kèm nghĩa tiếng Việt trong ngoặc.
+Bạn không cần cài ứng dụng nào trên iPhone. Máy tính luôn bật và chia sẻ kết nối VPN cho Safari cùng hầu hết ứng dụng qua Wi-Fi tại nhà. Chưa có Proxy Workbench? [Tải xuống cho máy tính của bạn](https://proxyworkbench.com/download.vi.html).
 
-1. Trên máy tính, mở Proxy Workbench, chọn **Internet**, nhấn **Connect** (Kết nối) và chờ thấy **You are connected** (Đã kết nối).
-2. Nhấn **All ways and settings** (Tất cả cách và cài đặt), sau đó chọn **Connect a phone, a TV, a console or a router** (Kết nối điện thoại, TV, máy chơi game hoặc bộ định tuyến), **iPhone và Apple TV** và **Without apps, over this Wi-Fi** (Không cần ứng dụng, qua Wi-Fi này). Một mã QR sẽ xuất hiện.
-3. Hướng camera iPhone vào mã QR rồi mở trang đó. Trên trang đó, chạm **Sao chép địa chỉ** (Copy the address).
+1. Trên máy tính, mở Proxy Workbench, chọn **Internet**, nhấn **Kết nối** và chờ thấy **Bạn đã kết nối**.
+2. Nhấn **Tất cả cách và cài đặt**, sau đó chọn **Kết nối điện thoại, TV, máy chơi game hoặc bộ định tuyến**, **iPhone và Apple TV** và **Không cần ứng dụng, qua Wi-Fi này**. Một mã QR sẽ xuất hiện.
+3. Hướng camera iPhone vào mã QR rồi mở trang đó. Trên trang đó, chạm **Sao chép địa chỉ**.
 4. Trên iPhone, mở **Cài đặt → Wi-Fi** rồi chạm vào chữ “i” bên cạnh mạng của bạn.
 5. Ở dưới cùng, mở **Định cấu hình proxy**, chọn **Tự động**, dán địa chỉ vào ô **URL** rồi chạm **Lưu**.
-6. Quay lại trang trên điện thoại rồi chạm **Kiểm tra** (Check).
+6. Quay lại trang trên điện thoại rồi chạm **Kiểm tra**.
 
 **Cần biết:** cuộc gọi, trò chơi, email và một số ứng dụng nhắn tin đi vòng qua máy tính (Telegram có nút riêng trên cùng trang đó). Tối đa 8 thiết bị có thể kết nối cùng lúc. Nếu máy tính tắt hoặc mất kết nối khoảng một phút rưỡi, iPhone sẽ tự chuyển về mạng trực tiếp. **Khi dùng xong, hãy chuyển Định cấu hình proxy về Tắt** để các trang web không bị treo khi máy tính đã tắt.
 

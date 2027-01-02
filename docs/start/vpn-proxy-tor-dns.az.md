@@ -21,7 +21,7 @@ VPN cihazınızdan başqa bir kompüterə, yəni serverə gedən şifrəli yoldu
 
 | Üsul | Provayderdən: hansı saytları açdığınız | Saytdan: ünvanınız | Server sahibindən |
 | --- | --- | --- | --- |
-| Proxy | Adətən gizlədilmir | Gizlədilir, onu istifadə edən proqramda | Ünvanınızı və saytları görür |
+| Proxy | Adətən gizlədilmir | Onu istifadə edən proqramda gizlədilir | Ünvanınızı və saytları görür |
 | VPN | Gizlədilir | Gizlədilir | Ünvanınızı və saytları görür |
 | Tor | Gizlədilir | Gizlədilir | Tək bir sahib hər ikisini görmür |
 | Şifrəli DNS | Yalnız sorğular: provayder çox vaxt yenə də saytı təxmin edə bilir | Gizlədilmir | DNS xidməti ünvanınızı və soruşduğunuz adları görür |

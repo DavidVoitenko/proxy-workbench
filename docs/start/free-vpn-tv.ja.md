@@ -18,12 +18,12 @@ Android TV、Google TV（Android 8 以降）、Fire TV（Fire OS 7 以降）で�
 ## Android TV・Google TV・Fire TV にインストールする手順
 
 1. テレビの<b>設定 → デバイス情報</b>でシステムを確認します（[メーカー別ガイド](tv-brands.ja.md)）。Android 8 以降、または Fire OS 7 以降が必要です（[Fire TV ガイド](fire-tv.ja.md)）。
-2. テレビのブラウザーや Downloader で[ダウンロードページ](https://proxyworkbench.com/download.ja.html)から開くか、USB メモリ、または Android スマホの<b>Wi-Fi で共有</b>を使って、APK（`android-arm64.apk`、拒否されたら `android-armv7.apk`）をテレビに入れます（[詳細](android-tv.ja.md)）。
+2. テレビのブラウザーや Downloader で[ダウンロードページ](https://proxyworkbench.com/download.ja.html)から取得するか、USB メモリ、または Android スマホの<b>Wi-Fi で共有</b>を使って、APK（`android-arm64.apk`、拒否されたら `android-armv7.apk`）をテレビに入れます（[詳細](android-tv.ja.md)）。
 3. 開発者向けオプションを有効にし（ビルド番号やデバイス名で OK を 7 回押す）、ブラウザー、Downloader、またはファイルマネージャーに不明なアプリのインストールを許可します。
-4. <b>Workbench VPN</b> をインストールして開きます。フォーカスは<b>接続</b>にあるので <b>OK</b> を押し、<b>同意して接続</b>または<b>他人のサーバーは使わない</b>を選んで、Android の VPN 確認画面を承認します。
-5. 終わったあとに不明なアプリの許可をオフにします。再起動後も常時オンにしたい場合は<b>その他 → 自動でオンにする</b>を使います。
+4. <b>Workbench VPN</b> をインストールして開きます。フォーカスは<b>接続</b>にあるので <b>OK</b> を押し、<b>同意して接続</b>または<b>他人のサーバーは使わない</b>を選んで、Android の VPN 接続の確認画面で許可します。
+5. インストールが終わったら、不明なアプリのインストール許可をオフにします。再起動後も常時オンにしたい場合は<b>その他 → 自動でオンにする</b>を使います。
 
-無料サーバーは他人が運営しており、動画の途中で切れることがあるため、重要なアカウントにはログインしないでください（[安全に使えますか？](is-it-safe.ja.md)）。毎日安定して見たいなら、[自分のサーバー](own-server.ja.md)のほうが向いています。
+無料サーバーは他人が運営しており、動画の途中で切れることもあります。重要なアカウントへのログインには使わないでください（[安全に使えますか？](is-it-safe.ja.md)）。毎日安定して見たいなら、[自分のサーバー](own-server.ja.md)のほうが向いています。
 
 ## Samsung、LG、Apple TV にもインストールできますか？
 
@@ -40,8 +40,8 @@ Android TV、Google TV（Android 8 以降）、Fire TV（Fire OS 7 以降）で�
 ## うまくいかないとき
 
 - <b>APK がインストールできない。</b> Android 8 以降であることを確認し、`android-armv7.apk` を試してください。
-- <b>Android の VPN 確認画面が出ない。</b> 一部のテレビボックスはシステムの VPN ダイアログを削除しています。HDMI ケーブルかルーターを使ってください。
+- <b>Android の VPN 確認画面が出ない。</b> 一部のテレビボックスでは、システムの VPN 確認画面が省かれています。HDMI ケーブルかルーターを使ってください。
 - <b>手動プロキシ共有を止めたあと、テレビのネットが切れた。</b> テレビのネットワーク設定で手動プロキシをオフにしてください。
 - <b>無料サーバーで動画が止まる・読み込みが続く。</b> 別の国に切り替えるか、[自分のサーバー](own-server.ja.md)を使ってください。
 
-うまくいきませんでしたか。AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに連絡してください。
+うまくいかない場合は、AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに連絡してください。

@@ -2,7 +2,7 @@
 layout: guide
 lang: de
 title: "Ist ein VPN dort legal, wo Sie leben?"
-description: "Gesetze zu VPN und Proxys unterscheiden sich je nach Land und Arbeitsplatz. Wo Sie die offiziellen Regeln für sich prüfen können, ohne Rechtsversprechen."
+description: "Gesetze zu VPNs und Proxys unterscheiden sich je nach Land und Arbeitsplatz. Wo Sie die offiziellen Regeln für sich prüfen können, ohne rechtliche Zusicherungen."
 entrance: open
 order: 4.7
 ---
@@ -11,7 +11,7 @@ order: 4.7
 
 [English](is-vpn-legal.md)
 
-Gesetze zu VPNs und Proxys unterscheiden sich von Land zu Land und ändern sich mit der Zeit. Vielerorts ist die Nutzung eines VPN erlaubt, an manchen Orten ist sie eingeschränkt oder auf lizenzierte Anbieter begrenzt, und Handlungen, die ohne VPN illegal sind, bleiben es auch mit VPN. Diese Seite ist allgemeine Information, keine Rechtsberatung.
+Gesetze zu VPNs und Proxys unterscheiden sich von Land zu Land und ändern sich mit der Zeit. Vielerorts ist die Nutzung eines VPN erlaubt, an manchen Orten ist sie eingeschränkt oder auf lizenzierte Anbieter begrenzt, und Handlungen, die ohne VPN illegal sind, bleiben es auch mit VPN. Diese Seite bietet allgemeine Informationen, keine Rechtsberatung.
 
 ## Wo Sie die für Sie geltenden Regeln prüfen können
 
@@ -32,6 +32,6 @@ Gesetze zu VPNs und Proxys unterscheiden sich von Land zu Land und ändern sich 
 - Gehört dieses Gerät Ihnen oder wird es von einem Arbeitgeber oder einer Schule verwaltet?
 - Planen Sie, sich bei einer Bank, einem Zahlungsdienst oder einem Arbeitskonto anzumelden, das geteilte Adressen verbietet?
 
-Wenn Sie beim lokalen Gesetz unsicher sind, fragen Sie eine qualifizierte Anwältin oder einen qualifizierten Anwalt in Ihrem Land, bevor Sie ein VPN oder einen Proxy nutzen.
+Wenn Sie bei der Rechtslage vor Ort unsicher sind, fragen Sie eine qualifizierte Anwältin oder einen qualifizierten Anwalt in Ihrem Land, bevor Sie ein VPN oder einen Proxy nutzen.
 
 Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie dem Projekt auf [Telegram](https://t.me/david1799) oder [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

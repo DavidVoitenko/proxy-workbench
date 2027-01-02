@@ -31,7 +31,7 @@ Los precios y las versiones mínimas de iOS se comprobaron en el App Store (`itu
 2. Añada el enlace a la aplicación elegida según la tabla de arriba y pulse conectar.
 3. Cuando el iPhone le pregunte por una configuración VPN, pulse **Permitir** e introduzca su código ([Apple](https://support.apple.com/guide/platform-support/sup7e57396ba/web)).
 
-Si los servidores gratuitos dejan de responder, actualice la suscripción en la aplicación o elija otro país. Los pasos detallados para Hiddify y Karing están en [Una VPN gratis en un iPhone sin ordenador](iphone-without-computer.es.md).
+Si los servidores gratuitos dejan de responder, actualice la suscripción en la aplicación o elija otro país. Para los perfiles oficiales de sing-box (SFI) y Clash Mi que cambian de servidor automáticamente, consulte [VPN para iPhone que cambia de servidor automáticamente](iphone-auto-switch.es.md). Los pasos detallados para Hiddify y Karing están en [Una VPN gratis en un iPhone sin ordenador](iphone-without-computer.es.md).
 
 ## Conviene saber
 

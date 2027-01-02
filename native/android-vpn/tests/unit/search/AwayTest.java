@@ -67,6 +67,11 @@ public final class AwayTest {
         same(best, 2);
         expect(Away.seen(away, "DE") == Away.Seen.CLOSED && Away.seen(away, null) == Away.Seen.UNKNOWN && Away.seen(away, "PL") == Away.Seen.FINE
             && Away.seen(set(), "DE") == Away.Seen.FINE, "After the connection");
+        expect(Away.seen(away, new String[]{"DE", "PL"}, "PL") == Away.Seen.CLOSED, "First hop left out");
+        expect(Away.seen(away, new String[]{"FR", "PL"}, "DE") == Away.Seen.CLOSED, "Exit left out");
+        expect(Away.seen(away, new String[]{"FR", "PL"}, "PL") == Away.Seen.FINE, "Both hops allowed");
+        expect(Away.seen(away, null, null) == Away.Seen.UNKNOWN, "Unknown single server");
+        expect(Away.seen(set(), new String[]{"DE", "PL"}, "PL") == Away.Seen.FINE, "Nothing left out for pair");
     }
 
     /** Of two servers in a row neither may stand there. */
@@ -124,7 +129,7 @@ public final class AwayTest {
         same(end(true, AutoWay.SERVICES, false, "no_key"), AutoWay.SERVICES);
         same(end(true, null, false, "not_saved"), "not_saved");
         same(Trouble.of(AutoWay.AWAY), Trouble.Reason.AVOIDED);
-        same(Trouble.bright(Trouble.Reason.AVOIDED), Trouble.Help.COUNTRIES);
+        same(Trouble.bright(Trouble.Reason.AVOIDED, Trouble.help(Trouble.Reason.AVOIDED, false, true, false)), Trouble.Help.COUNTRIES);
         expect(Trouble.help(Trouble.Reason.AVOIDED, false, true, false).contains(Trouble.Help.RETRY)
             && Trouble.help(Trouble.Reason.AVOIDED, false, false, false).contains(Trouble.Help.ALLOW_OTHERS), "The buttons");
     }

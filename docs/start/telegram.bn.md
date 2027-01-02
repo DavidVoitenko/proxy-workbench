@@ -11,21 +11,19 @@ order: 7
 
 [English](telegram.md)
 
-কম্পিউটারে আপনার কোনো সার্ভার লাগবে না। অ্যাপ `127.0.0.1`-এ একটি লোকাল ওয়েব-প্রক্সি (MTProto/SOCKS5) চালু করে এবং অন্য লোকের সার্ভার ছাড়াই TLS WebSocket-এর ভেতর দিয়ে Telegram-কে অফিশিয়াল ওয়েব প্রবেশপথে (`web.telegram.org`, [Telegram MTProto transports](https://core.telegram.org/mtproto/mtproto-transports)) পৌঁছে দেয়। সার্ভার ছাড়া বাইপাস চালু থাকলে এটি ওয়েব প্রবেশপথকে তার মাধ্যমে পাঠায়, আর VPN সংযুক্ত অবস্থায় ওয়েব ঠিকানাগুলো ব্যর্থ হলে চালু থাকা VPN-এ ফিরে যায়। আপনার ইন্টারনেট সেবাদাতা ওই ঠিকানা দেখতে পারে। আগের মতোই Telegram নিজেই আপনার বার্তা এনক্রিপ্ট করে। এই উপায়টি বার্তার জন্য। কলের জন্য [এক বোতামে সংযোগ করুন](connect.bn.md) এবং [**Entire computer** (পুরো কম্পিউটার)](whole-computer.bn.md) চালু করুন। এর বদলে পরীক্ষিত SOCKS5 প্রক্সি দরকার? দেখুন [Telegram-এর জন্য কার্যকর বিনামূল্যের প্রক্সি](free-telegram-proxy.bn.md)।
+কম্পিউটারে আপনার কোনো সার্ভার লাগবে না। অ্যাপ `127.0.0.1`-এ একটি লোকাল ওয়েব-প্রক্সি (MTProto/SOCKS5) চালু করে এবং অন্যদের সার্ভার ছাড়াই TLS WebSocket-এর ভেতর দিয়ে Telegram-কে অফিশিয়াল ওয়েব প্রবেশপথে (`web.telegram.org`, [Telegram MTProto transports](https://core.telegram.org/mtproto/mtproto-transports)) পৌঁছে দেয়। সার্ভার ছাড়া বাইপাস চালু থাকলে এটি ওয়েব প্রবেশপথকে তার মাধ্যমে পাঠায়, আর VPN সংযুক্ত অবস্থায় ওয়েব ঠিকানাগুলো ব্যর্থ হলে চালু থাকা VPN-এ ফিরে যায়। আপনার ইন্টারনেট সেবাদাতা ওই ঠিকানা দেখতে পারে। আগের মতোই Telegram নিজেই আপনার বার্তা এনক্রিপ্ট করে। এই উপায়টি বার্তার জন্য। কলের জন্য [এক বোতামে সংযোগ করুন](connect.bn.md) এবং [**পুরো কম্পিউটার**](whole-computer.bn.md) চালু করুন। এর বদলে পরীক্ষিত SOCKS5 প্রক্সি দরকার? দেখুন [Telegram-এর জন্য কার্যকর বিনামূল্যের প্রক্সি](free-telegram-proxy.bn.md)।
 
-**যে বোতামটি দরকার: Turn on for Telegram (Telegram-এর জন্য চালু করুন)**
+**যে বোতামটি দরকার: Telegram-এর জন্য চালু করুন**
 
 ## কম্পিউটারে
 
-কম্পিউটারের প্রোগ্রামটি এখনও বাংলায় পাওয়া যায় না এবং ইংরেজি দেখায়। তাই এর বোতামগুলোর নাম এখানে ইংরেজিতে, বন্ধনীর মধ্যে অর্থসহ দেওয়া হয়েছে।
-
-1. Proxy Workbench খুলুন এবং বাঁ দিক থেকে **Internet** (ইন্টারনেট) বেছে নিন। অ্যাপটি নেই? [ডাউনলোড করুন](https://proxyworkbench.com/download.bn.html) এবং [নিরাপদে খুলুন](../program/download-warnings.md#if-your-system-warns-about-a-download)।
-2. **All ways and settings** (সব উপায় ও সেটিংস) চাপুন, তারপর **Free ways: without a server, Telegram** (বিনামূল্যের উপায়: সার্ভার ছাড়া, Telegram) এবং **Telegram** চাপুন।
-3. **Turn on for Telegram** (Telegram-এর জন্য চালু করুন) চাপুন। বোতামটি বদলে **Open in Telegram** (Telegram-এ খুলুন) হলে সেটি আবার চাপুন।
+1. Proxy Workbench খুলুন এবং বাঁ দিক থেকে **ইন্টারনেট** বেছে নিন। অ্যাপটি নেই? [ডাউনলোড করুন](https://proxyworkbench.com/download.bn.html) এবং [নিরাপদে খুলুন](../program/download-warnings.md#if-your-system-warns-about-a-download)।
+2. **সব উপায় ও সেটিংস** চাপুন, তারপর **বিনামূল্যের উপায়: সার্ভার ছাড়া, Telegram** এবং **Telegram** চাপুন।
+3. **Telegram-এর জন্য চালু করুন** চাপুন। বোতামটি বদলে **Telegram-এ খুলুন** হলে সেটি আবার চাপুন।
 4. Telegram `127.0.0.1` ঠিকানাসহ একটি প্রক্সি সার্ভারের ছোট উইন্ডো দেখাবে। ওটি আপনার নিজের কম্পিউটার। **Connect Proxy** চাপুন।
 5. কয়েক সেকেন্ডের মধ্যেই আপনার চ্যাটগুলো হালনাগাদ হতে শুরু করবে।
 
-<img src="../assets/screenshots/open/telegram-on.webp" alt="Telegram চালু আছে, সাথে Open in Telegram বোতাম" width="440">
+<img src="../assets/screenshots/open/telegram-on.webp" alt="Telegram চালু আছে, সাথে Telegram-এ খুলুন বোতাম" width="440">
 
 **একটি কথা জানা দরকার।** Proxy Workbench কখনোই আপনার Telegram অ্যাকাউন্টের কোড বা পাসওয়ার্ড চায় না।
 
@@ -45,8 +43,8 @@ Telegram-এ **Settings → Advanced → Connection type** খুলে **Disabl
 
 ## কাজ না করলে
 
-- **Telegram শুধু সংযোগ হওয়ার চেষ্টাই করছে।** অ্যাপে **Turn off** (বন্ধ করুন) চাপুন, তারপর আবার **Turn on for Telegram** (Telegram-এর জন্য চালু করুন) এবং **Open in Telegram** (Telegram-এ খুলুন) চাপুন।
-- **অ্যাপ বন্ধ করার বা কম্পিউটার রিস্টার্ট করার পর Telegram বন্ধ হয়ে গেছে।** অ্যাপটি চালু করুন, একই জায়গায় গিয়ে আবার **Turn on for Telegram** (Telegram-এর জন্য চালু করুন) চাপুন। Telegram নিজেই আবার সংযোগ করে নেবে। অথবা ওপরে বলা মতো প্রক্সিটি বন্ধ করে দিন।
+- **Telegram শুধু সংযোগ হওয়ার চেষ্টাই করছে।** অ্যাপে **বন্ধ করুন** চাপুন, তারপর আবার **Telegram-এর জন্য চালু করুন** এবং **Telegram-এ খুলুন** চাপুন।
+- **অ্যাপ বন্ধ করার বা কম্পিউটার রিস্টার্ট করার পর Telegram বন্ধ হয়ে গেছে।** অ্যাপটি চালু করুন, একই জায়গায় গিয়ে আবার **Telegram-এর জন্য চালু করুন** চাপুন। Telegram নিজেই আবার সংযোগ করে নেবে। অথবা ওপরে বলা মতো প্রক্সিটি বন্ধ করে দিন।
 - **কিছুই কাজ করছে না।** আপনার নেটওয়ার্ক হয়তো Telegram ওয়েবসাইটটিও আটকে রেখেছে। তখন [এক বোতামে সংযোগ করুন](connect.bn.md)।
 
 কোনো কিছু কাজ করছে না? কোনো কৃত্রিম বুদ্ধিমত্তাকে জিজ্ঞেস করুন অথবা [Telegram](https://t.me/david1799) বা [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions)-এ প্রকল্পে লিখুন।

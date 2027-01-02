@@ -42,13 +42,13 @@ order: 6
 ## Mac
 
 1. 打开 **系统设置**，在左侧点击 **VPN**，然后关闭开关。
-2. 如要移除，点击它旁边的“i”，再点击 **移除配置**（[Apple](https://support.apple.com/guide/mac-help/change-vpn-settings-on-mac-mchlp1579/mac)）。同一页面中还有 **按需连接**：如果 VPN 会自动恢复，请将其关闭。
+2. 如要移除，点击它旁边的“i”，再点击 **移除配置**（[Apple](https://support.apple.com/guide/mac-help/change-vpn-settings-on-mac-mchlp1579/mac)）。同一页面中还有 **按需连接**：如果 VPN 会自动重新开启，请将其关闭。
 3. 描述文件：打开 **系统设置 → 通用 → 设备管理**，选择并移除（[Apple](https://support.apple.com/guide/personal-safety/review-and-delete-configuration-profiles-ips327569a75/web)）。
 4. 应用：如果带有卸载程序，请运行卸载程序；否则将其从 **应用程序** 拖到废纸篓（[Apple](https://support.apple.com/en-us/102610)）。
 
 ## 使用 VPN 后无法上网
 
-VPN 可能会留下代理或 DNS 设置。请先重启电脑，再检查以下位置。在公司电脑上，这些设置可能是有意配置的。
+VPN 可能会留下代理或 DNS 设置。请先重启电脑，再检查以下位置。在公司电脑上，这些设置可能是特意设置的。
 
 - **Windows，代理。** 打开 **设置 → 网络和 Internet → 代理**：在 **使用代理服务器** 旁边点击 **设置**，将其关闭并点击 **保存**。对 **使用设置脚本** 执行相同操作（[Microsoft](https://support.microsoft.com/en-us/windows/experience/connectivity-networking/use-a-proxy-server-in-windows)）。
 - **Windows，DNS。** 打开 **设置 → 网络和 Internet → WLAN** 或 **以太网**，进入当前网络，在 **IP 分配** 旁边点击 **编辑**，选择 **自动 (DHCP)** 并点击 **保存**（[Microsoft](https://support.microsoft.com/en-us/windows/experience/connectivity-networking/essential-network-settings-and-tasks-in-windows)）。修改前请先记下原来的数值。

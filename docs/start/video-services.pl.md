@@ -20,7 +20,7 @@ Duże platformy streamingowe aktywnie blokują znane adresy VPN i centrów danyc
 1. Otwórz Proxy Workbench i wybierz po lewej **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://proxyworkbench.com/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Naciśnij **Kraj** i wybierz potrzebny kraj ([Wybierz kraj](choose-country.pl.md)).
 3. Otwórz **Wszystkie sposoby i ustawienia** → **Ustaw strony, które muszą się otwierać** → **Które strony muszą się otwierać?**, wpisz adres strony (na przykład `youtube.com`), naciśnij **Zapisz**, a następnie **Połącz**.
-4. Kliknij **Szybkość i czystość**, aby sprawdzić przepustowość oraz czy adres serwera nie jest oznaczony jako proxy ([Sprawdź szybkość i adres](check-connection.pl.md)).
+4. Kliknij **Szybkość i czystość**, aby sprawdzić szybkość łącza i to, czy adres serwera nie jest oznaczony jako proxy ([Sprawdź szybkość i adres](check-connection.pl.md)).
 5. Jeśli korzystasz z aplikacji wideo na komputerze zamiast przeglądarki, włącz **Cały komputer** ([Wybierz, co przechodzi przez VPN](whole-computer.pl.md)).
 
 ## Na telefonie z Androidem

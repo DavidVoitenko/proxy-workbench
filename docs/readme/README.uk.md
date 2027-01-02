@@ -116,7 +116,7 @@
 
 Збірки 4.7.0 для Mac і Windows не мають підпису видавця, тому система попереджає про них. Спершу переконайтеся, що файл ніхто не підмінив: його SHA-256 — відбиток із 64 символів — має збігатися з рядком у [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/SHA256SUMS). **Не відкривайте файл**, якщо контрольної суми немає або вона не збігається, чи якщо файл із невідомого вам сайту. Збіг контрольної суми не підтверджує видавця.
 
-Замість `FILE` впишіть назву файла:
+Замість `FILE` впишіть назву файлу:
 
 Windows · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`<br>
 macOS · `shasum -a 256 'FILE'`<br>
@@ -168,7 +168,7 @@ Linux · `sha256sum 'FILE'`
 | Підключатися лише через сервер, який відкриває вказані вами сайти | ✓ | ✓ |
 | Два сервери поспіль: ніхто не знає і вас, і сайти, які ви відвідуєте | ✓ | ✓ |
 | Відкинути чужий сервер, який підробляє сайти | ✓ | ✓ |
-| Блокує рекламу й стеження | ✓ | ✓ |
+| Блокувати рекламу й стеження | ✓ | ✓ |
 | Take a server that suits video, calls or games | ✓ | ✓ |
 | Перевірити, чи працюють дзвінки та ігри | ✓ | ✓ |
 | Тримати запас робочих серверів для мереж, де відкриваються не всі сайти | ✓ | ✓ |
@@ -189,7 +189,7 @@ Linux · `sha256sum 'FILE'`
 
 - [Одна кнопка](https://proxyworkbench.com/start/connect.uk.html). Застосунок сам шукає спосіб: без сервера, через безкоштовні сервери або перевірені безкоштовні проксі.
 - [Країна](https://proxyworkbench.com/start/choose-country.uk.html). Найшвидша або будь-яка з країн у безкоштовних списках: застосунок шукатиме там сервер і перевірить, чи сайти справді бачать цю країну.
-- [Виключити країни](../vpn/internet-connection.md)<sup>EN</sup>. Вкажіть країни, у яких ви не хочете опинятися, наприклад свою.
+- [Виключити країни](../vpn/internet-connection.md)<sup>EN</sup>. Укажіть країни, у яких ви не хочете опинятися, наприклад свою.
 - [Швидкість і чиста адреса](https://proxyworkbench.com/start/check-connection.uk.html). Одна кнопка показує швидкість, як сайти бачать вашу адресу та чи щось оминає VPN.
 - [What opens now](../vpn/site-fit.md)<sup>EN</sup>. One button checks popular sites, AI services and your own ones. For a closed site it names the cause and looks for another server.
 - [What for](../vpn/test-call.md)<sup>EN</sup>. Video, calls, games or AI: the app compares several servers and takes the one that fits. A trial call shows whether a voice gets through.
@@ -203,12 +203,12 @@ Linux · `sha256sum 'FILE'`
 - [Які сайти](https://proxyworkbench.com/start/whole-computer.uk.html). Усі, лише зі списку або всі, крім них, наприклад банку.
 - [Програми без VPN](https://proxyworkbench.com/start/one-program.uk.html). Виберіть файл програми (у Linux пакети Snap, Flatpak і AppImage так не підтримуються; на macOS 27 система не розрізняє застосунки, тому вкажіть сайти).
 - [Лише ці програми](https://proxyworkbench.com/start/whole-computer.uk.html). У Windows і Linux через VPN можна пустити лише позначені вами програми, наприклад браузер.
-- [Блокувати рекламу й трекери](../vpn/internet-connection.md)<sup>EN</sup>. Спочатку вимкнено. Реклама у відео може залишитися.
+- [Блокувати рекламу й стеження](../vpn/internet-connection.md)<sup>EN</sup>. Спочатку вимкнено. Реклама у відео може залишитися.
 - [Завжди приховувати мою адресу](https://proxyworkbench.com/start/connect.uk.html). Застосунок пропускатиме способи без сервера. Без **Увесь комп’ютер** дзвінки в браузері й деякі програми все одно можуть обходити VPN.
 - [Захист від чужих серверів](../vpn/strangers-servers.md)<sup>EN</sup>. Безкоштовний VPN-сервер, який підмінив сертифікат або сторінку, відключається, а звичайні незашифровані сторінки (`http://` на стандартних портах) типово блокуються.
 - [Запечатаний захист](../vpn/double-protection.md)<sup>EN</sup>. Чужий сервер, а за ним безкоштовний VPN-шар Cloudflare WARP: власник сервера не бачить ваші сайти, а Cloudflare не бачить вашу адресу.
 - [Подвійний захист](../vpn/double-protection.md)<sup>EN</sup>. Два сервери поспіль у двох країнах: ніхто на шляху не знає і вас, і сайти, які ви відвідуєте. Це повільніше.
-- [Не виходити в інтернет, якщо VPN від’єднався](https://proxyworkbench.com/start/whole-computer.uk.html). Спочатку вимкнено. Тоді сайти в браузері чекатимуть на VPN, а не відкриватимуться напряму. Щоб це діяло для всіх програм, увімкніть також **Увесь комп’ютер**.
+- [Не виходити в інтернет, якщо зв’язок зник](https://proxyworkbench.com/start/whole-computer.uk.html). Спочатку вимкнено. Тоді сайти в браузері чекатимуть на VPN, а не відкриватимуться напряму. Щоб це діяло для всіх програм, увімкніть також **Увесь комп’ютер**.
 - [Сповіщення про втрату з’єднання](../vpn/internet-connection.md)<sup>EN</sup>, навіть коли сторінку закрито.
 - [Підключення після перезапуску](https://proxyworkbench.com/start/connect.uk.html) відновиться, якщо позначити **Підключатися під час увімкнення комп’ютера**. Якщо ввімкнено **Увесь комп’ютер**, щоразу натискайте **Підключити** самі: система проситиме дозволу.
 - [Telegram](https://proxyworkbench.com/start/telegram.uk.html). Повідомлення знову працюють без сервера й облікового запису.
@@ -248,10 +248,10 @@ Linux · `sha256sum 'FILE'`
 - [Захист від чужих серверів](../vpn/strangers-servers.md)<sup>EN</sup>. Поки ви підключені, застосунок і далі перевіряє сертифікати відомих сайтів і відкидає сервер, який їх підробляє.
 - [Сайт не відкривається?](https://proxyworkbench.com/start/site-does-not-open.uk.html) Телефон сам знайде причину.
 - [Share a closed site](https://proxyworkbench.com/start/phone-android.uk.html). Tap “Share” in the browser and choose Workbench VPN: the app looks for the cause or for a server that opens it.
-- [Чи все гаразд](https://proxyworkbench.com/start/it-does-not-work.uk.html). Одне натискання перевіряє телефон, мережу й застосунок, підказує, що виправити спершу, і копіює звіт без особистих даних.
+- [Усе гаразд?](https://proxyworkbench.com/start/it-does-not-work.uk.html) Одне натискання перевіряє телефон, мережу й застосунок, підказує, що виправити спершу, і копіює звіт без особистих даних.
 - [Закриті мережі](https://proxyworkbench.com/start/allowed-sites-only.uk.html). Визначає, коли відкриваються лише дозволені сайти, і тримає запас до 100 серверів на такий день.
-- [Сайти, які мають відкриватися](../phone/phone-extras.md)<sup>EN</sup>. Вкажіть до чотирьох сайтів, і застосунок вибере лише сервер, який відкриває їх усі.
-- [Блокуйте рекламу й стеження](../phone/phone-extras.md)<sup>EN</sup>. Список уже є в застосунку. Реклама у відео може залишитися.
+- [Сайти, які мають відкриватися](../phone/phone-extras.md)<sup>EN</sup>. Укажіть до чотирьох сайтів, і застосунок вибере лише сервер, який відкриває їх усі.
+- [Блокувати рекламу й стеження](../phone/phone-extras.md)<sup>EN</sup>. Список уже є в застосунку. Реклама у відео може залишитися.
 - [Ігри й дзвінки](../phone/phone-extras.md)<sup>EN</sup>. Перевіряє затримку сервера для дзвінків та ігор, знаходить швидший і спрямовує через VPN лише вибрану гру.
 - [Для вашої задачі](https://proxyworkbench.com/start/phone-android.uk.html). Відео, дзвінки, ігри чи ШІ: застосунок перевіряє кілька серверів і вибирає той, що підходить.
 - [Роздати VPN](https://proxyworkbench.com/start/tv-console-router.uk.html). Інший телефон або планшет сканує QR-код і бачить інструкції для себе. На телевізорі, приставці чи комп’ютері введіть адресу й порт.
@@ -270,7 +270,7 @@ Linux · `sha256sum 'FILE'`
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>iPhone / iPad</b>&nbsp;·&nbsp;5</summary>
 
 - [iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.uk.html) Установіть безкоштовний застосунок sing-box з App Store. Відкрийте нашу сторінку в Safari, додайте наш профіль і ввімкніть VPN у sing-box.
-- [iPhone: сервер змінюється сам](https://proxyworkbench.com/start/iphone-auto-switch.uk.html). Якщо сервер замовкне, sing-box або Clash Mi візьме наступний. Для відео, ігор та інших сайтів можна вибрати різні країни.
+- [Автоматична зміна сервера](https://proxyworkbench.com/start/iphone-auto-switch.uk.html). Якщо сервер замовкне, sing-box або Clash Mi візьме наступний. Для відео, ігор та інших сайтів можна вибрати різні країни.
 - [Вбудований VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.uk.html) У Safari завантажте непідписаний профіль VPN Gate. Перевірте й установіть його в параметрах. Вибирайте та змінюйте сервер вручну.
 - [Wi-Fi](https://proxyworkbench.com/start/phone-iphone.uk.html) В одній мережі Wi-Fi Safari може використовувати проксі на комп’ютері. Інші застосунки можуть його оминати.
 - [Власний сервер · IKEv2](https://proxyworkbench.com/start/iphone-own-server.uk.html)
@@ -293,7 +293,7 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/gate-dark.svg"><img src="../assets/readme/signs/gate-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Мережі, де відкриваються лише дозволені сайти</b>&nbsp;·&nbsp;2</summary>
 
-- [Перевірка](https://proxyworkbench.com/start/allowed-sites-only.uk.html). Дізнайтеся, чи ваша мережа одна з таких. Наразі застосунок знає дозволені сайти кількох країн. У посібнику показано, як перевірити вручну.
+- [Перевірка](https://proxyworkbench.com/start/allowed-sites-only.uk.html). Дізнайтеся, чи ваша мережа одна з них. Наразі застосунок знає дозволені сайти трьох країн. У посібнику показано, як перевірити вручну.
 - [Запас](https://proxyworkbench.com/start/allowed-sites-only.uk.html). Поки мережа ще відкрита, застосунок зберігає робочі сервери (до 200 на комп’ютері й 100 на телефоні) на потім.
 
 Ніхто не може гарантувати вихід із такої мережі. Усе залежить від оператора й регіону та змінюється щодня.
@@ -339,7 +339,7 @@ Linux · `sha256sum 'FILE'`
 - [Власний вхідний сервер](https://proxyworkbench.com/start/own-entry-server.uk.html). Сім кроків — і адресу перевірять, перш ніж ви заплатите за решту.
 - [Tor](../vpn/tor-and-warp.md)<sup>EN</sup>. На комп’ютері застосунок завантажить його після вашої згоди (19–34 МБ), на Android він уже є в застосунку. Є мости для мереж, які блокують Tor.
 - [Cloudflare WARP](../vpn/tor-and-warp.md)<sup>EN</sup> на комп’ютері й Android, якщо погодитеся з умовами Cloudflare.
-- [Psiphon](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>. Працює з консольним клієнтом Psiphon і його файлом налаштувань, які ви маєте принести самі.
+- [Psiphon](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>. Працює з консольним клієнтом Psiphon і його файлом налаштувань, які ви додаєте самі.
 - [Коли більше нічого не проходить](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>. Тунель через DNS або сервер для дзвінків (TURN).
 - [Допомогти незнайомим людям підключитися до Tor](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>. Ваш комп’ютер передає зашифрований трафік у вибраний вами час.
 - [Розповісти, що працює у вашого оператора](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>. Текст без особистих даних ви прочитаєте перед надсиланням.
@@ -350,7 +350,7 @@ Linux · `sha256sum 'FILE'`
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/sliders-dark.svg"><img src="../assets/readme/signs/sliders-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>VPN докладно</b>&nbsp;·&nbsp;5</summary>
 
 - [Сайти, які мають відкриватися](https://proxyworkbench.com/start/connect.uk.html). Укажіть до восьми сайтів — застосунок підключиться лише способом, який відкриває їх усі.
-- [Меню біля годинника](../program/platform-tray.md)<sup>EN</sup>. Працює на Mac. У Windows перемкніть **Режим → Розширений**, відкрийте **Як це працює → Тловий шар → Показувати піктограму в системному лотку** й натисніть **Застосувати**.
+- [Меню біля годинника](../program/platform-tray.md)<sup>EN</sup>. Працює на Mac. У Windows перемкніть **Режим → Розширений**, відкрийте **Як це працює → Фоновий шар → Показувати піктограму в системному лотку** й натисніть **Застосувати**.
 - [Сайт без сервера](https://proxyworkbench.com/start/site-does-not-open.uk.html). Застосунок надсилає назву сайту частинами, і деякі блокування її не помічають.
 - [Зашифрований DNS](../vpn/protected-dns.md)<sup>EN</sup>. Можна вибрати службу DNS для VPN. Системні налаштування DNS не зміняться.
 - [Інша адреса](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>. Виберіть інший сервер або отримайте нову адресу для свого модема, мобільного проксі чи хмарного сервера.
@@ -413,7 +413,7 @@ Linux · `sha256sum 'FILE'`
 
 |  | Готовий список | Засто&shy;сунок |
 | --- | --- | --- |
-| **Коли** | Коли створено файл: кілька хвилин, годин або днів тому | Тепер, після натис&shy;кання **Знайти** |
+| **Коли** | Коли створено файл: кілька хвилин, годин або днів тому | Зараз, після натис&shy;кання **Знайти** |
 | **Звідки** | Комп’ю&shy;тер автора | Ваш комп’ю&shy;тер і ваша мережа |
 | **На якому сайті переві&shy;ряли** | Сайт на вибір автора, якщо є | Сайт, який ви вводите |
 | **Проксі перестає відпо&shy;відати** | Скрипт видає помилку | Програма сама бере наступ&shy;ний |
@@ -433,10 +433,10 @@ Linux · `sha256sum 'FILE'`
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/code-dark.svg"><img src="../assets/readme/signs/code-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Для вашого скрипту</b></summary>
 
 ```sh
-# один перевірений проксі з запущеного застосунку
+# один перевірений проксі із запущеного застосунку
 curl 'http://127.0.0.1:8765/random?protocol=socks5&format=txt'
 
-# п’ять проксі, які відкриють ваш сайт, а потім зупиняться (пакет Python)
+# п’ять проксі, що відкривають ваш сайт, і зупинити пошук (пакет Python)
 proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --cancel-on-goal
 ```
 
@@ -444,7 +444,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 </details>
 
-[Усі функції, кожна в окремому рядку · 1456](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[Усі функції, кожна в окремому рядку · 1467](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 
@@ -497,10 +497,10 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [роздати з телефона](https://proxyworkbench.com/start/share-from-phone.uk.html)
 - [сервер у потрібній країні](https://proxyworkbench.com/start/free-vpn-by-country.uk.html)
 - [проксі для Telegram](https://proxyworkbench.com/start/free-telegram-proxy.uk.html)
-- [п’ять додатків для iPhone](https://proxyworkbench.com/start/iphone-apps.uk.html)
+- [п’ять застосунків для iPhone](https://proxyworkbench.com/start/iphone-apps.uk.html)
 - [старий iPhone](https://proxyworkbench.com/start/iphone-old.uk.html)
 - [автозапуск на iPhone](https://proxyworkbench.com/start/iphone-auto-vpn.uk.html)
-- [без VPN для однієї програми на iPhone](https://proxyworkbench.com/start/iphone-exclude-app.uk.html)
+- [без VPN для одного застосунку на iPhone](https://proxyworkbench.com/start/iphone-exclude-app.uk.html)
 - [DNS і проксі у Wi-Fi на iPhone](https://proxyworkbench.com/start/iphone-dns-proxy.uk.html)
 - [iPhone через Telegram](https://proxyworkbench.com/start/iphone-telegram.uk.html)
 - [iPhone: сервер змінюється сам](https://proxyworkbench.com/start/iphone-auto-switch.uk.html)
@@ -512,7 +512,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [Wi-Fi в готелі](https://proxyworkbench.com/start/hotel-wifi.uk.html)
 - [круїз](https://proxyworkbench.com/start/cruise-wifi.uk.html)
 - [мережа університету](https://proxyworkbench.com/start/university-vpn.uk.html)
-- [блокування у виші чи школі](https://proxyworkbench.com/start/school-or-university-block.uk.html)
+- [блокування в школі чи університеті](https://proxyworkbench.com/start/school-or-university-block.uk.html)
 - [проксі для Janitor AI](https://proxyworkbench.com/start/janitor-ai-proxy.uk.html)
 
 </details>
@@ -554,7 +554,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [одна адреса для програми](https://proxyworkbench.com/start/one-address.uk.html)
 - [скрипти, ШІ-агенти, n8n](https://proxyworkbench.com/start/api-mcp-n8n.uk.html)
 - [безкоштовні домашні проксі](https://proxyworkbench.com/start/free-residential-proxies.uk.html)
-- [ціни по країнах](https://proxyworkbench.com/start/prices-across-countries.uk.html)
+- [ціни за країнами](https://proxyworkbench.com/start/prices-across-countries.uk.html)
 
 </details>
 
@@ -581,11 +581,11 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [відкриваються лише деякі сайти](https://proxyworkbench.com/start/allowed-sites-only.uk.html)
 - [перехід на новий комп’ютер](https://proxyworkbench.com/start/new-computer.uk.html)
 - [видалення застосунку](https://proxyworkbench.com/start/remove-the-app.uk.html)
-- [Без реєстрації](https://proxyworkbench.com/start/no-account-no-ads.uk.html)
+- [без облікового запису](https://proxyworkbench.com/start/no-account-no-ads.uk.html)
 - [хто ми](https://proxyworkbench.com/start/who-we-are.uk.html)
 - [дозволи Android](https://proxyworkbench.com/start/android-permissions.uk.html)
 - [чи це законно](https://proxyworkbench.com/start/is-vpn-legal.uk.html)
-- [у компанії](https://proxyworkbench.com/start/use-at-work.uk.html)
+- [на роботі](https://proxyworkbench.com/start/use-at-work.uk.html)
 - [відновити інтернет після VPN](https://proxyworkbench.com/start/fix-internet.uk.html)
 - [iPhone після оновлення](https://proxyworkbench.com/start/iphone-after-update.uk.html)
 - [переїзд з іншого застосунку](https://proxyworkbench.com/start/move-from-another-app.uk.html)
@@ -600,7 +600,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [власний сервер](https://proxyworkbench.com/start/i-have-a-key.uk.html)
 - [новий сервер](https://proxyworkbench.com/start/own-server.uk.html)
 - [власний вхідний сервер](https://proxyworkbench.com/start/own-entry-server.uk.html)
-- [поділіться інтернетом](https://proxyworkbench.com/start/help-relatives.uk.html)
+- [поділитися інтернетом](https://proxyworkbench.com/start/help-relatives.uk.html)
 - [файл для роутера](https://proxyworkbench.com/start/home-router.uk.html)
 - [проксі в Home Assistant](https://proxyworkbench.com/start/home-assistant-vpn.uk.html)
 - [журналістам](https://proxyworkbench.com/start/for-journalists.uk.html)
@@ -672,7 +672,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/pulse-dark.svg"><img src="../assets/readme/signs/pulse-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Де працює</b></summary>
 
-Таблиця, де все працює, з’явиться після п’яти відповідей про один тип мережі в одній країні.
+Таблиця «Де працює» з’явиться після п’яти відповідей про один тип мережі в одній країні.
 
 [Розкажіть про свій випадок](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml): чотири запитання, дві хвилини. Усе, що ви пишете на GitHub, бачать усі. Якщо це може вам зашкодити, не пишіть.
 
@@ -688,7 +688,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 <h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-heart-dark.svg"><img src="../assets/readme/signs/chapter-heart-light.svg" width="48" alt=""></picture><br>Допомогти за 5 хвилин</h2>
 
-- **Одна хвилина.** [Проголосуйте за наступну функцію](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas?discussions_q=category%3AIdeas+sort%3Atop): натисніть стрілку біля ідеї.
+- **1 хвилина.** [Проголосуйте за наступну функцію](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas?discussions_q=category%3AIdeas+sort%3Atop): натисніть стрілку біля ідеї.
 - **2 хвилини.** [Розкажіть, чи працює у вашій мережі](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml): країна, тип мережі та що допомогло.
 - **5 хвилин.** [Виправте незграбне формулювання](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=translation.yml) своєю мовою.
 - **5 хвилин.** [Надішліть список](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=list.yml) безкоштовних проксі або серверів, які ви знайшли чи підтримуєте самі.
@@ -701,7 +701,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 <h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-code-dark.svg"><img src="../assets/readme/signs/chapter-code-light.svg" width="48" alt=""></picture><br>Для розробників</h2>
 
-Сервіс на Python працює на вашому комп’ютері: вебсторінка, дані в SQLite, Mihomo для VPN. Застосунок для Android окремий: Java та рушій на Go.
+Сервіс мовою Python працює на вашому комп’ютері: вебсторінка, дані в SQLite, Mihomo для VPN. Застосунок для Android окремий: Java та рушій мовою Go.
 
 [Як влаштовано й перевіряється код](../contributing/CONTRIBUTING.uk.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [Плани](../development/next.uk.md) · [Історія змін](../../CHANGELOG.md)
 
@@ -718,7 +718,7 @@ flowchart LR
   A["Android app<br>native/android-vpn/"] --> I
 ```
 
-- [`proxy_workbench`](../../proxy_workbench): Застосунок для комп’ютера, написаний на Python
+- [`proxy_workbench`](../../proxy_workbench): Застосунок для комп’ютера мовою Python
 - [`frontend`](../../frontend): Його сторінки до збирання
 - [`native`](../../native): Застосунок для Android і застосунок для Mac
 - [`docs`](..): Інструкції, цей сайт і переклади

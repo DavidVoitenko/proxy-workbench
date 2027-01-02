@@ -23,11 +23,11 @@ order: 63
 4. Conferma la richiesta VPN di Android. Quando compare **Connesso**, apri il sito o l’app che ti serve.
 5. Dopo, apri le impostazioni di Android, cerca “app sconosciute” e disattiva il permesso di installazione per il browser.
 
-Guida completa con **Paesi**, **A cosa serve?** (Video, Chiamate, Giochi, IA), protezione **Sigillata** e **Doppia**, e **Condividi la VPN**: [guida per telefono Android](phone-android.it.md). I server gratuiti appartengono a sconosciuti: evita banca e password su quei server ([È sicuro?](is-it-safe.it.md)).
+Guida completa con **Paesi**, **A cosa serve?** (Video, Chiamate, Giochi, IA), protezione **Sigillata** e **Doppia**, e **Condividi la VPN**: [guida per telefono Android](phone-android.it.md). I server gratuiti appartengono a sconosciuti: evita di aprire la banca o inserire password tramite questi server ([È sicuro?](is-it-safe.it.md)).
 
-## Perché l’app è un APK invece di stare su Google Play?
+## Perché l’app è un APK e non si trova su Google Play?
 
-L’app viene pubblicata su GitHub Releases come APK firmato con checksum SHA-256, senza account dello store né pubblicità. Scaricala sempre e solo dalla pagina di download del progetto, mai da chat o gruppi. Se Android chiede la verifica dello sviluppatore per le app non verificate, puoi anche [installarla via cavo USB](phone-android.it.md#by-cable).
+L’app viene pubblicata su GitHub Releases come APK firmato con checksum SHA-256, senza account dello store né pubblicità. Scaricala sempre e solo dalla pagina di download del progetto, mai da chat. Se Android chiede la verifica dello sviluppatore per le app non verificate, puoi anche [installarla via cavo USB](phone-android.it.md#by-cable).
 
 ## Quale versione di Android e quali permessi servono?
 
@@ -41,7 +41,7 @@ Apri **Altro → App che usano la VPN** e disattiva l’app della banca nell’e
 
 - **Samsung blocca l’installazione.** Disattiva **Blocco automatico** in **Impostazioni → Sicurezza e privacy** durante l’installazione, poi riattivalo.
 - **“Si è verificato un problema durante l’analisi del pacchetto.”** Controlla **Impostazioni → Informazioni sul telefono**: serve Android 8 o versioni successive. I telefoni più vecchi possono usare una VPN condivisa da un computer ([dettagli](tv-console-router.it.md)).
-- **“L’app non è compatibile.”** Prova l’APK `ARMv7` dalla pagina di download (oppure `x86-64` per un Chromebook o un emulatore).
+- **“L’app non è stata installata perché non è compatibile con il telefono.”** Prova l’APK `ARMv7` dalla pagina di download (oppure `x86-64` per un Chromebook o un emulatore).
 - **È attiva un’altra VPN.** Android permette una sola VPN alla volta. Disconnetti prima l’altra app.
 
 Qualcosa non funziona? Chiedi a un’IA o scrivi al progetto su [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

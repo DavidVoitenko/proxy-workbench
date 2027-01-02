@@ -39,7 +39,7 @@ Um servidor fornece um link que começa com `vless://`, `vmess://`, `ss://`, `tr
 ## Se não funcionar
 
 - **O aplicativo não reconhece a linha.** Está faltando uma parte. Copie tudo de novo.
-- **Você recebeu um arquivo ou uma imagem com um código quadrado.** Em um celular Android, toque em **Mais**, depois em **Meu servidor ou proxy** e **Escanear um código QR**. No computador, cole o link como texto. Um arquivo com nome terminado em `.pwopen` abre no mesmo lugar: no celular, toque em **Abrir um arquivo**; no computador, pressione **O que mais serve?** e depois **Abrir o arquivo**.
+- **Você recebeu um arquivo ou uma imagem com um código quadrado.** Em um celular Android, toque em **Mais**, depois em **Meu servidor ou proxy** e **Escanear um código QR**. No computador, abra **Ler código QR do servidor**. Escolha uma imagem PNG, JPEG ou WebP de até 8 MB e 16 megapixels ou pressione **Usar câmera**. **Parar leitura** fecha a câmera. Confira o link no campo antes de continuar. Um arquivo com nome terminado em `.pwopen` abre no mesmo lugar: no celular, toque em **Abrir um arquivo**; no computador, pressione **O que mais serve?** e depois **Abrir o arquivo**.
 - **Nenhum servidor respondeu.** Ele pode estar desligado ou bloqueado nesta rede. Confira no painel da empresa de hospedagem ou [configure-o de novo](own-server.pt.md).
 - **O servidor recusou sua conexão.** O link está desatualizado. Pegue outro no servidor.
 - **Você tem um proxy com usuário e senha.** Veja [meu proxy](own-proxy.pt.md).

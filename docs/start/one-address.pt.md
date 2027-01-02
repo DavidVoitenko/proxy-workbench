@@ -11,7 +11,7 @@ order: 22
 
 [English](one-address.md)
 
-Este guia é para programas com configurações próprias de proxy. Para os sites no navegador, é mais fácil [pressionar um botão](connect.pt.md). O Proxy Workbench fornece um endereço. Informe-o uma vez: cada nova conexão passa pelo próximo proxy que funciona, e os que falham são ignorados.
+Este guia é para programas com configurações próprias de proxy. Para os sites no navegador, é mais fácil [pressionar um botão](connect.pt.md). O Proxy Workbench fornece um endereço. Digite-o uma vez: cada nova conexão passa pelo próximo proxy que funciona, e os que falham são ignorados.
 
 Primeiro, [encontre proxies gratuitos](find-free-proxies.pt.md) ou [verifique sua própria lista](check-my-list.pt.md): o aplicativo precisa de pelo menos um proxy que funcione.
 
@@ -28,14 +28,14 @@ Primeiro, [encontre proxies gratuitos](find-free-proxies.pt.md) ou [verifique su
 
 ![A página com o endereço para seus programas](../assets/screenshots/open/gateway.webp)
 
-Deixe o Proxy Workbench aberto enquanto usa o programa. Você pode fechar a página dele no navegador. O endereço só fica disponível neste computador. A senha continua a mesma depois que o aplicativo reinicia, então você só precisa informá-la uma vez. Alguém mais sabe a senha? Pressione **Nova senha** ao lado e informe a nova senha no programa.
+Deixe o Proxy Workbench aberto enquanto usa o programa. Você pode fechar a página dele no navegador. O endereço só fica disponível neste computador. A senha continua a mesma depois que o aplicativo reinicia, então você só precisa digitá-la uma vez. Alguém mais sabe a senha? Pressione **Nova senha** ao lado e digite a nova senha no programa.
 
 **É bom saber.** Os proxies gratuitos são mantidos por desconhecidos. Não configure este endereço no navegador que usa todo dia e nunca acesse seu e-mail ou banco por ele.
 
 ## Quando precisar de mais
 
 - **Outro endereço quando houver erros, a cada poucos minutos ou quando você pedir.** Veja [Trocar a saída automaticamente](../gateway/exit-rotation.md).
-- **Manter o mesmo endereço por algum tempo.** Coloque o nome de uma sessão no usuário. Veja [o manual](../program/manual.en.md#gateway).
+- **Manter o mesmo endereço por algum tempo.** Coloque o nome de uma sessão no login. Veja [o manual](../program/manual.en.md#gateway).
 - **Uma porta para cada país ou tarefa.** Veja [Portas de grupo](../gateway/group-ports.md).
 - **Usar proxies seus ou pagos também.** Adicione-os em [Meus proxies](../proxies/personal.md) e ative-os [nas mesmas configurações](../gateway/exit-rotation.md).
 

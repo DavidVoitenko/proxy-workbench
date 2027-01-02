@@ -18,7 +18,7 @@ Na telewizorze lub konsoli nie zawsze da się zainstalować VPN. Proxy to adres 
 | [PlayStation (PS5, PS4)](playstation.pl.md), [Nintendo Switch i Switch 2](nintendo-switch.pl.md), telewizor z ustawieniem proxy | Adres i port z telefonu z Androidem albo komputera | Tak (albo telefon) |
 | [Telefon z Androidem starszy niż 8](#old-phone) | Adres i port z komputera | Tak |
 | [Android TV, Google TV, przystawki, Fire TV](android-tv.pl.md) | Nasza aplikacja bezpośrednio na telewizorze | Nie |
-| [Xbox (Series X, Series S, One)](xbox.pl.md) | Hotspot Windows, kabel Ethernet z Windows, router albo [przewodowa brama Linux](home-gateway.pl.md) | Tak albo router / Linux |
+| [Xbox (Series X, Series S, One)](xbox.pl.md) | Tymczasowe Wi-Fi jednym przyciskiem w Windows 11 24H2+, hotspot Windows albo kabel Ethernet, router lub [przewodowa brama Linux](home-gateway.pl.md) | Tak albo router / Linux |
 | [Apple TV (tvOS)](apple-tv.pl.md) | Darmowa aplikacja z App Store (tvOS 17+), [przewodowa brama Linux](home-gateway.pl.md), router, wyświetlanie ekranu przez AirPlay albo HDMI | Nie (aplikacja/router) / Linux |
 | [Telewizory bez Androida (Samsung, LG)](tv-samsung-lg.pl.md) | Kabel HDMI, wyświetlanie całego ekranu, router albo [przewodowa brama Linux](home-gateway.pl.md) (proxy tylko w rzadkich modelach) | Tak albo router / Linux |
 | Wszystkie urządzenia w domu | Router i własny serwer albo [przewodowa brama Linux](home-gateway.pl.md) | Nie (router) / Linux |
@@ -51,14 +51,14 @@ Niektóre aplikacje ignorują proxy Wi-Fi i omijają komputer. Gdy komputer jest
 
 ## Z telefonu z Androidem
 
-Na telewizorze z Android TV lub Google TV albo na przystawce TV zainstaluj Workbench VPN bezpośrednio na telewizorze. Dla konsoli PlayStation, Switcha, innego telewizora z menu proxy lub tabletu połączonego z tą samą siecią Wi-Fi albo z hotspotem telefonu telefon może udostępniać swój VPN ([dlaczego zwykły hotspot pomija VPN](android-hotspot-vpn.pl.md)):
+Na telewizorze z Android TV lub Google TV albo na przystawce TV zainstaluj Workbench VPN bezpośrednio na telewizorze. Dla konsoli PlayStation, Switcha, innego telewizora z menu proxy lub tabletu w tej samej sieci Wi-Fi albo połączonego z hotspotem — telefon może udostępniać swój VPN ([dlaczego zwykły hotspot pomija VPN](android-hotspot-vpn.pl.md)):
 
 1. Połącz Workbench VPN na telefonie przez serwer. Nie można udostępniać połączenia w trybie bezpośrednim, bez serwera.
 2. Na stronie głównej naciśnij **Udostępnij VPN telewizorowi** (albo otwórz **Więcej → Udostępnij VPN**) i naciśnij **Włącz udostępnianie**. Na stronie pojawią się **Adres** i **Port** (zwykle port `8899`).
 3. Na telewizorze, konsoli lub tablecie otwórz ustawienia sieci, połącz się z tą samą siecią Wi-Fi albo hotspotem, wybierz ręczną konfigurację proxy i wpisz ten adres oraz port. Pola loginu i hasła zostaw puste.
 4. Gdy urządzenie się połączy, telefon zapyta, czy należy do Ciebie. Naciśnij **Tak**. Urządzenie pojawi się w sekcji **Dozwolone urządzenia** i będzie dozwolone tylko podczas tej sesji.
 
-Sklep, filmy i pobierane pliki przechodzą przez telefon (tylko TCP). Gry online i aplikacje ignorujące proxy urządzenia omijają połączenie. Udostępnianie wyłączy się automatycznie po utracie VPN lub Wi-Fi. W każdej chwili możesz nacisnąć **Rozłącz** obok dozwolonego urządzenia albo **Wyłącz udostępnianie**. Potem wyłącz proxy na telewizorze lub konsoli, aby urządzenie znów miało internet.
+Przy ustawieniu proxy na telewizorze lub konsoli sklep, filmy i pobierane pliki przechodzą przez telefon (tylko TCP), a gry online i aplikacje ignorujące proxy urządzenia omijają połączenie. Udostępnianie wyłączy się automatycznie po utracie VPN lub Wi-Fi. W każdej chwili możesz nacisnąć **Rozłącz** obok dozwolonego urządzenia albo **Wyłącz udostępnianie**. Potem wyłącz proxy na telewizorze lub konsoli, aby urządzenie znów miało internet.
 
 ## Udostępnij VPN dowolnemu urządzeniu za pomocą kodu QR
 
@@ -71,11 +71,11 @@ Sklep, filmy i pobierane pliki przechodzą przez telefon (tylko TCP). Gry online
    - **ChromeOS, przeglądarki telewizorów i konsol:** wpisz ręcznie adres i port, a pola loginu i hasła zostaw puste.
 4. Gdy drugie urządzenie rzeczywiście zacznie korzystać z proxy, pierwszy telefon zapyta, czy to Twoje urządzenie. Samo otwarcie strony konfiguracji lub `/proxy.pac` nie wywoła tego pytania. Naciśnij **Tak** raz na tę sesję.
 
-Plik `/proxy.pac` kieruje publiczne strony przez telefon bez przełączania na połączenie bezpośrednie, a bezpośrednio obsługuje tylko adresy sieci domowej. Przeglądarki, filmy i pobierane pliki przechodzą przez telefon, a większość gier online i część aplikacji omija proxy. Inny telefon z Androidem z Workbench VPN przesyła przez pierwszy telefon wszystkie aplikacje, w tym rozmowy i gry przez UDP, gdy serwer je obsługuje. Po zakończeniu udostępniania wyłącz proxy na drugim urządzeniu, aby znów miało internet.
+Plik `/proxy.pac` kieruje publiczne strony przez telefon bez przełączania na połączenie bezpośrednie, a bezpośrednio obsługuje tylko adresy sieci domowej. Przez proxy przeglądarki, filmy i pobierane pliki przechodzą przez telefon, a większość gier online i część aplikacji omija proxy. Inny telefon z Androidem z Workbench VPN przesyła przez pierwszy telefon wszystkie aplikacje, w tym rozmowy i gry przez UDP, gdy serwer je obsługuje. Po zakończeniu udostępniania wyłącz proxy na drugim urządzeniu, aby znów miało internet.
 
 ## Apple TV, Samsung, LG lub Xbox
 
-- **Xbox (Series X|S, One):** nie ma ustawienia proxy. Użyj hotspotu mobilnego Windows z opcją **Cały komputer**, kabla Ethernet z udostępnianiem internetu przez Windows albo routera. Zobacz instrukcję [Xbox](xbox.pl.md).
+- **Xbox (Series X|S, One):** nie ma ustawienia proxy. Użyj przycisku **Udostępnij połączenie VPN przez Wi-Fi** w Proxy Workbench na Windows 11 24H2+ (w sekcji **Telewizor i konsola**, uruchom jako administrator, ustaw ręcznie DNS `1.1.1.1` / `1.0.0.1` na konsoli), hotspotu mobilnego Windows z opcją **Cały komputer**, kabla Ethernet z udostępnianiem internetu przez Windows albo routera. Zobacz instrukcję [Xbox](xbox.pl.md).
 - **Apple TV (tvOS):** modele konsumenckie nie mają ręcznej konfiguracji proxy w ustawieniach Wi-Fi (dostępne są tylko profile konfiguracyjne przez MDM). Zobacz [Apple TV przez VPN](apple-tv.pl.md), gdzie opisano darmowe aplikacje z App Store (tvOS 17+), domową bramę Linux, wyświetlanie ekranu przez AirPlay, kabel HDMI albo router.
 - **Samsung (Tizen) i LG (webOS):** modele konsumenckie zwykle nie mają menu proxy, tylko ustawienia IP i DNS. Podłącz komputer kablem HDMI i wyświetl cały ekran.
 - Przycisk przesyłania obrazu lub AirPlay w odtwarzaczu filmu nie pomoże: telewizor sam pobiera wtedy film, z pominięciem VPN. Zamiast tego wyświetl cały ekran (niektóre płatne usługi zabraniają wyświetlania ekranu).

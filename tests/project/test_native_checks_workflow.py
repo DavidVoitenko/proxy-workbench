@@ -235,6 +235,48 @@ class SystemDNS(unittest.TestCase):
                 self.assertTrue(system_dns.resolves())
             self.assertTrue(alive.exists())
 
+    def test_check_beats_before_rescue_and_stops_rescue_before_restoring(self):
+        from proxy_workbench.network.dns import system as dns, system_apply as apply
+        from proxy_workbench.vpn import distribution as vpn_distribution
+        events = []
+
+        class Guard:
+            def poll(self):
+                return None
+
+            def kill(self):
+                events.append('kill')
+
+            def wait(self, timeout=None):
+                events.append('wait')
+                return 0
+
+        picked = Mock(best=lambda *args: Mock(), public=lambda: {})
+
+        async def pick(*args, **kwargs):
+            return picked
+
+        def popen(*args, **kwargs):
+            events.append('start_guard')
+            return Guard()
+
+        with patch.object(system_dns, 'snapshot', return_value={'ok': True}), \
+                patch.object(system_dns, 'beat', side_effect=lambda: events.append('beat')), \
+                patch.object(vpn_distribution, 'install'), \
+                patch.object(dns, 'pick', pick), \
+                patch.object(system_dns.subprocess, 'Popen', side_effect=popen), \
+                patch.object(system_dns.time, 'sleep'), \
+                patch.object(system_dns, 'block'), \
+                patch.object(system_dns, 'resolves', side_effect=[False, True]), \
+                patch.object(apply, 'native', return_value={}), \
+                patch.object(system_dns, 'unblock'), \
+                patch.object(system_dns, 'rescue', side_effect=lambda before: events.append('rescue')):
+            system_dns.check()
+        start = events.index('start_guard')
+        self.assertEqual(events[start - 1], 'beat')
+        self.assertLess(events.index('kill'), events.index('rescue'))
+        self.assertLess(events.index('wait'), events.index('rescue'))
+
 
 class SigningKeychain(unittest.TestCase):
     def setUp(self):

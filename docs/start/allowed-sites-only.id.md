@@ -17,7 +17,7 @@ Beberapa jaringan hanya membuka situs dari daftar yang disetujui, misalnya bank,
 
 Jika semua situs kecuali beberapa situs ditutup untuk Anda, tidak seorang pun bisa keluar dari jaringan itu.
 
-**Tombol yang diperlukan: Periksa apakah hanya situs yang diizinkan yang dapat dibuka di sini**
+**Tombol yang diperlukan: Periksa apakah hanya situs yang diizinkan yang bisa dibuka di sini**
 
 ## Di ponsel Android
 
@@ -37,17 +37,15 @@ Aplikasi [Workbench VPN](phone-android.id.md) kami memeriksa jaringan ponsel itu
 
 ## Di komputer
 
-Program di komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa Inggris. Jadi, nama tombolnya ditulis di sini dalam bahasa Inggris, dengan artinya dalam tanda kurung.
-
 1. Di ponsel, matikan Wi-Fi dan VPN apa pun, lalu aktifkan fitur berbagi internet (di iPhone, **Berbagi Internet Pribadi**). Hubungkan komputer ke fitur itu: sekarang komputer menggunakan internet seluler.
 2. Buka Proxy Workbench dan pilih **Internet** di sebelah kiri. Belum punya aplikasinya? [Unduh](https://proxyworkbench.com/download.id.html) dan [buka dengan aman](../program/download-warnings.md#if-your-system-warns-about-a-download).
-3. Tekan **All ways and settings** (Semua cara dan setelan), lalu **Find out why a site does not open** (Cari tahu mengapa situs tidak bisa dibuka).
-4. Tekan **Check whether only allowed sites open here** (Periksa apakah hanya situs yang diizinkan yang dapat dibuka di sini) dan baca jawabannya.
-   - **“This network has no allowed list.”** (“Jaringan ini tidak memakai daftar situs yang diizinkan.”) Cukup tekan [satu tombol](connect.id.md).
-   - **“Only sites from an allowed list open on this network now.”** (“Saat ini hanya situs dari daftar yang diizinkan yang bisa dibuka di jaringan ini.”) Lanjutkan ke langkah 5.
+3. Tekan **Semua cara dan setelan**, lalu **Cari tahu alasan situs tidak terbuka**.
+4. Tekan **Periksa apakah hanya situs yang diizinkan yang bisa dibuka di sini** dan baca jawabannya.
+   - **“Jaringan ini tidak memakai daftar situs yang diizinkan.”** Cukup tekan [satu tombol](connect.id.md).
+   - **“Saat ini hanya situs dari daftar yang diizinkan yang bisa dibuka di jaringan ini.”** Lanjutkan ke langkah 5.
    - **Tidak ada jawaban yang jelas.** Saat ini aplikasi mengetahui situs yang disetujui di tiga negara. Di tempat lain, periksa secara manual: jika situs bank Anda terbuka, tetapi `wikipedia.org` dan `github.com` tidak, lanjutkan ke langkah 5.
-5. Hubungkan ke jaringan lain, misalnya Wi-Fi rumah, lalu tekan **Connect** (Hubungkan). Internet rumah sering kali tidak memiliki daftar seperti itu.
-6. Tidak ada jaringan lain? Tekan **Connect** (Hubungkan) di sini. Aplikasi akan mencoba server yang sudah disimpan sebelumnya.
+5. Hubungkan ke jaringan lain, misalnya Wi-Fi rumah, lalu tekan **Hubungkan**. Internet rumah sering kali tidak memiliki daftar seperti itu.
+6. Tidak ada jaringan lain? Tekan **Hubungkan** di sini. Aplikasi akan mencoba server yang sudah disimpan sebelumnya.
 
 <img src="../assets/screenshots/open/allowed-check.webp" alt="Jawaban pemeriksaan daftar situs yang diizinkan" width="440">
 
@@ -57,7 +55,7 @@ Punya iPhone dan tidak ada komputer di dekat Anda? Jika situs bank di ponsel ter
 
 Di jaringan seperti ini, tidak ada lagi yang bisa diunduh, jadi aplikasi di komputer menyimpan server terlebih dahulu.
 
-1. Tekan **Connect** (Hubungkan) sekali dan izinkan server gratis dengan **Got it, connect** (Mengerti, hubungkan).
+1. Tekan **Hubungkan** sekali dan izinkan server gratis dengan **Mengerti, hubungkan**.
 2. Sesekali biarkan aplikasi berjalan. Sekali sehari, aplikasi memperbarui cadangan hingga 200 server aktif dan menyimpannya di komputer Anda.
 3. Bagikan cadangan itu kepada orang terdekat juga: [bagikan aplikasi tanpa internet](without-internet.id.md).
 

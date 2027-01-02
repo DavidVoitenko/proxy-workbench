@@ -26,7 +26,7 @@ Nunca envíe cuentas universitarias, exámenes ni recursos internos por servidor
 ## Si no ha funcionado
 
 - **El portal del campus pide iniciar sesión de nuevo o rechaza la dirección.** Añada todos los subdominios de la universidad en **Todos excepto**, guarde y recargue la página.
-- **Su VPN universitaria bloquea los cambios del proxy local.** Pregunte al servicio de soporte informático del campus. No intente saltarse las políticas de red gestionadas.
+- **Su VPN universitaria bloquea los cambios del proxy local.** Pregunte al servicio de soporte informático del campus. No intente saltarse las normas de red administradas.
 - **Sigue habiendo conflicto.** Siga [Mantener otra VPN activada al navegar](../vpn/connection-control.md#keep-another-vpn-on-while-browsing) o consulte [Conectado, pero no se abre nada](connected-but-nothing-opens.es.md).
 
 ¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o en [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

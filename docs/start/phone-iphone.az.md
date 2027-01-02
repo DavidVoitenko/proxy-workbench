@@ -19,7 +19,7 @@ iPhone və ya iPad-ə pulsuz sing-box tətbiqini quraşdırın. Tətbiqdə “Ye
 
 Kompüter yoxdur? [iPhone-da kompütersiz pulsuz VPN quraşdırın](iphone-without-computer.az.md). Hansı üsulun uyğun olduğuna əmin deyilsiniz? [Üç qısa suala cavab verin](iphone.az.md).
 
-**Əvvəlcə kompüterdə:** Proxy Workbench-i açın, **Internet** (İnternet) bölməsini seçin, **All ways and settings** (Bütün üsullar və ayarlar), sonra **Connect a phone, a TV, a console or a router** (Telefon, televizor, konsol və ya yönləndirici qoş) və **iPhone və Apple TV** düymələrinə basın. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
+**Əvvəlcə kompüterdə:** Proxy Workbench-i açın, **İnternet** bölməsini seçin, **Bütün üsullar və ayarlar**, sonra **Telefon, televizor, konsol və ya yönləndirici qoş** və **iPhone və Apple TV** düymələrinə basın. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
 | | Nə lazımdır | Evdən kənarda işləyir |
 | --- | --- | --- |
@@ -29,7 +29,7 @@ Kompüter yoxdur? [iPhone-da kompütersiz pulsuz VPN quraşdırın](iphone-witho
 
 ## 1. Pulsuz serverlərlə
 
-1. Kompüterdə **With free servers** (Pulsuz serverlərlə) seçin və **Find servers and show the code** (Serverləri tap və kodu göstər) düyməsinə basın. Kompüter pulsuz serverlər axtarır, onları yoxlayır və kod göstərir.
+1. Kompüterdə **Pulsuz serverlərlə** seçin və **Serverləri tap və kodu göstər** düyməsinə basın. Kompüter pulsuz serverlər axtarır, onları yoxlayır və kod göstərir.
 2. iPhone-un kamerasını koda tutun və səhifəni açın. Safari bağlantının məxfi olmadığı barədə xəbərdarlıq edir. Bu normaldır, çünki səhifə öz kompüterinizdədir: **Show Details**, sonra **visit this website** düyməsinə toxunun.
 3. Səhifə özü dolur. Yalnız kod soruşarsa, kompüterin göstərdiyi kodu yazın və **Receive** (Qəbul et) düyməsinə toxunun.
 4. Tətbiqin adı olan **Install** (Quraşdır) düyməsinə toxunun və onu App Store-dan yükləyin.
@@ -55,21 +55,21 @@ Bu şəbəkədə iPhone və iPad üçündür. Bu kompüteri açıq saxlayın və
 
 ### Bu kompüterlə başqa üsullar
 
-1. Kompüterdə **Connect** (Qoşul) düyməsinə basın və **You are connected** (Qoşulmusunuz) yazısını gözləyin.
-2. **Without apps, over this Wi-Fi** (Tətbiqsiz, bu Wi-Fi üzərindən) seçin. Kod görünür.
+1. Kompüterdə **Qoşul** düyməsinə basın və **Qoşuldunuz** yazısını gözləyin.
+2. **Tətbiqsiz, bu Wi-Fi ilə** seçin. Kod görünür.
 3. Onu iPhone ilə skan edin və səhifədə **Copy the address** (Ünvanı kopyala) düyməsinə toxunun.
 4. iPhone-da **Ayarlar → Wi-Fi** bölməsini açın və şəbəkənizin yanındakı “i” işarəsinə toxunun.
 5. Ən aşağıda **Configure Proxy** bölməsini açın, **Automatic** seçin, ünvanı **URL** sahəsinə yapışdırın və **Save** düyməsinə toxunun.
 6. Səhifəyə qayıdın və **Check** (Yoxla) düyməsinə toxunun.
 
-Bu, Safari və əksər tətbiqlər üçün işləyir. Zənglər, oyunlar, poçt və bəzi messencerlər kompüterdən yan keçir. Həmin səhifədə Telegram-ın öz düyməsi var. Bu, kompüterdə söndürənədək eyni vaxtda səkkiz cihazadək işləyir: növbəti cihaz üçün **One more phone** (Daha bir telefon) düyməsinə basın. Kompüter söndürülübsə və ya təxminən bir dəqiqə yarım bağlantısı olmayıbsa, iPhone sizə bildirmir: birbaşa internetə çıxır və saytlar öz ünvanınızı görür. Bağlantı qayıdanda eyni ünvan yenidən işləyir. Yeni kod və yeni ünvan yalnız yönləndirici kompüterə başqa ünvan verdikdə lazımdır.
+Bu, Safari və əksər tətbiqlər üçün işləyir. Zənglər, oyunlar, poçt və bəzi messencerlər kompüterdən yan keçir. Həmin səhifədə Telegram-ın öz düyməsi var. Bu, kompüterdə söndürənədək eyni vaxtda səkkiz cihazadək işləyir: növbəti cihaz üçün **Daha bir telefon** düyməsinə basın. Kompüter söndürülübsə və ya təxminən bir dəqiqə yarım bağlantısı olmayıbsa, iPhone sizə bildirmir: birbaşa internetə çıxır və saytlar öz ünvanınızı görür. Bağlantı qayıdanda eyni ünvan yenidən işləyir. Yeni kod və yeni ünvan yalnız yönləndirici kompüterə başqa ünvan verdikdə lazımdır.
 
 **Bitirdikdə,** eyni yerdə **Off** seçin. Əks halda kompüter söndürüləndə saytlar yavaş açılır, ümumiyyətlə açılmır və ya birbaşa açılıb öz ünvanınızı görür.
 
 ## 3. Öz proksimlə
 
 1. Kompüterdə [proksinizi əlavə edin](own-proxy.az.md) və qoşulun.
-2. **All ways and settings** (Bütün üsullar və ayarlar), sonra **Connect a phone, a TV, a console or a router** (Telefon, televizor, konsol və ya yönləndirici qoş), **iPhone və Apple TV** və **With my server** (Öz serverimlə) düymələrinə basın. Kod görünür.
+2. **Bütün üsullar və ayarlar**, sonra **Telefon, televizor, konsol və ya yönləndirici qoş**, **iPhone və Apple TV** və **Öz serverimlə** düymələrinə basın. Kod görünür.
 3. iPhone-da birinci üsulun 2-dən 7-dək addımlarını yerinə yetirin.
 
 Bundan sonra telefon kompütersiz işləyir. Kod sizin proksinizə giriş verir, ona görə onu kənar şəxslərə göstərməyin. [Öz serverinizin](i-have-a-key.az.md) linki də telefona eyni qaydada ötürülür.
@@ -77,10 +77,10 @@ Bundan sonra telefon kompütersiz işləyir. Kod sizin proksinizə giriş verir,
 ## İşləmədisə
 
 - **Səhifə telefonda açılmır.** Telefonun eyni Wi-Fi şəbəkəsində olduğunu yoxlayın. Qonaq şəbəkəsi çox vaxt cihazları bir-birindən ayrı saxlayır.
-- **Tətbiq App Store-da yoxdur.** Seçim hesabınızın ölkəsindən asılıdır. Kompüterdə **Choose another app** (Başqa tətbiq seç) düyməsinə basın.
+- **Tətbiq App Store-da yoxdur.** Seçim hesabınızın ölkəsindən asılıdır. Kompüterdə **Başqa tətbiq seç** düyməsinə basın.
 - **Tətbiq dərhal pul istəyir.** Tərtibatçının adını səhifədəki ilə müqayisə edin: bənzər saxta tətbiqlər olur. Bəzi dürüst tətbiqlər də pulludur, ona görə başqasını seçin.
 - **Telefon qoşulub, amma saytlar açılmır.** Kodu yenidən göstərib təzə siyahı ötürün və ya ikinci üsuldan istifadə edin.
-- **Öz proksiniz uyğun gəlmir.** Kompüter bunu bildirir və səbəbini göstərir. **Choose another app** (Başqa tətbiq seç) düyməsinə basın.
+- **Öz proksiniz uyğun gəlmir.** Kompüter bunu bildirir və səbəbini göstərir. **Başqa tətbiq seç** düyməsinə basın.
 - **Kompüteriniz yoxdur.** [Kompütersiz pulsuz VPN quraşdırma təlimatından](iphone-without-computer.az.md) istifadə edin. Öz proksinizlə üçüncü üsul üçün yaxınınızdakı birinin kompüteri bir dəfəlik kifayətdir.
 
 Bu tətbiqləri başqaları hazırlayır və bu layihə onlara nəzarət etmir.

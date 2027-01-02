@@ -246,6 +246,123 @@ class Repairs(unittest.TestCase):
         self.until("document.querySelector('#ob-state').textContent.includes('Connected')")
         self.assertEqual(self.last('select')['id'], 'n2')
 
+    def test_without_vpn_button_works_when_searching_without_keys(self):
+        from playwright.sync_api import expect
+        for code in ('device_refused', 'other_vpn'):
+            with self.subTest(code=code):
+                self.stub.calls.clear()
+                self.stub.state.update(
+                    auto=dict(asked=True, running=False, steps=[], code=None),
+                    nodes=[],
+                    options=dict(device=True, hide_address=True, system_proxy=True, allow_public=True),
+                )
+                calls = []
+                def reply(body, code=code, calls=calls):
+                    calls.append(body)
+                    if len(calls) == 1:
+                        return self.stub.job('auto.start', lambda: None, code=code)
+                    return self.stub.job('auto.start', lambda: None, dict(way='public'))
+                self.stub.replies['auto.start'] = reply
+                self.reopen('')
+                self.page.locator('#ob-connect').click()
+                btn = self.page.locator('#ob-main-message').get_by_role('button', name='Connect the browser only')
+                expect(btn).to_be_visible()
+                btn.click()
+                for _ in range(80):
+                    if len(calls) >= 2 or 'First add' in self.page.locator('#ob-main-message').inner_text():
+                        break
+                    self.page.wait_for_timeout(50)
+                self.assertGreaterEqual(len(calls), 2, self.page.locator('#ob-main-message').inner_text())
+                saved = [body for body in self.stub.calls if body.get('action') == 'save_options']
+                self.assertTrue(any(body.get('device') is False and body.get('system_proxy') is True for body in saved), saved)
+                self.assertNotIn('First add a server link', self.page.locator('#ob-main-message').inner_text())
+
+    def test_whole_computer_fix_hidden_when_another_vpn_runs(self):
+        from playwright.sync_api import expect
+        self.stub.connected()
+        self.stub.state['auto'] = dict(asked=True, running=False, steps=[], code=None)
+        self.stub.state.setdefault('capabilities', {})['device'] = True
+        self.stub.state['options'] = dict(system_proxy=True, device=False)
+        self.stub.state['session'].update(system_proxy=False, device=False, port=10808)
+        self.stub.state['events'] = [dict(at=1790000000, code='system_proxy_failed', reason='gsettings_unavailable')]
+        self.stub.state['truth'] = dict(other_vpn=True)
+        self.stub.state['game'] = dict(nat=dict(nat_type='cone', udp=True, suitable=True, servers_replied=2))
+        self.open()
+        expect(self.page.locator('#ob-past-fix')).to_be_hidden()
+        self.reopen('ways/game')
+        expect(self.page.locator('#ob-game-nat-whole')).to_be_hidden()
+        # With no other VPN, both buttons are offered.
+        self.stub.state['truth'] = dict(other_vpn=False)
+        self.reopen('ways/game')
+        expect(self.page.locator('#ob-game-nat-whole')).to_be_visible()
+        self.reopen('')
+        expect(self.page.locator('#ob-past-fix')).to_be_visible()
+
+    def test_paste_badge_recognizes_realm_awg_and_naive_links(self):
+        from playwright.sync_api import expect
+        self.stub.state['auto'] = dict(asked=True, running=False, steps=[], code=None)
+        self.open()
+        self.page.locator('#ob-home-own').click()
+        box = self.page.locator('#ob-text')
+        for sample in (
+            'hy2+realm://tok@example.com:443',
+            'awg://priv@example.com:51820',
+            'amneziawg://priv@example.com:51820',
+            'naive://u:p@example.com:443',
+            'naive+https://u:p@example.com:443',
+            'naive+quic://u:p@example.com:443',
+        ):
+            with self.subTest(sample=sample):
+                box.fill(sample)
+                expect(self.page.locator('#ob-paste-found')).to_have_text('Recognized: a server')
+
+    def test_restore_form_retries_after_failure_and_respects_days_button(self):
+        from playwright.sync_api import expect
+        attempts = [0]
+        def flaky(body):
+            attempts[0] += 1
+            if attempts[0] == 1:
+                return dict(ok=False, code='busy')
+            return dict(ok=True, settings=dict(limit_mb=500, days=7, guests=3))
+        self.stub.replies['sharing.saved'] = flaky
+        self.open()
+        self.section('help')
+        self.page.locator('#ob-help > summary').click()
+        self.page.locator('#ob-help > summary').click()
+        for name, value in dict(limit='500', days='7', guests='3').items():
+            expect(self.page.locator('#ob-help-' + name)).to_have_value(value)
+
+        # Second check: clicking a days preset while sharing.saved is in flight must not be overwritten.
+        self.page.reload()
+        self.until("document.querySelector('#ob-hero').dataset.phase !== 'loading'")
+        self.page.evaluate("""() => {
+            window.__savedResolve = null;
+            const origFetch = window.fetch;
+            window.fetch = async (url, init) => {
+                if (typeof init?.body === 'string' && init.body.includes('"sharing.saved"')) {
+                    return new Promise(resolve => {
+                        window.__savedResolve = () => resolve(new Response(
+                            JSON.stringify({ok: true, settings: {limit_mb: 900, days: 30, guests: 2}}),
+                            {status: 200, headers: {'Content-Type': 'application/json'}}));
+                    });
+                }
+                return origFetch(url, init);
+            };
+        }""")
+        self.section('help')
+        self.until("typeof window.__savedResolve === 'function'")
+        self.page.locator('[data-ob-days="7"]').click()
+        expect(self.page.locator('#ob-help-days')).to_have_value('7')
+        before_states = sum(1 for c in self.stub.calls if c.get('action') == 'state')
+        self.page.evaluate("() => window.__savedResolve()")
+        for _ in range(40):
+            if sum(1 for c in self.stub.calls if c.get('action') == 'state') > before_states:
+                break
+            self.page.wait_for_timeout(50)
+        self.page.wait_for_timeout(150)
+        expect(self.page.locator('#ob-help-days')).to_have_value('7')
+        expect(self.page.locator('#ob-help-limit')).to_have_value('2000')
+
 
 if __name__ == '__main__':
     unittest.main()

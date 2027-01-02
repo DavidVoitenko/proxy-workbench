@@ -97,7 +97,8 @@ def prepare(apk, digest, work):
     print("Built and verified both test APKs with identical app contents", flush=True)
 
 
-def sign_pair(work, run, java, source):
+def sign_pair(work, run, java, source, *more):
+    """`more`: other packages under the same new key, each with the name of its signed file."""
     # Android requires matching signers for instrumentation. Never keep or reuse a build key.
     password = secrets.token_urlsafe(32)
     with tempfile.TemporaryDirectory(dir=work) as tmp:
@@ -106,7 +107,7 @@ def sign_pair(work, run, java, source):
             "-storepass:env", "PWB_EPHEMERAL_PASSWORD", "-dname", "CN=Workbench acceptance only",
             "-validity", "1", "-keyalg", "RSA", "-keysize", "3072", stdin=subprocess.DEVNULL,
             env={**os.environ, "PWB_EPHEMERAL_PASSWORD": password})
-        for src, dest in [(source, "app.apk"), ("runner-input.apk", "runner.apk")]:
+        for src, dest in [(source, "app.apk"), ("runner-input.apk", "runner.apk"), *more]:
             run(*java, "TestApk", src, dest, key, input=password.encode("ascii"))
 
 

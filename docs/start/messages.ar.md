@@ -1141,6 +1141,7 @@ order: 1.7
 - تتطلب المشاركة خادمًا نشطًا. لا تعمل دون خادم.
 - لا توجد أجهزة مسموح بها في هذه الجلسة بعد.
 - لا يوجد هنا تطبيق يفتح هذا الرابط. امسح الرمز بهاتفك أو اكتب العنوان.
+- Android keeps this app away from devices in your Wi-Fi. Open the app settings, then Permissions → Nearby devices → Allow. The VPN works without it.
 
 <a id="android-cable"></a>
 
@@ -1159,6 +1160,7 @@ order: 1.7
 - يجب أن يبدأ العنوان بـ https:// وينتهي بمجلد.
 - إصدار أحدث من المطورين. التوقيع صحيح.
 - تطبيق آخر. لا نعرف من أنشأه.
+- The file needs … of free space on this device.
 
 <a id="android-files"></a>
 
@@ -1173,6 +1175,7 @@ order: 1.7
 - تعذر الحفظ. تحقق من وجود مساحة خالية في الهاتف.
 - هذا الملف لتطبيق آخر. اطلب رابطًا عاديًا.
 - اختر ما تريد مشاركته: الخوادم أم التطبيق.
+- The picture was not saved. Check the free space and try again.
 - تعذر الحفظ. تحقق من المساحة الخالية.
 - المساحة المتاحة قليلة جدًا (…).
 - المساحة المتاحة توشك على النفاد (…).

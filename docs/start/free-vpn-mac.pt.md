@@ -23,11 +23,11 @@ O Proxy Workbench é uma VPN grátis e de código aberto para macOS (Apple Silic
 4. Escolha **Internet** à esquerda e pressione **Conectar**. Confirme a senha de administrador do macOS se o sistema pedir para mudar os ajustes de proxy.
 5. Espere aparecer **Você está conectado** ou **Ativado, sem servidor**. Desconecte pelo app ou pelo ícone da barra de menus ao lado do relógio.
 
-Servidores grátis são mantidos por desconhecidos: não abra banco online, senhas nem documentos de trabalho por eles ([É seguro?](is-it-safe.pt.md)). Para programas que ignoram o proxy do sistema, ative [**Todo o computador**](whole-computer.pt.md).
+Servidores grátis são mantidos por desconhecidos: não abra banco online nem documentos de trabalho e não digite senhas por eles ([É seguro?](is-it-safe.pt.md)). Para programas que ignoram o proxy do sistema, ative [**Todo o computador**](whole-computer.pt.md).
 
 ## Por que o macOS diz que não foi possível verificar o app?
 
-A versão para Mac ainda não tem assinatura paga da Apple Developer, então o Gatekeeper avisa mesmo para arquivos legítimos. Essa mensagem não significa que foi encontrado malware. Confira a soma SHA-256 na página de download antes de usar **Abrir Mesmo Assim**.
+A versão para Mac ainda não tem assinatura paga de desenvolvedor da Apple, então o Gatekeeper avisa mesmo para arquivos legítimos. Essa mensagem não significa que foi encontrado malware. Confira a soma SHA-256 na página de download antes de usar **Abrir Mesmo Assim**.
 
 ## Funciona com o Safari?
 
@@ -41,7 +41,7 @@ Não. O macOS não informa de forma confiável ao app qual programa abriu uma co
 
 - **O Safari ainda mostra seu país antigo.** Pause a Retransmissão Privada do iCloud nos ajustes do macOS ou ative [**Todo o computador**](whole-computer.pt.md) ([guia do Safari](safari-mac.pt.md)).
 - **O botão Abrir Mesmo Assim não aparece.** Abra o app uma vez primeiro para o macOS registrar a tentativa; o botão aparece por cerca de uma hora.
-- **Não há botão Concluído.** Você tem o macOS 14 ou anterior. Clique em **Cancelar**, depois clique no app em **Aplicativos** com a tecla Control pressionada, escolha **Abrir** e de novo **Abrir**.
+- **Não há botão Concluído.** Você tem o macOS 14 ou anterior. Clique em **Cancelar**, depois clique no app em **Aplicativos** com a tecla Control pressionada, escolha **Abrir** e clique em **Abrir** novamente.
 - **Outra VPN está ativa.** Desconecte a outra VPN primeiro ou veja [Conectado, mas nada abre](connected-but-nothing-opens.pt.md).
 - **Sem internet após uma falha.** Abra o Proxy Workbench novamente para restaurar os ajustes de proxy ou siga [Corrigir a internet após uma VPN](fix-internet.pt.md).
 

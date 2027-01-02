@@ -43,7 +43,7 @@ Size uyan seçeneği seçin. Her sayfada birkaç kısa adım var.
 
 - **Ücretsiz proxy'ler:** [çalışan ücretsiz proxy bulun](find-free-proxies.tr.md).
 - **Bir listem var:** [listemi denetleyin](check-my-list.tr.md).
-- **Bir program için:** [proxy'leri kendi değiştiren tek bir adres](one-address.tr.md).
+- **Bir program için:** [proxy'leri kendiliğinden değiştiren tek bir adres](one-address.tr.md).
 
 <details markdown="1">
 <summary>Diğer durumlar</summary>
@@ -76,7 +76,7 @@ Size uyan seçeneği seçin. Her sayfada birkaç kısa adım var.
 
 ## Deneyimli kullanıcılar için
 
-Bunların hiçbirine başlamak için ihtiyacınız yok.
+Başlamak için bunların hiçbirine ihtiyacınız yok.
 
 - **`vless://…` gibi bir bağlantıyla kendi sunucunuza bağlanın:** [kendi sunucunuz](i-have-a-key.tr.md).
 - **Kendi güvenli VPN'iniz için ne kiralamalı:** [fiyatlar ve satıcılar](buy-own-vpn.tr.md).

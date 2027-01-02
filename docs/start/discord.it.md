@@ -27,15 +27,15 @@ Se il tuo Mac non ha la scelta dei programmi, attiva **Tutto il computer** per l
 ## Su un telefono Android
 
 1. Apri [Workbench VPN](phone-android.it.md), tocca **Per tutto** e scegli **Chiamate** (oppure apri **Altro** → **Giochi e chiamate**).
-2. Tocca **Connetti**. Se accetti che le altre app vedano il tuo indirizzo, disattiva le altre app in **Altro** → **App che usano la VPN**.
+2. Tocca **Connetti**. Se accetti che le altre app si colleghino direttamente e mostrino il tuo indirizzo ai siti, apri **Altro → App che usano la VPN → Solo quelle scelte** e lascia selezionato solo Discord.
 3. Torna indietro e tocca **Riconnetti ora**, se richiesto. Se Android blocca le connessioni senza VPN, le altre app non avranno accesso a internet.
 
-I server gratuiti spesso bloccano UDP o si scollegano a metà chiamata; per lunghe chat vocali e condivisione schermo, un [tuo server](own-server.it.md) è più stabile. Non inserire la password di Discord su server pubblici gratuiti ([Quanto è sicuro?](is-it-safe.it.md)).
+Alcuni server gratuiti bloccano UDP. Per chiamate lunghe e condivisione dello schermo, valuta un [tuo server](own-server.it.md). Non inserire la password di Discord su server pubblici gratuiti ([Quanto è sicuro?](is-it-safe.it.md)).
 
 ## Se non ha funzionato
 
 - La voce resta su RTC Connecting o No Route. Controlla che **Tutto il computer** sia attivo, poi premi **Un altro server** per trovarne uno che lasci passare UDP.
-- Discord ha smesso di funzionare dopo un aggiornamento. Un aggiornamento può spostare il file del programma. Rimuovi la vecchia riga e scegli di nuovo il nuovo file di Discord.
+- Discord ha smesso di funzionare dopo un aggiornamento. Un aggiornamento può spostare il file del programma. Rimuovi la vecchia riga e seleziona il nuovo file di Discord.
 - La voce funziona solo nel browser. Controlla le regole del firewall o dell’antivirus locale per Discord, come suggerito dall’[assistenza di Discord](https://support.discord.com/hc/articles/360028038312-Voice-Connection-Errors).
 
 Qualcosa non funziona? Chiedi a un’IA o scrivi al progetto su [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

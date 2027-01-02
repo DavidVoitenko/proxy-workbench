@@ -34,7 +34,7 @@ Sozlash paytida hozirgi mamlakatingizni tanlang: [Hiddify](https://apps.apple.co
 
 ### 4. Uydagi kompyuter orqali
 
-iPhone’ingiz Proxy Workbench orqali **Without apps, over this Wi-Fi** (Ilovalarsiz, shu Wi-Fi orqali) usulida ulanganda ([qo‘llanma](phone-iphone.uz.md#2-ilovalarsiz-shu-wi-fi-orqali)), kompyuterda (dastur hozircha inglizcha) **All ways and settings** (Barcha usullar va sozlamalar) → **Choose which sites go through the connection** (Ulanish orqali qaysi saytlar o‘tishini tanlash) → **All except** (Quyidagilardan tashqari hammasi) bo‘limini oching, domenlarni qo‘shing va **Save** (Saqlash) tugmasini bosing.
+iPhone’ingiz Proxy Workbench orqali **Without apps, over this Wi-Fi** (Ilovalarsiz, shu Wi-Fi orqali) usulida ulanganda ([qo‘llanma](phone-iphone.uz.md#2-ilovalarsiz-shu-wi-fi-orqali)), kompyuterda **Barcha usullar va sozlamalar** → **Qaysi saytlar ulanish orqali o‘tishini tanlash** → **Barchasi, bundan tashqari** bo‘limini oching, domenlarni qo‘shing va **Saqlash** tugmasini bosing.
 
 Android va kompyuterlarda bitta ilovani nomi bo‘yicha chiqarib tashlash to‘g‘ridan-to‘g‘ri ishlaydi ([VPN orqali bitta dastur](one-program.uz.md)).
 

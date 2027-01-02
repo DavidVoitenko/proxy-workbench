@@ -54,7 +54,8 @@ textarea:focus {
 }
 
 select {
-  padding: 0 28px 0 12px;
+  padding: 0;
+  padding-inline: 12px 28px;
   border: 1px solid var(--line);
   background-color: var(--bg-input);
   color: var(--ink);

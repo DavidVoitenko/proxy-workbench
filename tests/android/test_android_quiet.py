@@ -207,6 +207,13 @@ class QuietPurityAndWiring(unittest.TestCase):
         self.assertIn('VISIBILITY_SECRET', tunnel)
         self.assertIn('refreshDiscreet(', tunnel)
         self.assertIn('eraseStop(', tunnel)
+        refresh = tunnel[tunnel.index('static void refreshDiscreet('):tunnel.index('static void eraseStop(')]
+        for chan in ('LOST', 'SEEN', '"autonet"', '"safety"', '"data"', '"update"'):
+            self.assertIn(chan, refresh)
+        safety = (PHONE / 'src/check/Safety.java').read_text(encoding='utf-8')
+        self.assertIn('channel.setLockscreenVisibility(Notification.VISIBILITY_SECRET);', safety)
+        autonet = (PHONE / 'src/AutoNetWatch.java').read_text(encoding='utf-8')
+        self.assertIn('channel.setLockscreenVisibility(Notification.VISIBILITY_SECRET);', autonet)
 
         tile = (PHONE / 'src/QuickTile.java').read_text(encoding='utf-8')
         self.assertIn('Discreet.neutralTileKey(', tile)
@@ -258,7 +265,9 @@ class QuietPurityAndWiring(unittest.TestCase):
         safe_en = (ROOT / 'docs/start/is-it-safe.md').read_text(encoding='utf-8')
         safe_ru = (ROOT / 'docs/start/is-it-safe.ru.md').read_text(encoding='utf-8')
         self.assertIn('An app that does not stand out', phone_en)
+        self.assertIn('Quick Settings tile and widget pickers', phone_en)
         self.assertIn('Незаметное приложение', phone_ru)
+        self.assertIn('плитки быстрых настроек и виджета', phone_ru)
         self.assertIn('Erase everything', safe_en)
         self.assertIn('Стереть всё', safe_ru)
         for text in (phone_en, phone_ru, safe_en, safe_ru):

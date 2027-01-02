@@ -17,7 +17,7 @@ Di solito iOS non permette a una normale app VPN di escludere un’altra app per
 
 ### 1. Regola per nome del sito (dominio)
 
-Se un servizio rifiuta la VPN, aggiungi il suo dominio (per esempio quello della tua banca) alle regole di connessione diretta in [Karing](https://apps.apple.com/app/id6472431552) o [Streisand](https://apps.apple.com/app/id6450534064). Le richieste verso quel dominio passano direttamente mentre il resto resta nella VPN.
+Se un servizio rifiuta la VPN, aggiungi il suo dominio (per esempio quello della tua banca) alle regole di connessione diretta in [Karing](https://apps.apple.com/app/id6472431552) o [Streisand](https://apps.apple.com/app/id6450534064). Le richieste verso quel dominio passano direttamente mentre il resto del traffico resta nella VPN.
 
 ### 2. Disattivare la VPN mentre quell’app è aperta
 
@@ -30,7 +30,7 @@ Vedi i passaggi completi in [Avvio automatico VPN su iPhone](iphone-auto-vpn.it.
 
 ### 3. Regole regionali dentro l’app
 
-Scegli il paese in cui ti trovi durante la configurazione: **Regione** (Region) in [Hiddify](https://apps.apple.com/app/id6596777532) o **Paese o Regione** (Country Or Region) in [Karing](https://apps.apple.com/app/id6472431552). Questo fa passare direttamente molti siti locali senza creare un elenco a mano.
+Scegli il paese in cui ti trovi durante la configurazione: **Regione** (Region) in [Hiddify](https://apps.apple.com/app/id6596777532) o **Paese o Regione** (Country Or Region) in [Karing](https://apps.apple.com/app/id6472431552). Così molti siti locali passano direttamente senza dover creare un elenco a mano.
 
 ### 4. Tramite un computer a casa
 

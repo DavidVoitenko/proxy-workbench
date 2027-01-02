@@ -80,8 +80,11 @@ public final class SpareNote {
     private static void require(boolean valid) { if (!valid) throw new OpenNodes.Failure("invalid_json"); }
 
     /** The package for this phone, or null. */
-    File file() {
-        File found = version.isEmpty() ? null : files.get(Updates.fileName(version));
+    File file() { return file(Updates.fileName(version)); }
+
+    /** The package with this release name, or null. */
+    File file(String name) {
+        File found = version.isEmpty() ? null : files.get(name);
         return found != null && found.whole && found.size <= Updates.MAX_APK ? found : null;
     }
 }

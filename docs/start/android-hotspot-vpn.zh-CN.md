@@ -11,7 +11,7 @@ order: 2.2
 
 [English](android-hotspot-vpn.md)
 
-标准 Android 会把热点流量直接发送给移动运营商，并绕过任何 VPN 应用（[Android 热点](https://support.google.com/android/answer/9059108)、[VpnService](https://developer.android.com/reference/android/net/VpnService)）。这就是连接到您热点的设备仍会看到您原本地址的原因。要让它们也经过 VPN，请在 **Workbench VPN** 中开启 **共享 VPN**。
+标准 Android 会把热点流量直接发送给移动运营商，并绕过所有 VPN 应用（[Android 热点](https://support.google.com/android/answer/9059108)、[VpnService](https://developer.android.com/reference/android/net/VpnService)）。这就是连接到您热点的设备仍会看到您原本的地址的原因。要让它们也经过 VPN，请在 **Workbench VPN** 中开启 **共享 VPN**。
 
 开启热点后，**Workbench VPN** 主界面会显示这行文字：**“您正在共享网络。这些设备的流量会绕过 VPN。”**
 

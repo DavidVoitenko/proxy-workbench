@@ -18,12 +18,12 @@ Na Android TV, Google TV (Android 8+) e Fire TV (Fire OS 7+), você pode instala
 ## Como instalar na Android TV, Google TV ou Fire TV
 
 1. Confira o sistema da TV em **Configurações → Sobre** ([guia por marca](tv-brands.pt.md)). Você precisa de Android 8 ou mais recente, ou Fire OS 7 ou mais recente ([guia do Fire TV](fire-tv.pt.md)).
-2. Envie o APK (`android-arm64.apk`, ou `android-armv7.apk` se recusar) para a TV pelo navegador da TV/Downloader pela [página de download](https://proxyworkbench.com/download.pt.html), por pen drive USB ou por **Compartilhar por Wi-Fi** de um celular Android ([detalhes](android-tv.pt.md)).
+2. Envie o APK (`android-arm64.apk`, ou `android-armv7.apk` se for recusado) para a TV usando o navegador da TV ou o Downloader na [página de download](https://proxyworkbench.com/download.pt.html), um pen drive USB ou **Compartilhar por Wi-Fi** a partir de um celular Android ([detalhes](android-tv.pt.md)).
 3. Libere as opções do desenvolvedor (pressione OK 7 vezes em Número da versão/nome do aparelho) e permita instalar apps desconhecidos pelo navegador, Downloader ou gerenciador de arquivos.
 4. Instale e abra o **Workbench VPN**. O foco já fica em **Conectar**: pressione **OK**, escolha **Entendi, conectar** ou **Sem servidores de outras pessoas** e confirme o pedido de VPN do Android.
 5. Desative depois a permissão de apps desconhecidos. Use **Mais → Ativar automaticamente** se quiser a VPN sempre ativa após reiniciar.
 
-Servidores grátis são mantidos por desconhecidos e podem cair durante vídeos: não entre em contas sensíveis por eles ([É seguro?](is-it-safe.pt.md)). Para assistir todo dia com estabilidade, [seu próprio servidor](own-server.pt.md) funciona melhor.
+Servidores grátis são mantidos por desconhecidos e podem cair durante vídeos: não entre em contas importantes por eles ([É seguro?](is-it-safe.pt.md)). Para assistir todo dia com estabilidade, [seu próprio servidor](own-server.pt.md) funciona melhor.
 
 ## Posso instalar o app em TV Samsung, LG ou Apple TV?
 
@@ -39,9 +39,9 @@ Geralmente não. O botão de transmitir ou AirPlay dentro de um app de vídeo ma
 
 ## Se não funcionou
 
-- **O APK não instala.** Confirme Android 8 ou mais recente e tente `android-armv7.apk`.
+- **O APK não instala.** Confirme se é Android 8 ou mais recente e tente `android-armv7.apk`.
 - **Não aparece o pedido de VPN do Android.** Algumas TV boxes removem a tela de VPN do sistema. Use um cabo HDMI ou um roteador.
-- **A TV perdeu internet depois que o compartilhamento manual de proxy parou.** Desative o proxy manual nas configurações de rede da TV.
+- **A TV perdeu a internet depois que o compartilhamento manual de proxy parou.** Desative o proxy manual nas configurações de rede da TV.
 - **O vídeo trava ou para em servidores grátis.** Troque para outro país ou use [seu próprio servidor](own-server.pt.md).
 
 Algo não funcionou? Pergunte a uma IA ou escreva para o projeto no [Telegram](https://t.me/david1799) ou no [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

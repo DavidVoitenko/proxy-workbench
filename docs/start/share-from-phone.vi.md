@@ -24,7 +24,7 @@ Bạn đang bật VPN trên điện thoại và muốn chia sẻ sang điện th
    - Android có Workbench VPN: chạm **Kết nối qua điện thoại này**. Mọi ứng dụng đều đi qua điện thoại thứ nhất, kể cả cuộc gọi và trò chơi qua UDP nếu máy chủ hỗ trợ UDP.
    - iPhone: mở trang cài đặt, sao chép địa chỉ `/proxy.pac`, rồi mở Cài đặt → Wi-Fi → i → Định cấu hình proxy → Tự động và dán vào ô URL (hoặc nhập **Địa chỉ** và **Cổng** thủ công).
    - Android chưa cài ứng dụng: mở cài đặt của mạng Wi-Fi này, chọn proxy thủ công rồi nhập **Địa chỉ** và **Cổng**.
-5. Khi điện thoại thứ hai mở một trang web qua proxy, chạm **Cho phép** trên điện thoại Android thứ nhất.
+5. Khi điện thoại thứ hai mở một trang web qua proxy, chạm **Có, cho phép** trên điện thoại Android thứ nhất.
 
 ## Máy tính qua cáp USB hoặc dưới dạng proxy từ Android
 
@@ -34,7 +34,7 @@ Bạn đang bật VPN trên điện thoại và muốn chia sẻ sang điện th
 2. Khi dùng cáp USB (Windows, Linux, hoặc macOS nếu hỗ trợ USB Ethernet), hãy nối cáp dữ liệu và bật chia sẻ kết nối qua USB trong cài đặt mạng Android trước. Khi dùng không dây, hãy bật điểm phát sóng hoặc dùng cùng mạng Wi-Fi.
 3. Mở **Thêm → Chia sẻ VPN** rồi chạm **Bật chia sẻ**. Ứng dụng sẽ hiện **Địa chỉ**, **Cổng** nội bộ (thường là `8899`) và liên kết `/proxy.pac`.
 4. Trên máy tính, đặt URL `/proxy.pac` đó hoặc cấu hình thủ công HTTP/HTTPS với **Địa chỉ** và **Cổng** (để trống tên đăng nhập và mật khẩu): Windows (Cài đặt → Mạng và Internet → Proxy), macOS (Cài đặt hệ thống → Mạng → Chi tiết → Proxy), cài đặt mạng Linux, hoặc một chương trình riêng lẻ.
-5. Mở bất kỳ trang web nào trên máy tính rồi chạm **Cho phép** trên điện thoại Android.
+5. Mở bất kỳ trang web nào trên máy tính rồi chạm **Có, cho phép** trên điện thoại Android.
 
 Chỉ những ứng dụng dùng proxy mới gửi lưu lượng TCP qua điện thoại. Trò chơi dùng UDP và ứng dụng bỏ qua proxy có thể làm lộ địa chỉ của bạn. Khi dùng xong, hãy khôi phục cài đặt proxy cũ. Nếu việc chia sẻ dừng lại, điện thoại sẽ thử bật lại khi VPN kết nối lại. Địa chỉ điểm phát sóng mới có thể cần bạn cho phép lại.
 

@@ -19,16 +19,14 @@ Aplikasi mulai dari daftar yang diperiksa beberapa jam lalu, lalu mengambil daft
 
 Cara ini berfungsi di komputer dan [di ponsel Android](#di-ponsel-android).
 
-**Tombol yang Anda perlukan: Find (Cari)**
+**Tombol yang Anda perlukan: Cari**
 
 ## Yang perlu dilakukan
 
-Program di komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa Inggris. Jadi, nama tombolnya ditulis dalam bahasa Inggris dengan artinya dalam tanda kurung.
-
-1. Buka Proxy Workbench, lalu pilih **Check** (Periksa) di sebelah kiri. Belum punya aplikasinya? [Unduh](https://proxyworkbench.com/download.id.html) dan [buka dengan aman](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Buka Proxy Workbench, lalu pilih **Periksa** di sebelah kiri. Belum punya aplikasinya? [Unduh](https://proxyworkbench.com/download.id.html) dan [buka dengan aman](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Ketik situs yang harus dibuka oleh proxy, atau biarkan kosong. Periksa hanya situs yang boleh Anda periksa.
-3. Tekan **Find** (Cari). Baris di bawah menghitung: **Found 7 / 20** (Ditemukan 7 / 20). Pencarian memerlukan waktu hingga tiga menit.
-4. Tekan **Copy** (Salin). Alamat yang berfungsi kini berada di papan klip Anda, satu per baris.
+3. Tekan **Cari**. Baris di bawah menghitung: **Ditemukan 7 / 20**. Pencarian memerlukan waktu hingga tiga menit.
+4. Tekan **Salin**. Alamat yang berfungsi kini berada di papan klip Anda, satu per baris.
 5. Tempel salah satu alamat, atau seluruh daftar jika program Anda menerimanya, ke pengaturan proxy program itu. Atau biarkan aplikasi menggantinya sendiri: [Satu alamat untuk program saya](one-address.id.md).
 
 ![Aplikasi telah menemukan proxy yang berfungsi](../assets/screenshots/open/quick-start-found.webp)
@@ -44,13 +42,13 @@ Program di komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa
 
 ## Jika tidak berhasil
 
-- **Hanya sedikit atau tidak ada yang ditemukan.** Buka **More settings** (Pengaturan lain), kosongkan kolom **Countries** (Negara), centang **All enabled sources** (Semua sumber yang aktif), lalu tekan **Find** (Cari) lagi.
-- **Tidak membuka Telegram atau YouTube.** Buka **More settings** (Pengaturan lain), pilih itu di **What do you need?** (Apa yang Anda perlukan?), lalu cari lagi.
-- **Lambat, atau situs menganggap Anda robot.** Centang **Only fast** (Hanya cepat) atau **Only clean** (Hanya bersih) di bawah **Find** (Cari), lalu cari lagi. Pencarian lalu memakan waktu lebih lama.
-- **“Service unavailable.” (Layanan tidak tersedia.)** Situsnya sendiri tidak menjawab atau meminta Anda menunggu. Periksa alamatnya dan coba lagi nanti.
+- **Hanya sedikit atau tidak ada yang ditemukan.** Buka **Setelan lainnya**, kosongkan kolom **Negara**, centang **Semua sumber yang aktif**, lalu tekan **Cari** lagi.
+- **Tidak membuka Telegram atau YouTube.** Buka **Setelan lainnya**, pilih salah satunya di **Apa yang Anda perlukan?**, lalu cari lagi.
+- **Lambat, atau situs menganggap Anda robot.** Centang **Hanya yang cepat** atau **Hanya yang bersih** di bawah **Cari**, lalu cari lagi. Pencarian akan memakan waktu lebih lama.
+- **“Layanan tidak tersedia.”** Situsnya sendiri tidak menjawab atau meminta Anda menunggu. Periksa alamatnya dan coba lagi nanti.
 - **Sejam lalu berfungsi, sekarang tidak.** Itu normal untuk proxy gratis. Periksa lagi tepat sebelum memakainya.
-- **Ingin tahu mengapa proxy gagal.** Pilih **Proxies** (Proxy) di sebelah kiri, buka **More settings** (Pengaturan lain), lalu pilih **Failed** (Gagal).
+- **Ingin tahu mengapa proxy gagal.** Pilih **Proxy** di sebelah kiri, buka **Setelan lainnya**, lalu pilih **Gagal**.
 - **Internet rumah melambat selama pencarian.** Banyak koneksi sekaligus membebani router kecil. Aplikasi melambat saat router menolaknya. Tunggu sampai pencarian selesai.
-- **Nama di sebelah kiri berbeda.** **Advanced mode** (Mode lanjutan) sedang aktif. Tekan di bagian atas untuk kembali ke tampilan sederhana yang dijelaskan halaman ini.
+- **Nama di sebelah kiri berbeda.** **Lanjutan** sedang aktif. Tekan di bagian atas untuk kembali ke tampilan sederhana yang dijelaskan halaman ini.
 
 Ada yang tidak berfungsi? Tanyakan kepada AI atau tulis ke proyek di [Telegram](https://t.me/david1799) atau [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

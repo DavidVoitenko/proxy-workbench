@@ -57,11 +57,9 @@ VPN có thể để sót cài đặt proxy hoặc DNS. Trước tiên hãy khở
 
 ## Nếu VPN là Proxy Workbench
 
-Chương trình trên máy tính chưa có bằng tiếng Việt và hiển thị bằng tiếng Anh. Vì vậy, tên các nút của chương trình ở đây được viết bằng tiếng Anh, kèm nghĩa trong ngoặc.
-
-- **Disconnect** (Ngắt kết nối) trả lại các cài đặt Internet mà ứng dụng đã thay đổi.
-- Sau khi bị treo, hãy mở lại ứng dụng. Nếu ứng dụng báo cài đặt chưa được khôi phục, nhấn **Details** (Chi tiết), rồi nhấn **Restore the settings** (Khôi phục cài đặt).
-- Bạn đã bật DNS mã hóa cho toàn bộ máy tính? Nhấn **Put the previous settings back** (Đặt lại cài đặt trước đó).
+- **Ngắt kết nối** trả lại các cài đặt Internet mà ứng dụng đã thay đổi.
+- Sau khi bị treo, hãy mở lại ứng dụng. Nếu ứng dụng báo cài đặt chưa được khôi phục, nhấn **Chi tiết**, rồi nhấn **Khôi phục cài đặt**.
+- Bạn đã bật DNS mã hóa cho toàn bộ máy tính? Nhấn **Khôi phục cài đặt cũ**.
 - Để gỡ sạch mọi thứ, làm theo hướng dẫn [Gỡ ứng dụng](remove-the-app.vi.md).
 
 Ứng dụng chỉ hoàn tác những thay đổi do chính nó tạo ra. Những gì VPN khác để lại, bạn cần tự xóa theo các bước ở trên.

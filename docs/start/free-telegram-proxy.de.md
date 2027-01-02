@@ -19,7 +19,7 @@ order: 7.5
 
 Der Betreiber des Proxys kann Ihre IP-Adresse und den Zeitpunkt der Verbindung sehen. Telegram verschlüsselt Ihre Nachrichten, sodass der Betreiber sie nicht lesen kann. Geben Sie Ihren Anmeldecode niemals weiter.
 
-Wenn dieser MTProto-Proxy einen Kanal bewirbt, erscheint der Kanal in Ihrer Chatliste. Vor der Anmeldung können wir das nicht prüfen. Sie können den Proxy wechseln oder ausschalten.
+Wenn ein MTProto-Proxy einen Kanal bewirbt, erscheint der Kanal in Ihrer Chatliste. Vor der Anmeldung können wir das nicht prüfen. Sie können den Proxy wechseln oder ausschalten.
 
 ## Wenn keine Nachrichten mehr ankommen
 
@@ -54,7 +54,7 @@ Für diese Listen wird der Zugriff auf Webseiten geprüft. Probieren Sie den Pro
 
 - **Auf der Serverseite** öffnen Sie [servers.de.html](https://proxyworkbench.com/servers.de.html#links-proxies) und kopieren `proxies/socks5.txt`. Prüfungen auf GitHub aktualisieren die Datei alle 3 Stunden. Falls GitHub nicht erreichbar ist, nutzen Sie den Link **Spiegelserver**. Fügen Sie eine Adresse in die Proxy-Einstellungen von Telegram ein.
 - **In der Computer-App:** Wählen Sie **Prüfen → Weitere Einstellungen**, wählen Sie unter **Wofür brauchen Sie den Proxy?** die Option **Telegram-Webseite** und klicken Sie auf **Suchen**. Klicken Sie auf **Kopieren** für eine Liste funktionierender Adressen, oder schalten Sie **Gateway** (`127.0.0.1:8899`) ein und klicken Sie auf **In Telegram Desktop öffnen**. Siehe [Funktionierende kostenlose Proxys finden](find-free-proxies.de.md) und [Eine Adresse für mein Programm](one-address.de.md).
-- **Auf einem Android-Handy:** Öffnen Sie in **Workbench VPN** **Mehr → Kostenlose Proxys → Proxys suchen**, filtern Sie nach **SOCKS5**, kopieren Sie eine Adresse und fügen Sie sie in den Proxy-Einstellungen von Telegram ein.
+- **Auf einem Android-Handy:** Öffnen Sie in **Workbench VPN** **Mehr → Kostenlose Proxys → Proxys suchen**, filtern Sie nach **SOCKS5**, kopieren Sie eine Adresse und fügen Sie sie in die Proxy-Einstellungen von Telegram ein.
 
 ## Was Sie über kostenlose Proxys für Telegram wissen sollten
 

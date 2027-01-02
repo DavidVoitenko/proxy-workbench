@@ -35,7 +35,7 @@ order: 3.5
 1. برنامهٔ **Hiddify Proxy & VPN** را از [App Store](https://apps.apple.com/app/id6596777532) نصب کنید (سازنده: Holistic Resilience، نسخهٔ iPadOS 15.5 یا جدیدتر). اگر در منطقهٔ شما نیست، **Karing** را از [App Store](https://apps.apple.com/app/id6472431552) نصب کنید (سازنده: Supernova Nebula LLC، نسخهٔ iPadOS 15.0 یا جدیدتر).
 2. [صفحهٔ سرورها](https://proxyworkbench.com/servers.fa.html) را روی iPad باز کنید و تا **کشورها** پایین بروید.
 3. در Hiddify، در ردیف هر کشوری به‌جز کشور خودتان روی **Hiddify** بزنید، **افزودن پروفایل؟** (Add profile?) ← **باشه** (OK) را تأیید کنید و روی **برای اتصال ضربه بزنید** (Tap to connect) بزنید. در Karing روی **کپی کردن پیوند** بزنید و آن را همان‌طور که در [راهنمای iPhone و iPad](iphone-without-computer.fa.md#اگر-hiddify-در-app-store-شما-نیست) نشان داده شده وارد کنید.
-4. وقتی iPadOS اجازه خواست، پیکربندی VPN را مجاز کنید ([Apple](https://support.apple.com/en-gb/guide/platform-support/sup7e57396ba/web)) و منتظر **متصل شد** (Connected) بمانید.
+4. وقتی iPadOS اجازه خواست، پیکربندی VPN را مجاز کنید ([Apple](https://support.apple.com/en-gb/guide/platform-support/sup7e57396ba/web)) و منتظر **وصل شد** (Connected) بمانید.
 
 همچنین می‌توانید iPad را [از راه رایانه](phone-iphone.fa.md) یا [از گوشی Android](android-hotspot-vpn.fa.md) وصل کنید.
 

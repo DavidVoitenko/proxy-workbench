@@ -37,7 +37,7 @@ Bu serverləri tanımadığınız şəxslər işlədir və hansı saytları açd
 4. Hiddify **Profil əlavə edilsin?** (Add profile?) deyə soruşur. **OK** düyməsinə toxunun və siyahı əlavə olunanadək gözləyin.
 5. Böyük dairəvi **Qoşulmaq üçün toxunun** (Tap to connect) düyməsinə basın. Hiddify ən sürətli serveri özü seçir.
 6. iPhone VPN konfiqurasiyası barədə soruşur: **Allow** düyməsinə toxunun, sonra iPhone-un passcode kodunu daxil edin. Bunu yalnız bir dəfə edirsiniz.
-7. **Qoşuldu** (Connected) yazısını gözləyin və əvvəllər açılmayan saytı açın.
+7. **Qoşulub** (Connected) yazısını gözləyin və əvvəllər açılmayan saytı açın.
 
 VPN-i söndürmək üçün həmin böyük düyməyə toxunun. Pulsuz serverlər uzun müddət işləmir. Saytlar açılmamağa başlasa, profil kartındakı iki oxlu düyməyə toxunun, Hiddify yeni siyahını götürəcək.
 

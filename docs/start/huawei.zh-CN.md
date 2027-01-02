@@ -28,16 +28,16 @@ order: 2.3
 
 1. 打开[下载页面](https://proxyworkbench.com/download.zh-CN.html#android)，下载 `ARM64` 的 `.apk` 文件。
 2. 打开 设置 → 安全（或 安全与隐私）→ 更多安全设置 → 安装外部来源应用，允许您的浏览器安装应用。
-3. 打开已下载的 `.apk`。如果 HarmonyOS 纯净模式提示该应用非华为应用市场来源，仅在您是从我们官方页面下载并核对了 SHA-256 后才继续安装。
+3. 打开已下载的 `.apk`。如果 HarmonyOS 纯净模式提示该应用非华为应用市场来源，只有确认它是从我们官方页面下载且已核对 SHA-256 时，才继续安装。
 4. 打开 Workbench VPN，依次点按 **开始** 和 **连接**，然后同意 VPN 连接提示。
 5. 关闭第 2 步中开启的外部来源安装权限。您也可以打开 设置 → 电池 → 应用启动管理，找到 Workbench VPN，关闭自动管理并保持允许后台活动，防止系统关闭 VPN。
 
-免费服务器属于陌生人，对方能看到您访问了哪些网站。请勿通过免费服务器使用银行或输入密码（[是否安全？](is-it-safe.zh-CN.md)）。
+免费服务器属于陌生人，对方能看到您访问了哪些网站。请勿通过免费服务器使用网银或输入密码（[是否安全？](is-it-safe.zh-CN.md)）。
 
 ## 如果没有成功
 
 - 文件无法打开或提示不兼容。您的设备可能运行的是 HarmonyOS NEXT (5+) 或 EMUI 5 及更早版本。请改用[电脑](tv-console-router.zh-CN.md)或 [Android 手机](share-from-phone.zh-CN.md)提供的 Wi-Fi 代理，或[使用自己服务器的路由器](home-router.zh-CN.md)。
 - 系统提示恶意软件或病毒。请立即停止，不要绕过警告；请在下载页面核对文件的 SHA-256。
-- 息屏后 VPN 断开。请检查第 5 步中的应用启动管理电池设置。
+- 息屏后 VPN 断开。请检查第 5 步中电池里的应用启动管理设置。
 
 遇到问题？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

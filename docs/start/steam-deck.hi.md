@@ -18,13 +18,13 @@ order: 19.5
 शुरुआती सेटअप स्क्रीन पर प्रॉक्सी भरने की जगह नहीं होती, और सामान्य Android हॉटस्पॉट VPN को छोड़ देता है। Steam Deck को ऐसे नेटवर्क से जोड़ें जिसमें पहले से VPN चल रहा हो:
 
 - [अपने सर्वर वाला राउटर](home-router.hi.md), या [Linux पर होम गेटवे](home-gateway.hi.md)।
-- एक Windows कंप्यूटर जिस पर **Entire computer** (पूरा कंप्यूटर) के साथ Proxy Workbench चल रहा हो और हॉटस्पॉट के लिए इंटरनेट शेयरिंग सेटअप हो (देखें [Xbox](xbox.hi.md))।
+- एक Windows कंप्यूटर जिस पर **पूरा कंप्यूटर** के साथ Proxy Workbench चल रहा हो और हॉटस्पॉट के लिए इंटरनेट शेयरिंग सेटअप हो (देखें [Xbox](xbox.hi.md))।
 
 [Valve की गाइड](https://help.steampowered.com/en/faqs/view/69E3-14AF-9764-4C28) के अनुसार, LCD मॉडल बैटरी स्टोरेज मोड में आते हैं: Deck चालू करने से पहले कुछ देर के लिए चार्जर लगाएँ।
 
 ## Gaming Mode में VPN
 
-Desktop Mode में WireGuard प्रोफ़ाइल जोड़ने से यह NetworkManager के अंदर रहता है और रीड-ओनली SteamOS सिस्टम फ़ाइलें नहीं बदलता ([Steam Deck Desktop FAQ](https://help.steampowered.com/en/faqs/view/671A-4453-E8D2-323C)):
+Desktop Mode में WireGuard प्रोफ़ाइल जोड़ने से यह NetworkManager के अंदर रहती है और रीड-ओनली SteamOS सिस्टम फ़ाइलें नहीं बदलता ([Steam Deck Desktop FAQ](https://help.steampowered.com/en/faqs/view/671A-4453-E8D2-323C)):
 
 1. STEAM → Power → Switch to Desktop दबाएँ (दायाँ ट्रैकपैड माउस चलाता है; STEAM + X कीबोर्ड खोलता है)।
 2. [अपने सर्वर](i-have-a-key.hi.md) के लिए WireGuard `.conf` फ़ाइल सहेजें और उसे Steam Deck पर कॉपी करें।

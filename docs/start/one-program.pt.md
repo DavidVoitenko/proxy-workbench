@@ -18,7 +18,7 @@ Um jogo ou aplicativo de banco não funciona com a VPN? Deixe-o acessar a intern
 1. Abra o Proxy Workbench e escolha **Internet** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://proxyworkbench.com/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Pressione **Todos os métodos e ajustes** e depois **Escolher quais sites usam a conexão**.
 3. Em **Apps sem VPN**, pressione **Escolher um aplicativo** e escolha o arquivo dele. A alteração é salva na hora.
-4. O programa abre outro, como um jogo aberto por um inicializador? Adicione esse outro também.
+4. O programa abre outro, como um jogo iniciado por um inicializador? Adicione esse outro também.
 
 Nesses programas, os sites veem seu próprio endereço. A lista fica inativa enquanto **Sempre ocultar meu endereço** estiver ativado. Em um Mac com macOS 27, esse botão não aparece: o sistema não diferencia os programas. Escolha **Todos, exceto** e informe os sites no lugar.
 
@@ -32,8 +32,8 @@ O navegador e todos os outros programas continuam acessando a internet como ante
 
 ## No celular Android
 
-1. Em [Workbench VPN](phone-android.pt.md), toque em **Mais** e depois em **Aplicativos que usam a VPN**.
-2. Desative os aplicativos que devem ficar de fora. Há espaço para 50.
+1. No [Workbench VPN](phone-android.pt.md), toque em **Mais** e depois em **Aplicativos que usam a VPN**.
+2. Desative os aplicativos que devem ficar de fora. É possível desativar até 50.
 
 ## Se não funcionou
 

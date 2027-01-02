@@ -110,6 +110,12 @@ type session struct {
 func start(t *testing.T, r openRequest) *session {
 	swap(t, &glance, 100*time.Millisecond)
 	swap(t, &retry, 200*time.Millisecond)
+	for _, late := range []*time.Duration{&refusedSoon, &refusedLate} {
+		swap(t, late, 300*time.Millisecond)
+	}
+	for _, late := range []*time.Duration{&unservedSoon, &unservedLate} {
+		swap(t, late, 2400*time.Millisecond)
+	}
 	return startCalm(t, r)
 }
 

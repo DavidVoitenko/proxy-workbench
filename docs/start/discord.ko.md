@@ -17,14 +17,12 @@ Discord 채팅이 열리지 않거나, 음성이 RTC Connecting 또는 No Route�
 
 ## Discord만 VPN을 거치게 하기 (Windows와 Linux)
 
-컴퓨터 프로그램은 아직 한국어로 제공되지 않으며 영어로 표시됩니다. 따라서 여기서는 프로그램 버튼 이름을 영어로 쓰고, 뜻을 괄호 안에 적었습니다.
+1. Proxy Workbench를 열고 **인터넷**을 선택하세요. **모든 방법 및 설정**을 누른 다음 **연결을 거칠 사이트 선택**을 누르세요.
+2. 다른 프로그램이 실제 주소를 사용해도 괜찮을 때만 계속하세요. **프로그램** 아래에서 **이 프로그램만 VPN 사용**을 선택하고 **프로그램 선택**을 눌러 Discord를 고르세요(업데이트로 버전 폴더 안에 들어 있다면 그 안의 Discord 실행 파일을 고르세요).
+3. 앱이 프로그램별로 경로를 나누고 UDP를 전달할 수 있도록 <b>전체 컴퓨터, 모든 프로그램 (VPN)</b>을 켜세요.
+4. **저장**을 누른 다음 **연결**을 누르세요 ([VPN을 거칠 항목 선택](whole-computer.ko.md)).
 
-1. Proxy Workbench를 열고 **Internet** (인터넷)을 선택하세요. **All ways and settings** (모든 방법 및 설정)를 누른 다음 **Choose which sites go through the connection** (연결을 거칠 사이트 선택)을 누르세요.
-2. 다른 프로그램이 실제 주소를 사용해도 괜찮을 때만 계속하세요. **Programs** (프로그램) 아래에서 **Only these programs through the VPN** (이 프로그램만 VPN 사용)을 선택하고 **Choose a program** (프로그램 선택)을 눌러 Discord를 고르세요(업데이트로 버전 폴더 안에 들어 있다면 그 안의 Discord 실행 파일을 고르세요).
-3. 앱이 프로그램별로 경로를 나누고 UDP를 전달할 수 있도록 **Whole computer, every program (VPN)** (전체 컴퓨터, 모든 프로그램 (VPN))을 켜세요.
-4. **Save** (저장)를 누른 다음 **Connect** (연결)를 누르세요 ([VPN을 거칠 항목 선택](whole-computer.ko.md)).
-
-Mac에 프로그램 선택 기능이 없다면 음성 통화에는 **Entire computer** (전체 컴퓨터)를 켜고, 웹 채팅에는 **Only sites from my list** (내 목록의 사이트만)를 사용하세요.
+Mac에 프로그램 선택 기능이 없다면 음성 통화에는 **전체 컴퓨터**를 켜고, 웹 채팅에는 **내 목록의 사이트만**을 사용하세요.
 
 ## Android 휴대전화에서
 
@@ -36,7 +34,7 @@ Mac에 프로그램 선택 기능이 없다면 음성 통화에는 **Entire comp
 
 ## 작동하지 않을 때
 
-- 음성이 RTC Connecting 또는 No Route에서 멈춰요. **Entire computer** (전체 컴퓨터)가 켜져 있는지 확인한 다음 **Another server** (다른 서버)를 눌러 UDP를 전달하는 서버를 찾으세요.
+- 음성이 RTC Connecting 또는 No Route에서 멈춰요. **전체 컴퓨터**가 켜져 있는지 확인한 다음 **다른 서버**를 눌러 UDP를 전달하는 서버를 찾으세요.
 - 업데이트 뒤 Discord가 안 돼요. 업데이트로 프로그램 파일 위치가 바뀔 수 있어요. 기존 줄을 지우고 새 Discord 파일을 다시 선택하세요.
 - 브라우저에서만 음성이 돼요. [Discord 지원 문서](https://support.discord.com/hc/articles/360028038312-Voice-Connection-Errors)의 안내대로 방화벽이나 백신의 Discord 규칙을 확인하세요.
 

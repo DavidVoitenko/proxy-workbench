@@ -15,7 +15,7 @@ order: 9
 
 ## Un programa sin VPN, en un ordenador
 
-1. Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://proxyworkbench.com/download.es.html) y [ábrala con seguridad](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://proxyworkbench.com/download.es.html) y [ábrala de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Pulse **Todas las opciones y ajustes** y después **Elegir qué sitios pasan por la conexión**.
 3. En **Programas sin VPN**, pulse **Elegir un programa** y seleccione su archivo. Se guardará al momento.
 4. ¿El programa abre otro, como un juego desde un lanzador? Añada también ese otro.
@@ -37,7 +37,7 @@ El navegador y los demás programas seguirán conectándose como siempre.
 
 ## Si no funciona
 
-- **El programa sigue pasando por la VPN.** Ciérrelo y vuelva a abrirlo. En Linux, seleccione el propio programa, normalmente en `/usr/lib` o `/opt`. Este método no funciona con Snap, Flatpak ni AppImage.
+- **El programa sigue pasando por la VPN.** Ciérrelo y vuelva a abrirlo. En Linux, elija el archivo del programa, normalmente en `/usr/lib` o `/opt`. Este método no funciona con Snap, Flatpak ni AppImage.
 - **La fila dice «no encontrado».** Una actualización ha movido el programa. Quite la fila y vuelva a seleccionarlo.
 - **El programa no tiene un campo para el proxy.** En ese caso, es más fácil usar [**Todo el ordenador**](whole-computer.es.md) y dejar fuera una lista de programas.
 

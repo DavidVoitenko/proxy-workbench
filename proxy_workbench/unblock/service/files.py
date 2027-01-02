@@ -18,6 +18,7 @@ import time
 import zipfile
 
 from proxy_workbench.base.held import BRIEF, patiently
+from proxy_workbench.base.startup_help import disk_full
 from ..nodes.model import UnblockError, unique
 from .jobs import Reported, action, blocking, code_of, job
 from .tools import Tool, agreed, local_path, stopper, through
@@ -473,9 +474,9 @@ class Uploads:
             try:
                 with open(self._path, 'ab') as stream:
                     stream.write(raw)
-            except OSError:
+            except OSError as exc:
                 self._drop()                # The end of the file is unknown now.
-                raise UnblockError('disk_full') from None
+                raise UnblockError('disk_full' if disk_full(exc) else 'storage_failed') from None
             self._done, self._seen = self._done + len(raw), self._clock()
             return self._done
 

@@ -2,7 +2,7 @@
 layout: guide
 lang: fr
 title: "Comparer les prix selon les pays sans VPN"
-description: "Où trouver les prix régionaux librement sans VPN, avec les liens officiels des boutiques et de l’aide."
+description: "Où consulter les prix régionaux sans VPN, avec les liens officiels des boutiques et de l’aide."
 entrance: proxies
 order: 24.5
 ---
@@ -11,9 +11,9 @@ order: 24.5
 
 [English](prices-across-countries.md)
 
-Vous voulez voir combien coûte une application, un abonnement ou un appareil dans d’autres pays, sans installer un VPN juste pour vérifier des prix publics. De nombreux services publient leurs boutiques régionales ou leurs règles tarifaires librement.
+Vous voulez voir combien coûte une application, un abonnement ou un appareil dans d’autres pays, sans installer un VPN juste pour vérifier des prix publics. De nombreux services publient ouvertement leurs boutiques régionales ou leurs règles tarifaires.
 
-1. Ouvrez une fenêtre de navigation privée pour que votre compte connecté et vos cookies ne bloquent pas les pages sur votre pays de facturation.
+1. Ouvrez une fenêtre de navigation privée pour que votre compte connecté et vos cookies ne forcent pas l’affichage sur votre pays de facturation.
 2. Consultez les pages officielles qui s’ouvrent sans VPN :
    - **Apple** : [Choisir votre pays ou région](https://www.apple.com/choose-country-region/) et [Règles de région du compte Apple](https://support.apple.com/en-us/102400).
    - **Spotify** : [Sélectionner votre pays ou région](https://www.spotify.com/select-your-country-region/) et [Paramètres de pays ou région](https://support.spotify.com/us/article/country-region-settings/).
@@ -22,7 +22,7 @@ Vous voulez voir combien coûte une application, un abonnement ou un appareil da
    - **Google Play et YouTube** : [Règles de pays Google Play](https://support.google.com/googleplay/answer/7431675) et [YouTube Premium](https://support.google.com/youtube/answer/6307365).
 3. Sur les autres boutiques, cherchez un sélecteur de pays ou de devise en bas de page avant d’activer un VPN ou un proxy.
 4. Si une page publique masque encore son prix selon l’adresse IP et que vous voulez comparer plusieurs pays à la fois, utilisez [Une page vue de plusieurs pays](../proxies/page-from-countries.md) dans Proxy Workbench.
-5. Lisez les règles finales de paiement avant de vous fier à un montant : les prix affichés peuvent exclure les taxes, la livraison ou les frais de conversion bancaire, et les boutiques numériques demandent généralement un moyen de paiement local tout en limitant la fréquence de changement de pays.
+5. Lisez les règles finales de paiement avant de vous fier à un montant : les prix affichés peuvent ne pas inclure les taxes, la livraison ou les frais de conversion bancaire, et les boutiques numériques demandent généralement un moyen de paiement local tout en limitant la fréquence de changement de pays.
 
 ## Si ça n’a pas marché
 

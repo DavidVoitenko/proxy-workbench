@@ -50,7 +50,7 @@ If you have an always-on Linux computer connected to the router by Ethernet cabl
 
 ## Xbox Cloud Gaming
 
-According to [Microsoft’s requirements](https://support.xbox.com/en-US/help/games-apps/cloud-gaming/getting-started-cloud-gaming), cloud gaming needs at least 20 Mbps download speed (up to 18 Mbps for 1080p and up to 30 Mbps for 1440p), low latency and low packet loss over Ethernet or 5 GHz Wi-Fi. On a computer check [Speed and cleanliness](check-connection.md); on Android open **More → Games and calls** and **More → Speed and address** ([Android](phone-android.md)). Free servers seldom hold a steady stream; use [your own server](i-have-a-key.md).
+According to [Microsoft’s requirements](https://support.xbox.com/en-US/help/games-apps/cloud-gaming/getting-started-cloud-gaming), cloud gaming needs at least 20 Mbps download speed (up to 18 Mbps for 1080p and up to 30 Mbps for 1440p), low latency and low packet loss over Ethernet or 5 GHz Wi-Fi. On a computer check [Speed and cleanliness](check-connection.md); on Android open **More → Games and calls** and **More → Speed and cleanliness** ([Android](phone-android.md)). Free servers seldom hold a steady stream; use [your own server](i-have-a-key.md).
 
 ## How to see that it works
 

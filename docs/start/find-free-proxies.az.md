@@ -23,12 +23,10 @@ Bu, kompüterdə və [Android telefonda](#android-telefonda) işləyir.
 
 ## Nə etməli
 
-Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə göstərilir. Buna görə onun düymələrinin adları burada mötərizədə mənası ilə birlikdə ingiliscə verilir.
-
-1. Proxy Workbench-i açın və soldan **Check** (Yoxlama) bölməsini seçin. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz şəkildə açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Proxy Workbench-i açın və soldan **Yoxlama** bölməsini seçin. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz şəkildə açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Proxy-lərin açmalı olduğu saytı yazın və ya sahəni boş saxlayın. Yalnız yoxlamağa icazəniz olan saytları yoxlayın.
-3. **Find** (Tap) düyməsini basın. Aşağıdakı sətir sayır: **Found 7 / 20** (Tapıldı 7 / 20). Axtarış üç dəqiqəyədək çəkir.
-4. **Copy** (Kopyalayın) düyməsini basın. İşləyən ünvanlar indi mübadilə buferinizdədir, hər sətirdə biri.
+3. **Tap** düyməsini basın. Aşağıdakı sətir sayır: **Tapıldı 7 / 20**. Axtarış üç dəqiqəyədək çəkir.
+4. **Kopyala** düyməsini basın. İşləyən ünvanlar indi mübadilə buferinizdədir, hər sətirdə biri.
 5. Ünvanlardan birini və ya proqramınız siyahı qəbul edirsə bütün siyahını onun proxy ayarlarına yapışdırın. Ya da tətbiqin onları özü dəyişməsinə icazə verin: [Proqramım üçün bir ünvan](one-address.az.md).
 
 ![Tətbiq işləyən proxy-lər tapdı](../assets/screenshots/open/quick-start-found.webp)
@@ -44,13 +42,13 @@ Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə 
 
 ## İşləmirsə
 
-- **Az və ya heç nə tapılmadı.** **More settings** (Daha çox ayar) açın, **Countries** (Ölkələr) sahəsini boşaldın, **All enabled sources** (Bütün aktiv mənbələr) seçimini işarələyin və **Find** (Tap) düyməsini yenidən basın.
-- **Telegram və ya YouTube açılmır.** **More settings** (Daha çox ayar) açın, **What do you need?** (Sizə nə lazımdır?) bölməsində onu seçin və yenidən axtarın.
-- **Yavaşdırlar və ya saytlar sizi robot hesab edir.** **Find** (Tap) altındakı **Only fast** (Yalnız sürətli) və ya **Only clean** (Yalnız təmiz) seçimini işarələyin və yenidən axtarın. Onda axtarış daha uzun çəkir.
+- **Az və ya heç nə tapılmadı.** **Daha çox ayar** açın, **Ölkələr** sahəsini boşaldın, **Bütün aktiv mənbələr** seçimini işarələyin və **Tap** düyməsini yenidən basın.
+- **Telegram və ya YouTube açılmır.** **Daha çox ayar** açın, **Sizə nə lazımdır?** bölməsində onu seçin və yenidən axtarın.
+- **Yavaşdırlar və ya saytlar sizi robot hesab edir.** **Tap** düyməsinin altındakı **Yalnız sürətli** və ya **Yalnız təmiz** seçimini işarələyin və yenidən axtarın. Onda axtarış daha uzun çəkir.
 - **“Service unavailable” (Xidmət əlçatan deyil).** Saytın özü cavab vermir və ya gözləməyinizi istəyir. Ünvanını yoxlayın və sonra cəhd edin.
 - **Bir saat əvvəl işləyirdilər, indi işləmirlər.** Pulsuz proxy-lər üçün bu normaldır. İstifadə etməzdən dərhal əvvəl yenidən yoxlayın.
-- **Proxy-nin niyə uğursuz olduğunu bilmək istəyirsiniz.** Soldan **Proxies** (Proxy-lər) seçin, **More settings** (Daha çox ayar) açın və **Failed** (Alınmadı) seçin.
+- **Proxy-nin niyə uğursuz olduğunu bilmək istəyirsiniz.** Soldan **Proxy-lər** seçin, **Daha çox ayar** açın və **Uğursuz** seçin.
 - **Axtarış zamanı ev interneti yavaşlayır.** Eyni anda çoxlu bağlantı kiçik yönləndiricini yükləyir. Yönləndirici onları rədd edəndə tətbiq sürəti azaldır. Axtarış bitənə qədər gözləyin.
-- **Soldakı adlar fərqlidir.** **Advanced mode** (Təkmil rejim) açıqdır. Bu səhifədə təsvir olunan sadə görünüşə qayıtmaq üçün yuxarıda onu basın.
+- **Soldakı adlar fərqlidir.** **Təkmil** rejimi açıqdır. Bu səhifədə təsvir olunan sadə görünüşə qayıtmaq üçün yuxarıda onu basın.
 
 Nəsə işləmir? Süni intellektdən soruşun və ya layihəyə [Telegram](https://t.me/david1799) və ya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzərindən yazın.

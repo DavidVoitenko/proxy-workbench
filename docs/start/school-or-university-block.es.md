@@ -15,8 +15,8 @@ Un sitio web, una página de documentación o un artículo científico que neces
 
 1. Confirme que el sitio está bloqueado por el filtro local y no fuera de servicio, y revise las normas de uso aceptable de su institución ([Una nota para docentes y bibliotecarios](teachers-and-libraries.es.md)).
 2. Para artículos y revistas científicas, pruebe primero el acceso académico oficial: el proxy de su biblioteca o [OpenAthens](https://www.openathens.net/), la red Wi-Fi [eduroam](https://eduroam.org/) del campus o copias legales de acceso abierto mediante [Unpaywall](https://unpaywall.org/).
-3. En un ordenador del colegio o la universidad, no intente saltarse el filtro de la red. Pida al equipo de soporte informático que revise el sitio.
-4. Envíe la plantilla siguiente a su servicio de soporte informático o a la biblioteca con la dirección exacta, la asignatura o el tema de investigación y una captura de pantalla del mensaje de bloqueo.
+3. En un ordenador del colegio o la universidad, no intente saltarse el filtro de la red. Pida en su lugar al equipo informático que revise el sitio.
+4. Envíe la plantilla siguiente al equipo informático o a la biblioteca con la dirección exacta, la asignatura o el tema de investigación y una captura de pantalla de la página de bloqueo.
 5. En su dispositivo personal, si solo necesita sitios de referencia abiertos y las normas del campus lo permiten, cambie a datos móviles o use [un botón](connect.es.md).
 
 ```text
@@ -32,8 +32,8 @@ Gracias por su ayuda,
 
 ## Si no ha funcionado
 
-- **El equipo informático pide confirmación.** Ponga en copia de la respuesta a su docente, instructor o tutor de investigación.
+- **El equipo informático pide confirmación.** Ponga en copia de la respuesta a su docente, profesor o tutor de investigación.
 - **La biblioteca no está suscrita a la revista.** Pregunte en la biblioteca por el préstamo interbibliotecario o busque una copia legal del autor en [Unpaywall](https://unpaywall.org/).
-- **La red solo permite sitios aprobados.** Consulte [Solo se abren los sitios permitidos](allowed-sites-only.es.md) para ver qué más se puede comprobar.
+- **La red solo permite sitios permitidos.** Consulte [Solo se abren los sitios permitidos](allowed-sites-only.es.md) para ver qué más se puede comprobar.
 
 ¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o en [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -30,9 +30,7 @@ Cũng nên [kiểm tra IPv6](home-gateway.vi.md#kiểm-tra-ipv6) trên bộ đ�
 
 TV kết nối vào mạng Wi-Fi do chính máy tính phát ra.
 
-Chương trình trên máy tính chưa có bằng tiếng Việt và hiển thị bằng tiếng Anh. Vì vậy, tên các nút của chương trình ở đây được viết bằng tiếng Anh, kèm nghĩa trong ngoặc.
-
-1. Trong Proxy Workbench, chọn **Internet**, nhấn **Connect** (Kết nối), mở **All ways and settings** (Tất cả cách và cài đặt) rồi bật **Entire computer** (Toàn bộ máy tính). Nhấn **Yes** khi Windows hỏi.
+1. Trong Proxy Workbench, chọn **Internet**, nhấn **Kết nối**, mở **Tất cả cách và cài đặt** rồi bật **Toàn bộ máy tính**. Nhấn **Yes** khi Windows hỏi.
 2. Trong Windows, mở **Cài đặt → Mạng và Internet → Điểm phát sóng di động** rồi bật tính năng này.
 3. Trên TV, kết nối vào mạng Wi-Fi đó.
 

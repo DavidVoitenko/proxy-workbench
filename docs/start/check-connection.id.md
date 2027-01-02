@@ -13,15 +13,13 @@ order: 13
 
 Sudah terhubung dan ingin tahu apakah servernya bagus? Satu tombol menjawab tiga pertanyaan: apakah cepat, apakah situs menyukai alamatnya, dan apakah ada yang keluar tanpa melalui VPN.
 
-**Tombol yang Anda perlukan: Speed and cleanliness (Kecepatan dan kebersihan)**
+**Tombol yang Anda perlukan: Kecepatan dan kebersihan**
 
 ## Di komputer
 
-Program di komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa Inggris. Jadi, nama tombolnya ditulis dalam bahasa Inggris dengan artinya dalam tanda kurung.
-
-1. Buka Proxy Workbench, lalu pilih **Internet** di sebelah kiri. Belum punya aplikasinya? [Unduh](https://proxyworkbench.com/download.id.html) dan [buka dengan aman](../program/download-warnings.md#if-your-system-warns-about-a-download). Tekan **Connect** (Hubungkan).
-2. Tekan **Speed and cleanliness** (Kecepatan dan kebersihan). Tiga kartu terisi satu per satu, biasanya dalam setengah menit.
-3. Hasil salah satu kartu buruk? Tekan **Another server** (Server lain) di kartu itu. Aplikasi berpindah ke server berikutnya dan memeriksa lagi.
+1. Buka Proxy Workbench, lalu pilih **Internet** di sebelah kiri. Belum punya aplikasinya? [Unduh](https://proxyworkbench.com/download.id.html) dan [buka dengan aman](../program/download-warnings.md#if-your-system-warns-about-a-download). Tekan **Hubungkan**.
+2. Tekan **Kecepatan dan kebersihan**. Tiga kartu terisi satu per satu, biasanya dalam setengah menit.
+3. Hasil salah satu kartu buruk? Tekan **Server lain** di kartu itu. Aplikasi berpindah ke server berikutnya dan memeriksa lagi.
 
 <img src="../assets/screenshots/open/speed-check.webp" alt="Tiga kartu: kecepatan, alamat bersih, kebocoran" width="440">
 
@@ -33,7 +31,7 @@ Program di komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa
 
 ## Arti kata-katanya
 
-- **Kecepatan.** Kata terbaik cukup untuk video 4K, **Baik** untuk video HD, **Lambat** hanya untuk situs dan pesan.
+- **Kecepatan.** Hasil terbaik cukup untuk video 4K, **Baik** untuk video HD, **Lambat** hanya untuk situs dan pesan.
 - **Alamat bersih.** Apakah alamat server masuk daftar hitam, dan apakah situs menganggapnya VPN? Dengan server gratis, hal ini sering terjadi: ChatGPT dan toko daring mungkin meminta Anda membuktikan bahwa Anda bukan robot. Masuk daftar hitam? Ambil server lain.
 - **Kebocoran.** Apakah situs dapat melihat alamat asli Anda di luar VPN? **Ada kebocoran**: hubungkan ulang. Masih muncul? Ambil server lain.
 - **Tidak dapat diketahui, tidak jelas, belum diperiksa.** Ini bukan kesalahan server: ada layanan yang tidak merespons, atau dua layanan memberi hasil berbeda. Coba lagi nanti.

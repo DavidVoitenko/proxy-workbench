@@ -15,6 +15,12 @@ Sie sind verbunden und möchten wissen, ob der Server gut ist? Ein Knopf beantwo
 
 **Diesen Knopf brauchen Sie: Geschwindigkeit und Sauberkeit**
 
+## Verbindung in diesem Browser prüfen
+
+Öffnen Sie [Ist VPN an?](https://proxyworkbench.com/vpn-check.de.html). **Genauer prüfen** ist optional. Dabei werden DNS über bash.ws, WebRTC über Cloudflare STUN und Ihre sichtbare Adresse über Cloudflare geprüft. Diese Dienste sehen die Adresse, die für den Test verwendet wird. Schließen Sie die Seite, um den Test zu beenden. Das Ergebnis im Browser bestätigt nicht, wie sich eine andere App verbindet.
+
+Am Computer bedeutet **Nach der Ausgangsadresse**, dass die App die Adresse geprüft hat, die Websites sehen. **Nach der Liste** und **Nach Name oder Serveradresse** sind Hinweise. Achten Sie auf den Zeitpunkt der Prüfung. **Noch nicht geprüft** bedeutet, dass es noch keine Messung gibt.
+
 ## Auf dem Computer
 
 1. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://proxyworkbench.com/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download). Klicken Sie auf **Verbinden**.

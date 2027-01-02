@@ -11,7 +11,7 @@ order: 20
 
 [English](find-free-proxies.md)
 
-Un proxy es el ordenador de otra persona que reenvía sus solicitudes. El sitio ve su dirección en lugar de la suya. Las listas públicas contienen miles de proxies gratis, y la mayoría ya no funciona. La aplicación los comprueba hasta reunir suficientes que sí funcionan.
+Un proxy es el ordenador de otra persona que reenvía sus solicitudes. Así, el sitio ve la dirección del proxy en lugar de la suya. Las listas públicas contienen miles de proxies gratis, y la mayoría ya no funciona. La aplicación los comprueba hasta encontrar suficientes que funcionen.
 
 La aplicación empieza con una lista comprobada hace unas horas y, si falta, recurre a otras listas públicas. En cualquier caso, vuelve a comprobar cada proxy en su dispositivo.
 
@@ -31,6 +31,11 @@ Esto funciona en un ordenador y [en un teléfono Android](#en-un-teléfono-andro
 
 ![La aplicación ha encontrado proxies que funcionan](../assets/screenshots/open/quick-start-found.es.webp)
 
+## Desde la tabla de países
+
+- **En la aplicación.** Abra **Internet → Países** y pulse el icono de proxies junto a un país o **Proxies de este país** en la página del país. Se abrirá **Proxies** con ese país ya seleccionado. No se inicia ninguna búsqueda automáticamente: si la lista está vacía, la aplicación ofrece un botón **Iniciar búsqueda**.
+- **En el sitio web.** En la página de [proxies por país](https://proxyworkbench.com/proxies-country.es.html), el botón **Proxies de este país** de una tarjeta copia con un clic las direcciones listas para usar de ese país, una por línea. Pulse el nombre del país para abrir su lista completa y el filtro por protocolo.
+
 ## En un teléfono Android
 
 1. En [Workbench VPN](phone-android.es.md), pulse **Más** y después **Proxies gratis**.
@@ -49,6 +54,6 @@ Esto funciona en un ordenador y [en un teléfono Android](#en-un-teléfono-andro
 - **Funcionaban hace una hora y ahora ya no.** Es normal en los proxies gratis. Vuelva a comprobarlos justo antes de usarlos.
 - **Quiere saber por qué ha fallado un proxy.** Elija **Proxies** a la izquierda, abra **Más ajustes** y elija **Fallida**.
 - **Internet va lento en casa durante la búsqueda.** Muchas conexiones simultáneas sobrecargan un router pequeño. La aplicación reduce la velocidad cuando el router las rechaza. Espere a que termine la búsqueda.
-- **Los nombres de la izquierda son distintos.** Está activado **Avanzado**. Púlselo arriba para volver a la vista sencilla que se explica en esta página.
+- **Los nombres de la izquierda son distintos.** Está activado **Modo avanzado**. Púlselo arriba para volver a la vista sencilla que se explica en esta página.
 
 ¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

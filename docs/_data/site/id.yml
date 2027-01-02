@@ -326,7 +326,7 @@ download:
     arm: "Di Windows 11 untuk Arm, aplikasi berjalan dengan emulasi x64 dan mengunduh komponen jaringan Arm saat pertama kali terhubung. Versi ini tidak berjalan di Windows 10 untuk Arm."
     arm_installer: "Pemasang untuk ARM"
     arm_portable: "Portabel untuk ARM"
-    arm_text: "Laptop dengan prosesor ARM, seperti Snapdragon? Ambil file untuk ARM. Tidak yakin? Buka **Setelan → Sistem → Tentang → Jenis sistem**. File biasa juga berjalan di Windows 11 untuk ARM."
+    arm_text: "Laptop dengan prosesor ARM seperti Snapdragon? Ambil file untuk ARM. Tidak yakin? Buka **Setelan → Sistem → Tentang → Jenis sistem**. File biasa juga berjalan di Windows 11 untuk ARM."
   mac:
     heading: "Mac"
     text: "Tidak yakin yang mana? Buka menu Apple dan pilih **About This Mac**. Jika tertulis **Chip: Apple M…**, pilih file pertama. Jika tertulis **Processor: Intel**, pilih file kedua. Perlu macOS 11 atau lebih baru."
@@ -338,7 +338,7 @@ download:
     appimage: "AppImage untuk x86_64"
     appimage_arm: "AppImage untuk ARM64"
     wheel: "Paket Python"
-    packages_text: "Di Debian, Ubuntu, Mint, dan Kali ambil file .deb, di Fedora dan openSUSE ambil file .rpm. Buka dengan klik ganda: aplikasi akan muncul di menu dan bisa dihapus seperti aplikasi lain."
+    packages_text: "Di Debian, Ubuntu, Mint, dan Kali ambil file .deb; di Fedora dan openSUSE ambil file .rpm. Buka dengan klik ganda: aplikasi akan muncul di menu dan dapat dihapus seperti aplikasi lain."
     wheel_text: "Paket ini memerlukan Python 3.11 atau lebih baru. Pasang di lingkungan virtual, lalu jalankan `proxy-workbench`."
     setup: "Perintah untuk pemasangan"
     setup_path: manual
@@ -380,7 +380,7 @@ download:
       differs: "Jangan buka file ini. Checksum-nya tidak cocok dengan file versi {version}. Hapus file dan unduh lagi. Jika tetap berbeda, hubungi kami di GitHub."
       failed: "Halaman tidak dapat membaca file ini. Periksa secara manual seperti dijelaskan di bawah."
       proof: "Checksum yang cocok menunjukkan bahwa file tidak diubah selama pengiriman. Ini tidak memverifikasi penerbitnya."
-      defender: "Microsoft Defender memeriksa semua {n} file versi ini pada {date} dan tidak menemukan apa pun. Satu pemindai bisa saja melewatkan sesuatu, jadi bandingkan checksum-nya juga."
+      defender: "Microsoft Defender memeriksa semua {n} file versi ini pada {date} dan tidak menemukan apa pun. Satu pemindai bisa saja melewatkan sesuatu, jadi bandingkan juga checksum-nya."
     hand:
       title: "Periksa manual"
       steps:
@@ -390,7 +390,7 @@ download:
       sums: "Checksum versi {version}"
     open:
       title: "Buka"
-      windows: "Jalankan file. Di jendela biru, pilih **More info**, lalu **Run anyway**. Pemasang mengikuti bahasa Windows Anda: tekan **Lanjut**, **Pasang**, dan **Selesai**. Aplikasi akan terbuka sebagai halaman di browser Anda. Setelah itu, Anda bisa menemukannya di menu Start. Tidak ada tombol **Run anyway** karena Smart App Control? Lihat tautan di bawah."
+      windows: "Jalankan file. Di jendela biru, pilih **More info**, lalu **Run anyway**. Pemasang berbicara dalam bahasa Windows Anda: tekan **Lanjut**, **Pasang**, dan **Selesai**. Aplikasi akan terbuka sebagai halaman di browser Anda. Setelah itu, Anda bisa menemukannya di menu Start. Tidak ada tombol **Run anyway** karena Smart App Control? Lihat tautan di bawah."
       mac: "Buka file yang diunduh, lalu seret Proxy Workbench ke **Applications**. Jalankan dari sana. Saat muncul peringatan, tekan **Done**, bukan **Move to Trash**. Lalu buka **System Settings → Privacy & Security**, gulir ke bawah, dan pilih **Open Anyway**. Di macOS 14 atau yang lebih lama, tekan **Cancel**, lalu tahan Control, klik aplikasi, dan pilih **Open**. Mac Anda yang meminta kata sandi. Aplikasi tidak dapat melihatnya."
       android: "Buka file .apk yang diunduh. Saat diminta, izinkan browser memasang aplikasi, pasang Workbench VPN, lalu matikan lagi izin itu. Jika ponsel menyebut file ini virus, berhenti."
       linux: "Izinkan file AppImage dijalankan lewat propertinya, lalu buka. Aplikasi akan terbuka sebagai halaman di browser Anda."

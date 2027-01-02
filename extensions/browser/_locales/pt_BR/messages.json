@@ -58,10 +58,10 @@
     "message": "Não há proxies listados para este país agora. Escolha “O mais rápido”."
   },
   "err_invalid_own_proxy": {
-    "message": "Digite um host e uma porta válidos para o proxy."
+    "message": "Digite um endereço e uma porta válidos para o proxy."
   },
   "err_invalid_gateway": {
-    "message": "Digite um host e uma porta válidos para o gateway local."
+    "message": "Digite um endereço e uma porta válidos para o gateway local."
   },
   "err_proxy_stopped": {
     "message": "O proxy parou de responder e foi desativado."
@@ -79,7 +79,7 @@
     "message": "O mais rápido"
   },
   "country_unverified_note": {
-    "message": "A lista de texto não informa o país em cada linha. Verificando os registros verificados mais rápidos."
+    "message": "A lista em texto simples não traz o país em cada linha. Testando os endereços verificados mais rápidos."
   },
   "source_label": {
     "message": "Origem do proxy"
@@ -174,7 +174,7 @@
     "message": "Esses servidores são operados por outras pessoas. O dono vê quais sites você acessa e pode ler páginas sem proteção. Não digite senhas nem acesse seu banco por eles."
   },
   "consent_https_note": {
-    "message": "Esta extensão envia apenas HTTPS por um proxy grátis. Páginas HTTP simples são bloqueadas, em vez de enviadas sem proteção."
+    "message": "Esta extensão envia apenas HTTPS por um proxy grátis. Páginas http:// simples são bloqueadas em vez de enviadas sem proteção."
   },
   "consent_accept": {
     "message": "Entendi, conectar"
@@ -275,7 +275,7 @@
     "message": "Verificar IP e WebRTC"
   },
   "unavailable": {
-    "message": "Invisível ou indisponível"
+    "message": "Não visível ou indisponível"
   },
   "link_bot": { "message": "Configurar com o bot do Telegram" },
   "link_channel": { "message": "Novidades no canal do Telegram" }

@@ -98,6 +98,8 @@ def part(home, minutes, of, out):
 
 def load(path):
     rows = [json.loads(line) for line in Path(path).read_text('utf-8').splitlines() if line.strip()]
+    if not rows or type(rows[0]) is not dict or 'part' not in rows[0]:
+        return dict(head=None, rows=[], tail=None)
     head, *middle = rows
     tail = middle.pop() if middle and middle[-1].get('done') else None
     return dict(head=head, rows=middle, tail=tail)
@@ -114,6 +116,8 @@ def slower(old, new):
 
 def judge(parts):
     """What is wrong, in one line each. Nothing means that the day has passed."""
+    if not parts or any(item['head'] is None for item in parts):
+        return ['the parts do not belong to one complete run']
     parts = sorted(parts, key=lambda item: item['head']['part'])
     heads = [item['head'] for item in parts]
     of, minutes = heads[0]['of'], heads[0]['minutes']
@@ -299,7 +303,7 @@ def report(files, out):
     out.mkdir(parents=True, exist_ok=True)
     parts = [load(path) for path in files]
     verdict = judge(parts)
-    if all(item['rows'] for item in parts):
+    if all(item['head'] is not None and item['rows'] for item in parts):
         (out / 'day.svg').write_text(graph(parts, verdict), 'utf-8')
         (out / 'day.md').write_text(table(parts, verdict), 'utf-8')
         rows = joined(parts)
@@ -307,6 +311,9 @@ def report(files, out):
             writer = csv.DictWriter(stream, list(dict.fromkeys(name for row in rows for name in row)))
             writer.writeheader()
             writer.writerows(rows)
+    else:
+        lines = ['## A day without slowing down', '', *(f'- **{html.escape(row)}**' for row in verdict), '']
+        (out / 'day.md').write_text('\n'.join(lines), 'utf-8')
     print('\n'.join(verdict) or (PASSED if long_enough(parts) else SHORT), flush=True)
     return int(bool(verdict))
 

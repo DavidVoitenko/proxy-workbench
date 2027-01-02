@@ -31,7 +31,7 @@ Normalmente no. Pasar el tráfico por otro servidor añade distancia, así que e
 
 ## ¿Puede un juego restringir mi cuenta por usar una VPN?
 
-Algunos juegos prohíben esquivar restricciones o marcan cambios frecuentes de IP y región desde direcciones VPN compartidas. Revise primero las normas de su juego, evite cambiar de país en mitad de la partida y use una VPN bajo su propia responsabilidad.
+Algunos juegos prohíben esquivar restricciones o marcan como sospechosos los cambios frecuentes de IP y región desde direcciones VPN compartidas. Revise primero las normas de su juego, evite cambiar de país en mitad de la partida y use una VPN bajo su propia responsabilidad.
 
 ## ¿Cómo conecto PlayStation, Xbox o Nintendo Switch?
 
@@ -39,7 +39,7 @@ Las consolas no pueden ejecutar Proxy Workbench directamente. Comparta la VPN de
 
 ## Si no ha funcionado
 
-- **«Puede que las llamadas y los juegos no funcionen en este servidor».** Ese servidor no deja pasar bien el tráfico UDP. Pulse **Buscar servidor para jugar** (Android) o elija otro país cercano.
+- **«Puede que las llamadas y los juegos no funcionen aquí».** Ese servidor no deja pasar bien el tráfico UDP. Pulse **Buscar servidor para jugar** (Android) o elija otro país cercano.
 - **La aplicación muestra Activado, sin servidor.** Seleccione un país en **País** o marque **Ocultar siempre mi dirección** para omitir las opciones sin servidor.
 - **Cortes durante partidas largas.** Los servidores públicos gratuitos cambian a menudo; [su propio servidor](own-server.es.md) es más estable para partidas clasificatorias.
 - **Retraso alto en un juego no bloqueado.** Pulse **Desconectar** y cierre las descargas en segundo plano.

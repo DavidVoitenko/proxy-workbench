@@ -13,11 +13,9 @@ order: 14.05
 
 Ein kostenloser Server kann jederzeit ausfallen. Mit unserem Profil stehen der App bis zu 48 geprüfte Server zur Auswahl. Sie prüft deren Erreichbarkeit und wechselt zu einem verfügbaren Server. Das Profil aktualisiert sich selbst.
 
-## [QR · Telefon und andere Geräte](phone-iphone.de.md)
+## Vom Computer
 
-**Telefon und andere Geräte → iPhone und Apple TV → VPN mit automatischem Serverwechsel**
-
-Installieren Sie die kostenlose App sing-box auf dem iPhone oder iPad. Wählen Sie „Neues Profil“ → „QR-Code scannen“. Speichern Sie das Profil und erlauben Sie die VPN-Verbindung. Erstellen Sie auf dem Mac in sing-box ein Profil vom Typ „Remote“ und fügen Sie den Link ein.
+Öffnen Sie **Handy und andere Geräte → iPhone und Apple TV → VPN mit automatischem Serverwechsel**. Installieren Sie die kostenlose App sing-box auf dem iPhone oder iPad. Öffnen Sie die App und tippen Sie beim ersten Mal auf **Install Network Extension**. Wählen Sie dann **New Profile → Scan QR Code**. [Scannen Sie den Code auf dem iPhone oder iPad](phone-iphone.de.md), speichern Sie das Profil und [übertragen Sie es bei Bedarf auf Apple TV](apple-tv.de.md). Klicken Sie auf einem Mac auf **Link kopieren** und fügen Sie ihn in ein Remote-Profil ein. Nach der Einrichtung kann der Computer ausgeschaltet bleiben.
 
 ## So geht’s
 
@@ -36,7 +34,7 @@ Sie können auch Karing, Hiddify oder Clash Mi wählen. Auf der Taste erscheint 
 Öffnen Sie in sing-box 1.14 **Groups** oder in Clash Mi die Proxy-Gruppen. Das Standardprofil unter der bisherigen Adresse bleibt unverändert. Wenn Sie das Profil mit zusätzlichen Optionen wählen, prüft die App weitere Server und lädt über das VPN eine Liste mit Werbeadressen von GitHub. Ist sie nicht verfügbar, kann der erste Start fehlschlagen.
 
 - **Land**. Voreingestellt ist **Am schnellsten**. Jede Flagge steht für mindestens zwei Server im jeweiligen Land. Die App wählt einen davon aus. Die Ländernamen erscheinen jetzt in der Sprache des Profils. Ist nach einem Update statt des bisherigen Ländercodes **Am schnellsten** ausgewählt, wählen Sie das Land anhand seines Namens aus. Bei Website-Gruppen kann wieder **Wie alle** eingestellt sein.
-- **Websites**. Eigene Gruppen gibt es für YouTube, Instagram und Facebook, TikTok, X, Telegram, ChatGPT und andere KI, Filme und Videos, Musik und Spiele. Wählen Sie ein Land oder wieder **Wie alle**.
+- **Websites**. Eigene Gruppen gibt es für YouTube, Instagram und Facebook, TikTok, X, Telegram, ChatGPT und andere KI-Dienste, Filme und Videos, Musik und Spiele. Wählen Sie ein Land oder wieder **Wie alle**.
 - **Werbung und Tracking**. Voreingestellt ist **Anzeigen**. Mit **Blockieren** unterbinden Sie Verbindungen zu den Adressen auf der Liste. Werbung im Video selbst kann weiterhin erscheinen.
 - **Banken und Shops**. Voreingestellt ist **Über VPN**. Wählen Sie hier oder in einer Website-Gruppe **Direkt**, sehen diese Websites Ihre IP-Adresse. Die Listen erfassen nur bekannte Domainnamen. Andere Adressen und Apps, die sich per IP-Adresse verbinden, nutzen weiterhin das VPN.
 - **Doppelter Schutz** ist anfangs ausgeschaltet. Öffnen Sie auf der Startseite von sing-box **Mode** oder in Clash Mi die Gruppe **Doppelter Schutz**. Nach dem Einschalten laufen neue Verbindungen über zwei Server in verschiedenen Ländern. Die Länderwahl und die Ausnahmen für direkte Verbindungen gelten dann vorübergehend nicht. In sing-box pausiert auch der Werbeblocker. Websites laden erst, wenn ein Serverpaar verfügbar ist. Wir suchen nach Hinweisen auf gemeinsame Eigentümer, können aber nicht sicher feststellen, wem jeder Server gehört.
@@ -45,13 +43,13 @@ Schließen Sie nach einem Moduswechsel bestehende Verbindungen und öffnen Sie d
 
 ## VPN automatisch einschalten
 
-Öffnen Sie in sing-box **Settings** → **On Demand Rules** und wählen Sie **Always On**. Das iPhone schaltet das VPN nach dem Aufwachen und nach einem Netzwechsel wieder ein. Mehr dazu unter [VPN automatisch starten](iphone-auto-vpn.de.md).
+Öffnen Sie in sing-box **Settings** → **On Demand Rules** und wählen Sie **Always On**. Das iPhone schaltet das VPN nach dem Ruhezustand und nach einem Netzwechsel wieder ein. Mehr dazu unter [VPN automatisch starten](iphone-auto-vpn.de.md).
 
 ## Gut zu wissen
 
 - Fällt bei eingeschaltetem VPN der Server aus, laden Websites erst wieder, wenn die Verbindung steht. Ausgenommen sind Websites, für die Sie ausdrücklich **Direkt** gewählt haben.
 - Drucker und Fernseher in Ihrem WLAN bleiben erreichbar.
-- Fremde betreiben die Server und sehen, welche Websites Sie aufrufen. Geben Sie darüber keine Passwörter ein und nutzen Sie kein Onlinebanking. Die Apps stammen von anderen Entwicklern.
+- Fremde betreiben die Server und sehen, welche Websites Sie aufrufen. Geben Sie darüber keine Passwörter ein und nutzen Sie kein Online-Banking. Die Apps stammen von anderen Entwicklern.
 
 ## Wenn es nicht klappt
 
@@ -62,13 +60,13 @@ Schließen Sie nach einem Moduswechsel bestehende Verbindungen und öffnen Sie d
 - **Die Seite lädt die Liste nicht.** Klappen Sie unten auf der Seite den Abschnitt **Taste ohne Funktion?** auf und kopieren Sie die Profiladresse selbst in die App.
 - **Die App behält alte Server.** Öffnen Sie in sing-box das Profil und aktivieren Sie **Auto Update**.
 
-Diese Adressen gelten nur für das Standardprofil mit allen Ländern. Für ein Land oder das Profil mit Schaltern treffen Sie erst Ihre Auswahl und kopieren dann den Link von der Einrichtungsseite.
+Diese Adressen gelten nur für das Standardprofil mit allen Ländern. Für ein Land oder das Profil mit zusätzlichen Optionen treffen Sie erst Ihre Auswahl und kopieren dann den Link von der Einrichtungsseite.
 
 Die Profiladresse für sing-box, Karing und Hiddify lautet `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.json`, die für Clash Mi `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.yaml`.
 
 Siehe auch [VPN auf dem iPhone ohne Computer](iphone-without-computer.de.md) · [kostenlose iPhone-Apps](iphone-apps.de.md).
 
-Schalten Sie das VPN in sing-box aus. Verbindet es sich erneut, deaktivieren Sie in den VPN-Einstellungen die Verbindung bei Bedarf.
+Zum Beenden schalten Sie das VPN in sing-box aus. Verbindet es sich erneut, deaktivieren Sie in den VPN-Einstellungen **Bei Bedarf verbinden**.
 
 [Proxy Workbench zum Home-Bildschirm hinzufügen](iphone-home-screen.de.md) · [Ohne Apps und App Store](iphone-built-in-vpn.de.md) · [Telegram](iphone-telegram.de.md)
 

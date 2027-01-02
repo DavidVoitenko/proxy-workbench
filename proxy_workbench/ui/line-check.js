@@ -163,7 +163,7 @@
       [label('delay'), part.delay_ms == null ? wanting : ms(part.delay_ms)]]);
     if (empty('speed', part, behind)) return;
     const tone = {'4k': 'good', hd: 'good', web: 'warn', slow: 'bad'}[part.good];
-    card('speed', 'done', tone, label('speed.' + part.good), label('speed.' + part.good + 'Hint'), behind && tone !== 'good' ? 'next' : '');
+    card('speed', 'done', tone, label('speed.' + part.good), label('speed.' + part.good + (part.good === 'slow' && line.way === 'none' ? 'Own' : 'Hint')), behind && tone !== 'good' ? 'next' : '');
   }
 
   /** On no list, and still no ordinary address: what sites take it for. Empty for an ordinary one. */

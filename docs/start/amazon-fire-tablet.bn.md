@@ -25,7 +25,7 @@ Fire OS সংস্করণ দেখতে **Settings → Device Options → 
 
 1. ট্যাবলেটে Silk Browser খুলুন, [ডাউনলোড পাতায়](https://proxyworkbench.com/download.bn.html#android) যান এবং `ARM64` `.apk` ফাইলটি ডাউনলোড করুন। এটি ইনস্টল না হলে `ARMv7` চেষ্টা করুন।
 2. **Settings → Security & Privacy → Apps from Unknown Sources** (অথবা Install unknown apps) খুলুন।
-3. Silk Browser (অথবা যে Files অ্যাপ দিয়ে `.apk` ফাইলটি খুলবেন) কে অ্যাপ ইনস্টল করার অনুমতি দিন।
+3. Silk Browser (অথবা যে Files অ্যাপ দিয়ে `.apk` ফাইলটি খুলবেন)-কে অ্যাপ ইনস্টল করার অনুমতি দিন।
 4. ডাউনলোড করা `.apk` ফাইলটি খুলে **Install** চাপুন।
 5. ধাপ ২-এর একই সেটিংয়ে ফিরে গিয়ে অনুমতিটি আবার বন্ধ করে দিন।
 6. Workbench VPN খুলুন, **শুরু করুন**, তারপর **সংযোগ করুন** চাপুন এবং VPN-এর অনুমতি নিশ্চিত করুন।

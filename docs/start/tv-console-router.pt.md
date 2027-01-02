@@ -17,8 +17,8 @@ Nem sempre dá para instalar uma VPN em um console ou uma TV. Um proxy é um end
 | --- | --- | --- |
 | [PlayStation (PS5, PS4)](playstation.pt.md), [Nintendo Switch e Switch 2](nintendo-switch.pt.md), TV com configuração de proxy | Um endereço e uma porta do celular Android ou do computador | Sim (ou um celular) |
 | [Um celular Android anterior ao 8](#old-phone) | Um endereço e uma porta do computador | Sim |
-| [Android TV, Google TV, aparelhos de TV, Fire TV](android-tv.pt.md) | Nosso app direto na TV | Não |
-| [Xbox (Series X, Series S, One)](xbox.pt.md) | Um ponto de acesso do Windows, um cabo Ethernet ligado ao Windows, um roteador ou um [gateway Linux cabeado](home-gateway.pt.md) | Sim, ou um roteador / Linux |
+| [Android TV, Google TV, TV boxes, Fire TV](android-tv.pt.md) | Nosso app direto na TV | Não |
+| [Xbox (Series X, Series S, One)](xbox.pt.md) | Wi-Fi temporário em um botão no Windows 11 24H2+, um ponto de acesso do Windows ou cabo Ethernet, um roteador ou um [gateway Linux cabeado](home-gateway.pt.md) | Sim, ou um roteador / Linux |
 | [Apple TV (tvOS)](apple-tv.pt.md) | Um app grátis da App Store (tvOS 17+), um [gateway Linux cabeado](home-gateway.pt.md), um roteador, espelhamento por AirPlay ou HDMI | Não (app/roteador) / Linux |
 | [TVs sem Android (Samsung, LG)](tv-samsung-lg.pt.md) | Um cabo HDMI, espelhamento da tela inteira, um roteador ou um [gateway Linux cabeado](home-gateway.pt.md) (proxy apenas em modelos raros) | Sim, ou um roteador / Linux |
 | Tudo em casa | Um roteador e seu próprio servidor, ou um [gateway Linux cabeado](home-gateway.pt.md) | Não (roteador) / Linux |
@@ -51,38 +51,38 @@ Alguns apps ignoram o proxy do Wi-Fi e passam fora do computador. Quando o compu
 
 ## Pelo celular Android
 
-Em uma Android TV, Google TV ou aparelho de TV, instale o Workbench VPN direto na TV. Para um PlayStation, Switch, outra TV com menu de proxy ou um tablet na mesma rede Wi-Fi ou no ponto de acesso do celular, o celular pode compartilhar a VPN ([por que um ponto de acesso comum pula a VPN](android-hotspot-vpn.pt.md)):
+Em uma Android TV, Google TV ou TV box, instale o Workbench VPN direto na TV. Para um PlayStation, Switch, outra TV com menu de proxy ou um tablet na mesma rede Wi-Fi ou no ponto de acesso do celular, o celular pode compartilhar a VPN ([por que um ponto de acesso comum pula a VPN](android-hotspot-vpn.pt.md)):
 
 1. Conecte o Workbench VPN no celular por um servidor. O modo direto sem servidor não permite compartilhar.
 2. Na tela principal, toque em **Compartilhar VPN com uma TV** (ou abra **Mais → Compartilhar VPN**) e toque em **Ativar**. Os campos **Endereço** e **Porta** aparecem na página (geralmente a porta `8899`).
 3. Na TV, no console ou no tablet, abra as configurações de rede, conecte-se à mesma rede Wi-Fi ou ao ponto de acesso, escolha um proxy manual e informe esse endereço e essa porta. Deixe o nome de usuário e a senha em branco.
 4. Quando o aparelho se conectar, o celular perguntará se ele é seu. Toque em **Sim, permitir**. O aparelho aparecerá em **Aparelhos autorizados** e ficará autorizado somente durante esta sessão.
 
-A loja, os vídeos e os downloads passam pelo celular (somente TCP). Os jogos online e os apps que ignoram o proxy do aparelho passam direto. O compartilhamento para automaticamente quando a VPN ou o Wi-Fi cai. Você pode tocar em **Desconectar** ao lado de qualquer aparelho autorizado ou em **Desativar** para interromper o compartilhamento a qualquer momento. Depois, desative o proxy na TV ou no console para que volte a ter internet.
+Com o proxy configurado na TV ou no console, a loja, os vídeos e os downloads passam pelo celular (somente TCP). Os jogos online e os apps que ignoram o proxy do aparelho passam direto. O compartilhamento para automaticamente quando a VPN ou o Wi-Fi cai. Você pode tocar em **Desconectar** ao lado de qualquer aparelho autorizado ou em **Desativar** para interromper o compartilhamento a qualquer momento. Depois, desative o proxy na TV ou no console para que volte a ter internet.
 
 ## Compartilhar a VPN com qualquer aparelho por código QR
 
 1. No celular Android conectado à VPN por um servidor, abra **Compartilhar VPN** e ative o compartilhamento. O celular mostra um código QR, o endereço local e a porta.
 2. No outro aparelho, conecte-se à mesma rede Wi-Fi ou ao ponto de acesso do celular.
-3. Em um celular ou tablet, aponte a câmera para o código QR. Abre uma página com as etapas para esse aparelho e botões para copiar o endereço e a porta. Um computador, uma TV ou um console não tem câmera: digite o endereço e a porta que aparecem na tela do celular.
+3. Em um celular ou tablet, aponte a câmera para o código QR. Uma página se abre com as etapas para esse aparelho e botões para copiar o endereço e a porta. Um computador, uma TV ou um console não tem câmera: digite o endereço e a porta que aparecem na tela do celular.
    - **iPhone e iPad:** siga as etapas em **Ajustes → Wi-Fi → i → Configurar Proxy → Automático** usando o endereço `/proxy.pac` mostrado na página, ou configure um proxy manual.
    - **Outro celular Android:** se precisar, baixe o Workbench VPN direto do primeiro celular e toque em **Conectar por este celular** para adicionar este celular como servidor e se conectar. Chamadas e jogos online também funcionam pelo primeiro celular quando o servidor atual oferece suporte a UDP. Também aparecem as etapas para configurar o proxy manualmente no Wi-Fi.
    - **Windows, macOS e Linux:** use o endereço do script de configuração automática (`/proxy.pac`) nas configurações de proxy do sistema ou configure um proxy manual.
    - **ChromeOS, navegadores de TV e console:** digite o endereço e a porta manualmente e deixe o nome de usuário e a senha em branco.
 4. Quando o outro aparelho realmente usar o proxy, o primeiro celular perguntará se ele é seu. Abrir a página de configuração ou `/proxy.pac` não dispara essa pergunta. Toque em **Sim, permitir** uma vez para esta sessão.
 
-O arquivo `/proxy.pac` envia os sites públicos pelo celular sem recorrer a uma conexão direta e mantém diretos apenas os endereços da rede doméstica. Navegação, vídeos e downloads passam pelo celular, enquanto a maioria dos jogos online e alguns apps ignoram o proxy e passam direto. Outro celular Android com o Workbench VPN envia todos os aplicativos pelo primeiro celular, inclusive chamadas e jogos por UDP quando o servidor oferece suporte a UDP. Quando o compartilhamento terminar, desative o proxy no outro aparelho para que volte a ter internet.
+O arquivo `/proxy.pac` envia os sites públicos pelo celular sem recorrer a uma conexão direta e mantém diretos apenas os endereços da rede doméstica. Pelo proxy, o navegador, os vídeos e os downloads passam pelo celular, enquanto a maioria dos jogos online e alguns apps ignoram o proxy e passam direto. Outro celular Android com o Workbench VPN envia todos os apps pelo primeiro celular, inclusive chamadas e jogos por UDP quando o servidor oferece suporte a UDP. Quando o compartilhamento terminar, desative o proxy no outro aparelho para que volte a ter internet.
 
 ## Apple TV, Samsung, LG ou Xbox
 
-- **Xbox (Series X|S, One):** não há configuração de proxy. Use um ponto de acesso móvel do Windows com **Todo o computador**, um cabo Ethernet com o compartilhamento de conexão com a internet do Windows ou um roteador. Veja [Xbox](xbox.pt.md).
-- **Apple TV (tvOS):** os modelos para consumidores não têm um menu de proxy manual nas configurações de Wi-Fi (só perfis de configuração por MDM). Veja [Apple TV pela VPN](apple-tv.pt.md) para apps grátis da App Store (tvOS 17+), gateway doméstico em Linux, espelhamento por AirPlay, HDMI ou roteador.
-- **Samsung (Tizen) e LG (webOS):** em geral, os modelos para consumidores não têm menu de proxy (só IP e DNS). Conecte um computador com um cabo HDMI e espelhe a tela inteira.
+- **Xbox (Series X|S, One):** não há configuração de proxy. Use o botão **Compartilhar a VPN pelo Wi-Fi** no Proxy Workbench no Windows 11 24H2+ (em **TV e console**, execute como administrador e configure o DNS manual `1.1.1.1` / `1.0.0.1` no console), um ponto de acesso móvel do Windows com **Todo o computador**, um cabo Ethernet com o compartilhamento de conexão com a internet do Windows ou um roteador. Veja [Xbox](xbox.pt.md).
+- **Apple TV (tvOS):** os modelos comuns não têm um menu de proxy manual nas configurações de Wi-Fi (só perfis de configuração por MDM). Veja [Apple TV pela VPN](apple-tv.pt.md) para apps grátis da App Store (tvOS 17+), gateway doméstico em Linux, espelhamento por AirPlay, HDMI ou roteador.
+- **Samsung (Tizen) e LG (webOS):** em geral, os modelos comuns não têm menu de proxy (só IP e DNS). Conecte um computador com um cabo HDMI e espelhe a tela inteira.
 - O botão de transmissão ou AirPlay dentro de um player de vídeo não resolve: a TV carrega o vídeo diretamente, fora da VPN. Espelhe a tela inteira (alguns serviços pagos proíbem o espelhamento).
 
 ## Para quem entende do assunto: um roteador
 
-O roteador precisa de [um servidor seu](i-have-a-key.pt.md). Servidores gratuitos param com frequência e, nesse caso, a casa inteira fica sem internet. Em **Todos os métodos e ajustes → Conectar um celular, uma TV, um console ou um roteador → Roteador**, o app cria um arquivo para um roteador com WireGuard ou OpenClash e explica o que fazer com ele.
+O roteador precisa de [um servidor seu](i-have-a-key.pt.md). Servidores gratuitos param com frequência e, nesse caso, a casa inteira ficaria sem internet. Em **Todos os métodos e ajustes → Conectar um celular, uma TV, um console ou um roteador → Roteador**, o app cria um arquivo para um roteador com WireGuard ou OpenClash e explica o que fazer com ele.
 
 ## Se não funcionou
 

@@ -23,7 +23,7 @@ Ta lokalna aplikacja korzysta z tego samego obrazu kontenera co brama. Superviso
    python -m proxy_workbench.vpn.home_assistant pw_home
    ```
 
-2. Skopiuj cały folder, razem z plikiem `.dockerignore`, do `/addons/pw_home` w Home Assistant, na przykład przez lokalny udział Samba. Nie trzymaj w tym folderze kluczy.
+2. Skopiuj cały folder, razem z plikiem `.dockerignore` i folderem `translations`, do `/local_apps/pw_home` (dawniej `/addons/pw_home`) w Home Assistant, na przykład przez Sambę. Nie trzymaj w tym folderze kluczy.
 3. Otwórz **Ustawienia → Aplikacje → Sklep z aplikacjami** (dawniej **Dodatki**). Sprawdź aktualizacje w menu, znajdź **Proxy Workbench Home** wśród aplikacji lokalnych i wybierz **Zainstaluj**. Budowanie wymaga opublikowanego obrazu dla Twojej wersji. Zobacz [instrukcje Supervisor](https://developers.home-assistant.io/docs/apps/tutorial/).
 4. Otwórz **Konfiguracja**. W polu `server` wklej jeden osobisty link VLESS z TLS lub Reality. W polu `password` ustaw nowe losowe hasło o długości od 12 do 255 drukowalnych znaków ASCII bez spacji. Chroń dostęp do ustawień i kopii zapasowych. Zawierają oba sekrety.
 5. Wyłącznie w zaufanej sieci domowej ustaw port hosta dla `7890/tcp` na `7890`, jeśli jest wolny. Ustaw `enabled` na true, zapisz i naciśnij **Uruchom**. Aplikacja uruchamia się ręcznie. Przy każdym uruchomieniu pobiera składnik VPN do nowego folderu tymczasowego.

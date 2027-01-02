@@ -38,7 +38,7 @@ Mengapa tidak boleh torrent: semua orang yang berbagi file yang sama dapat melih
 - **Enkripsi situs: `https://`.** Dengan enkripsi ini, pemilik server melihat nama situsnya, tetapi tidak melihat apa yang Anda baca dan ketik. Halaman yang ditandai “Tidak aman” oleh peramban dapat dibaca dan diubah. Jika peramban memberi peringatan tentang sertifikat, tutup halaman itu.
 - **Pemeriksaan sertifikat.** Sebelum terhubung, aplikasi membuka situs sungguhan melalui server dan memeriksa sertifikatnya. Server yang mengganti sertifikat tidak digunakan.
 - **Halaman tanpa enkripsi.** Aplikasi tidak membiarkan halaman `http://` biasa lewat server dan proxy gratis yang ditemukannya: pemiliknya dapat membaca dan mengubahnya. Di ponsel, Anda dapat mengizinkannya sampai koneksi diputus: **Lainnya → Untuk pengguna berpengalaman → Yang dilindungi saat ini**. Melalui kunci yang Anda tambahkan sendiri, halaman tersebut tetap terbuka.
-- **Dua server.** Koneksi dapat melewati dua server secara berurutan. Server pertama melihat alamat Anda tetapi tidak melihat situsnya; server kedua melihat situsnya tetapi tidak melihat alamat Anda. Cara ini lebih lambat. Ini tidak membantu jika keduanya milik satu orang atau jika server kedua adalah proxy tanpa enkripsi. Tersedia juga **Tertutup**: di komputer di bawah **All ways and settings** (Semua cara dan setelan) **→ Protection: usual, sealed or double** (Perlindungan: biasa, tertutup, atau ganda), di Android di bawah **Lainnya → Perlindungan**. Ini memakai server dengan Cloudflare WARP di belakangnya, sehingga pemilik server tidak melihat situs Anda dan Cloudflare tidak melihat alamat Anda. [Info selengkapnya](../vpn/double-protection.md)
+- **Dua server.** Koneksi dapat melewati dua server secara berurutan. Server pertama melihat alamat Anda tetapi tidak melihat situsnya; server kedua melihat situsnya tetapi tidak melihat alamat Anda. Cara ini lebih lambat. Ini tidak membantu jika keduanya milik satu orang atau jika server kedua adalah proxy tanpa enkripsi. Tersedia juga **Tertutup**: di komputer di bawah **Semua cara dan setelan → Perlindungan: biasa, tertutup, atau ganda**, di Android di bawah **Lainnya → Perlindungan**. Ini memakai server dengan Cloudflare WARP di belakangnya, sehingga pemilik server tidak melihat situs Anda dan Cloudflare tidak melihat alamat Anda. [Info selengkapnya](../vpn/double-protection.md)
 
 ## Yang tidak dapat dilakukan aplikasi
 
@@ -63,15 +63,13 @@ Jika alamat situsnya benar, dan peramban tidak menandainya “Tidak aman” maup
 
 - **Hukum.** Hukum tentang VPN dan proxy berbeda di setiap negara. Cari tahu aturan di negara Anda: Anda bertanggung jawab atas cara penggunaan aplikasi ([Apakah VPN legal di tempat Anda tinggal?](is-vpn-legal.id.md)).
 - **Di tempat kerja.** Penggunaan komersial dan internal diizinkan berdasarkan lisensi kami; tanyakan dulu kepada administrator TI Anda ([Bolehkah dipakai di tempat kerja?](use-at-work.id.md)).
-- **Tanpa akun atau iklan.** Aplikasi tidak memerlukan pendaftaran, iklan, atau dokumen ([VPN tanpa pendaftaran, iklan, atau identitas](no-account-no-ads.id.md)).
+- **Tanpa akun atau iklan.** Aplikasi tidak memuat iklan serta tidak memerlukan pendaftaran atau dokumen ([VPN tanpa pendaftaran, iklan, atau identitas](no-account-no-ads.id.md)).
 - **Server milik orang lain.** Jangan lakukan serangan, spam, pembobolan, atau unduhan besar melalui server tersebut. Orang lain juga menggunakannya.
 - **Tanpa garansi.** Aplikasi ini gratis dan diberikan tanpa garansi, sebagaimana tertulis dalam lisensinya: [untuk komputer](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE) dan [untuk Android](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE). Halaman ini bukan nasihat hukum. [Ketentuan penggunaan](../terms.md)
 
 ## Tempat menemukan ini di aplikasi
 
-Program di komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa Inggris. Jadi, nama tombolnya ditulis dalam bahasa Inggris dengan artinya dalam tanda kurung.
-
-- **Di komputer:** **Internet → All ways and settings** (Semua cara dan setelan) **→ How safe is it?** (Seberapa aman?) Tautan yang sama juga ada di pertanyaan sebelum memakai server gratis dan di bawah daftar proxy.
+- **Di komputer:** **Internet → Semua cara dan setelan → Seberapa aman?** Tautan yang sama juga ada di pertanyaan sebelum memakai server gratis dan di bawah daftar proxy.
 - **Di ponsel Android:** **Lainnya → Bantuan → Seberapa aman?**
 
 ## Jika memiliki VPN di ponsel berisiko bagi Anda

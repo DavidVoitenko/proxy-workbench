@@ -23,8 +23,8 @@ Este app local usa a mesma imagem de contêiner do gateway. O Supervisor dá a e
    python -m proxy_workbench.vpn.home_assistant pw_home
    ```
 
-2. Copie a pasta inteira, incluindo `.dockerignore`, para `/addons/pw_home` no Home Assistant, por exemplo pela pasta compartilhada Samba local. Não coloque chaves nessa pasta.
-3. Abra **Configurações → Aplicativos → Loja de aplicativos** (antes **Complementos**). No menu, verifique se há atualizações, encontre **Proxy Workbench Home** nos apps locais e selecione **Instalar**. A montagem precisa da imagem publicada para a sua versão. Veja as [instruções do Supervisor](https://developers.home-assistant.io/docs/apps/tutorial/).
+2. Copie a pasta inteira, incluindo `.dockerignore` e `translations`, para `/local_apps/pw_home` (antes `/addons/pw_home`) no Home Assistant, por exemplo pela pasta compartilhada Samba local. Não coloque chaves nessa pasta.
+3. Abra **Configurações → Aplicativos → Loja de aplicativos** (antes **Complementos**). No menu, verifique se há atualizações, encontre **Proxy Workbench Home** nos apps locais e selecione **Instalar**. A compilação precisa da imagem publicada para a sua versão. Veja as [instruções do Supervisor](https://developers.home-assistant.io/docs/apps/tutorial/).
 4. Abra **Configuração**. Em `server`, cole um link pessoal VLESS com TLS ou Reality. Em `password`, defina uma senha aleatória nova de 12 a 255 caracteres ASCII imprimíveis, sem espaços. Proteja o acesso às configurações e aos backups. Eles guardam esses dois segredos.
 5. Somente em uma rede doméstica confiável, defina a porta do host para `7890/tcp` como `7890`, se estiver livre. Defina `enabled` como true, salve e pressione **Iniciar**. O app inicia manualmente. A cada inicialização, ele baixa o componente VPN para uma pasta temporária nova.
 

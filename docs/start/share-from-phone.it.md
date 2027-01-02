@@ -13,9 +13,7 @@ order: 2.25
 
 Hai una VPN attiva sul telefono e vuoi condividerla con un secondo telefono o un computer, oppure hai provato a condividere da un iPhone e non ha funzionato.
 
-**Condividi la VPN** (su Android)
-
-## Secondo telefono da Android
+## Da Android a un secondo telefono
 
 1. Sul primo telefono Android connetti Workbench VPN tramite un server. La modalità di bypass diretto non permette la condivisione.
 2. Attiva l’hotspot del telefono oppure collega entrambi i telefoni alla stessa rete Wi-Fi (non una rete ospiti).
@@ -24,9 +22,11 @@ Hai una VPN attiva sul telefono e vuoi condividerla con un secondo telefono o un
    - Android con Workbench VPN: tocca **Connettiti tramite questo telefono**. Tutte le app passano dal primo telefono, comprese chiamate e giochi su UDP quando il server supporta UDP.
    - iPhone: apri la pagina di configurazione, copia l’indirizzo `/proxy.pac`, poi apri Impostazioni → Wi-Fi → i → Configura proxy → Automatico e incollalo in URL (oppure inserisci **Indirizzo** e **Porta** manualmente).
    - Android senza app: apri le impostazioni di questa rete Wi-Fi, scegli un proxy manuale e inserisci **Indirizzo** e **Porta**.
-5. Quando il secondo telefono apre un sito tramite il proxy, tocca **Sì** sul primo telefono Android.
+5. Prova ad aprire un sito sul secondo telefono. Tocca **Sì** sul primo telefono Android e ricarica la pagina sul secondo.
 
-## Computer via cavo USB o come proxy da Android
+Con le impostazioni proxy manuali o `/proxy.pac`, le app che ignorano il proxy possono esporre il tuo indirizzo. Ripristina le impostazioni proxy precedenti quando hai finito.
+
+## Da Android a un computer via USB o Wi-Fi
 
 L’[hotspot Android e il tethering USB](https://support.google.com/android/answer/9059108) standard saltano le app VPN ([VpnService](https://developer.android.com/reference/android/net/VpnService)). Usa invece **Condividi la VPN**:
 
@@ -49,7 +49,7 @@ L’[Hotspot personale](https://support.apple.com/en-us/111785) di iOS condivide
 ## Se non ha funzionato
 
 - Il telefono Android non chiede di autorizzare. Attiva il tethering USB o l’hotspot prima di toccare **Condividi** ed evita reti Wi-Fi ospiti che isolano i dispositivi.
-- Niente internet dopo l’interruzione. Rimetti il proxy su Spento sul secondo telefono o computer.
+- Niente internet dopo l’interruzione. Ripristina le impostazioni proxy precedenti sul secondo telefono o computer.
 - Nota sulla privacy. Non inserire password e non aprire servizi bancari tramite server gratuiti di sconosciuti ([Quanto è sicuro?](is-it-safe.it.md)).
 
 Qualcosa non funziona? Chiedi a un’IA o scrivi al progetto su [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -439,7 +439,7 @@ class Service(Case):
         with mock.patch.object(self.service.first_way, '_stranger', return_value=True):
             self.pages = {'slow.example': True, 'closed.example': True}
             until(lambda: session.options.first_vpn == ('closed.example',) and self.way('slow.example'))
-        self.assertEqual(self.way('slow.example')['way'], 'direct')
+            self.assertEqual(self.way('slow.example')['way'], 'direct')
 
     def test_forgetting_keeping_another_network_and_switching_off(self):
         session = self.switch_on()

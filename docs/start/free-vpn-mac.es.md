@@ -19,11 +19,11 @@ Proxy Workbench es una VPN gratuita y de código abierto para macOS (Apple Silic
 
 1. Descargue el archivo `.dmg` para su Mac desde la [página de descarga](https://proxyworkbench.com/download.es.html) (o instale desde Terminal: `curl -fsSL https://proxyworkbench.com/install.sh | sh`) y compruebe primero su suma de comprobación SHA-256.
 2. Abra la imagen de disco y arrastre Proxy Workbench a **Aplicaciones**.
-3. Abra la aplicación. Si macOS indica que no pudo verificarla, pulse **Done**, abra **Ajustes del Sistema → Privacidad y seguridad → Seguridad** y pulse **Abrir igualmente** ([detalles](../program/download-warnings.md#if-your-system-warns-about-a-download)).
+3. Abra la aplicación. Si macOS indica que no pudo verificarla, pulse **OK**, abra **Ajustes del Sistema → Privacidad y seguridad → Seguridad** y pulse **Abrir igualmente** ([detalles](../program/download-warnings.md#if-your-system-warns-about-a-download)).
 4. Elija **Internet** a la izquierda y pulse **Conectar**. Confirme la contraseña de administrador de macOS si el sistema la pide para cambiar los ajustes de proxy.
 5. Espere a ver **Está conectado** o **Activado, sin servidor**. Desconéctese desde la aplicación o desde el icono de la barra de menús junto al reloj.
 
-Los servidores gratuitos los gestionan desconocidos: no abra la banca en línea, contraseñas ni documentos de trabajo a través de ellos ([¿Es seguro?](is-it-safe.es.md)). Para programas que ignoran el proxy del sistema, active [**Todo el ordenador**](whole-computer.es.md).
+Los servidores gratuitos los gestionan desconocidos: no abra la banca en línea, no introduzca contraseñas ni maneje documentos de trabajo a través de ellos ([¿Es seguro?](is-it-safe.es.md)). Para programas que ignoran el proxy del sistema, active [**Todo el ordenador**](whole-computer.es.md).
 
 ## ¿Por qué dice macOS que no pudo verificar la aplicación?
 
@@ -41,7 +41,7 @@ No. macOS no indica de forma fiable a la aplicación qué programa abrió una co
 
 - **Safari sigue mostrando su país anterior.** Pause Relay privado de iCloud en los ajustes de macOS o active [**Todo el ordenador**](whole-computer.es.md) ([guía de Safari](safari-mac.es.md)).
 - **No aparece el botón Abrir igualmente.** Abra la aplicación una vez primero para que macOS registre el intento; el botón aparece durante aproximadamente una hora.
-- **No aparece el botón Done.** Tiene macOS 14 o anterior. Pulse **Cancelar**, haga clic en la aplicación en **Aplicaciones** con la tecla Control pulsada, elija **Abrir** y otra vez **Abrir**.
+- **No aparece el botón OK.** Tiene macOS 14 o anterior. Pulse **Cancelar**, haga clic en la aplicación en **Aplicaciones** con la tecla Control pulsada, elija **Abrir** y otra vez **Abrir**.
 - **Hay otra VPN activa.** Desconecte primero la otra VPN o consulte [Conectado, pero no se abre nada](connected-but-nothing-opens.es.md).
 - **Sin internet tras un fallo.** Vuelva a abrir Proxy Workbench para restaurar los ajustes de proxy o siga [Arreglar internet tras una VPN](fix-internet.es.md).
 

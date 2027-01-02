@@ -15,11 +15,13 @@ scripts:
 
 [English](iphone.md)
 
-Nie mamy własnej aplikacji w App Store. Dodaj nasz profil do bezpłatnej aplikacji sing-box lub użyj wbudowanej funkcji VPN. Nie odpowiadamy za cudze serwery.
+Nie mamy własnej aplikacji w App Store. Zainstaluj bezpłatną aplikację sing-box i dodaj nasz profil albo użyj wbudowanej funkcji VPN. Publiczne serwery prowadzą inne osoby. Nie odpowiadamy za nie.
 
 [sing-box · Profil z dodatkowymi opcjami](iphone-auto-switch.pl.md) · [Bez aplikacji i App Store](iphone-built-in-vpn.pl.md) · [Dodaj Proxy Workbench do ekranu początkowego](iphone-home-screen.pl.md)
 
-<div class="caution iphone-intro-caution" role="note"><p><strong>O darmowych serwerach:</strong> prowadzą je nieznajomi i widzą, jakie strony otwierasz. Nie otwieraj banku ani nie wpisuj haseł przez darmowe serwery.</p></div>
+W aplikacji na komputerze otwórz **Telefon i inne urządzenia → iPhone i Apple TV**. Możesz [przekazać profil przez kod QR](phone-iphone.pl.md), [skonfigurować Apple TV](apple-tv.pl.md) i [uruchamiać VPN za pomocą Skrótów](iphone-auto-vpn.pl.md).
+
+<div class="caution iphone-intro-caution" role="note"><p><strong>O darmowych serwerach:</strong> prowadzą je nieznajomi, którzy widzą, jakie strony otwierasz. Nie otwieraj banku ani nie wpisuj haseł przez darmowe serwery.</p></div>
 
 <div class="iphone-stage" data-cable-home data-progress-tpl="Pytanie {done} z {total}" data-done-label="Twój sposób jest gotowy" data-next-tpl="Wypróbuj: {way}" data-announce-tpl="Polecany sposób: {way}" data-reset-announce="Odpowiedzi wyczyszczone. Zacznij od pierwszego pytania." markdown="1">
 <section class="iphone-picker plate" aria-label="Wybierz sposób dla swojego iPhone’a" hidden markdown="0">
@@ -81,7 +83,7 @@ To działa dla wszystkich aplikacji na iPhonie i iPadzie bez potrzeby używania 
 
    <p class="actions"><a class="button" href="hiddify://import/https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">Dodaj naszą listę do Hiddify</a></p>
 
-4. Hiddify zapyta **Add profile?** Naciśnij **OK** i poczekaj, aż lista się doda.
+4. Hiddify zapyta **Add profile?** Naciśnij **OK** i poczekaj, aż lista zostanie dodana.
 5. Naciśnij duży okrągły przycisk **Tap to connect**. Hiddify sam wybierze najszybszy serwer.
 6. iPhone zapyta o konfigurację VPN: naciśnij **Zezwól**, a potem wpisz kod iPhone’a. Robisz to tylko raz.
 7. Poczekaj na status **Connected** i otwórz potrzebną stronę lub aplikację.
@@ -90,7 +92,7 @@ Jeśli strona nadal się nie otwiera, Hiddify mógł wybrać serwer w Twoim wła
 
 Jeśli link jednym dotknięciem nic nie robi, otwórz [stronę serwerów](https://proxyworkbench.com/servers.pl.html), naciśnij **Kopiuj link** (albo przytrzymaj i skopiuj link **lustro** obok niego), potem w Hiddify naciśnij **+** w prawym górnym rogu i **Clipboard**. Aby później pobrać świeżą listę, naciśnij przycisk z dwiema strzałkami na karcie profilu. Hiddify tworzą inne osoby i ten projekt nie ma nad nim kontroli.
 
-<div class="caution" role="note"><p>Te darmowe serwery prowadzą nieznajomi i widzą, jakie strony otwierasz. Nie wpisuj przez nie haseł ani nie otwieraj banku.</p></div>
+<div class="caution" role="note"><p>Te darmowe serwery prowadzą nieznajomi, którzy widzą, jakie strony otwierasz. Nie wpisuj przez nie haseł ani nie otwieraj banku.</p></div>
 
 Więcej szczegółów: [Darmowy VPN na iPhone’a bez komputera](iphone-without-computer.pl.md).
 
@@ -114,15 +116,15 @@ Użyj **Karing**, jeśli Hiddify nie ma w Twoim App Store, nie chce się połąc
 
 1. Zainstaluj [Karing](https://apps.apple.com/app/id6472431552) z App Store.
 2. Otwórz [stronę serwerów](https://proxyworkbench.com/servers.pl.html) na iPhonie i naciśnij **Kopiuj link** w wierszu wybranego kraju (unikaj własnego kraju). Jeśli GitHub się nie otwiera, przytrzymaj palec na linku **lustro** obok i skopiuj go.
-3. Otwórz Karing i naciśnij **Zaakceptuj i kontynuuj** (Accept & Continue). Wybierz swój język i naciśnij **Dalej** (Next) w prawym górnym rogu. W sekcji **Kraj lub region** (Country Or Region) wybierz, gdzie teraz jesteś. Naciśnij **Dalej**, a na ostatnim ekranie **Gotowe** (Done), nie zmieniając nic więcej. Menu dodawania listy otworzy się samo.
+3. Otwórz Karing i naciśnij **Zaakceptuj i kontynuuj** (Accept & Continue). Wybierz swój język i naciśnij **Dalej** (Next) w prawym górnym rogu. W sekcji **Kraj lub region** (Country Or Region) wybierz kraj, w którym teraz jesteś. Naciśnij **Dalej**, a na ostatnim ekranie **Gotowe** (Done), nie zmieniając nic więcej. Menu dodawania listy otworzy się samo.
 4. Naciśnij **Importuj ze schowka** (Import From Clipboard) i zezwól na wklejanie, jeśli iPhone zapyta.
-5. Na ekranie **Dodaj link do profilu** (Add Profile Link) adres jest już wpisany. Jeśli pole **Uwaga** (Remark) jest puste, wpisz tam dowolną nazwę. Naciśnij przycisk z ptaszkiem w prawym górnym rogu, poczekaj na komunikat **Dodano pomyślnie** (Added successfully) i naciśnij **Ok**.
+5. Na ekranie **Dodaj link do profilu** (Add Profile Link) adres jest już wpisany. Jeśli pole **Uwaga** (Remark) jest puste, wpisz tam dowolną nazwę. Naciśnij przycisk ze znakiem ✓ w prawym górnym rogu, poczekaj na komunikat **Dodano pomyślnie** (Added successfully) i naciśnij **Ok**.
 6. Naciśnij strzałkę w lewym górnym rogu, aby wrócić do ekranu głównego, a potem okrągły przycisk z czerwoną tarczą na dole. Gdy iPhone zapyta o konfigurację VPN, naciśnij **Zezwól** i wpisz kod iPhone’a.
 7. Gdy tarcza zmieni kolor na zielony, otwórz potrzebną stronę lub aplikację.
 
 Aby wyłączyć VPN, naciśnij tę samą tarczę. Karing sam aktualizuje listę co 12 godzin. Aby odświeżyć ręcznie, otwórz **Moje profile** (My Profiles) i naciśnij chmurkę ze strzałką. Sprawdź nazwę dewelopera w App Store (Supernova Nebula LLC), aby nie zainstalować płatnej podróbki.
 
-<div class="caution" role="note"><p>Te darmowe serwery prowadzą nieznajomi i widzą, jakie strony otwierasz. Nie wpisuj przez nie haseł ani nie otwieraj banku.</p></div>
+<div class="caution" role="note"><p>Te darmowe serwery prowadzą nieznajomi, którzy widzą, jakie strony otwierasz. Nie wpisuj przez nie haseł ani nie otwieraj banku.</p></div>
 
 Więcej szczegółów: [Darmowy VPN na iPhone’a bez komputera](iphone-without-computer.pl.md#jeśli-hiddify-nie-ma-w-twoim-app-store).
 
@@ -146,11 +148,11 @@ Jeśli masz już link do serwera (`vless://`, `vmess://`, `ss://`, `trojan://`, 
 
 1. Skopiuj cały wiersz od pierwszej do ostatniej litery.
 2. Zainstaluj **Hiddify Proxy & VPN** z [App Store](https://apps.apple.com/app/id6596777532) (deweloper Holistic Resilience). Jeśli nie ma go w Twoim App Store, zainstaluj [Karing](https://apps.apple.com/app/id6472431552) (deweloper Supernova Nebula LLC).
-3. W Hiddify naciśnij **+** w prawym górnym rogu i **Clipboard** (zezwól na wklejanie, jeśli telefon zapyta). W Karing otwórz **Moje profile** (My Profiles) lub menu dodawania, naciśnij **Importuj ze schowka** (Import From Clipboard), wpisz nazwę w polu **Uwaga** (Remark), jeśli jest puste, i naciśnij ptaszek w prawym górnym rogu.
+3. W Hiddify naciśnij **+** w prawym górnym rogu i **Clipboard** (zezwól na wklejanie, jeśli telefon zapyta). W Karing otwórz **Moje profile** (My Profiles) lub menu dodawania, naciśnij **Importuj ze schowka** (Import From Clipboard), wpisz nazwę w polu **Uwaga** (Remark), jeśli jest puste, i naciśnij znak ✓ u góry po prawej stronie.
 4. Naciśnij duży przycisk połączenia (w Karing okrągłą tarczę). Gdy iPhone zapyta o konfigurację VPN, naciśnij **Zezwól** i wpisz kod iPhone’a.
 5. Otwórz potrzebną stronę lub aplikację.
 
-**Masz płatne proxy z loginem i hasłem albo chcesz, aby komputer przygotował kod QR?** Otwórz Proxy Workbench na komputerze, wybierz **Internet**, naciśnij **Mam własne proxy**, wklej wiersz i naciśnij **Sprawdź i połącz**. Następnie naciśnij **Wszystkie sposoby i ustawienia**, **Połącz telefon, telewizor, konsolę lub router**, **iPhone i Apple TV** i **Przez mój serwer**. Zeskanuj kod aparatem iPhone’a i postępuj zgodnie ze stroną.
+**Masz płatne proxy z loginem i hasłem albo chcesz, aby komputer przygotował kod QR?** Otwórz Proxy Workbench na komputerze, wybierz **Internet**, naciśnij **Mam własne proxy**, wklej wiersz i naciśnij **Sprawdź i połącz**. Następnie naciśnij **Wszystkie sposoby i ustawienia**, **Połącz telefon, telewizor, konsolę lub router**, **iPhone i Apple TV** i **Przez mój serwer**. Zeskanuj kod aparatem iPhone’a i postępuj zgodnie ze wskazówkami na stronie.
 
 Zachowaj swój link dla siebie: każdy, kto go ma, może korzystać z Twojego serwera. Firma hostingowa lub sprzedawca proxy widzi, dokąd idzie ruch. Poradniki: [Połącz własny serwer](i-have-a-key.pl.md) · [Połącz przez własne proxy](own-proxy.pl.md) · [Skonfiguruj własny serwer](own-server.pl.md).
 
@@ -172,6 +174,10 @@ Zachowaj swój link dla siebie: każdy, kto go ma, może korzystać z Twojego se
 
 Nie potrzebujesz żadnej aplikacji na iPhonie. Twój komputer pozostaje włączony i udostępnia połączenie VPN dla Safari oraz większości aplikacji przez domową sieć Wi-Fi. Nie masz jeszcze Proxy Workbench? [Pobierz go na komputer](https://proxyworkbench.com/download.pl.html).
 
+Jeśli wolisz jeden plik, wybierz **iPhone i Apple TV → Domowa sieć Wi-Fi** i [zainstaluj profil Wi-Fi](phone-iphone.pl.md#2-bez-aplikacji-przez-tę-sieć-wi-fi). Gdy komputer jest wyłączony, Safari domyślnie czeka albo pokazuje błąd.
+
+Ręczna konfiguracja poniżej pozwala na bezpośrednie połączenie w razie awarii.
+
 1. Na komputerze otwórz Proxy Workbench, wybierz **Internet**, naciśnij **Połącz** i poczekaj na **Połączono**.
 2. Naciśnij **Wszystkie sposoby i ustawienia**, potem **Połącz telefon, telewizor, konsolę lub router**, **iPhone i Apple TV** i **Bez aplikacji, przez to Wi-Fi**. Zobaczysz kod QR.
 3. Skieruj aparat iPhone’a na kod i otwórz stronę. Na tej stronie naciśnij **Skopiuj adres**.
@@ -179,9 +185,9 @@ Nie potrzebujesz żadnej aplikacji na iPhonie. Twój komputer pozostaje włączo
 5. Na samym dole otwórz **Konfiguruj proxy**, wybierz **Automatycznie**, wklej adres w polu **URL** i naciśnij **Zapisz**.
 6. Wróć na stronę w telefonie i naciśnij **Sprawdź**.
 
-**Warto wiedzieć:** połączenia, gry, poczta i niektóre komunikatory omijają komputer (Telegram ma własny przycisk na tej samej stronie). Jednocześnie może połączyć się do 8 urządzeń. Jeśli komputer się wyłączy albo straci połączenie na około półtorej minuty, iPhone po cichu wróci do zwykłego internetu. **Gdy skończysz, ustaw Konfiguruj proxy z powrotem na Wyłączona**, aby strony nie zatrzymywały się, gdy komputer jest wyłączony.
+**Warto wiedzieć:** rozmowy, gry, poczta i niektóre komunikatory omijają komputer (Telegram ma własny przycisk na tej samej stronie). Jednocześnie może połączyć się do 8 urządzeń. Jeśli komputer się wyłączy albo straci połączenie na około półtorej minuty, iPhone po cichu wróci do zwykłego internetu. **Gdy skończysz, ustaw Konfiguruj proxy z powrotem na Wyłączona**, aby strony nie przestawały się ładować, gdy komputer jest wyłączony.
 
-<div class="caution" role="note"><p>Jeśli komputer korzysta z darmowych serwerów, prowadzą je nieznajomi i widzą, jakie strony otwierasz. Nie wpisuj przez nie haseł ani nie otwieraj banku.</p></div>
+<div class="caution" role="note"><p>Jeśli komputer korzysta z darmowych serwerów, prowadzą je nieznajomi, którzy widzą, jakie strony otwierasz. Nie wpisuj przez nie haseł ani nie otwieraj banku.</p></div>
 
 Więcej szczegółów: [Połącz iPhone’a: trzy sposoby](phone-iphone.pl.md#2-bez-aplikacji-przez-tę-sieć-wi-fi).
 
@@ -217,7 +223,7 @@ To sposób dla komputera z Linuksem, który działa cały czas w domu i jest pod
    Masz własny klucz lub subskrypcję? Wpisz ją w `PW_VPN_KEY='...'` i usuń `PW_VPN_STRANGERS`.
 3. Uruchom kontener: `docker compose -f compose.gateway.yml up -d`.
 4. Poczekaj, aż `docker compose -f compose.gateway.yml ps` pokaże `healthy`.
-5. Wyświetl dokładne liczby dla swojego iPhone’a:
+5. Wyświetl dokładne wartości dla swojego iPhone’a:
 
    ```sh
    docker compose -f compose.gateway.yml exec vpn python -m proxy_workbench.vpn.container steps
@@ -225,11 +231,11 @@ To sposób dla komputera z Linuksem, który działa cały czas w domu i jest pod
 
    Jeśli Twój router przydziela IPv6, najpierw wyłącz IPv6 w ustawieniach routera, inaczej część ruchu ominie VPN.
 
-6. Na iPhonie otwórz **Ustawienia → Wi-Fi** i naciśnij „i” obok swojej sieci domowej. Otwórz **Konfiguruj IP**, wybierz **Ręcznie**, wpisz **Adres IP**, **Maska podsieci** i **Router** z powyższego wyniku, a potem naciśnij **Zapisz**. Następnie otwórz **Konfiguruj DNS**, wybierz **Ręcznie**, usuń stare wpisy DNS, dodaj adres **DNS** z wyniku i naciśnij **Zapisz**.
+6. Na iPhonie otwórz **Ustawienia → Wi-Fi** i naciśnij „i” obok swojej sieci domowej. Otwórz **Konfiguruj IP**, wybierz **Ręcznie**, wpisz **Adres IP**, **Maska podsieci** i **Router** z wyniku powyżej, a potem naciśnij **Zapisz**. Następnie otwórz **Konfiguruj DNS**, wybierz **Ręcznie**, usuń stare wpisy DNS, dodaj adres **DNS** z wyniku i naciśnij **Zapisz**.
 
 Gdy wychodzisz z domu albo chcesz wrócić do zwykłego internetu, przełącz **Konfiguruj IP** i **Konfiguruj DNS** z powrotem na **Automatycznie**. Jeśli żaden serwer VPN nie odpowiada, ruch IPv4 zatrzymuje się zamiast wychodzić bezpośrednio (przy wyłączonym IPv6 w routerze nic nie wychodzi bezpośrednio).
 
-<div class="caution" role="note"><p>Z opcją <code>PW_VPN_STRANGERS='yes'</code> serwery prowadzą nieznajomi i widzą, jakie strony otwierasz (banki, usługi płatnicze, konta sprzedawców i serwisy państwowe z naszej listy łączą się bezpośrednio, jeśli nie włączysz ukrywania adresu). Nie wpisuj haseł ani nie otwieraj banku przez darmowe serwery.</p></div>
+<div class="caution" role="note"><p>Z opcją <code>PW_VPN_STRANGERS='yes'</code> serwery prowadzą nieznajomi, którzy widzą, jakie strony otwierasz (banki, usługi płatnicze, konta sprzedawców i serwisy państwowe z naszej listy łączą się bezpośrednio, jeśli nie włączysz ukrywania adresu). Nie wpisuj haseł ani nie otwieraj banku przez darmowe serwery.</p></div>
 
 Więcej szczegółów: [VPN dla całego domu: konsola, telewizor, iPhone](home-gateway.pl.md).
 
@@ -249,17 +255,11 @@ Więcej szczegółów: [VPN dla całego domu: konsola, telewizor, iPhone](home-g
 
 ## Włączaj automatycznie
 
-Możesz sprawić, by iPhone sam uruchamiał VPN przy otwieraniu wybranej aplikacji dzięki aplikacji Apple **Skróty** i **Karing**. Najpierw połącz się raz ręcznie w Karing, aby iOS zapisał konfigurację VPN.
+Aby mieć przycisk VPN jednym stuknięciem, połącz się raz w sing-box lub przez własny profil IKEv2. Otwórz aplikację **Skróty**, stuknij **+**, wyszukaj VPN i wybierz **Ustaw VPN** z opcją **Połącz** oraz zapisanym VPN. Dodaj skrót do ekranu początkowego.
 
-1. Otwórz aplikację **Skróty** na iPhonie i przejdź do karty **Automatyzacja** na dole.
-2. Naciśnij **+**, aby utworzyć nową automatyzację, a potem wybierz **Aplikacja**.
-3. Wybierz potrzebną aplikację, zostaw zaznaczone **Po otwarciu**, wybierz **Uruchamiaj natychmiast** i naciśnij **Dalej**.
-4. Naciśnij **Nowa pusta automatyzacja**, wyszukaj **Karing**, dodaj akcję przełącznika VPN i ustaw przełącznik **ON** na włączony.
-5. Naciśnij **Gotowe**. Teraz otwarcie tej aplikacji poprosi Karing o połączenie. Aby wyłączać VPN przy zamykaniu aplikacji, utwórz drugą automatyzację z opcją **Po zamknięciu** i tym samym przełącznikiem ustawionym na wyłączony.
+Aby uruchamiać go automatycznie, otwórz **Automatyzacja → + → Aplikacja**, wybierz swoje aplikacje, zaznacz **Po otwarciu** i **Uruchamiaj natychmiast**, a następnie wskaż ten skrót. Możesz też [dodać regułę dla nieznanego Wi-Fi](iphone-auto-vpn.pl.md). Nawiązanie połączenia może potrwać kilka sekund.
 
-**Utrzymuj stałe połączenie (Łącz na żądanie):** Karing obsługuje również funkcję iOS **Łącz na żądanie** (Connect On Demand). Otwórz **Ustawienia → VPN**, naciśnij „i” obok **Karing** i włącz **Łącz na żądanie** (albo **Always keep connected** wewnątrz Karing).
-
-**O Hiddify:** Hiddify nie udostępnia akcji dla Skrótów iOS do uruchamiania VPN przy otwieraniu aplikacji, ponieważ jego tunel w iOS uruchamia się z wnętrza aplikacji (ustawienia mają tylko **Always-on VPN** do ponownego łączenia po zerwaniu). Jeśli chcesz, aby VPN uruchamiał się przy otwieraniu konkretnej aplikacji, użyj **Karing**. Pamiętaj, że w niektórych wersjach iOS przełącznik Karing w Skrótach może nie aktualizować stanu: jeśli tak się stanie, włącz tarczę w samym Karing.
+Aby zatrzymać automatyczne uruchamianie, wyłącz regułę w aplikacji Skróty. Jeśli VPN nadal sam się łączy, sprawdź opcję **Łącz na żądanie** w ustawieniach VPN.
 
 </section>
 

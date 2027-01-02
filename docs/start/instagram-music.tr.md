@@ -2,7 +2,7 @@
 layout: guide
 lang: tr
 title: "Instagram: müzik ve özellikler kullanılamıyor"
-description: "VPN sunucu ülkesine bağlı olanlar ve Instagram hesap türünüze bağlı olanlar."
+description: "Neyin VPN sunucu ülkesine, neyin Instagram hesap türünüze bağlı olduğunu öğrenin."
 entrance: open
 order: 27
 ---
@@ -16,7 +16,7 @@ VPN açıkken bile Instagram müziğin bölgenizde kullanılamadığını söyl�
 Müzik kullanılabilirliğini iki şey etkileyebilir.
 
 - Sunucu ülkesi. Instagram'ın yüklenip yüklenmediğini ve gezinirken hangi bölgesel özelliklerin göründüğünü etkiler.
-- Hesap türü ve lisanslama. Müzik lisansları işletme hesaplarının kullanabildiği parçaları sınırlayabilir ([Instagram Müzik Yönergeleri](https://help.instagram.com/402084904469945/)). Bölgesel lisanslama hesap geçmişinizi de izleyebilir. VPN, hesap türü veya telif hakkı kısıtlamalarını kaldıramaz.
+- Hesap türü ve lisanslama. Müzik lisansları işletme hesaplarının kullanabildiği parçaları sınırlayabilir ([Instagram Müzik Yönergeleri](https://help.instagram.com/402084904469945/)). Bölgesel lisanslama, hesabınızın geçmişine göre de değişebilir. VPN, hesap türü veya telif hakkı kısıtlamalarını kaldıramaz.
 
 ## Neleri denetlemeli
 
@@ -30,8 +30,8 @@ Yabancıların işlettiği ücretsiz açık sunucular üzerinden Instagram hesab
 
 ## İşe yaramadıysa
 
-- İşletme hesabında parçalar hâlâ eksik. Instagram'ın telifsiz ses koleksiyonunu veya özgün ses kullanın; VPN ülkesi değiştirmek ticari müzik sınırlarını kaldırmaz.
-- Instagram kimliğinizi doğrulamanızı istiyor. Paylaşılan ücretsiz adresler sık sık güvenlik denetimlerini tetikler. **Başka sunucu** seçeneğine geçin veya [kendi sunucunuzu](own-server.tr.md) kullanın.
+- İşletme hesabında parçalar hâlâ eksik. Instagram'ın telifsiz ses koleksiyonunu veya özgün sesi kullanın; VPN ülkesi değiştirmek ticari müzik sınırlarını kaldırmaz.
+- Instagram kimliğinizi doğrulamanızı istiyor. Paylaşılan ücretsiz adresler sık sık güvenlik kontrollerini tetikler. **Başka sunucu** seçeneğine geçin veya [kendi sunucunuzu](own-server.tr.md) kullanın.
 - Instagram hiç açılmıyor. [Bir site veya mesajlaşma uygulaması açılmıyor](site-does-not-open.tr.md) rehberine bakın.
 
 Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da projeye [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden yazın.

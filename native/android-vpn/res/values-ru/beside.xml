@@ -18,6 +18,7 @@
     <string name="beside_qr_desc">QR-код для настройки VPN</string>
     <string name="beside_address">Адрес</string>
     <string name="beside_port">Порт</string>
+    <string name="beside_pac">Автоматическая настройка (PAC)</string>
     <string name="beside_copy_hint">Нажмите, чтобы скопировать</string>
     <string name="beside_steps_title">На устройстве без камеры</string>
     <string name="beside_step_one">Откройте настройки сети и подключитесь к тому же Wi-Fi или точке доступа.</string>
@@ -39,6 +40,6 @@
     <string name="beside_short_on">Вкл · %1$s</string>
     <string name="beside_short_ask">Новое устройство</string>
     <string name="beside_err_no_server">Сначала подключитесь через сервер.</string>
-    <string name="beside_err_no_wifi">Локальный адрес Wi-Fi или точки доступа не найден.</string>
-    <string name="beside_err_port">Не удалось открыть локальный порт. Попробуйте снова.</string>
+    <string name="beside_err_no_wifi">Телефон не подключён к Wi-Fi, и точка доступа выключена. Включите что-то одно и повторите.</string>
+    <string name="beside_err_port">Раздачу не удалось включить. Повторите или закройте другие приложения для раздачи.</string>
 </resources>

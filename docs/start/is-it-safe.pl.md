@@ -23,13 +23,13 @@ Darmowymi serwerami i proxy zarządzają nieznajomi. Nie znamy ich i nie możemy
 | --- | --- | --- | --- |
 | **Bezpłatny serwer** | Jego właściciel, czyli nieznajomy. Widzi też Twój adres. | Strony i filmy bez logowania | Hasła, bank, praca, dokumenty, torrenty |
 | **Darmowe proxy** | Właściciel, czyli nieznajomy, który widzi też Twój adres. Również dostawca internetu: połączenie z proxy zwykle nie jest szyfrowane. | Publiczne strony i sprawdzanie, jak strona wygląda w innym kraju | Hasła, bank, praca, dokumenty, torrenty |
-| **Płatne proxy lub VPN** | Sprzedawca. Widzi też Twój adres i zazwyczaj wie, kto zapłacił. Przy proxy bez szyfrowania widzi go również dostawca internetu. | Wszystko, czemu ufasz na tyle, by powierzyć to sprzedawcy | Bank i dokumenty, chyba że masz pewność, że sprzedawca jest godny zaufania |
+| **Płatne proxy lub VPN** | Sprzedawca. Widzi też Twój adres i zazwyczaj wie, kto zapłacił. Przy proxy bez szyfrowania widzi go również dostawca internetu. | Wszystko, co powierzysz sprzedawcy | Bank i dokumenty, chyba że masz pewność, że sprzedawca jest godny zaufania |
 | [**Własny serwer**](own-server.pl.md) | Firma hostingowa widzi, dokąd trafiają dane z serwera, i zwykle wie, kto płaci. Nie ma tam nieznajomych. | Konta, poczta i codzienne sprawy. Bank może odmówić połączenia z adresu serwera. | Udostępnianie go nieznajomym: ich działania będą wyglądać tak, jakby pochodziły od Ciebie |
-| **Bez serwera** | Jak zwykle, dostawca internetu. | Wszystko w zwykłym internecie, również bank | Ukrywanie adresu: strony go widzą |
+| **Bez serwera** | Jak zwykle: dostawca internetu. | Wszystko w zwykłym internecie, również bank | Ukrywanie adresu: strony go widzą |
 
 Klucz udostępniony wszystkim na czacie lub kanale też daje darmowy serwer: zarządza nim nieznajomy. Aplikacja nie odróżni takiego klucza od własnego i traktuje go jak Twój.
 
-Darmowy klucz WARP działa inaczej: właścicielem połączenia jest firma Cloudflare, która również widzi Twój adres.
+Darmowy klucz WARP działa inaczej: zamiast nieznajomego występuje firma Cloudflare, która również widzi Twój adres.
 
 Dlaczego torrenty się nie nadają: każda osoba udostępniająca ten sam plik widzi adres serwera, a jego właściciel dostaje skargi. Program do torrentów może też ominąć połączenie i pokazać Twój własny adres.
 
@@ -49,7 +49,7 @@ Dlaczego torrenty się nie nadają: każda osoba udostępniająca ten sam plik w
 - Ochronić Cię przed wirusem w pliku lub fałszywą stroną.
 - Ukryć przed dostawcą internetu, że używasz VPN.
 
-## Jeśli już coś wpiszesz przez serwer nieznajomego
+## Jeśli zdarzyło Ci się już coś wpisać przez serwer nieznajomego
 
 1. Rozłącz się. Resztę zrób przez zwykły internet. Jeśli strona się wtedy nie otwiera, skorzystaj z własnego serwera albo z VPN, któremu ufasz.
 2. Zmień hasło na tej stronie i wszędzie tam, gdzie używasz tego samego.
@@ -59,13 +59,13 @@ Dlaczego torrenty się nie nadają: każda osoba udostępniająca ten sam plik w
 
 Jeśli adres strony był prawidłowy, a przeglądarka nie oznaczyła jej jako „Niezabezpieczona” ani nie wyświetliła ostrzeżenia, najpewniej nikt nie zobaczył hasła. Mimo to warto je zmienić.
 
-## Za co odpowiadasz
+## Co zależy od Ciebie
 
 - **Prawo.** Przepisy dotyczące VPN i proxy różnią się w zależności od kraju. Sprawdź, jakie obowiązują u Ciebie. Odpowiadasz za sposób korzystania z aplikacji ([Czy VPN jest legalny tam, gdzie mieszkasz?](is-vpn-legal.pl.md)).
-- **W pracy.** Użytek komercyjny i wewnętrzny jest dozwolony na naszych licencjach; najpierw zapytaj administratora IT ([Czy mogę używać Proxy Workbench w pracy?](use-at-work.pl.md)).
+- **W pracy.** Użytek komercyjny i wewnętrzny jest dozwolony na warunkach naszych licencji; najpierw zapytaj administratora IT ([Czy mogę używać Proxy Workbench w pracy?](use-at-work.pl.md)).
 - **Bez konta i reklam.** Aplikacja nie wymaga rejestracji, nie ma reklam ani nie prosi o dokumenty ([VPN bez rejestracji, reklam i dokumentów](no-account-no-ads.pl.md)).
 - **Serwery innych osób.** Nie przeprowadzaj przez nie ataków, nie rozsyłaj spamu, nie włamuj się i nie pobieraj ogromnych plików. Korzystają z nich też inni.
-- **Brak gwarancji.** Aplikacja jest darmowa i nie ma gwarancji, zgodnie z licencjami: [na komputer](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE) i [na Androida](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE). Ta strona nie jest poradą prawną. [Warunki korzystania](../terms.md)
+- **Brak gwarancji.** Aplikacja jest darmowa i nie jest objęta gwarancją, zgodnie z licencjami: [na komputer](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE) i [na Androida](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE). Ta strona nie jest poradą prawną. [Warunki korzystania](../terms.md)
 
 ## Gdzie znaleźć tę stronę w aplikacji
 
@@ -77,7 +77,7 @@ Jeśli adres strony był prawidłowy, a przeglądarka nie oznaczyła jej jako �
 Na Androidzie otwórz **Więcej → Aplikacja, która się nie wyróżnia**:
 
 - **Ikona i nazwa na ekranie głównym.** Wybierz Kalkulator, Notatki, Pogodę lub Zegar na ekran główny i Android TV. Powiadomienia staną się neutralne i będą ukryte na ekranie blokady. Przycisk szybkich ustawień i widżet na ekranie głównym również pozostaną neutralne albo możesz je usunąć. Android nadal pokazuje prawdziwą nazwę w ustawieniach Androida, ikonę VPN na pasku stanu podczas połączenia oraz wymagane przez system powiadomienie.
-- **Blokada aplikacji.** Wymagaj odcisku palca, rozpoznania twarzy, PIN-u lub wzoru przy otwieraniu aplikacji, od razu albo po 1 lub 5 minutach działania w tle. Strony nigdy nie pojawiają się na liście ostatnich aplikacji. Połączenie, przycisk szybkich ustawień i przyciski powiadomień nadal działają, więc zawsze możesz wyłączyć połączenie.
+- **Blokada aplikacji.** Wymagaj odcisku palca, rozpoznawania twarzy, PIN-u lub wzoru przy otwieraniu aplikacji, od razu albo po 1 lub 5 minutach działania w tle. Strony nigdy nie pojawiają się na liście ostatnich aplikacji. Połączenie, przycisk szybkich ustawień i przyciski powiadomień nadal działają, więc zawsze możesz wyłączyć połączenie.
 - **Usuń wszystko.** Po jednym potwierdzeniu usuwa z telefonu wszystkie zapisane połączenia, ustawienia, listy i raporty, a następnie zamyka aplikację tak jak po instalacji.
 
 Nie wiesz, czego potrzebujesz? [Proxy, VPN, Tor czy DNS](vpn-proxy-tor-dns.pl.md). Chcesz pozbyć się VPN? [Wyłącz go lub usuń](turn-off-vpn.pl.md) i [anuluj płatność](cancel-vpn-subscription.pl.md).

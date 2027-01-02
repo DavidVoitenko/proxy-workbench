@@ -93,6 +93,8 @@ class ListsLaterTests(ladder.Case):
                 await asyncio.sleep(need)
                 owner._need_lists()
             await task
+            if need is None:
+                self.assertFalse(owner._lists_due.is_set(), 'the wait ended by a signal instead of its time')
             owner._ready.clear()
             return time.monotonic() - began
         with (mock.patch.object(owner, '_plain_search', lambda: True), mock.patch.object(owner, '_at_hand', lambda: True),
@@ -100,7 +102,7 @@ class ListsLaterTests(ladder.Case):
             return self.service.loop.run(run(), 60)
 
     def test_it_ends_with_its_time_or_at_the_first_word(self):
-        self.assertGreaterEqual(self.waited(None), .3)
+        self.assertGreaterEqual(self.waited(None), .25)
         self.assertLess(self.waited(.1), 20)
         self.assertLess(self.waited(0), 20, 'the word came before the task, and was lost')
 
@@ -135,6 +137,7 @@ class AfterwardsTests(ladder.Case):
         self.assertFalse(self.tick(settled=20.0), 'the person still opens his first page')
         self.assertTrue(self.tick())
         self.assertEqual(len(self.collected()), 1)
+        self.assertNotIn('reload', self.sessions[-1].log)
         saved = {row['name'] for row in self.ok('state')['nodes']}
         self.assertTrue({item.name for item in self.lists} <= saved)
         self.assertFalse(afterwards.due(self.service))

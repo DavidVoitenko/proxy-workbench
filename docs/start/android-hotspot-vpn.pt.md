@@ -23,7 +23,7 @@ Quando o ponto de acesso está ligado, o **Workbench VPN** mostra esta linha na 
 2. Ligue o ponto de acesso do celular ou conecte os dois aparelhos à mesma rede Wi-Fi.
 3. Na tela principal, toque em **Compartilhar VPN com uma TV** (ou abra **Mais → Compartilhar VPN**) e toque em **Ativar**. Aparecem um código QR, **Endereço** e **Porta** (normalmente porta `8899`).
 4. Conecte o outro aparelho ao mesmo ponto de acesso ou Wi-Fi e configure:
-   - **Celular ou tablet:** aponte a câmera para o código QR. Abre uma página de configuração com os passos e botões para copiar. No iPhone e iPad, use **Ajustes → Wi-Fi → i → Configurar Proxy → Automático** com o endereço `/proxy.pac` dessa página. Em outro celular Android com **Workbench VPN**, toque em **Conectar por este celular**.
+   - **Celular ou tablet:** aponte a câmera para o código QR. Abre uma página de configuração com os passos e botões para copiar. No iPhone e no iPad, use **Ajustes → Wi-Fi → i → Configurar Proxy → Automático** com o endereço `/proxy.pac` dessa página. Em outro celular Android com **Workbench VPN**, toque em **Conectar por este celular**.
    - **Computador, TV ou console:** abra as configurações de rede, escolha proxy manual e digite **Endereço** e **Porta** mostrados no celular. Deixe usuário e senha em branco.
 5. Quando o outro aparelho abrir de fato um site pelo proxy, o primeiro celular pergunta se ele é seu. Toque em **Sim, permitir**.
 
@@ -44,6 +44,6 @@ Mais detalhes e solução de problemas: [TV, console ou roteador: pelo celular A
 
 Não abra banco nem digite senhas em servidores gratuitos de desconhecidos ([É seguro?](is-it-safe.pt.md)).
 
-Para um segundo celular, um computador por cabo USB, usar o celular como proxy ou três formas com um iPhone, veja [Compartilhar a VPN do celular com outro celular ou computador](share-from-phone.pt.md).
+Para conectar um segundo celular ou um computador por cabo USB, usar o celular como proxy ou ver três formas com um iPhone, consulte [Compartilhar a VPN do celular com outro celular ou computador](share-from-phone.pt.md).
 
 Algo não funcionou? Pergunte a uma IA ou escreva para o projeto no [Telegram](https://t.me/david1799) ou no [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

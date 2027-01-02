@@ -23,13 +23,14 @@ import org.proxyworkbench.vpn.servers.Handoff;
 import org.proxyworkbench.vpn.servers.KitFile;
 import org.proxyworkbench.vpn.servers.LocalPage;
 import org.proxyworkbench.vpn.update.ApkFiles;
+import org.proxyworkbench.vpn.update.OtherDevice;
 import org.proxyworkbench.vpn.update.Updates;
 
 /**
  * Read-only files for the system window "Share" and for the installer. Another app sees one file only
  * after the person has chosen that app, because the provider is not exported.
  *
- * /app/(name) is the APK of the installed app, /out/(random)/(name) a file that this app has written.
+ * /app/(name) is the APK of the installed app or its fetched package for another device, /out/(random)/(name) a file that this app has written.
  */
 public final class ShareFiles extends ContentProvider {
     public static final String PICTURE = "image/png";
@@ -41,9 +42,9 @@ public final class ShareFiles extends ContentProvider {
         return new Uri.Builder().scheme("content").authority(context.getPackageName() + ".files");
     }
 
-    /** The APK of this app under the name of a release. */
-    public static Uri app(Context context, String version) {
-        return address(context).appendPath("app").appendPath(Updates.fileName(version)).build();
+    /** The APK of this app, or its package for another device, under the name of a release. */
+    public static Uri app(Context context, String version, OtherDevice.Kind kind) {
+        return address(context).appendPath("app").appendPath(OtherDevice.name(version, kind)).build();
     }
 
     /** An empty file for something to share. Files older than an hour are removed first. */
@@ -114,7 +115,10 @@ public final class ShareFiles extends ContentProvider {
     private File find(Uri uri) throws FileNotFoundException {
         List<String> path = uri.getPathSegments();
         Context context = getContext();
-        if (path.size() == 2 && path.get(0).equals("app")) return new ApkFiles(context).file();
+        if (path.size() == 2 && path.get(0).equals("app")) {
+            File apk = new ApkFiles(context).file(OtherDevice.of(path.get(1)));
+            if (apk != null) return apk;
+        }
         if (path.size() == 3 && path.get(0).equals("out") && path.get(1).matches("[0-9a-f-]{36}") && path.get(2).matches("[A-Za-z0-9_-][A-Za-z0-9._-]{0,99}")) {
             File file = new File(new File(folder(context), path.get(1)), path.get(2));
             if (file.isFile()) return file;

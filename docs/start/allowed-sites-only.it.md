@@ -11,11 +11,11 @@ order: 3
 
 [English](allowed-sites-only.md)
 
-Alcune reti aprono solo i siti presenti in un elenco approvato, per esempio banche, siti pubblici e alcune grandi aziende del paese. Tutto il resto non risponde, e nemmeno i server normali. Succede soprattutto con le reti mobili.
+Alcune reti aprono solo i siti presenti in un elenco approvato, per esempio banche, siti pubblici e alcune grandi aziende del tuo paese. Tutto il resto non risponde, e nemmeno i server normali. Succede soprattutto con le reti mobili.
 
 **Nessuno può garantire una via d’uscita da una rete così, nemmeno questa app.** Dipende dall’operatore e dalla zona e può cambiare nel giro di un giorno.
 
-Quando per te restano aperti solo pochi siti, nessuno riesce a uscire.
+Quando tutto tranne pochi siti è chiuso, nessuno riesce a uscire.
 
 **Il pulsante che ti serve: Verifica se qui si aprono solo i siti consentiti**
 
@@ -33,7 +33,7 @@ La nostra app [Workbench VPN](phone-android.it.md) controlla la rete del telefon
 5. Collegati a un’altra rete, per esempio al Wi-Fi di casa, e tocca **Connetti**.
 6. Non hai un’altra rete? Tocca **Connetti** qui. L’app prova i server che ha salvato in anticipo.
 
-**Prepara in anticipo.** La stessa pagina mostra quanti server ci sono nella riserva e quando è stata aggiornata. Il pulsante **Prepara** la raccoglie subito: fallo con una rete normale. L’app la aggiorna anche da sola: consenti una volta i server gratuiti con **Ho capito, connetti** e apri ogni tanto l’app mentre sei connesso al Wi-Fi. Una volta al giorno aggiorna una riserva di fino a 100 server attivi, se ci sono elenchi per una rete del genere.
+**Prepara in anticipo.** La stessa pagina mostra quanti server ci sono nella riserva e quando è stata aggiornata. Il pulsante **Prepara** la raccoglie subito: fallo con una rete normale. L’app la aggiorna anche da sola: consenti una volta i server gratuiti con **Ho capito, connetti** e apri ogni tanto l’app mentre sei connesso al Wi-Fi. Una volta al giorno aggiorna una riserva fino a 100 server attivi, se ci sono elenchi per una rete del genere.
 
 ## Su un computer
 
@@ -42,7 +42,7 @@ La nostra app [Workbench VPN](phone-android.it.md) controlla la rete del telefon
 3. Premi **Tutti i metodi e le impostazioni**, poi **Capire perché un sito non si apre**.
 4. Premi **Verifica se qui si aprono solo i siti consentiti** e leggi la risposta.
    - **«Questa rete non ha un elenco di siti consentiti».** Basta [un pulsante](connect.it.md).
-   - **«Su questa rete ora si aprono solo i siti dell’elenco consentito».** Continua con il passo 5.
+   - **«In questa rete ora si aprono solo i siti consentiti».** Continua con il passo 5.
    - **Nessuna risposta chiara.** Per ora l’app conosce i siti approvati di tre paesi. Altrove, fai una prova: se si apre la banca ma non `wikipedia.org` e `github.com`, continua con il passo 5.
 5. Collegati a un’altra rete, per esempio al Wi-Fi di casa, e premi **Connetti**. Spesso la rete di casa non ha un elenco del genere.
 6. Non hai un’altra rete? Premi **Connetti** qui. L’app prova i server che ha salvato in anticipo.
@@ -56,7 +56,7 @@ Hai un iPhone e non hai un computer? Se sul telefono si apre il sito della tua b
 Su una rete del genere non puoi più scaricare niente, quindi l’app sul computer salva i server in anticipo.
 
 1. Premi una volta **Connetti** e consenti l’uso dei server gratuiti con **Capito, connetti**.
-2. Avvia l’app ogni tanto. Una volta al giorno aggiorna una riserva di fino a 200 server attivi e la salva sul computer.
+2. Avvia l’app ogni tanto. Una volta al giorno aggiorna una riserva fino a 200 server attivi e la salva sul computer.
 3. Condividi la riserva anche con una persona vicina: [passale l’app senza internet](without-internet.it.md).
 
 Finché la rete funziona, nessuno può sapere quali server riusciranno a passare quando sarà bloccata. A volte ne passa qualcuno, a volte nessuno.

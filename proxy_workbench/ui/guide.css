@@ -13,7 +13,7 @@
   --g-code-bg: #eef2ef;
 }
 
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --g-bg: #0f1513;
     --g-surface: #161f1c;
@@ -353,6 +353,10 @@ th {
 @media (max-width: 600px) {
   html {
     font-size: 16px;
+    scroll-padding-top: 7rem;
+  }
+  .g-anchor {
+    scroll-margin-top: 7rem;
   }
   .g-main {
     padding: 1rem .75rem 2.5rem;
@@ -360,7 +364,8 @@ th {
 }
 
 @media print {
-  :root, :root[data-theme="dark"] {
+  :root, :root[data-theme="dark"], :root:not([data-theme="light"]) {
+    color-scheme: light;
     --g-bg: #ffffff;
     --g-surface: #ffffff;
     --g-ink: #000000;

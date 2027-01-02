@@ -285,6 +285,9 @@ class Service(unittest.TestCase):
         self.assertEqual((page.count('Look.proxies('), page.count('OpenNodes.Node carrier = carrier();')), (2, 2))
         page = (PHONE / 'src/screens/ConnectionScreen.java').read_text(encoding='utf-8')
         self.assertIn('if (app.state().hide) app.confirm(t("shows_address"), t("check_start"), this::data);', page)
+        self.assertIn('HomeScreen.canSwitch(app, TunnelService.alone())', page)
+        self.assertIn('HomeScreen.switchServer(app);', page)
+        self.assertIn('p.main(page, t("health_btn_countries"), () -> app.tab(1));', page)
         self.assertEqual((page.count('Checkup.start('), page.count('this::start'), page.count('start();')), (1, 1, 1))
         self.assertIn('if (alone && Shield.unseen(app) && !agreed)', (PHONE / 'src/screens/TestScreen.java').read_text(encoding='utf-8'))
 
@@ -557,7 +560,7 @@ class Service(unittest.TestCase):
         page = (PHONE / 'src/screens/settings/UpdateScreen.java').read_text(encoding='utf-8')
         self.assertEqual((page.count('agreed(this::check)'), page.count('agreed(this::download)')), (2, 1))
         self.assertNotRegex(page, r'\) (check|download)\(\); \}\)')
-        self.assertIn('if (Shield.unseen(app) && !TunnelService.openSession()) app.confirm(', self.body('screens/settings/UpdateScreen.java', 'private void agreed('))
+        self.assertIn('if (Shield.unseen(app) && !TunnelService.openSession()) app.confirm(', self.body('screens/settings/UpdateScreen.java', 'public static void agreed('))
 
     def test_a_long_sleep_and_another_network_are_noticed(self):
         service = (PHONE / 'src/TunnelService.java').read_text(encoding='utf-8')

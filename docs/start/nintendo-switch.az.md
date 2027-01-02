@@ -30,19 +30,19 @@ Nintendo Switch və ya Switch 2-yə VPN tətbiqi quraşdırmaq olmur, lakin şə
 
 ## Kompüterdən
 
-1. Kompüterdə Proxy Workbench-i açın və soldan **Internet** (İnternet) seçin. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz açın](../program/download-warnings.md#if-your-system-warns-about-a-download). **Connect** (Qoşul) basın.
-2. **All ways and settings** (Bütün üsullar və ayarlar) **→ Connect a phone, a TV, a console or a router** (Telefon, televizor, konsol və ya yönləndirici qoşun), sonra **TV and console** (Televizor və konsol), **Console, or a TV with a proxy setting** (Proksi ayarı olan konsol və ya televizor) və **Show the address and the port** (Ünvanı və portu göstərin) basın. **Address** (Ünvan) və **Port** (Port) həmin səhifədə görünür (adətən port `8888`, `8080` və ya `3128` olur). Parolsuz ictimai Wi-Fi-də həmin şəbəkəni tanımadığınız şəxslər paylaşdığı üçün tətbiq əvvəlcə soruşur.
+1. Kompüterdə Proxy Workbench-i açın və soldan **İnternet** bölməsini seçin. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz açın](../program/download-warnings.md#if-your-system-warns-about-a-download). **Qoşul** düyməsini basın.
+2. **Bütün üsullar və ayarlar** → **Telefon, televizor, konsol və ya yönləndirici qoş**, sonra **Televizor və konsol**, **Konsol və ya proxy ayarı olan televizor** və **Ünvanı və portu göstər** düymələrini basın. **Ünvan** və **Port** həmin səhifədə görünür (adətən port `8888`, `8080` və ya `3128` olur). Parolsuz ictimai Wi-Fi-də həmin şəbəkəni tanımadığınız şəxslər paylaşdığı üçün tətbiq əvvəlcə soruşur.
 3. Həmin ünvanı və portu Switch və ya Switch 2-də Proxy Settings altında daxil edin, Auto-Authentication bəndini Off saxlayın və Save, sonra **OK** seçin.
-4. Konsolda Test Connection başladın. Kompüterdə **Yes, allow** (Bəli, icazə verin) basın, sonra Test Connection-u təkrarlayın.
+4. Konsolda Test Connection başladın. Kompüterdə **Bəli, icazə ver** düyməsini basın, sonra Test Connection-u təkrarlayın.
 
-**İşlədiyini necə görməli:** kompüter konsolun ünvanının yanında **It works through this computer.** (Bu kompüter vasitəsilə işləyir.) göstərir və Test Connection keçir.
+**İşlədiyini necə görməli:** kompüter konsolun ünvanının yanında **Bu kompüter vasitəsilə işləyir.** yazısını göstərir və Test Connection keçir.
 
 ## Nə keçir və necə geri qaytarmaq olar
 
 - Nintendo eShop, yeniləmələr, yükləmələr və video VPN-dən keçir (yalnız TCP).
 - Onlayn oyun əsasən UDP istifadə edir və proksidən yan keçir. Onlayn oyun üçün [öz serveriniz](i-have-a-key.az.md) olan yönləndirici lazımdır. [Televizor, konsol və ya yönləndirici](tv-console-router.az.md) təlimatına baxın.
 - Android telefonda təsdiq yalnız bu sessiya üçün qüvvədədir. VPN və ya Wi-Fi kəsilərsə, paylaşım avtomatik dayanır. Bitirmək üçün cihazın yanındakı **Bağlantını kəsin** və ya **Paylaşımı söndürün** düyməsinə toxunun.
-- Kompüterdə giriş yenidən başladıqdan sonra da eyni ev şəbəkəsində saxlanılır (eyni anda 8-dək cihaz). Bitirmək üçün cihazın yanındakı **Remove** (Sil) və ya **Turn off for all** (Hamı üçün söndür) istifadə edin.
+- Kompüterdə giriş yenidən başladıqdan sonra da eyni ev şəbəkəsində saxlanılır (eyni anda 8-dək cihaz). Bitirmək üçün cihazın yanındakı **Sil** və ya **Hamısı üçün söndür** düyməsini basın.
 - Paylaşım dayandıqda və ya kompüter sönülü olanda konsolda internet olmur. Proxy Settings bəndini yenidən Off edin və Save seçin.
 
 ## İşləmədisə

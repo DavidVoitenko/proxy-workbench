@@ -2,7 +2,7 @@
 layout: guide
 lang: fr
 title: "Quelle méthode convient à ma télé"
-description: "Trouvez la marque de votre téléviseur et le système installé dedans, puis choisissez la méthode adaptée à ce système."
+description: "Trouvez la marque de votre téléviseur et son système, puis choisissez la méthode adaptée."
 entrance: open
 order: 16.5
 ---
@@ -33,15 +33,15 @@ Ouvrez les réglages de la télé et cherchez la page À propos, en général da
 | Roku | [Roku OS](https://support.roku.com/en-us/article/connect-to-wifi) |
 | Apple TV | tvOS |
 
-Le tableau donne des exemples, et le choix varie selon le pays et l’année. Fiez-vous à ce qu’affiche votre télé.
+Le tableau donne des exemples, et le système installé varie selon le pays et l’année. Fiez-vous à ce qu’affiche votre télé.
 
 ## 3. Choisir la méthode pour votre système
 
 - **Google TV ou Android TV :** à partir de la version 10, [installez notre application sur la télé](android-tv.fr.md).
 - **Fire OS 7 ou plus récent :** [installez notre application sur Fire TV](fire-tv.fr.md). Fire OS 6 et Vega OS ne peuvent pas la lancer ; [cette page](fire-tv.fr.md#est-ce-compatible-avec-mon-fire-tv) explique quoi faire.
-- **Tizen ou webOS :** aucune de nos applications ne peut être installée. Voyez [Samsung et LG](tv-samsung-lg.fr.md).
+- **Tizen ou webOS :** aucune de nos applications ne peut y être installée. Voyez [Samsung et LG](tv-samsung-lg.fr.md).
 - **Titan OS ou VIDAA :** notre application est faite pour Android et ne s’y installe pas. Utilisez un câble HDMI depuis un ordinateur, un [routeur avec votre propre serveur](tv-console-router.fr.md#pour-les-utilisateurs-avertis--un-routeur), ou la [passerelle domestique](home-gateway.fr.md) si la télé permet de saisir la passerelle et le DNS à la main.
-- **Roku :** notre application ne s’installe pas, et la [configuration réseau](https://support.roku.com/en-us/article/connect-to-wifi) demande seulement le type de connexion, le réseau Wi-Fi et le mot de passe : il n’y a nulle part où saisir une passerelle ou un proxy. Utilisez un [routeur avec votre propre serveur](tv-console-router.fr.md#pour-les-utilisateurs-avertis--un-routeur) ou un [point d’accès Windows](tv-samsung-lg.fr.md#through-a-windows-computer).
-- **tvOS (Apple TV) :** voyez [Apple TV avec un VPN](apple-tv.fr.md).
+- **Roku :** notre application ne s’installe pas, et la [configuration réseau](https://support.roku.com/en-us/article/connect-to-wifi) demande seulement le type de connexion, le réseau Wi-Fi et le mot de passe : aucun champ ne permet de saisir une passerelle ou un proxy. Utilisez un [routeur avec votre propre serveur](tv-console-router.fr.md#pour-les-utilisateurs-avertis--un-routeur) ou un [point d’accès Windows](tv-samsung-lg.fr.md#through-a-windows-computer).
+- **tvOS (Apple TV) :** consultez [Apple TV avec un VPN](apple-tv.fr.md).
 
 Quelque chose ne fonctionne pas ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

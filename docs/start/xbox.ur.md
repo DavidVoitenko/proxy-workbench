@@ -15,14 +15,12 @@ Xbox Series X|S اور Xbox One کے نیٹ ورک مینو میں پراکسی 
 
 **آپ کو کیا چاہیے:** Xbox Series X|S یا Xbox One، اور یا تو Proxy Workbench چلانے والا Windows کمپیوٹر یا آپ کے اپنے سرور والا روٹر۔
 
-**آپ کو یہ بٹن چاہیے: Entire computer (پورا کمپیوٹر)**
+**آپ کو یہ بٹن چاہیے: پورا کمپیوٹر**
 
 ## Windows کمپیوٹر پر موبائل ہاٹ اسپاٹ
 
-کمپیوٹر کا پروگرام ابھی اردو میں دستیاب نہیں ہے اور انگریزی دکھاتا ہے۔ اس لیے اس کے بٹنوں کے نام یہاں انگریزی میں، اور معنی قوسین میں دیے گئے ہیں۔
-
-1. Windows پر Proxy Workbench کھولیں اور بائیں طرف **Internet** (انٹرنیٹ) منتخب کریں۔ ایپ ابھی نہیں ہے؟ [ڈاؤن لوڈ کریں](https://proxyworkbench.com/download.ur.html) اور [محفوظ طریقے سے کھولیں](../program/download-warnings.md#if-your-system-warns-about-a-download)۔ **Connect** (کنیکٹ کریں) دبائیں۔
-2. **All ways and settings** (تمام طریقے اور ترتیبات) کھولیں اور **Entire computer** (پورا کمپیوٹر) آن کریں۔ Windows اجازت مانگے تو **Yes** (ہاں) دبائیں اور **All browsers and apps** (تمام براؤزر اور ایپس) دکھائی دینے کا انتظار کریں۔ دیکھیں [چنیں کہ کیا VPN سے گزرے](whole-computer.ur.md)۔
+1. Windows پر Proxy Workbench کھولیں اور بائیں طرف **انٹرنیٹ** منتخب کریں۔ ایپ ابھی نہیں ہے؟ [ڈاؤن لوڈ کریں](https://proxyworkbench.com/download.ur.html) اور [محفوظ طریقے سے کھولیں](../program/download-warnings.md#if-your-system-warns-about-a-download)۔ **کنیکٹ کریں** دبائیں۔
+2. **تمام طریقے اور ترتیبات** کھولیں اور **پورا کمپیوٹر** آن کریں۔ Windows اجازت مانگے تو **Yes** (ہاں) دبائیں اور **تمام براؤزر اور ایپس** دکھائی دینے کا انتظار کریں۔ دیکھیں [چنیں کہ کیا VPN سے گزرے](whole-computer.ur.md)۔
 3. Windows میں Settings → Network & internet → Mobile hotspot (ترتیبات → نیٹ ورک اور انٹرنیٹ → موبائل ہاٹ اسپاٹ) کھولیں۔ شیئر کرنے والا انٹرنیٹ کنکشن چنیں، Wi-Fi منتخب کریں، نیٹ ورک کا نام اور پاس ورڈ نوٹ کریں اور Mobile hotspot آن کریں۔
 4. Xbox پر Xbox بٹن دبائیں، Profile & system → Settings → General → Network settings کھولیں اور اس Windows Wi-Fi نیٹ ورک سے جڑیں۔
 
@@ -32,13 +30,13 @@ Xbox Series X|S اور Xbox One کے نیٹ ورک مینو میں پراکسی 
 
 ## Windows کمپیوٹر سے Ethernet کیبل
 
-1. Xbox کو Ethernet کیبل سے Windows کمپیوٹر کے ساتھ جوڑیں۔ Proxy Workbench میں **Entire computer** (پورا کمپیوٹر) آن رہنے دیں۔
+1. Xbox کو Ethernet کیبل سے Windows کمپیوٹر کے ساتھ جوڑیں۔ Proxy Workbench میں **پورا کمپیوٹر** آن رہنے دیں۔
 2. Windows پر Win+R دبائیں، `ncpa.cpl` لکھیں اور Enter دبائیں۔ فعال VPN نیٹ ورک ایڈاپٹر کی Properties کھولیں، Sharing ٹیب پر جائیں، دوسرے نیٹ ورک صارفین کو اس کمپیوٹر کے انٹرنیٹ کنکشن سے جڑنے کی اجازت دیں اور Xbox سے جڑا ہوا Ethernet ایڈاپٹر منتخب کریں۔
 3. Xbox پر Profile & system → Settings → General → Network settings → Advanced settings کھولیں۔ IP settings اور DNS settings کو Automatic پر ہی رہنے دیں۔
 
 ## روٹر
 
-Xbox کے لیے یہ سب سے قابل اعتماد طریقہ ہے، اور کمپیوٹر بند بھی رہ سکتا ہے۔ آپ کو [اپنا سرور](i-have-a-key.ur.md) چاہیے۔ Proxy Workbench میں **All ways and settings → Connect a phone, a TV, a console or a router** (تمام طریقے اور ترتیبات → فون، ٹی وی، کنسول یا روٹر جوڑیں) → **Router** (روٹر) کھولیں اور WireGuard یا OpenClash کے لیے فائل محفوظ کریں۔ دیکھیں [ٹی وی، کنسول یا روٹر](tv-console-router.ur.md) اور [روٹر سیٹ اپ](../phone/other-devices.md#router)۔
+Xbox کے لیے یہ سب سے قابل اعتماد طریقہ ہے، اور کمپیوٹر بند بھی رہ سکتا ہے۔ آپ کو [اپنا سرور](i-have-a-key.ur.md) چاہیے۔ Proxy Workbench میں **تمام طریقے اور ترتیبات → فون، ٹی وی، کنسول یا روٹر کنیکٹ کریں → روٹر** کھولیں اور WireGuard یا OpenClash کے لیے فائل محفوظ کریں۔ دیکھیں [ٹی وی، کنسول یا روٹر](tv-console-router.ur.md) اور [روٹر سیٹ اپ](../phone/other-devices.md#router)۔
 
 اگر آپ کے پاس Docker کے ساتھ ایک ہمیشہ چالو Linux کمپیوٹر ہے جو روٹر سے Ethernet کیبل کے ذریعے جڑا ہو، تو آپ [پورے گھر کے لیے VPN](home-gateway.ur.md) بھی استعمال کر سکتے ہیں: روٹر بدلے بغیر Xbox کا IP، Gateway اور DNS اس کنٹینر کی طرف موڑ دیں۔ آن لائن گیمز اور UDP وائس چیٹ کے لیے آپ کا اپنا سرور پھر بھی مفت سرور سے بہتر ہے۔
 

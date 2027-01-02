@@ -2,7 +2,7 @@
 layout: guide
 lang: tr
 title: "iPhone’da VPN’i otomatik başlatma: yabancı Wi-Fi ve seçili uygulamalar"
-description: "iPhone’da Kestirmeler ve İstek Üzerine Bağlan ile VPN’in otomatik nasıl açılacağı ve yapılandırma profili oluşturucumuzun neleri desteklediği."
+description: "Kestirmeler’de bir VPN düğmesi oluşturun; bir uygulamayı açtığınızda veya yabancı bir Wi-Fi ağına katıldığınızda bağlanın."
 entrance: open
 order: 14.1
 ---
@@ -11,30 +11,32 @@ order: 14.1
 
 [English](iphone-auto-vpn.md)
 
-Bilgisayar olmadan, Apple’ın **Kestirmeler** (Shortcuts) uygulamasını ([Apple](https://support.apple.com/guide/shortcuts/apdfbdbd7123/ios)) ve [Karing](https://apps.apple.com/app/id6472431552)’i kullanarak seçili bir uygulamayı açtığınızda veya ev Wi-Fi ağından ayrıldığınızda iPhone’unuz VPN’i otomatik açabilir. VPN’i sürekli açık tutmak için iOS **İstek Üzerine Bağlan** (Connect On Demand) özelliğini kullanın ([Apple](https://support.apple.com/guide/platform-support/sup7e57396ba/web)).
+iPhone veya iPad’de [sing-box](iphone-auto-switch.tr.md) ya da [kendi IKEv2 profilinizi](iphone-built-in-vpn.tr.md) kurun. Bir kez bağlanın, VPN yapılandırmasına izin verin ve **Ayarlar → VPN** bölümünde göründüğünü kontrol edin. Wi-Fi proxy profili bir VPN bağlantısı oluşturmaz.
 
-## Seçili bir uygulamayla
+## Bağlanmak veya geçiş yapmak için bir düğme
 
-Hiddify’da tüneli uygulama dışından başlatan bir Kestirmeler işlemi yoktur; bu yüzden **Karing** kullanın. iOS’un VPN yapılandırmasını kaydetmesi için önce Karing içinde bir kez elle bağlanın.
+1. **Kestirmeler** (Shortcuts) uygulamasını açın, **+** simgesine dokunun, “VPN” araması yapın ve **VPN’i Ayarla** (Set VPN) eylemini seçin. Bu sistem eylemi iOS 16.4 ve üzeri sürümlerde bulunur. **Bağlan** (Connect) seçeneğini ve kayıtlı VPN’i seçin. Otomatik başlatmalarda **Bağlan** kullanın ki kestirme ikinci kez çalıştığında VPN açık kalsın.
+2. Kestirmeye “VPN’i Başlat” adını verin. Oynatma düğmesine dokunun ve **Ayarlar** bölümünden VPN durumunu kontrol edin. Uygulama listede görünmüyorsa uygulamayı açıp bağlantıyı bir kez başlatın. [Karing](https://apps.apple.com/app/id6472431552) kullanıyorsanız uygulamanın kendi eylemini **AÇIK** (ON) konumuna getirerek de kullanabilirsiniz.
+3. Tek dokunuş için kestirmenin menüsünü açın ve **Ana Ekran’a Ekle** seçeneğini seçin. Elle açıp kapatmak için kestirmeyi çoğaltın ve **Bağlan** yerine **Değiştir** (Toggle) seçeneğini seçin. İkinci bir dokunuş bağlantıyı kesip gerçek adresinizi görünür kılabileceği için bu düğmeyi otomasyonlardan ayrı tutun.
+4. Başka bir kayıtlı VPN’e geçmek için “VPN’i Başlat” kestirmesini çoğaltın ve diğer yapılandırmayı seçin. sing-box içinde sunucu değiştirmek için uygulamadan bir profil seçin. Otomatik profil sunucuları kendisi değiştirebilir.
 
-1. **Kestirmeler**’i açın ve **Otomasyon** sekmesine gidin.
-2. **+** simgesine dokunun ve **Uygulama**’yı seçin.
-3. İstediğiniz uygulamayı seçin, **Açıldığında** (Is Opened) seçeneğini bırakın, **Hemen Çalıştır** (Run Immediately) seçeneğini seçin ve **Sonraki**’ye dokunun.
-4. **Yeni Boş Otomasyon** (New Blank Automation) seçeneğine dokunun, **Karing** arayın, VPN anahtarlama eylemini ekleyin ve **AÇIK** (ON) ayarını açın.
-5. **Bitti**’ye dokunun. Uygulamayı kapattığınızda VPN’i kapatmak için **Kapatıldığında** (Is Closed) ve anahtar kapalı olacak şekilde ikinci bir otomasyon oluşturun.
+## Bir uygulama açıldığında
 
-Bazı iOS sürümlerinde Karing’in Kestirmeler anahtarı durumu güncellemeyebilir: böyle olursa doğrudan Karing içindeki kalkana dokunun.
+1. **Kestirmeler → Otomasyon** yolunu açın, **+** simgesine dokunun, **Uygulama**’yı seçin ve bir ya da daha fazla uygulama belirleyin.
+2. **Açıldığında** (Is Opened) seçeneğini ve sunuluyorsa **Hemen Çalıştır** (Run Immediately) seçeneğini seçin. **Sonraki**’ye dokunun ve “VPN’i Başlat” kestirmesini seçin. Boş bir otomasyon açılırsa **Kestirme Çalıştır** (Run Shortcut) eylemini ekleyip “VPN’i Başlat” kestirmesini seçin.
+3. Kaydedin, seçtiğiniz bir uygulamayı açın ve **Ayarlar → VPN** bölümünü kontrol edin. Bu işlem VPN’i cihazın tamamı için başlatır. Bağlanması birkaç saniye sürebilir; ilk isteğin bile VPN üzerinden gitmesi gerekiyorsa uygulamayı açmadan önce bağlanın.
 
-## Yabancı bir Wi-Fi’de
+## Yabancı bir Wi-Fi ağına katılırken
 
-Kestirmeler herhangi bir bilinmeyen Wi-Fi yerine adı verilen ağlarda tetiklenir; bu yüzden ev ağınızı hedefleyin:
+1. **Kestirmeler → Otomasyon** yolunu açın, **+** simgesine dokunun, **Wi-Fi**’yi, ardından bir ağa katılma seçeneğini ve **Herhangi Bir Ağ** (Any Network) seçeneğini belirleyin. Varsa **Hemen Çalıştır** (Run Immediately) seçeneğini seçin.
+2. **Yeni Boş Otomasyon** (New Blank Automation) seçeneğini açın ve **Ağ Ayrıntılarını Al** (Get Network Details) eylemini ekleyin. **Wi-Fi** ve **Ağ Adı** (Network Name) seçeneklerini belirleyin. Kestirmenin ağ adını okuyabilmesi için istendiğinde erişime izin verin.
+3. **Eğer** (If) koşulunu ekleyin. **Ağ Adı**, ev Wi-Fi ağınızın tam adıysa **Bu Kestirmeyi Durdur** (Stop This Shortcut) eylemini kullanın. **Değilse** (Otherwise) altına **Kestirme Çalıştır** → “VPN’i Başlat” ekleyin ve kaydedin. Bu, evde mevcut bağlantıya dokunmaz. Evde de VPN istiyorsanız koşul eklemeden her Wi-Fi bağlantısında “VPN’i Başlat” kestirmesini çalıştırın.
+4. Güvendiğiniz başka bir ağda deneyin. Bir ağ adı kopyalanabilir. **Herhangi Bir Ağ** seçeneği yoksa belirli ağları seçin veya ev ağınızdan ayrıldığınızda VPN’i başlatın. Eski iOS sürümlerinde her çalıştırmayı onaylamanız gerekebilir.
 
-1. **Kestirmeler**’de **Otomasyon → + → Wi-Fi** yolunu açın ([Apple](https://support.apple.com/guide/shortcuts/apdfbdbd7123/ios)).
-2. Ev ağınızı seçin, bağlantının kesilmesi seçeneğini belirleyin, **Hemen Çalıştır**’ı seçin ve VPN’i açmak için **Karing** eylemini ekleyin.
-3. Ev ağınıza katıldığınızda **Karing**’i kapatan ikinci bir otomasyon oluşturun.
+[Apple otomasyon tetikleyicileri kılavuzu](https://support.apple.com/guide/shortcuts/apdfbdbd7123/ios) · [İstek Üzerine Bağlan](https://support.apple.com/guide/platform-support/sup7e57396ba/web)
 
-VPN’i her zaman bağlı tutmak için **Ayarlar → VPN** bölümünü açın, **Karing** yanındaki “i” simgesine dokunun ve **İstek Üzerine Bağlan** seçeneğini (veya Karing içinde **Always keep connected** ayarını) açın.
+## Kapatmak için
 
-VPN kendi kendine açılıp duruyorsa ve bunu kapatmak istiyorsanız [Herhangi bir VPN nasıl kapatılır veya kaldırılır](turn-off-vpn.tr.md) rehberine bakın.
+**Kestirmeler → Otomasyon** bölümünü açın, kuralı seçip kapatın veya silmek için sola kaydırın. Bu işlem açık olan VPN’i kapatmaz. Normal internete dönmek için bağlantıyı uygulamadan veya **Ayarlar → VPN** bölümünden kesin. VPN kendi kendine yeniden bağlanıyorsa VPN ayarlarındaki **İstek Üzerine Bağlan** seçeneğini kontrol edin ya da [yapılandırmayı kaldırın](turn-off-vpn.tr.md).
 
 Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

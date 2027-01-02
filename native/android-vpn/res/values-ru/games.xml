@@ -26,4 +26,5 @@
     <string name="games_honest_ping">VPN редко снижает пинг. Он помогает, когда игра или её серверы заблокированы.</string>
     <string name="games_honest_own">Бесплатные серверы часто меняются. Для долгой игры надёжнее свой сервер.</string>
     <string name="games_own_hint">Надёжнее для долгой игры</string>
+    <string name="games_shows_address">Остальные приложения пойдут в интернет напрямую, и сайты увидят ваш настоящий адрес. Оставить VPN только для игры?</string>
 </resources>

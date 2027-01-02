@@ -13,11 +13,11 @@ order: 24
 
 您开启了其他国家的 VPN，但 TikTok 仍显示原来国家的视频或规则。
 
-VPN 只会改变您的网络地址。根据 [TikTok 隐私政策](https://www.tiktok.com/legal/page/row/privacy-policy/en)和 [TikTok 帮助中心](https://support.tiktok.com/)，TikTok 还会读取 SIM 卡运营商信息、设备语言和地区、时区、账号地区设置以及 GPS（在您授权时）等信号。
+VPN 只会改变您的网络地址。根据 [TikTok 隐私政策](https://www.tiktok.com/legal/page/row/privacy-policy/en)和 [TikTok 帮助中心](https://support.tiktok.com/)，TikTok 还会读取 SIM 卡运营商信息、设备语言和地区、时区、账号地区设置以及 GPS（在您授权时）等信息。
 
 ## 需要检查的项目
 
-1. 连接到目标国家的服务器（电脑上选 **国家**，Android 上选 **国家**；见[选择国家](choose-country.zh-CN.md)）。请确认并非处于不经过服务器的连接状态（电脑上显示 **已开启，不经过服务器**，Android 上显示 **不使用服务器**）。
+1. 连接到目标国家的服务器（电脑上选 **国家**，Android 上选 **国家**；见[选择国家](choose-country.zh-CN.md)）。请确认不是在不经过服务器的状态下连接（电脑上显示 **已开启，不经过服务器**，Android 上显示 **不使用服务器**）。
 2. 打开[连接检查页面](https://proxyworkbench.com/vpn-check.zh-CN.html)，确认网站看到的国家。
 3. 在手机上检查系统定位设置，如不需要，请关闭 TikTok 的 GPS 权限。
 4. 检查设备的地区、语言和时区。在 TikTok 中，如果账号显示相应选项，也请检查账号地区（设置与隐私 → 账号 → 账号信息）。

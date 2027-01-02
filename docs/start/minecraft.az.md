@@ -17,11 +17,11 @@ Bir çox çoxoyunçulu server botların və bloklanmadan yayınmağın qarşıs�
 
 ## Kompüterdə
 
-1. Proxy Workbench-i açın və soldan **Internet** (İnternet) seçin. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. **All ways and settings** (Bütün üsullar və ayarlar), sonra **Choose which sites go through the connection** (Hansı saytların bağlantıdan keçəcəyini seçin) basın.
-3. Windows və ya Linux-da **Programs without the VPN** (VPN-siz proqramlar) altında **Choose a program** (Proqram seçin) basın və həm Minecraft Launcher-i, həm də onun başlatdığı oyun və ya Java faylını əlavə edin ([VPN vasitəsilə bir proqram](one-program.az.md) təlimatına baxın).
-4. Mac-ınızda proqram seçici yoxdursa, **Everything except** (Bunlardan başqa hamısı) seçin və serverin domen adını daxil edin. Bu, onun alt domenlərini də əhatə edir.
-5. **Save** (Saxla) basın, Minecraft-ı yenidən başladın və serverə yenidən qoşulun.
+1. Proxy Workbench-i açın və soldan **İnternet** seçin. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
+2. **Bütün üsullar və ayarlar**, sonra **Bağlantıdan hansı saytların keçdiyini seç** basın.
+3. Windows və ya Linux-da **VPN-siz proqramlar** altında **Proqram seç** basın və həm Minecraft Launcher-i, həm də onun başlatdığı oyun və ya Java faylını əlavə edin ([VPN vasitəsilə bir proqram](one-program.az.md) təlimatına baxın).
+4. Mac-ınızda proqram seçici yoxdursa, **Bunlardan başqa hamısı** seçin və serverin domen adını daxil edin. Bu, onun alt domenlərini də əhatə edir.
+5. **Saxlayın** basın, Minecraft-ı yenidən başladın və serverə yenidən qoşulun.
 
 ## Android telefonda
 
@@ -29,12 +29,12 @@ Bir çox çoxoyunçulu server botların və bloklanmadan yayınmağın qarşıs�
 2. Digər tətbiqlər VPN-də qalarkən Minecraft-ın birbaşa getməsi üçün onu söndürün.
 3. Minecraft-ı bağlayın və yenidən açın.
 
-Kompüterdə **Always hide my address** (Ünvanımı həmişə gizlət) yanılı olduğu müddətdə istisna siyahısı dayandırılır. Həmişə hər serverin VPN və proksi ilə bağlı öz qaydalarına əməl edin.
+Kompüterdə **Ünvanımı həmişə gizlət** yanılı olduğu müddətdə istisna siyahısı dayandırılır. Həmişə hər serverin VPN və proksi ilə bağlı öz qaydalarına əməl edin.
 
 ## İşləmədisə
 
 - Server hələ də imtina edir. Başladıcının istifadə etdiyi Java faylını əlavə etdiyinizi yoxlayın.
-- Şəbəkənizdə Minecraft özü bloklanıb. Oyunu istisna etmək əvəzinə VPN-i yanılı saxlayın, **Entire computer** (Bütün kompüter) aktiv edin və **Another server** (Başqa server) yaxud [öz proksinizi](own-proxy.az.md) sınayın.
+- Şəbəkənizdə Minecraft özü bloklanıb. Oyunu istisna etmək əvəzinə VPN-i yanılı saxlayın, **Bütün kompüter** rejimini aktiv edin və **Başqa server** yaxud [öz proksinizi](own-proxy.az.md) sınayın.
 - Digər çoxoyunçulu xətaları. Oyun versiyanızın serverlə uyğun olduğuna əmin olun və [Minecraft Yardım](https://help.minecraft.net/hc/en-us) səhifəsindəki hesab və ya təhlükəsizlik divarı məsləhətlərini yoxlayın.
 
 Nəsə işləmir? Süni intellektdən soruşun və ya layihəyə [Telegram](https://t.me/david1799) və ya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzərindən yazın.

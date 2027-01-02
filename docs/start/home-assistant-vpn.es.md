@@ -23,10 +23,10 @@ Esta aplicación local usa la misma imagen de contenedor que la pasarela. Superv
    python -m proxy_workbench.vpn.home_assistant pw_home
    ```
 
-2. Copie toda la carpeta, incluido `.dockerignore`, en `/addons/pw_home` en Home Assistant, por ejemplo mediante la carpeta compartida local de Samba. No guarde claves en esta carpeta.
+2. Copie toda la carpeta, incluidos `.dockerignore` y `translations`, en `/local_apps/pw_home` (antes `/addons/pw_home`) en Home Assistant, por ejemplo mediante Samba. No guarde claves en esta carpeta.
 3. Abra **Ajustes → Aplicaciones → Tienda de aplicaciones** (antes **Complementos**). Busque actualizaciones en el menú, localice **Proxy Workbench Home** en las aplicaciones locales y seleccione **Instalar**. La compilación necesita la imagen publicada para su versión. Consulte las [instrucciones de Supervisor](https://developers.home-assistant.io/docs/apps/tutorial/).
-4. Abra **Configuración**. En `server`, pegue un enlace personal VLESS con TLS o Reality. En `password`, defina una nueva contraseña aleatoria de 12 a 255 caracteres ASCII imprimibles sin espacios. Proteja el acceso a los ajustes y a las copias de seguridad. Contienen ambos secretos.
-5. Solo en una red doméstica de confianza, ajuste el puerto del host para `7890/tcp` a `7890` si está libre. Active `enabled`, guarde y pulse **Iniciar**. La aplicación se inicia manualmente. En cada inicio descarga el componente VPN en una carpeta temporal limpia.
+4. Abra **Configuración**. En `server`, pegue un enlace personal VLESS con TLS o Reality. En `password`, defina una nueva contraseña aleatoria de 12 a 255 caracteres ASCII imprimibles sin espacios. Proteja el acceso a los ajustes y a las copias de seguridad: contienen ambos secretos.
+5. Solo en una red doméstica de confianza, configure el puerto del host para `7890/tcp` en `7890` si está libre. Active `enabled`, guarde y pulse **Iniciar**. La aplicación se inicia manualmente y en cada inicio descarga el componente VPN en una carpeta temporal limpia.
 
 ## Conectar una aplicación y comprobar
 

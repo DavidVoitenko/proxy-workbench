@@ -15,7 +15,7 @@ Xóa ứng dụng không hủy đăng ký ([Apple](https://support.apple.com/en-
 
 ## App Store (iPhone, iPad, Mac)
 
-1. Trên iPhone, mở **Cài đặt**, chạm tên của bạn, rồi chọn **Đăng ký** (Subscriptions). Trên Mac, mở App Store, nhấn tên của bạn, rồi chọn **Đăng ký** (Subscriptions).
+1. Trên iPhone, mở **Cài đặt**, chạm tên của bạn, rồi chọn **Gói đăng ký** (Subscriptions). Trên Mac, mở App Store, nhấn tên của bạn, rồi chọn **Gói đăng ký** (Subscriptions).
 2. Chọn ứng dụng VPN và nhấn **Hủy đăng ký** (Cancel Subscription) ([Apple](https://support.apple.com/en-us/118428)).
 
 Không thấy trong danh sách? Hãy kiểm tra tài khoản Apple nào ghi trên biên lai. Cũng có thể khoản phí do một công ty khác thu.

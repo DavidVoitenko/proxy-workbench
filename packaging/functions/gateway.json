@@ -2270,5 +2270,18 @@
   "where_en": "docs/automation/n8n-proxy-workflow.json",
   "guide": "docs/automation/n8n-proxy-workflow.ru.md",
   "guide_ok": true
+ },
+ {
+  "id": "gateway-48-v1-filters-readonly",
+  "group": "Шлюз",
+  "level": "expert",
+  "ru": "Отбирать /v1/results/top и /random по стране и протоколу",
+  "en": "Filter /v1/results/top and /random by country and protocol",
+  "what_ru": "Оба адреса принимают country и protocol, а форма нового ключа API после первого административного ключа сразу предлагает права только на чтение и пример curl.",
+  "what_en": "Both endpoints accept country and protocol, and after the first admin key the API key form defaults to read-only permissions with a curl example.",
+  "where": "Ключи API; GET /v1/results/top?country=CC&protocol=socks5",
+  "where_en": "API Keys; GET /v1/results/top?country=CC&protocol=socks5",
+  "guide": "docs/automation/api-results.md",
+  "guide_ok": true
  }
 ]

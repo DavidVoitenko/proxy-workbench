@@ -7,6 +7,7 @@
 - **What is stored on your device.** Settings, history, saved links, and proxies stay in your local data folder (`proxies.sqlite3` and `personal.sqlite3`). Saved links and proxies are stored without encryption unless you use the optional encrypted file.
 - **Whom the program contacts.** Once a day it checks GitHub for a new version. If you allow free servers, it reads public lists and checks which ones answer. When you press **Connect**, it checks your network first and opens a few well-known sites.
 - **Full technical list.** Every host, optional provider integration, CLI flag, and local file is listed unchanged in the [Technical privacy reference](privacy-technical.md).
+- **Live list since start.** See the exact host names the app itself contacted in the current run at **Internet → All ways and settings → What the program contacted** ([guide](program/what-it-asks.md)).
 
 **Proxy Workbench sends no usage analytics or automatic crash reports to the project.** You do not need a project account. Network checks still contact other people’s servers. Their operators may keep logs.
 

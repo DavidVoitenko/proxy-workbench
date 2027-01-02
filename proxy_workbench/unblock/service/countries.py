@@ -158,6 +158,7 @@ def kept(service):
     have opened the sites that the person needs.
     """
     stars = {*service.private.get('stars', {}), *service.opened.order(), *service.pins.saved().values(),
+             *(node.key[:16] for node in service.connection.live_main()),
              service.private.get('selected')}
     return [entry.node for entry, public in service.entries() if 'public' in entry.groups and (
         public['id'] in stars or entry.check and entry.check['ok'])]

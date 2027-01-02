@@ -19,7 +19,7 @@ A página [Discord Voice Connection Errors](https://support.discord.com/hc/artic
 
 1. Abra o Proxy Workbench e escolha **Internet**. Pressione **Todos os métodos e ajustes**, depois **Escolher quais sites usam a conexão**.
 2. Só continue se outros programas puderem usar seu endereço real. Em **Programas**, escolha **Só estes programas pela VPN**, pressione **Escolher um aplicativo** e selecione o Discord (se as atualizações colocarem o programa em uma pasta de versão, escolha o executável do Discord dentro dela).
-3. Ative **Computador inteiro, todos os programas (VPN)** para que o aplicativo consiga separar por programa e transmitir UDP.
+3. Ative **Computador inteiro, todos os programas (VPN)** para que o aplicativo consiga separar o tráfego por programa e transmitir UDP.
 4. Pressione **Salvar**, depois **Conectar** ([Escolher o que passa pela VPN](whole-computer.pt.md)).
 
 Se o seu Mac não tiver seleção por programa, ative **Todo o computador** para chamadas de voz ou use **Só os sites da minha lista** para o chat na web.
@@ -27,10 +27,10 @@ Se o seu Mac não tiver seleção por programa, ative **Todo o computador** para
 ## Em um celular Android
 
 1. Abra o [Workbench VPN](phone-android.pt.md), toque em **Para quê: tudo** e escolha **Chamadas** (ou abra **Mais** → **Jogos e chamadas**).
-2. Toque em **Conectar**. Se aceitar que outros aplicativos vejam seu endereço, desative os outros aplicativos em **Mais** → **Aplicativos que usam a VPN**.
+2. Toque em **Conectar**. Se você concordar em deixar outros aplicativos se conectarem diretamente e mostrarem seu endereço aos sites, abra **Mais → Aplicativos que usam a VPN → Só os escolhidos** e deixe apenas o Discord marcado.
 3. Volte e toque em **Reconectar**, se solicitado. Se o Android bloquear conexões sem VPN, os outros aplicativos ficarão sem acesso à internet.
 
-Servidores gratuitos costumam derrubar UDP ou cair no meio da chamada; para conversas longas e compartilhamento de tela, [seu próprio servidor](own-server.pt.md) é mais estável. Não digite sua senha do Discord em servidores públicos gratuitos ([É seguro?](is-it-safe.pt.md)).
+Alguns servidores gratuitos bloqueiam UDP. Para chamadas longas e compartilhamento de tela, considere usar [seu próprio servidor](own-server.pt.md). Não digite sua senha do Discord em servidores públicos gratuitos ([É seguro?](is-it-safe.pt.md)).
 
 ## Se não funcionou
 

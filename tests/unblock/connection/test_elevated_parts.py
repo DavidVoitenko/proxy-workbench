@@ -90,4 +90,3 @@ class PartTests(here.DeviceCase):
         with mock.patch.object(host, 'PARTS', ('no_such_part',)), self.assertRaises(ImportError):
             host._parts()
 
-

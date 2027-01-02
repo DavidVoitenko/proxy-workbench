@@ -17,7 +17,7 @@ Przechodzisz do Proxy Workbench z innej aplikacji VPN lub proxy i chcesz przenie
 
 **Co się nie przenosi:** OpenVPN (`.ovpn`), IKEv2, SoftEther i zamknięte płatne aplikacje VPN z logowaniem wyłącznie przez e-mail i hasło. Jeśli dostawca udostępnia plik WireGuard `.conf` w panelu konta, możesz zaimportować ten plik.
 
-1. W starej aplikacji (takiej jak Hiddify, v2rayN, Nekobox, Clash, Outline, WireGuard lub AmneziaVPN) skopiuj linki serwerów albo adres subskrypcji, lub wyeksportuj plik konfiguracji. Trzymaj klucze w tajemnicy.
+1. W starej aplikacji (takiej jak Hiddify, v2rayN, Nekobox, Clash, Outline, WireGuard lub AmneziaVPN) skopiuj linki serwerów, adres subskrypcji albo wyeksportuj plik konfiguracji. Trzymaj klucze w tajemnicy.
 2. Rozłącz się i zamknij starą aplikację VPN, aby obie aplikacje sobie nie przeszkadzały ([Jak wyłączyć lub usunąć dowolny VPN](turn-off-vpn.pl.md)).
 3. Otwórz Proxy Workbench, przejdź do **Internet** i naciśnij **Mam własne proxy**.
 4. Wklej linki lub subskrypcję `https://` albo naciśnij **Co jeszcze pasuje → Otwórz plik**, aby wczytać plik `.conf`, YAML lub JSON. Na Androidzie otwórz **Więcej → Mój własny serwer lub proxy**, a potem wklej, naciśnij **Zeskanuj kod QR** lub **Otwórz plik**.

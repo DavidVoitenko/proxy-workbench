@@ -90,11 +90,9 @@ public final class TrafficScreen extends Screen {
         Parts.Field typed = p.new Field(page, "gauge", t("daily_use_typed"), t("daily_use_typed"), false);
         typed.edit.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         p.second(page, t("save"), () -> {
-            double wanted;
-            try { wanted = Double.parseDouble(typed.text().replace(',', '.').replaceAll("[^0-9.]", "")); }
-            catch (NumberFormatException none) { wanted = 0; }
-            if (wanted < .1 || wanted > 10_000) typed.edit.setError(t("daily_use_typed"));
-            else set((long) (wanted * GB));
+            long bytes = Usage.parseLimit(typed.text());
+            if (bytes == 0) typed.edit.setError(t("daily_use_typed"));
+            else set(bytes);
         });
         LinearLayout what = p.group(page);
         boolean all = UsageStore.all(app);

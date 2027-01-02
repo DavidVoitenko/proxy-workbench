@@ -11,7 +11,7 @@ order: 14
 
 [English](iphone-without-computer.md)
 
-Non abbiamo un’app nostra sull’App Store. Aggiungi il nostro profilo all’app gratuita sing-box o usa la VPN integrata. Non siamo responsabili dei server di terzi.
+Non abbiamo un’app nostra sull’App Store. Installa l’app gratuita sing-box e aggiungi il nostro profilo, oppure usa la VPN integrata. I server pubblici sono gestiti da altre persone e non ne siamo responsabili.
 
 [sing-box · Profilo con opzioni](iphone-auto-switch.it.md) · [Senza app né App Store](iphone-built-in-vpn.it.md) · [Aggiungi Proxy Workbench alla schermata Home](iphone-home-screen.it.md)
 
@@ -23,7 +23,7 @@ Apri la [pagina della VPN per iPhone](https://proxyworkbench.com/iphone.it.html)
 2. Lascia selezionata l’opzione **Tutti i paesi** o tocca **Scegli un paese**. Tocca **Aggiungi a sing-box**, poi **Apri** e conferma l’importazione. In sing-box tocca **Import**, poi **Create**.
 3. La prima volta tocca **Install Network Extension** in sing-box, poi **Consenti**, e inserisci il codice dell’iPhone. Seleziona il nuovo profilo e tocca ▶︎. Sulla pagina di configurazione tocca **Verifica VPN**.
 
-Disattiva la VPN in sing-box. Se si riconnette, disattiva la connessione su richiesta nelle impostazioni VPN.
+Per disattivarla, spegni la VPN in sing-box. Se si riconnette, disattiva **Connetti su richiesta** nelle impostazioni VPN.
 
 [Il tuo iPhone: il metodo giusto per te](iphone.it.md) · [VPN per tablet: Android e iPad](tablet.it.md)
 
@@ -58,11 +58,11 @@ Per disattivare la VPN, tocca lo stesso scudo. Karing aggiorna l’elenco da sol
 
 - **Il link Hiddify nella pagina dei server non apre nulla.** Tocca **Copia link** nella stessa riga. Poi in Hiddify tocca **+** in alto a destra e **Appunti** (Clipboard). Se l’iPhone chiede se consentire di incollare, acconsenti.
 - **L’app dice che non è riuscita ad aggiungere il profilo.** Accanto a **Copia link** nella pagina dei server trovi il link **specchio** con lo stesso elenco a un altro indirizzo. Tieni premuto il dito sul link, copialo e aggiungilo nell’app al posto di quello principale.
-- **Continua a connettersi, oppure prima funzionava e ha smesso.** I server gratuiti del tuo elenco potrebbero non essere più attivi, quindi scaricane uno aggiornato. In Hiddify tocca il pulsante con due frecce sulla scheda del profilo. In Karing apri **I Miei Profili** (My Profiles) e tocca la nuvola con la freccia. Non cambia nulla? Copia il link di un altro paese e aggiungilo allo stesso modo. In Karing scrivi un altro nome in **Nota**.
-- **È connesso, ma un sito non si apre.** Scegli un altro server da te. In Hiddify tocca la scheda del server sotto il grande pulsante. In Karing tocca la riga con il server in fondo.
+- **Continua a connettersi, oppure prima funzionava e poi ha smesso.** I server gratuiti del tuo elenco potrebbero non essere più attivi, quindi scaricane uno aggiornato. In Hiddify tocca il pulsante con due frecce sulla scheda del profilo. In Karing apri **I Miei Profili** (My Profiles) e tocca la nuvola con la freccia. Non cambia nulla? Copia il link di un altro paese e aggiungilo allo stesso modo. In Karing scrivi un altro nome in **Nota**.
+- **È connesso, ma un sito non si apre.** Scegli tu un altro server. In Hiddify tocca la scheda del server sotto il grande pulsante. In Karing tocca la riga con il server in fondo.
 - **Nel tuo App Store non ci sono né Hiddify né Karing.** La disponibilità dipende dal paese del tuo account Apple. Se hai accesso a un computer, prova i [tre modi con un computer](phone-iphone.it.md), incluso uno senza alcuna app.
-- **L’app chiede di pagare.** Sia Hiddify Proxy & VPN sia Karing sono gratuite. Controlla il nome dello sviluppatore nell’App Store (Holistic Resilience per Hiddify, Supernova Nebula LLC per Karing): esistono app simili.
+- **L’app chiede di pagare.** Sia Hiddify Proxy & VPN sia Karing sono gratuite. Controlla il nome dello sviluppatore nell’App Store (Holistic Resilience per Hiddify, Supernova Nebula LLC per Karing): esistono app che le imitano.
 
-Vedi anche: [la tabella delle cinque app gratuite](iphone-apps.it.md) · [la guida per iPhone meno recenti](iphone-old.it.md) · [aiuto dopo un aggiornamento di iOS](iphone-after-update.it.md).
+Vedi anche: [profilo VPN con cambio automatico](iphone-auto-switch.it.md) · [la tabella delle cinque app gratuite](iphone-apps.it.md) · [la guida per iPhone meno recenti](iphone-old.it.md) · [aiuto dopo un aggiornamento di iOS](iphone-after-update.it.md).
 
 Qualcosa non funziona? Chiedi a un’IA o scrivi al progetto su [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

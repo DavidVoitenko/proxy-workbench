@@ -51,6 +51,7 @@ public final class SignInScreen extends Screen {
     @Override public void build() {
         Parts p = new Parts(this);
         p.head(title(), false, true);
+        HomeNetwork.warn(p);
         p.hint(page, "globe", t("sign_in_past"), Parts.AMBER);
         if (web == null) {
             try { web = fresh(); }
@@ -133,6 +134,10 @@ public final class SignInScreen extends Screen {
         MainActivity window = app;
         closed();
         if (window.top() == this) window.home(text, tone);
+    }
+
+    @Override public void resumed() {
+        if (HomeNetwork.resumed(this) && !HomeNetwork.closed(app) && web != null) web.loadUrl(CHECK);
     }
 
     /** Neither the code from a message nor the page is lost when the person looks into another app. */

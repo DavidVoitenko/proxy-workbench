@@ -11,19 +11,19 @@ order: 16
 
 [English](tv-console-router.md)
 
-Une console ou un téléviseur ne peut pas toujours installer un VPN. Un proxy est une adresse de votre téléphone ou de votre ordinateur qui fait passer le trafic web par le VPN. Votre ordinateur, votre téléphone Android ou votre routeur peuvent vous aider. Repérez votre appareil.
+On ne peut pas toujours installer un VPN sur une console ou un téléviseur. Un proxy est une adresse de votre téléphone ou de votre ordinateur qui fait passer le trafic web par le VPN. Votre ordinateur, votre téléphone Android ou votre routeur peuvent vous aider. Repérez votre appareil.
 
 | Appareil | Solution | L’ordinateur doit-il rester allumé ? |
 | --- | --- | --- |
 | [PlayStation (PS5, PS4)](playstation.fr.md), [Nintendo Switch et Switch 2](nintendo-switch.fr.md), téléviseur avec réglage de proxy | Une adresse et un port fournis par un téléphone Android ou un ordinateur | Oui (ou un téléphone) |
 | [Un téléphone Android antérieur à la version 8](#old-phone) | Une adresse et un port fournis par un ordinateur | Oui |
 | [Android TV, Google TV, boîtiers et Fire TV](android-tv.fr.md) | Notre application directement sur le téléviseur | Non |
-| [Xbox (Series X, Series S, One)](xbox.fr.md) | Un point d’accès Windows, un câble Ethernet relié à Windows, un routeur ou une [passerelle Linux filaire](home-gateway.fr.md) | Oui, ou un routeur / Linux |
+| [Xbox (Series X, Series S, One)](xbox.fr.md) | Un Wi-Fi temporaire en un clic sous Windows 11 24H2+, un point d’accès Windows ou un câble Ethernet, un routeur ou une [passerelle Linux filaire](home-gateway.fr.md) | Oui, ou un routeur / Linux |
 | [Apple TV (tvOS)](apple-tv.fr.md) | Une application gratuite de l’App Store (tvOS 17+), une [passerelle Linux filaire](home-gateway.fr.md), un routeur, la recopie AirPlay ou un câble HDMI | Non (appli/routeur) / Linux |
 | [Téléviseurs sans Android (Samsung, LG)](tv-samsung-lg.fr.md) | Un câble HDMI, la recopie de l’écran entier, un routeur ou une [passerelle Linux filaire](home-gateway.fr.md) (proxy sur de rares modèles seulement) | Oui, ou un routeur / Linux |
 | Toute la maison | Un routeur et votre propre serveur, ou une [passerelle Linux filaire](home-gateway.fr.md) | Non (routeur) / Linux |
 
-Guides par appareil : [PlayStation](playstation.fr.md) · [Nintendo Switch](nintendo-switch.fr.md) · [Xbox](xbox.fr.md) · [Apple TV](apple-tv.fr.md) · [Android TV, Fire TV, Apple TV, Samsung et LG](android-tv.fr.md) · [VPN pour toute la maison](home-gateway.fr.md) · [Quelle méthode convient à mon téléviseur](tv-brands.fr.md) · [Fire TV Stick](fire-tv.fr.md) · [Samsung et LG](tv-samsung-lg.fr.md).
+Guides par appareil : [PlayStation](playstation.fr.md) · [Nintendo Switch](nintendo-switch.fr.md) · [Xbox](xbox.fr.md) · [Apple TV](apple-tv.fr.md) · [Android TV, Fire TV, Apple TV, Samsung et LG](android-tv.fr.md) · [VPN pour toute la maison](home-gateway.fr.md) · [Quelle méthode convient à ma télé](tv-brands.fr.md) · [Fire TV Stick](fire-tv.fr.md) · [Samsung et LG](tv-samsung-lg.fr.md).
 
 ## PlayStation, Nintendo Switch ou téléviseur avec réglage de proxy (depuis un ordinateur)
 
@@ -54,7 +54,7 @@ Certaines applications ignorent le proxy Wi-Fi et contournent l’ordinateur. Lo
 Sur un téléviseur Android TV, Google TV ou un boîtier TV, installez Workbench VPN directement sur le téléviseur. Pour une PlayStation, une Switch, un autre téléviseur avec un menu de proxy ou une tablette connectés au même Wi-Fi ou au point d’accès du téléphone, celui-ci peut partager son VPN ([pourquoi un point d’accès classique contourne le VPN](android-hotspot-vpn.fr.md)) :
 
 1. Connectez Workbench VPN sur le téléphone à un serveur. Le mode de contournement direct ne permet pas le partage.
-2. Sur la page principale, touchez **Partager le VPN avec une télé** (ou ouvrez **Plus → Partager le VPN**) et touchez **Activer le partage**. L’**Adresse** et le **Port** s’affichent sur la page (généralement le port `8899`).
+2. Sur la page principale, touchez **Partager le VPN avec un téléviseur** (ou ouvrez **Plus → Partager le VPN**) et touchez **Activer le partage**. L’**Adresse** et le **Port** s’affichent sur la page (généralement le port `8899`).
 3. Sur le téléviseur, la console ou la tablette, ouvrez les réglages réseau, connectez-vous au même Wi-Fi ou point d’accès, choisissez un proxy manuel et saisissez cette adresse et ce port. Laissez le nom d’utilisateur et le mot de passe vides.
 4. Quand l’appareil se connecte, le téléphone vous demande si c’est le vôtre. Touchez **Oui**. L’appareil apparaît sous **Appareils autorisés** et reste autorisé pour cette session seulement.
 
@@ -75,7 +75,7 @@ Le fichier `/proxy.pac` fait passer les sites publics par le téléphone sans ba
 
 ## Apple TV, Samsung, LG ou Xbox
 
-- **Xbox (Series X|S, One) :** il n’y a pas de réglage de proxy. Utilisez un point d’accès mobile Windows avec **Tout l’ordinateur**, le partage de connexion Internet de Windows via un câble Ethernet ou un routeur. Consultez le guide [Xbox](xbox.fr.md).
+- **Xbox (Series X|S, One) :** il n’y a pas de réglage de proxy. Utilisez le bouton **Partager le VPN via le Wi-Fi** dans Proxy Workbench sous Windows 11 24H2+ (dans **Télé et console**, lancé en tant qu’administrateur, avec DNS manuel `1.1.1.1` / `1.0.0.1` sur la console), un point d’accès mobile Windows avec **Tout l’ordinateur**, un câble Ethernet avec le partage de connexion Internet de Windows ou un routeur. Consultez le guide [Xbox](xbox.fr.md).
 - **Apple TV (tvOS) :** les modèles grand public n’ont pas de menu de proxy manuel dans les réglages Wi-Fi (seuls les profils de configuration via MDM le permettent). Consultez [Apple TV avec un VPN](apple-tv.fr.md) pour les applications gratuites de l’App Store (tvOS 17+), la passerelle Linux domestique, la recopie AirPlay, le câble HDMI ou un routeur.
 - **Samsung (Tizen) et LG (webOS) :** les modèles grand public n’ont généralement pas de menu de proxy (seulement les réglages IP et DNS). Reliez un ordinateur avec un câble HDMI et recopiez tout l’écran.
 - Le bouton de diffusion ou AirPlay dans un lecteur vidéo ne convient pas : le téléviseur charge alors la vidéo lui-même, en contournant le VPN. Recopiez plutôt tout l’écran (certains services payants interdisent la recopie).

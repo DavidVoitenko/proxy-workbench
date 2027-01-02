@@ -20,7 +20,7 @@ Ein Spiel oder ein Banking-Programm funktioniert mit dem VPN nicht? Lassen Sie e
 3. Klicken Sie unter **Programme ohne VPN** auf **Programm auswählen** und wählen Sie die Programmdatei aus. Die Auswahl wird sofort gespeichert.
 4. Startet das Programm noch ein anderes, zum Beispiel ein Spiel über einen Launcher? Fügen Sie auch dieses hinzu.
 
-Websites sehen bei diesen Programmen Ihre eigene Adresse. Die Liste wird ignoriert, solange **Meine Adresse immer verbergen** eingeschaltet ist. Auf einem Mac mit macOS 27 gibt es diesen Knopf nicht: Dieser Mac kann Programme nicht voneinander unterscheiden. Wählen Sie stattdessen **Alle außer** und tragen Sie dort die Websites ein.
+Websites sehen bei diesen Programmen Ihre eigene Adresse. Die Liste wird ignoriert, solange **Meine Adresse immer verbergen** eingeschaltet ist. Auf einem Mac mit macOS 27 gibt es den Knopf **Programm auswählen** nicht: Dieser Mac kann Programme nicht voneinander unterscheiden. Wählen Sie stattdessen **Alle außer** und tragen Sie dort die Websites ein.
 
 ## Nur ein Programm durch das VPN leiten, am Computer
 

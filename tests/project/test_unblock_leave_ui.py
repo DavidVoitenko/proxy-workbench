@@ -33,6 +33,49 @@ class LeaveTests(unittest.TestCase):
             self.page.wait_for_timeout(500)
             self.page.screenshot(path=str(Path(SHOTS) / f'{name}.png'))
 
+    def test_when_nothing_is_on_the_page_says_how_the_app_itself_goes(self):
+        from playwright.sync_api import expect
+        self.stub.replies['undo.look'] = dict(LOOK, steps=[dict(step=step, state='off', code=None) for step in STEPS])
+        area = self.show('undo')
+        expect(area.locator('#ob-undo-run')).to_have_text('Check and go on to deleting the data')
+        expect(area.locator('#ob-undo-app')).to_contain_text('drag Proxy Workbench to the Bin')
+        expect(area.locator('#ob-undo-data')).to_be_hidden()           # The look again stays before the deletion.
+        self.shot('undo-calm')
+
+    def test_a_closed_lock_is_not_called_no_servers_and_foreign_files_stand_apart(self):
+        from playwright.sync_api import expect
+        self.stub.replies['undo.look'] = dict(LOOK, servers=0, vault_locked=True, strange=['/Users/you/Documents/notes.txt'])
+        self.stub.replies['undo.step'] = dict(ok=True, state='done', code=None, was=True)
+        area = self.show('undo')
+        area.locator('#ob-undo-run').click()
+        facts = area.locator('#ob-undo-facts')
+        expect(facts).to_contain_text('the lock is closed')
+        expect(facts).not_to_contain_text('Servers: 0')
+        area.locator('#ob-undo-data details summary').click()
+        expect(area.locator('#ob-undo-list')).not_to_contain_text('notes.txt')
+        expect(area.locator('#ob-undo-keep')).to_contain_text('notes.txt')
+        # The server that costs money is named before the button that deletes its key, and once.
+        expect(area.locator('#ob-undo-rented')).to_contain_text('203.0.113.9')
+        self.assertEqual(area.inner_text().count('203.0.113.9'), 1)
+        self.shot('undo-locked')
+
+    def test_settings_that_did_not_come_back_bring_no_advice_to_enter_an_address(self):
+        from playwright.sync_api import expect
+        self.stub.replies['undo.look'] = LOOK
+        self.stub.replies['undo.step'] = lambda body: dict(ok=True, state='failed' if body['step'] == 'connection' else 'done', code='recovery_pending', was=True)
+        area = self.show('undo')
+        area.locator('#ob-undo-run').click()
+        expect(area.locator('#ob-undo-steps li').first).to_contain_text('are not back yet. Try again')
+
+    def test_an_app_from_the_terminal_names_the_command(self):
+        from playwright.sync_api import expect
+        self.stub.replies.update({'undo.look': LOOK, 'undo.step': dict(ok=True, state='done', code=None, was=True), 'undo.erase': dict(ok=False, code='not_allowed')})
+        area = self.show('undo')
+        area.locator('#ob-undo-run').click()
+        area.locator('#ob-undo-agree').check()
+        area.locator('#ob-undo-erase').click()
+        expect(area.locator('#ob-undo-message')).to_contain_text('proxy-workbench unblock undo --everything')
+
     def test_the_file_for_another_computer(self):
         from playwright.sync_api import expect
         inside = dict(ok=True, servers=12, subscriptions=2, proxies=40, rented=True, proxies_locked=False,
@@ -123,7 +166,7 @@ class LeaveTests(unittest.TestCase):
         self.assertEqual([call['step'] for call in self.stub.calls if call['action'] == 'undo.step'], [*STEPS, 'dns'])
         expect(area.locator('#ob-undo-facts')).to_contain_text('Servers: 12. Passwords: 3.')
         expect(area.locator('#ob-undo-app')).to_contain_text('drag Proxy Workbench to the Bin')
-        expect(area.locator('#ob-undo-app')).to_contain_text('203.0.113.9 goes on costing money')
+        expect(area.locator('#ob-undo-rented')).to_contain_text('203.0.113.9 goes on costing money')
         expect(area.locator('#ob-undo-erase')).to_be_disabled()
         self.shot('undo-2')
         area.locator('#ob-undo-data').scroll_into_view_if_needed()
@@ -202,6 +245,9 @@ class LeaveTests(unittest.TestCase):
         screen = self.erased(dict(done=True, code=None, left=[], strange=[]), undone=[dict(step='dns', code='profile'), dict(step='x', code='y')])
         expect(screen).to_contain_text('These settings are still changed', timeout=15000)
         expect(screen).to_contain_text('Remove the DNS profile')
+        # The app is gone: nothing can be checked again there, and a tick above a warning would lie.
+        self.assertNotIn('check again', screen.inner_text())
+        self.assertNotIn('ob-good', screen.get_attribute('class'))
         self.shot('undo-5')
 
     def erased(self, answer, undone=()):

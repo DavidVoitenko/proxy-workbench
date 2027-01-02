@@ -15,9 +15,11 @@ scripts:
 
 [English](iphone.md)
 
-Non abbiamo un’app nostra sull’App Store. Aggiungi il nostro profilo all’app gratuita sing-box o usa la VPN integrata. Non siamo responsabili dei server di terzi.
+Non abbiamo un’app nostra sull’App Store. Installa l’app gratuita sing-box e aggiungi il nostro profilo, oppure usa la VPN integrata. I server pubblici sono gestiti da altre persone e non ne siamo responsabili.
 
 [sing-box · Profilo con opzioni](iphone-auto-switch.it.md) · [Senza app né App Store](iphone-built-in-vpn.it.md) · [Aggiungi Proxy Workbench alla schermata Home](iphone-home-screen.it.md)
+
+Nell’app per computer apri **Telefono e altri dispositivi → iPhone e Apple TV**. Puoi [trasferire un profilo tramite codice QR](phone-iphone.it.md), [configurare Apple TV](apple-tv.it.md) e [avviare la VPN con Comandi Rapidi](iphone-auto-vpn.it.md).
 
 <div class="caution iphone-intro-caution" role="note"><p><strong>Sui server gratuiti:</strong> li gestiscono sconosciuti che vedono quali siti apri. Non aprire la banca e non inserire password tramite server gratuiti.</p></div>
 
@@ -82,7 +84,7 @@ Funziona per tutte le app su iPhone o iPad, senza bisogno di un computer. Instal
    <p class="actions"><a class="button" href="hiddify://import/https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">Aggiungi il nostro elenco a Hiddify</a></p>
 
 4. Hiddify chiede **Add profile?** Tocca **OK** e attendi che l’elenco venga aggiunto.
-5. Tocca il grande pulsante rotondo **Tap to connect**. Hiddify sceglie da solo il server più veloce.
+5. Tocca il grande pulsante rotondo **Tap to connect**. Hiddify sceglie da sola il server più veloce.
 6. L’iPhone chiede il permesso per aggiungere una configurazione VPN: tocca **Consenti**, poi inserisci il codice dell’iPhone. Si fa una sola volta.
 7. Attendi **Connected** e apri il sito o l’app che ti serve.
 
@@ -120,7 +122,7 @@ Usa **Karing** se Hiddify non è nel tuo App Store, non si connette o se vuoi us
 6. Tocca la freccia in alto a sinistra per tornare alla schermata principale, poi tocca il pulsante rotondo con lo scudo rosso in basso. Quando l’iPhone chiede della configurazione VPN, tocca **Consenti** e inserisci il codice.
 7. Quando lo scudo diventa verde, apri il sito o l’app che ti serve.
 
-Per spegnere la VPN, tocca lo stesso scudo. Karing aggiorna l’elenco da solo ogni 12 ore. Per aggiornarlo a mano, apri **My Profiles** e tocca la nuvola con la freccia. Controlla il nome dello sviluppatore nell’App Store (Supernova Nebula LLC) per non installare un’app simile a pagamento.
+Per spegnere la VPN, tocca lo stesso scudo. Karing aggiorna l’elenco da solo ogni 12 ore. Per aggiornarlo a mano, apri **My Profiles** e tocca la nuvola con la freccia. Controlla il nome dello sviluppatore nell’App Store (Supernova Nebula LLC) per non installare un’imitazione a pagamento.
 
 <div class="caution" role="note"><p>Questi server gratuiti li gestiscono sconosciuti che vedono quali siti apri. Non inserire password e non aprire la banca tramite questi server.</p></div>
 
@@ -172,8 +174,12 @@ Tieni privato il link: chiunque ce l’abbia può usare il tuo server. Il fornit
 
 Non serve nessuna app sull’iPhone. Il computer resta acceso e condivide la sua connessione VPN con Safari e la maggior parte delle app sul Wi-Fi di casa. Non hai ancora Proxy Workbench? [Scaricalo per il computer](https://proxyworkbench.com/download.it.html).
 
+Per usare un solo file, scegli **iPhone e Apple TV → Wi-Fi di casa** e [installa il profilo Wi-Fi](phone-iphone.it.md#2-senza-app-con-questa-rete-wi-fi). Se il computer è spento, per impostazione predefinita Safari resta in attesa o mostra un errore.
+
+La configurazione manuale qui sotto consente l’accesso diretto in caso di errore.
+
 1. Sul computer apri Proxy Workbench, scegli **Internet**, premi **Connetti** e attendi **Sei connesso**.
-2. Premi **Tutti i metodi e le impostazioni**, poi **Connetti un telefono, una TV, una console o un router**, **iPhone e Apple TV** e **Senza app, con questo Wi-Fi**. Compare un codice QR.
+2. Premi **Tutti i metodi e le impostazioni**, poi **Connetti un telefono, una TV, una console o un router**, **iPhone e Apple TV** e **Senza app, con questo Wi‑Fi**. Compare un codice QR.
 3. Inquadra il codice con la fotocamera dell’iPhone e apri la pagina. Su quella pagina tocca **Copia l’indirizzo**.
 4. Sull’iPhone apri **Impostazioni → Wi-Fi** e tocca la “i” accanto alla tua rete.
 5. In fondo apri **Configura proxy**, scegli **Automatico**, incolla l’indirizzo in **URL** e tocca **Salva**.
@@ -229,7 +235,7 @@ Questo metodo è per un computer Linux che resta acceso in casa ed è collegato 
 
 Quando esci di casa o vuoi tornare a internet normale, rimetti **Configura IP** e **Configura DNS** su **Automatico**. Se nessun server VPN risponde, il traffico IPv4 si ferma invece di uscire direttamente (con IPv6 disattivato nel router non esce nulla direttamente).
 
-<div class="caution" role="note"><p>Con <code>PW_VPN_STRANGERS='yes'</code>, sconosciuti gestiscono i server e vedono quali siti apri (banche, servizi di pagamento, account venditore e servizi pubblici del nostro elenco passano direttamente, a meno che non attivi il mascheramento dell’indirizzo). Non inserire password e non aprire la banca tramite server gratuiti.</p></div>
+<div class="caution" role="note"><p>Con <code>PW_VPN_STRANGERS='yes'</code>, sconosciuti gestiscono i server e vedono quali siti apri (banche, servizi di pagamento, account venditore e servizi statali del nostro elenco passano direttamente, a meno che non attivi il mascheramento dell’indirizzo). Non inserire password e non aprire la banca tramite server gratuiti.</p></div>
 
 Altri dettagli: [VPN per tutta la casa: console, TV, iPhone](home-gateway.it.md).
 
@@ -249,17 +255,11 @@ Altri dettagli: [VPN per tutta la casa: console, TV, iPhone](home-gateway.it.md)
 
 ## Attivazione automatica
 
-Puoi fare in modo che l’iPhone avvii la VPN quando apri una determinata app usando l’app **Comandi Rapidi** di Apple e **Karing**. Prima connettiti almeno una volta a mano dentro Karing così iOS salva la configurazione VPN.
+Per avere un pulsante VPN che si attiva con un tocco, connettiti una prima volta in sing-box o tramite il tuo profilo IKEv2. Apri **Comandi Rapidi**, tocca **+**, cerca VPN e scegli l’azione per connettere la VPN salvata. Aggiungi il comando rapido alla schermata Home.
 
-1. Apri l’app **Comandi Rapidi** sull’iPhone e vai alla scheda **Automazione** in basso.
-2. Tocca **+** per creare una nuova automazione, poi scegli **App**.
-3. Scegli l’app che vuoi, lascia selezionato **Viene aperta**, scegli **Esegui immediatamente** e tocca **Avanti**.
-4. Tocca **Nuova automazione vuota**, cerca **Karing**, aggiungi la sua azione per l’interruttore VPN e imposta **ON** su attivo.
-5. Tocca **Fine**. Ora aprire quell’app chiede a Karing di connettersi. Per spegnere la VPN quando chiudi l’app, crea una seconda automazione con **Viene chiusa** e lo stesso interruttore spento.
+Per l’avvio automatico, apri **Automazione → + → App**, scegli le app che vuoi, seleziona **Viene aperta** ed **Esegui immediatamente**, poi scegli il comando rapido. Puoi anche [aggiungere una regola per le reti Wi-Fi sconosciute](iphone-auto-vpn.it.md). La connessione può richiedere qualche secondo.
 
-**Tienila sempre connessa (Connetti su richiesta):** Karing supporta anche **Connetti su richiesta** di iOS. Apri **Impostazioni → VPN**, tocca la “i” accanto a **Karing** e attiva **Connetti su richiesta** (oppure **Always keep connected** dentro Karing).
-
-**Su Hiddify:** Hiddify non offre un’azione di Comandi Rapidi per avviare la VPN quando si apre un’app, perché il suo tunnel iOS parte dall’interno dell’app (nelle impostazioni ha solo **Always-on VPN** per riconnettersi dopo una caduta). Se vuoi che la VPN si avvii all’apertura di una singola app, usa **Karing**. Nota che su alcune versioni di iOS l’interruttore di Karing in Comandi Rapidi può non aggiornare lo stato: se succede, attiva lo scudo dentro Karing.
+Per fermare l’avvio automatico, disattiva la regola in Comandi Rapidi. Se la VPN continua a riconnettersi, controlla **Connetti su richiesta** nelle impostazioni VPN.
 
 </section>
 

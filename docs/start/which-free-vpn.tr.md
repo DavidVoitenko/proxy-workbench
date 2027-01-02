@@ -2,7 +2,7 @@
 layout: guide
 lang: tr
 title: "Hangi ücretsiz VPN seçilmeli: dürüst karşılaştırma"
-description: "Açık sunucu listelerini, bilinen VPN'lerin ücretsiz planlarını, Tor, Psiphon ve kendi sunucunuzu resmi bağlantılarla karşılaştırın."
+description: "Açık sunucu listelerini, bilinen VPN'lerin ücretsiz planlarını, Tor, Psiphon ve kendi sunucunuzu resmi bağlantılar, sınırlar ve risklerle karşılaştırın."
 entrance: open
 order: 69
 ---
@@ -17,7 +17,7 @@ Tek bir ücretsiz VPN her işe uymaz; çünkü sunucular para tutar ve her ücre
 
 | Tür | Güçlü yönler | Sınırlar ve riskler | En uygun kullanım |
 | --- | --- | --- | --- |
-| **Açık genel sunucular** (Proxy Workbench, [VPN Gate](https://www.vpngate.net/)) | Ücretsiz, hesap yok, açık kaynaklı istemciler ([Bağlan](connect.tr.md), [VPN Gate notu](vpn-gate.tr.md)) | IP’nizi ve site adlarını gören yabancılar tarafından işletilir; sunucular gelir ve gider | Giriş gerektirmeyen açık okuma ve video |
+| **Açık genel sunucular** (Proxy Workbench, [VPN Gate](https://www.vpngate.net/)) | Ücretsiz, hesap yok, açık kaynaklı istemciler ([Bağlan](connect.tr.md), [VPN Gate notu](vpn-gate.tr.md)) | IP’nizi ve site adlarını gören yabancılar tarafından işletilir; sunucular bazen açılır, bazen kapanır | Giriş gerektirmeyen açık okuma ve video |
 | **Bilinen hizmetlerin ücretsiz planları** ([Proton VPN Free](https://protonvpn.com/free-vpn), [Windscribe Free](https://windscribe.com/features/use-for-free), [Cloudflare WARP](https://www.cloudflare.com/application/terms/)) | Yayınlanmış politikalar ve yönetilen sunucular; Proton Free reklamsız ve açık kaynaklı uygulamalarla 1 cihazda sınırsız veri sunar; Windscribe Free e-postayla ayda 10 GB (e-postasız 2 GB) ve 10 ülke sunar | VPN planları için hesap gerekir; cihaz/veri/ülke sınırları vardır; Cloudflare WARP ülke değiştirici değildir ve tek başına kullanıldığında gerçek IP’nizi görür | Şirkete güveniyorsanız bu sınırlar içinde günlük kullanım |
 | **[Tor](https://www.torproject.org/)** ([kılavuz](https://tb-manual.torproject.org/)) | Ücretsiz, açık kaynaklı, çok atlamalı gönüllü ağ; tek bir sunucu hem IP’nizi hem siteyi görmez; katı ağlarda [köprüler](https://tb-manual.torproject.org/bridges/) yardımcı olur | Yapısı gereği daha yüksek gecikme, oyun ve aramalara uygun değil, sık site doğrulamaları (CAPTCHA) | Gizliliğe duyarlı web gezintisi |
 | **[Psiphon](https://psiphon.ca/)** | Ücretsiz, açık kaynaklı, hesap yok; VPN, SSH ve HTTP proxy aktarımları arasında otomatik geçiş yapar | Ücretsiz sürüm reklam gösterir ve anonimlikten çok erişime odaklanır | Standart VPN protokolleri engellendiğinde hızlı erişim |
@@ -28,13 +28,13 @@ Proxy Workbench, açık genel sunucular, Tor, Cloudflare WARP, kendi Psiphon kop
 ## Güvenle nasıl seçilir
 
 1. Yalnızca açık sitelere ve videoya mı, yoksa hesaplara, e-postaya ve işe mi ihtiyacınız olduğuna karar verin.
-2. Bu ihtiyacı yukarıdaki tek bir satırla eşleştirin: parola veya bankacılık için yabancıların açık sunucularını kullanmayın ([Ne kadar güvenli?](is-it-safe.tr.md)).
+2. Bu ihtiyaca uyan satırı yukarıdan seçin: parola veya bankacılık için yabancıların açık sunucularını kullanmayın ([Ne kadar güvenli?](is-it-safe.tr.md)).
 3. Yalnızca resmi siteden indirin ve verildiğinde SHA-256 sağlama toplamlarını doğrulayın ([indirme uyarıları](../program/download-warnings.md#if-your-system-warns-about-a-download)).
 4. Bağlandıktan sonra sitelerin gerçekte ne gördüğünü [vpn-check](https://proxyworkbench.com/vpn-check.tr.html) sayfasında kontrol edin ve [proxy, VPN, Tor veya DNS](vpn-proxy-tor-dns.tr.md) sayfasını okuyun.
 
 ## Bazı ücretsiz VPN’ler neden risklidir?
 
-Sunucu işletmek para tutar. Bir hizmet nasıl finanse edildiğini (ücretli planlar, hibeler, reklamlar veya gönüllü aktarıcılar) açıklamıyorsa gizlilik politikasına, izinlerine ve izlemesine karşı dikkatli olun.
+Sunucu işletmek para tutar. Bir hizmet nasıl finanse edildiğini (ücretli planlar, hibeler, reklamlar veya gönüllü aktarıcılar) açıklamıyorsa gizlilik politikasına, izinlerine ve sizi izleyip izlemediğine dikkat edin.
 
 ## Tor bir VPN ile aynı mıdır?
 
@@ -50,4 +50,4 @@ Her gün aynı ülkeye, kararlı video veya aramalara ya da IP adresinizi yabanc
 - **Siteler sürekli CAPTCHA gösteriyor.** Paylaşılan çıkışlar ek denetim tetikler; sunucu değiştirin veya [kendi sunucunuzu](own-server.tr.md) kullanın.
 - **Trafiğinizi kimin gördüğünden emin değilsiniz.** Tüm yolları [proxy, VPN, Tor veya DNS](vpn-proxy-tor-dns.tr.md) sayfasında karşılaştırın.
 
-Olmadı mı? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.
+Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

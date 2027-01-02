@@ -21,9 +21,7 @@ WhatsApp 메시지가 전송되지 않거나, 음성 및 영상 통화가 다시
 
 ## 컴퓨터에서 통화와 메시지 이용하기
 
-컴퓨터 프로그램은 아직 한국어로 제공되지 않으며 영어로 표시됩니다. 따라서 여기서는 프로그램 버튼 이름을 영어로 쓰고, 뜻을 괄호 안에 적었습니다.
-
-1. Proxy Workbench를 열고 **Internet** (인터넷)을 선택한 다음 **Connect** (연결)를 누르고 **Entire computer** (전체 컴퓨터)를 켜세요([VPN을 거칠 항목 선택](whole-computer.ko.md)).
+1. Proxy Workbench를 열고 **인터넷**을 선택한 다음 **연결**을 누르고 **전체 컴퓨터**를 켜세요([VPN을 거칠 항목 선택](whole-computer.ko.md)).
 2. WhatsApp 통화에는 UDP 및 TCP 포트 3478, 3480, 3484가 필요해요([WhatsApp 통화 FAQ](https://faq.whatsapp.com/1318057905455179)). 브라우저 전용 프록시는 통화를 전달하지 못해요.
 
 ## 휴대전화 VPN 없이 메시지용 프록시 쓰기
@@ -35,8 +33,8 @@ WhatsApp의 기본 채팅 프록시는 텍스트와 미디어만 전달하며 �
 
 ## 작동하지 않을 때
 
-- 통화가 계속 다시 연결돼요. 일부 무료 서버는 UDP를 차단하거나 버려요. **Another server** (다른 서버)를 누르거나 가까운 국가를 선택하세요. 정기적인 통화에는 [내 서버](own-server.ko.md)가 더 안정적이에요.
-- WhatsApp 웹은 되는데 데스크톱 앱이 안 돼요. **Entire computer** (전체 컴퓨터)가 켜져 있는지 확인하세요.
+- 통화가 계속 다시 연결돼요. 일부 무료 서버는 UDP를 차단하거나 버려요. **다른 서버**를 누르거나 가까운 국가를 선택하세요. 정기적인 통화에는 [내 서버](own-server.ko.md)가 더 안정적이에요.
+- WhatsApp 웹은 되는데 데스크톱 앱이 안 돼요. **전체 컴퓨터**가 켜져 있는지 확인하세요.
 - Docker 프록시를 멈춘 뒤 메시지가 오지 않아요. WhatsApp에서 프록시 설정을 끄세요.
 
 문제가 있나요? AI에 물어보거나 [Telegram](https://t.me/david1799) 또는 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions)에서 프로젝트에 문의하세요.

@@ -26,24 +26,24 @@ Para iPhone ou iPad, veja [VPN grátis no iPhone sem computador](iphone-without-
 
 ## Como funciona aqui
 
-- **Sem conta.** Não existem perfis de usuário, logins nem servidores próprios nossos.
+- **Sem conta.** Não existem perfis de usuário, logins nem servidores próprios.
 - **Sem anúncios e sem rastreamento.** Não há banners, redes de anúncios, estatísticas de uso nem relatórios automáticos de erro. Todo endereço acessado pelo app está listado em [Privacidade](../privacy.md).
 - **Sem documentos.** Nunca pedimos passaporte, documento de identidade, telefone, e-mail ou meio de pagamento.
-- **Código aberto e arquivos verificados.** O código-fonte é aberto ([AGPL-3.0-only](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE) no computador, [GPL-3.0](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE) no Android) com somas de verificação SHA-256 nos lançamentos.
+- **Código aberto e arquivos verificados.** O código-fonte é aberto ([AGPL-3.0-only](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE) no computador, [GPL-3.0](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE) no Android) com somas de verificação SHA-256 nas versões publicadas.
 
 ## O que conferir em qualquer VPN grátis
 
-- **Por que é grátis?** Servidor custa dinheiro. Confira se o app ganha com anúncios, venda de dados de navegação ou planos pagos. O Proxy Workbench lê listas abertas de servidores de terceiros em vez de manter frota própria paga.
+- **Por que é grátis?** Servidor custa dinheiro. Confira se o app ganha com anúncios, venda de dados de navegação ou planos pagos. O Proxy Workbench lê listas abertas de servidores de terceiros em vez de manter servidores próprios pagos.
 - **Permissões do app.** No Android, o **Workbench VPN** pede só a permissão de VPN, a câmera apenas para códigos QR e suas próprias atualizações ([guia de permissões](android-permissions.pt.md)).
-- **Saída limpa e controle.** Prefira ferramentas de código aberto que deixam [desativar ou remover a VPN](turn-off-vpn.pt.md) de forma limpa e trocar para [seu próprio servidor](own-server.pt.md) sempre que precisar de confiança.
+- **Saída limpa e controle.** Prefira ferramentas de código aberto que permitem [desativar ou remover a VPN](turn-off-vpn.pt.md) de forma limpa e trocar para [seu próprio servidor](own-server.pt.md) sempre que precisar de confiança.
 
 ## Por que é grátis sem anúncios e sem conta?
 
-O Proxy Workbench é um programa de código aberto que conecta você por listas públicas de servidores e proxies de terceiros, ou pela sua própria chave. Não tem assinatura, rede de anúncios nem contas de usuário para manter.
+O Proxy Workbench é um programa de código aberto que conecta você usando listas públicas de servidores e proxies de terceiros, ou pela sua própria chave. Não tem assinatura, rede de anúncios nem contas de usuário para manter.
 
 ## Sem cadastro significa que fico invisível?
 
-Não. Quem mantém um servidor grátis ainda vê seu endereço IP e os nomes dos sites que você abre. Nunca digite senhas, abra o banco online nem envie documentos por servidores de desconhecidos ([É seguro?](is-it-safe.pt.md)).
+Não. Quem mantém um servidor grátis ainda vê seu endereço IP e os nomes dos sites que você abre. Nunca digite senhas, acesse o banco online nem envie documentos por servidores de desconhecidos ([É seguro?](is-it-safe.pt.md)).
 
 ## Posso usar no celular sem conta também?
 

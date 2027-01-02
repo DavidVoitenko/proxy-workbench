@@ -2,7 +2,7 @@
 layout: guide
 lang: ja
 title: "Telegram から iPhone の VPN を設定する"
-description: "「すべての国」のままにするか、国をひとつ選びます。sing-boxで追加を承認します。 sing-boxで新しいプロファイルを選び、VPNをオンにして「許可」をタップします。このページの「VPNを確認」をタップすると、サイトからどの国に見えるかがわかります。"
+description: "Telegram ボットからプロファイルや QR コードを受け取り、Safari で設定ページを開くか、知り合いから共有されたサーバーを追加する方法。"
 entrance: open
 order: 14.8
 ---
@@ -13,37 +13,41 @@ order: 14.8
 
 [English](iphone-telegram.md)
 
-Proxy Workbench の公開リストを提供する信頼できるボットに、個別チャットで `/start` を送ります。Mini App だけの場合はメニューから開くか、直接 Safari を使います。
+[Mini App](https://t.me/ProxyWorkbenchBot?startapp) を開くか、ボットに `/start` と送って **iPhone VPN** をタップします。`/iphone` を送ると直接このカードが開きます。Telegram が使えないときは、Safari で [iPhone のページ](https://proxyworkbench.com/iphone.ja.html)を開いてください。
 
-[iPhoneで使える無料VPN](https://proxyworkbench.com/iphone.ja.html) · [サーバーを自動で切り替えるiPhone用VPN](iphone-auto-switch.ja.md) · [Telegramで使える無料プロキシ](free-telegram-proxy.ja.md)
+## 3 つの手順で無料 VPN を使う
 
-## iPhone VPN
+1. **1. アプリをインストール**をタップし、App Store から無料の **sing-box** アプリをインストールします。
+2. Telegram に戻り、**2. sing-boxに追加**をタップします。ページが Telegram の中で開いたままになった場合は、ブラウザーのメニューから「Safari で開く」を選びます。**sing-boxに追加**をタップして Safari からアプリを開くのを許可し、追加を承認します。sing-box で **Import**、続けて **Create** をタップします。
+3. 初回は sing-box で **Install Network Extension** → **許可** の順にタップし、iPhone のパスコードを入力します。新しいプロファイルを選んで ▶︎ をタップすると、アプリがサーバーを自動で切り替えます。VPN をオフにするときも同じスイッチを使います。
 
-[Mini App · VPNを設定](https://t.me/ProxyWorkbenchBot?startapp) · `/start` → iPhone · `/iphone`
+Mini App では、手順の番号をタップすると完了の印が付き、緑色のボタンで次の手順に進めます。VPN は sing-box 内でオンにしてください。
 
-1. **1. アプリをインストール** · [App Storeからsing-boxをインストール](https://apps.apple.com/app/id6785326793)
-2. **国を選択** (`/country`) → **sing-boxに追加** → Safari.
-3. 「**すべての国**」のままにするか、「**国を選ぶ**」をタップします。「**sing-boxに追加**」→「**開く**」の順にタップし、プロファイルの追加を承認します。sing-boxで「**Import**」、続けて「**Create**」をタップします。
-4. 初回はsing-boxで「**Install Network Extension**」→「**許可**」の順にタップし、iPhoneのパスコードを入力します。新しいプロファイルを選び、▶︎をタップします。設定ページで「**VPNを確認**」をタップします。
+**特定の国を選びたいときは？** 手順 2 の前に「**国を選択**」をタップするか、`/country` を送ります。前回の確認で応答が速かった国から順に並びます。国名の横の数字は、応答したサーバーの台数です。国名か国コードを入力し、国を選んでから VPN を追加します。選び直して全件に戻すには「**すべての国**」を選びます。Mini App では星をタップするとこの端末のお気に入りに保存され、もう一度タップすると外せます。
 
-切断するには sing-box で VPN をオフにします。再接続される場合は、VPN 設定でオンデマンド接続もオフにします。
+ボットには、応答したサーバーの台数と確認からの経過時間が表示されます（確認日時は UTC 基準です）。[プロファイル](iphone-auto-switch.ja.md)にはその一部が入ります。一覧の更新から 1 日以上経っている場合は更新してください。選んでいた国が一覧から消えたときは、別の国を選ぶか、しばらくしてから試してください。
 
-QR. もう一台のスマートフォンの VPN アプリでコードを読み取ります。ボットに表示されるのはリスト全体で応答した台数です。プロファイルにはその一部が入ります。
+**もう 1 台のスマホを設定したいときは？** iPhone カードの QR をタップします。2 台目のスマホのカメラで読み取るか、sing-box で **New Profile** → **Scan QR Code** を選びます。キャプションにあるアドレスをリモートプロファイルとして追加することもできます。ファイル名は、すべての国なら `iphone.json`、1 か国だけなら `servers/CC.json` です。
 
-- すべての国 · `iphone.json`
-- 国を選択 · `servers/CC.json`
-- 確認日時 · この一覧は更新から丸一日を過ぎています。「一覧を更新」をタップし、sing-boxでもプロファイルを更新してください。
+**つながらないときは？** 「**うまくいきませんか？**」をタップするか `/help` を送り、1 つずつ試してください。[うまくいかないときの対処](it-does-not-work.ja.md)や[パソコンを使わないほかの iPhone アプリ](iphone-without-computer.ja.md)も参考になります。
 
-**うまくいきませんか？** サーバー一覧を更新し、別の国を選んでもう一度確認してください。 [うまくいかないときの対処](it-does-not-work.ja.md) · [パソコンなしでiPhoneに無料VPNを設定する](iphone-without-computer.ja.md)
+`/check` では接続前後のアドレスを比べられます。接続する前に 1 行目をタップし、sing-box で VPN をオンにしてから 2 行目を確認します。ただし、アドレスが変わっただけでは VPN がオンである証拠にはなりません。`/proxy` は Telegram 専用のプロキシを表示します。Telegram 内で確定して使い、オフにするときは Telegram のプロキシ設定から戻します。
 
-`/iphone` · `/android` · `/desktop` · `/country` · `/proxy` · `/check` · `/help` · `/share`
+「**友だちに紹介**」を押すとチャット選択画面が開きます。カードにはボットの公開リンクだけが入っており、送る相手を選んで確認してから送信できます。ほかの端末は `/android` や `/desktop` を使ってください。
 
-## Telegram · `/start …` · `/stop`
+**チャンネルはどこにありますか？** お知らせや新バージョンは Telegram チャンネル [@ProxyWorkbench](https://t.me/ProxyWorkbench) に投稿されます。ボットとは別物で、ボットは設定用、チャンネルはお知らせ専用です。ボットの最初の画面（「**ウェブサイト**」の横）か、「**接続できた**」の後の「**友だちに紹介**」の横にある「**チャンネルのお知らせ**」をタップしてください。Mini App では「**ヘルプ**」を開き、「**オンラインでつながる**」を探します。`/links` を送ると、チャンネル、[ウェブサイト](https://proxyworkbench.com/)、GitHub、YouTube、TikTok、Instagram が表示され、リンクはタップしたときだけ開きます。
 
-個人用ボットには `/start` の後に半角スペースと使い切りの招待コードを付けて送ります。Telegram で届くリンクには鍵が含まれるため、転送しないでください。ボットは所有者のパソコンの電源が入っている間、最長 8 時間動作します。`/stop` で新しいリンクの受け取りを停止できます。受け取った鍵を無効にできるのは所有者だけです。
+## 知り合いが共有してくれたサーバーを使う
 
-[Proxy Workbench · Telegram (EN/RU)](../../packaging/community/telegram-bot.md)
+個人用ボットの所有者が、使い切りの招待コードを別に渡してくれます。個別チャットで `/start`、半角スペース、招待コードの順に送ります。返ってきたメッセージからサーバーのリンクをコピーし、Karing で **Add Profile** → **Import From Clipboard** を選ぶか、別の画面に映した QR コードをアプリで読み取ります。このリンクには鍵が含まれているため、ほかの人には見せず、ウェブサイトにも貼り付けないでください。
 
-無料サーバーの運営者は見知らぬ人で、どのサイトを開いたかがわかります。接続中はパスワードを入力したり、銀行のサイトやアプリを開いたりしないでください。 これらのアプリは当プロジェクトの管理外です。このページがTelegramの名前や電話番号を読み取ることはありません。
+ボットは所有者のパソコンの電源が入っている間、最長 8 時間動きます。利用をやめたいときは `/stop` を送ると、それ以降サーバーのメッセージは届かなくなります。すでに受け取った鍵を無効にできるのはサーバーの所有者だけです。自分のボットを動かしたい場合は、[所有者向けの設定手順](../../packaging/community/telegram-bot.md)を見てください。
 
-うまくいかないときは、AIに尋ねるか、[Telegram](https://t.me/david1799)または[GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions)でプロジェクトにお問い合わせください。
+## プライバシーとヘルプ
+
+- 無料サーバーの運営者は見知らぬ人で、どのサイトを開いたかがわかります。パスワードの入力や銀行の利用は控えてください。
+- このボットは Telegram のサーバー上で動いています。返信のためにチャット番号と言語を使い、1 分間だけリクエスト回数を数えます。「**接続できた**」をタップすると、再びスターをお願いしないようチャットメニューにその記録が残ります。会話のログは保存しません。
+- Mini App は `telegram.org` から Telegram Web App のスクリプトを読み込み、GitHub からサーバー一覧を取得します（GitHub にはあなたの IP アドレスが見えます）。Cloudflare に IP アドレスが送られるのは「**確認**」をタップしたときだけです。結果は開いているウィンドウのメモリにだけ残ります。ボットが電話番号、パスワード、ログインコードを尋ねることはありません。
+- Telegram が開かないときは、[Safari](https://proxyworkbench.com/iphone.ja.html) または[Telegram で使える無料プロキシ](free-telegram-proxy.ja.md)を使ってください。
+
+うまくいかない場合は、AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに連絡してください。

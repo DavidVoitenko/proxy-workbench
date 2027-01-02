@@ -214,7 +214,7 @@ public final class GamesScreen extends Screen {
         Set<String> current = insideSet(state);
         if (on) {
             if (!available(pkg)) {
-                app.notice(t("error_generic"));
+                app.notice(t("apps_cannot"));
                 return false;
             }
             Set<String> nextInside = new LinkedHashSet<>();
@@ -240,7 +240,7 @@ public final class GamesScreen extends Screen {
                 redrawHere();
             };
             if (!state.only && state.hide) {
-                app.confirm(t("shows_address"), t("apps_only"), apply);
+                app.confirm(t("games_shows_address"), t("apps_only"), apply);
                 return false;
             }
             apply.run();

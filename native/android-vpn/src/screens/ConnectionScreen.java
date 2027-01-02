@@ -178,7 +178,13 @@ final class ConnectionScreen extends Screen {
             return;
         }
         boolean other = result != null && result.here() && result.bad();
-        if (other) p.main(page, t("check_other"), () -> app.tab(1));
+        if (other) {
+            if (HomeScreen.canSwitch(app, TunnelService.alone())) p.main(page, t("check_other"), () -> {
+                app.home("", Ui.IDLE);
+                HomeScreen.switchServer(app);
+            });
+            else p.main(page, t("health_btn_countries"), () -> app.tab(1));
+        }
         if (other) p.second(page, t("again"), this::ask);
         else p.main(page, t(result == null ? "check_start" : "again"), this::ask);
     }

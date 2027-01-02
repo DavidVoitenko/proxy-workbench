@@ -13,11 +13,9 @@ order: 14.05
 
 Ücretsiz bir sunucu her an yanıt vermeyi bırakabilir. Profilimizi eklerseniz uygulama, önceden kontrol edilmiş en fazla 48 sunucu arasından seçim yapar. Sunucuları kontrol eder ve yanıt veren birine geçer. Profil kendiliğinden güncellenir.
 
-## [QR · Telefon ve diğer cihazlar](phone-iphone.tr.md)
+## Bilgisayardan
 
-**Telefon ve diğer cihazlar → iPhone ve Apple TV → Sunucuyu otomatik değiştiren VPN**
-
-iPhone veya iPad’e ücretsiz sing-box uygulamasını yükleyin. “Yeni Profil” → “QR Kodunu Tara” seçeneğini kullanın. Profili kaydedin ve VPN bağlantısına izin verin. Mac’te sing-box uygulamasında “Remote” türünde bir profil oluşturun ve bağlantıyı bu profile yapıştırın.
+**Telefon ve diğer cihazlar → iPhone ve Apple TV → Sunucuyu otomatik değiştiren VPN** bölümünü açın. iPhone veya iPad’e ücretsiz sing-box uygulamasını yükleyin. İlk seferde uygulamayı açıp **Install Network Extension** seçeneğine dokunun. Ardından **New Profile → Scan QR Code** seçeneğini seçin. [Kodu iPhone veya iPad’de tarayın](phone-iphone.tr.md), profili kaydedin ve isterseniz [Apple TV’ye aktarın](apple-tv.tr.md). Mac’te **Bağlantıyı kopyala** düğmesine basın ve bağlantıyı Remote türünde bir profile yapıştırın. Kurulumdan sonra bilgisayar kapalı olabilir.
 
 ## Kurulum
 
@@ -62,13 +60,13 @@ sing-box’ta **Settings** → **On Demand Rules** bölümünü açın ve **Alwa
 - **Sayfa listeyi yüklemiyor.** Sayfanın altındaki **Düğme çalışmadı mı?** bölümünü açın ve profil adresini kendiniz kopyalayıp uygulamaya yapıştırın.
 - **Uygulamada eski sunucular görünüyor.** sing-box’ta profili açın ve **Auto Update** seçeneğini etkinleştirin.
 
-Bu adresler yalnızca tüm ülkeleri içeren normal profil içindir. Tek bir ülke veya denetimli profil için önce seçiminizi yapın, sonra kurulum sayfasındaki bağlantıyı kopyalayın.
+Bu adresler yalnızca tüm ülkeleri içeren normal profil içindir. Tek bir ülke veya ek ayarlı profil için önce seçiminizi yapın, sonra kurulum sayfasındaki bağlantıyı kopyalayın.
 
 sing-box, Karing ve Hiddify için profil adresi `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.json`, Clash Mi içinse `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.yaml`.
 
 Ayrıca bkz. [Bilgisayarsız iPhone VPN kurulumu](iphone-without-computer.tr.md) · [Ücretsiz iPhone uygulamaları](iphone-apps.tr.md).
 
-sing-box’ta VPN’i kapatın. Yeniden bağlanırsa VPN ayarlarında isteğe bağlı bağlantıyı kapatın.
+Durdurmak için sing-box’ta VPN’i kapatın. Yeniden bağlanırsa VPN ayarlarında **İstek Üzerine Bağlan** seçeneğini kapatın.
 
 [Proxy Workbench’i Ana Ekran’a ekle](iphone-home-screen.tr.md) · [Uygulama ve App Store olmadan](iphone-built-in-vpn.tr.md) · [Telegram](iphone-telegram.tr.md)
 

@@ -444,7 +444,7 @@ Or enter one address, `127.0.0.1:8899`, and the app changes the proxies behind i
 
 </details>
 
-[Every single function, one line each · 1456](https://proxyworkbench.com/functions.html)
+[Every single function, one line each · 1467](https://proxyworkbench.com/functions.html)
 
 <a id="guides"></a>
 

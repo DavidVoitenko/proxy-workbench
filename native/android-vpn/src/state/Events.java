@@ -189,11 +189,13 @@ public final class Events {
         silence(now);
         if (!on) begin(now, What.CONNECTED, Why.NONE, facts);
         else if (!using.equals(key)) begin(now, What.CHANGED, facts.cause, facts);
-        else if (told) add(now, What.WORKS, Why.NONE, null);
-        else if (placeless != null && facts.seen) {
-            int at = rows.lastIndexOf(placeless);
-            if (at >= 0) rows.set(at, new Event(placeless.at, placeless.what, placeless.why, facts.country));
-            placeless = null;
+        else {
+            if (told) add(now, What.WORKS, Why.NONE, null);
+            if (placeless != null && facts.seen) {
+                int at = rows.lastIndexOf(placeless);
+                if (at >= 0) rows.set(at, new Event(placeless.at, placeless.what, placeless.why, facts.country));
+                placeless = null;
+            }
         }
         on = true;
         told = false;
@@ -213,8 +215,8 @@ public final class Events {
 
     /** The session is over. One that has never worked leaves nothing behind. */
     public boolean ended(What what, long now) {
-        boolean was = on;
-        silence(now);
+        boolean was = on && now >= Usage.BORN;
+        if (now >= Usage.BORN) silence(now);
         if (was) add(now, what, Why.NONE, null);
         on = told = false;
         key = link = null;

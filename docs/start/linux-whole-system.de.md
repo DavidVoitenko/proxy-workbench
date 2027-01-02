@@ -13,7 +13,9 @@ order: 36
 
 Proxy-Einstellungen im Browser lassen Terminal-Tools, Hintergrunddienste und viele Linux-Programme weiter direkt laufen. Mit einem fertigen Befehl und einer Prüfung können Sie den gesamten Linux-Rechner über eine Adresse leiten.
 
-Der volle Schutz (`--device --kill-switch`) läuft als root und braucht den Linux-Kernel 5.12 oder neuer (sowie `systemd` für den automatischen Start). Jeder Benutzer hat eigene Schlüssel, behalten Sie daher bei jedem Schritt `sudo` bei.
+Auf dem Desktop starten Sie die App als normaler Benutzer. Wählen Sie unter **Internet → Alle Wege und Einstellungen** den Punkt [Ganzer Computer](whole-computer.de.md). Das System fragt nur für den Teil, der das Netzwerk einrichtet, über polkit nach Ihrer Erlaubnis.
+
+Die Befehle unten sind für einen Server mit einer Systeminstallation von `proxy-workbench`. Führen Sie das AppImage nicht als root aus. Der volle Schutz (`--device --kill-switch`) braucht den Linux-Kernel 5.12 oder neuer, nftables-Unterstützung (`nf_tables`) und den Befehl `ip`. Sie müssen iptables-Regeln nicht von Hand ändern. Für den automatischen Start wird `systemd` benötigt. Jeder Benutzer hat eigene Schlüssel; verwenden Sie daher bei allen Schritten dasselbe Konto.
 
 1. Installieren Sie die Komponente Mihomo für root: `sudo proxy-workbench unblock install`.
 2. Speichern Sie Ihre Adresse (einen Proxy wie `socks5://user:pass@host:port`, `http://...` oder einen Server-Link wie `vless://...`, `wireguard://...`): `sudo proxy-workbench unblock add`, fügen Sie die Zeile ein und drücken Sie Strg+D. Bei einem einfachen `host:port`-Proxy ohne Schema ergänzen Sie `--kind socks5` oder `--kind http`.
@@ -38,8 +40,6 @@ Der volle Schutz (`--device --kill-switch`) läuft als root und braucht den Linu
    sudo systemctl daemon-reload
    sudo systemctl enable --now proxy-workbench-vpn.service
    ```
-
-Auf einem Linux-Desktop mit Fenster schalten Sie stattdessen **Internet → Alle Wege und Einstellungen → Ganzer Computer** ein (erfordert `polkit`/`pkexec`; siehe [Wählen, was über das VPN läuft](whole-computer.de.md)).
 
 ## Wenn es nicht geklappt hat
 

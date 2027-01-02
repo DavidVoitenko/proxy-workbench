@@ -25,7 +25,7 @@ Khi bật điểm phát sóng, **Workbench VPN** hiển thị dòng này trên m
 4. Kết nối thiết bị kia vào cùng điểm phát sóng hoặc Wi-Fi rồi cài đặt:
    - **Điện thoại hoặc máy tính bảng:** hướng máy ảnh vào mã QR. Một trang cài đặt có hướng dẫn và nút sao chép sẽ mở ra. Trên iPhone và iPad, vào **Cài đặt → Wi-Fi → i → Định cấu hình proxy → Tự động** rồi nhập địa chỉ `/proxy.pac` từ trang đó. Trên một điện thoại Android khác có **Workbench VPN**, chạm **Kết nối qua điện thoại này**.
    - **Máy tính, TV hoặc máy chơi game:** mở cài đặt mạng, chọn proxy thủ công rồi nhập **Địa chỉ** và **Cổng** hiện trên điện thoại. Để trống tên đăng nhập và mật khẩu.
-5. Khi thiết bị kia thực sự mở một trang web qua proxy, điện thoại đầu tiên sẽ hỏi thiết bị đó có phải của bạn không. Chạm **Cho phép**.
+5. Khi thiết bị kia thực sự mở một trang web qua proxy, điện thoại đầu tiên sẽ hỏi thiết bị đó có phải của bạn không. Chạm **Có, cho phép**.
 
 Việc chỉ mở trang cài đặt hoặc `/proxy.pac` sẽ chưa hiện hộp thoại xác nhận. Mỗi thiết bị chỉ được phép trong phiên này.
 

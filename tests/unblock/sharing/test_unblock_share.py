@@ -1305,6 +1305,10 @@ class GuideTests(unittest.TestCase):
         self.assertTrue(asked[0].startswith('https://itunes.apple.com/lookup?id=') and asked[0].endswith('&country=ru'))
         rows = ios_profile.recommend([reality(), tunnel()], available=found)
         self.assertEqual([('karing', 1, 1)], [(row['id'], row['count'], row['skipped']) for row in rows])
+        self.assertEqual('sing-box', ios_profile._FIRST[0])
+        ids = [row['id'] for row in ios_profile.recommend([reality()], 'ios')]
+        self.assertLess(ids.index('karing'), ids.index('hiddify'))
+        self.assertLess(ids.index('sing-box'), ids.index('clash-mi'))
         self.assertEqual('clash-mi', ios_profile.recommend([reality(), tunnel()], 'ios', available={
             'hiddify': False})[0]['id'])
         for wrong in (lambda url: b'{}', lambda url: b'x', lambda url: (_ for _ in ()).throw(OSError()),

@@ -11,7 +11,7 @@ order: 14.3
 
 [English](iphone-after-update.md)
 
-iOS のアップデート後に VPN が止まる主な原因は、無料サーバー一覧の期限切れ、App Store でのアプリ更新、または保存された VPN 構成の作り直しです。下の簡単な手順から順に試し、サイトが開いたところで止めてください。
+iOS のアップデート後に VPN が使えなくなる主な原因は、無料サーバー一覧の期限切れ、App Store でのアプリ更新が必要な状態、または保存された VPN 構成を作り直す必要があることです。下の簡単な手順から順に試し、サイトが開いたところで終了してください。
 
 ## 1. 通常のインターネットを確認して iPhone を再起動する
 
@@ -27,7 +27,7 @@ iOS のアップデート後に VPN が止まる主な原因は、無料サー�
 
 ## 3. App Store でアプリを更新する
 
-App Store を開き、[Hiddify](https://apps.apple.com/app/id6596777532)、[Karing](https://apps.apple.com/app/id6472431552)、[Happ - Proxy Utility](https://apps.apple.com/app/id6504287215)、[Streisand](https://apps.apple.com/app/id6450534064)、[V2Box - V2ray Client](https://apps.apple.com/app/id6446814690) のアップデートがあればインストールします。iOS の大きな更新のあとは、トンネルの修正版がよく公開されます。
+App Store を開き、[Hiddify](https://apps.apple.com/app/id6596777532)、[Karing](https://apps.apple.com/app/id6472431552)、[Happ - Proxy Utility](https://apps.apple.com/app/id6504287215)、[Streisand](https://apps.apple.com/app/id6450534064)、[V2Box - V2ray Client](https://apps.apple.com/app/id6446814690) のアップデートがあればインストールします。iOS の大きな更新のあとは、VPN 接続の修正版がよく公開されます。
 
 ## 4. 2 つ目の VPN、Wi-Fi プロキシ、DNS、日付を確認する
 
@@ -45,7 +45,7 @@ IKEv2 プロファイルを使っている場合は、iOS 26 以降で古い暗�
 
 ## 6. 別のアプリを試すか、ネットワーク設定をリセットする
 
-1 つのアプリでまだ失敗する場合は、[5 つの無料アプリの表](iphone-apps.ja.md)から別のアプリに同じ一覧を追加します。最後の手段として、<b>設定 → 一般 → iPhoneを転送またはリセット → リセット → ネットワーク設定をリセット</b>を開きます（[Apple](https://support.apple.com/guide/iphone/iphea1c2fe48/ios)）。保存された Wi-Fi パスワードと手動 VPN は消えますが、写真、アプリ、ファイルは残ります。
+今のアプリでまだつながらない場合は、[5 つの無料アプリの表](iphone-apps.ja.md)から別のアプリに同じ一覧を追加します。最後の手段として、<b>設定 → 一般 → iPhoneを転送またはリセット → リセット → ネットワーク設定をリセット</b>を開きます（[Apple](https://support.apple.com/guide/iphone/iphea1c2fe48/ios)）。保存された Wi-Fi パスワードと手動で設定した VPN は消えますが、写真、アプリ、ファイルは残ります。
 
 関連ガイド：[VPN をオフにする・削除する方法](turn-off-vpn.ja.md) · [接続済みなのに何も開かない](connected-but-nothing-opens.ja.md)。
 

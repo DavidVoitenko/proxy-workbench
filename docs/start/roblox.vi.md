@@ -15,12 +15,10 @@ Roblox không mở được, không tải được trò chơi hoặc bị ngắt
 
 ## Trên máy tính
 
-Chương trình trên máy tính chưa có bằng tiếng Việt và hiển thị bằng tiếng Anh. Vì vậy, tên các nút của chương trình ở đây được viết bằng tiếng Anh, kèm nghĩa trong ngoặc.
-
 1. Mở Proxy Workbench rồi chọn **Internet** ở bên trái. Chưa có ứng dụng? [Tải xuống](https://proxyworkbench.com/download.vi.html) rồi [mở an toàn](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. Nhấn **Connect** (Kết nối) rồi chờ **You are connected** (Đã kết nối).
-3. Mở **All ways and settings** (Tất cả cách và cài đặt) rồi bật **Entire computer** (Toàn bộ máy tính). Roblox là ứng dụng riêng, không chỉ chạy trên trình duyệt; xem [Chọn thứ đi qua VPN](whole-computer.vi.md).
-4. Nếu Roblox cần một quốc gia khác, nhấn **Country** (Quốc gia) rồi chọn ([Chọn quốc gia](choose-country.vi.md)).
+2. Nhấn **Kết nối** rồi chờ **Bạn đã kết nối**.
+3. Mở **Tất cả cách và cài đặt** rồi bật **Toàn bộ máy tính**. Roblox là ứng dụng riêng, không chỉ chạy trên trình duyệt; xem [Chọn thứ đi qua VPN](whole-computer.vi.md).
+4. Nếu Roblox cần một quốc gia khác, nhấn **Quốc gia** rồi chọn ([Chọn quốc gia](choose-country.vi.md)).
 5. Mở Roblox và thử vào một trò chơi.
 
 ## Trên điện thoại Android
@@ -35,8 +33,8 @@ Roblox tự động xác định vị trí tài khoản qua các tín hiệu thi
 
 ## Nếu không hoạt động
 
-- Độ trễ cao hoặc bị ngắt kết nối. VPN hiếm khi giảm ping; nó hữu ích khi trò chơi bị chặn. Nhấn **Another server** (Máy chủ khác). Máy chủ miễn phí thường thay đổi nên [máy chủ riêng của bạn](own-server.vi.md) hoặc [proxy riêng của bạn](own-proxy.vi.md) ổn định hơn.
-- Ứng dụng hiện On (Bật) nhưng không qua máy chủ. Chọn một quốc gia dưới mục **Country** (Quốc gia), hoặc bật **Always hide my address** (Luôn ẩn địa chỉ của tôi) để ứng dụng bỏ qua các cách không có máy chủ.
-- Chỉ trình duyệt dùng VPN. Kiểm tra xem **Entire computer** (Toàn bộ máy tính) đã bật chưa và bạn đã xác nhận yêu cầu quyền của hệ thống chưa.
+- Độ trễ cao hoặc bị ngắt kết nối. VPN hiếm khi giảm ping; nó hữu ích khi trò chơi bị chặn. Nhấn **Máy chủ khác**. Máy chủ miễn phí thường thay đổi nên [máy chủ riêng của bạn](own-server.vi.md) hoặc [proxy riêng của bạn](own-proxy.vi.md) ổn định hơn.
+- Ứng dụng hiện **Đang bật, không dùng máy chủ**. Chọn một quốc gia dưới mục **Quốc gia**, hoặc bật **Luôn ẩn địa chỉ của tôi** để ứng dụng bỏ qua các cách không có máy chủ.
+- Chỉ trình duyệt dùng VPN. Kiểm tra xem **Toàn bộ máy tính** đã bật chưa và bạn đã xác nhận yêu cầu quyền của hệ thống chưa.
 
 Có gì không hoạt động? Hãy hỏi AI hoặc viết cho dự án trên [Telegram](https://t.me/david1799) hoặc [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

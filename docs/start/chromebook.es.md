@@ -11,7 +11,7 @@ order: 3.6
 
 [English](chromebook.md)
 
-Quiere una VPN en un Chromebook, pero ChromeOS no instala archivos `.apk` con solo pulsarlos como un teléfono Android.
+Quiere una VPN en un Chromebook, pero ChromeOS no instala archivos `.apk` con solo pulsarlos como en un teléfono Android.
 
 ## La forma más sencilla: proxy desde un teléfono u ordenador
 
@@ -19,11 +19,11 @@ No hace falta Linux ni activar opciones de desarrollador ([ajustes de Wi-Fi de C
 
 1. Empiece a compartir desde un [teléfono Android](share-from-phone.es.md) o un [ordenador](tv-console-router.es.md) en la misma red Wi-Fi (no una red de invitados).
 2. En el Chromebook, haga clic en la hora abajo a la derecha → Configuración → Red → Wi-Fi → el nombre de su red.
-3. Despliegue Proxy, elija Configuración manual de proxy y active Usar el mismo proxy para todos los protocolos (o pegue el enlace `/proxy.pac` si aparece).
-4. Escriba la **Dirección** y el **Puerto** que aparecen en el teléfono Android o el ordenador, y deje vacíos el usuario y la contraseña.
+3. Despliegue Proxy. Para la configuración automática, pegue el enlace completo `/proxy.pac` si la pantalla de uso compartido muestra uno, y pase al paso 5.
+4. Para la configuración manual, seleccione Usar el mismo proxy para todos los protocolos. Escriba la **Dirección** y el **Puerto** que aparecen en el teléfono Android o el ordenador, y deje vacíos el usuario y la contraseña.
 5. Abra un sitio y pulse **Sí, permitir** en el teléfono Android o el ordenador.
 
-Cuando termine, vuelva a poner Proxy en Conexión directa a internet, o el Chromebook se quedará sin internet. Solo las aplicaciones que usan el proxy envían su tráfico por él.
+Las aplicaciones que ignoran el proxy pueden mostrar su dirección real. Cuando termine, restablezca los ajustes anteriores del proxy.
 
 ## Instale la aplicación de Android mediante Linux y ADB
 
@@ -41,8 +41,8 @@ Los Chromebooks del colegio o del trabajo suelen bloquear tanto los cambios de p
 
 ## Si no ha funcionado
 
-- La opción ADB no aparece o está deshabilitada. Los Chromebooks administrados de colegios o empresas desactivan ADB local; use el método del proxy si está permitido o un [router con su propio servidor](home-router.es.md).
+- La opción de ADB no aparece o está desactivada. Los Chromebooks administrados de colegios o empresas desactivan ADB local; use el método del proxy si está permitido o un [router con su propio servidor](home-router.es.md).
 - La aplicación no se instala. Asegúrese de que el archivo coincide con el procesador (`x86-64` o `ARM64`).
-- Nota de privacidad. No introduzca contraseñas ni abra la banca a través de servidores gratuitos de desconocidos ([¿Es seguro?](is-it-safe.es.md)).
+- Nota de privacidad. No introduzca contraseñas ni abra su banco a través de servidores gratuitos de desconocidos ([¿Es seguro?](is-it-safe.es.md)).
 
 ¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o en [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

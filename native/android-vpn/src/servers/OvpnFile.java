@@ -75,7 +75,9 @@ public final class OvpnFile {
         CERTIFICATE = Pattern.compile("-----BEGIN CERTIFICATE-----([A-Za-z0-9+/=\\s]+)-----END CERTIFICATE-----"),
         PRIVATE = Pattern.compile("-----BEGIN ((?:RSA |EC )?PRIVATE KEY)-----([A-Za-z0-9+/=\\s]+)-----END \\1-----"),
         STATIC = Pattern.compile("(?s)-----BEGIN OpenVPN Static key V1-----(.*?)-----END OpenVPN Static key V1-----"),
-        CLIENT_KEY = Pattern.compile("-----BEGIN OpenVPN tls-crypt-v2 client key-----([A-Za-z0-9+/=\\s]+)-----END OpenVPN tls-crypt-v2 client key-----");
+        CLIENT_KEY = Pattern.compile("-----BEGIN OpenVPN tls-crypt-v2 client key-----([A-Za-z0-9+/=\\s]+)-----END OpenVPN tls-crypt-v2 client key-----"),
+        ENCRYPTED_KEY = Pattern.compile("-----BEGIN ENCRYPTED PRIVATE KEY-----|(?m)^Proc-Type:[ \\t]*4,[ \\t]*ENCRYPTED\\b"),
+        OLD_CIPHER = Pattern.compile("(?:BF|DES|DES-EDE3|DES-EDE|DESX|CAST5|RC2|RC2-40|RC2-64|IDEA|SEED|CAMELLIA-(?:128|192|256)|AES-(?:128|192|256))-(?:CBC|CFB|CFB1|CFB8|OFB)");
 
     /** A name and a password have to be asked for. */
     public final boolean login;
@@ -302,20 +304,27 @@ public final class OvpnFile {
     private static List<String[]> places(List<List<Row>> parts, Map<String, String> seen) {
         Map<String, String[]> result = new LinkedHashMap<>();
         for (List<Row> part : parts) {
-            Map<String, String> own = new HashMap<>(seen);
+            Map<String, String> common = new HashMap<>();
             for (Row row : part) {
                 if (SCRIPTS.contains(row.name)) throw bad("ovpn_script");
-                if (OTHERS.contains(row.name)) throw bad("ovpn_setting");
-                if (words("proto port rport").contains(row.name)) { if (!row.values.isEmpty()) own.put(row.name, row.first()); }
-                else if (!words("remote tun-mtu").contains(row.name) && !row.may && !HARMLESS.contains(row.name))
+                if (OTHERS.contains(row.name) || row.name.equals("mode") && row.first().toLowerCase(Locale.ROOT).equals("server"))
+                    throw bad("ovpn_setting");
+                if (words("proto port rport").contains(row.name)) {
+                    if (row.values.isEmpty()) throw bad("ovpn_setting");
+                    common.put(row.name, row.first());
+                } else if (!words("remote tun-mtu").contains(row.name) && !row.may && !HARMLESS.contains(row.name))
                     throw bad("ovpn_setting"); // a key of its own for one place: without it that place would only stay silent
             }
             for (Row row : part) {
                 if (!row.name.equals("remote")) continue;
                 if (row.values.isEmpty() || BLANK.matcher(row.first()).matches()) throw bad("ovpn_damaged");
-                String port = row.values.size() > 1 ? row.values.get(1) : own.getOrDefault("port", own.getOrDefault("rport", "1194"));
+                String port = row.values.size() > 1 ? row.values.get(1)
+                    : common.containsKey("port") ? common.get("port")
+                    : common.containsKey("rport") ? common.get("rport")
+                    : seen.containsKey("port") ? seen.get("port")
+                    : seen.getOrDefault("rport", "1194");
                 String[] place = {OpenNodes.host(row.first()), String.valueOf(OpenNodes.port(port)),
-                    proto(row.values.size() > 2 ? row.values.get(2) : own.getOrDefault("proto", "udp"))};
+                    proto(row.values.size() > 2 ? row.values.get(2) : common.getOrDefault("proto", seen.getOrDefault("proto", "udp")))};
                 if (result.size() < MAX_REMOTES) result.putIfAbsent(String.join(" ", place), place);
             }
         }
@@ -330,17 +339,20 @@ public final class OvpnFile {
     private static void ciphers(Map<String, Object> o, Map<String, String> seen, List<String> offered) {
         String single = seen.getOrDefault("cipher", "").toUpperCase(Locale.ROOT);
         if (!single.isEmpty() && !CIPHERS.contains(single)) {
-            if (!single.matches("(?:BF|DES|DES-EDE3|DES-EDE|DESX|CAST5|RC2|RC2-40|RC2-64|IDEA|SEED|CAMELLIA-(?:128|192|256)|AES-(?:128|192|256))-(?:CBC|CFB|CFB1|CFB8|OFB)"))
-                throw bad("ovpn_setting");
+            if (!OLD_CIPHER.matcher(single).matches()) throw bad("ovpn_setting");
             single = "";
         }
         Set<String> others = new LinkedHashSet<>(offered == null ? AEAD : offered);
         others.retainAll(CIPHERS);
         if (others.isEmpty() && single.isEmpty()) throw bad("ovpn_setting");
         String fallback = seen.getOrDefault("data-ciphers-fallback", "").toUpperCase(Locale.ROOT);
-        if (CIPHERS.contains(fallback)) {
-            o.put("data-ciphers-fallback", fallback);
-            single = fallback;
+        if (!fallback.isEmpty()) {
+            if (CIPHERS.contains(fallback)) {
+                o.put("data-ciphers-fallback", fallback);
+                single = fallback;
+            } else if (!OLD_CIPHER.matcher(fallback).matches()) {
+                throw bad("ovpn_setting");
+            }
         }
         Set<String> list = new LinkedHashSet<>();
         if (!single.isEmpty()) list.add(single);
@@ -397,7 +409,7 @@ public final class OvpnFile {
         if (own.get(0).getNotAfter().before(now)) throw bad("ovpn_expired");
         o.put("cert", pem(own));
         String key = (String) o.get("key");
-        if (key.contains("ENCRYPTED")) throw bad("ovpn_locked");
+        if (ENCRYPTED_KEY.matcher(key).find()) throw bad("ovpn_locked");
         Matcher found = PRIVATE.matcher(key);
         if (!found.find()) throw bad("ovpn_damaged");
         byte[] body = plain(found.group(2), "ovpn_damaged");

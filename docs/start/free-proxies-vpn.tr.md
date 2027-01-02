@@ -29,8 +29,8 @@ order: 11
 ## Uygulama neleri denetler
 
 - Belirttiğiniz sitenin proxy üzerinden gerçekten açılıp açılmadığını.
-- O sırada bu sitenin sertifikasını kimsenin değiştirip değiştirmediğini. Bunu yaptığı tespit edilen proxy devre dışı bırakılır.
-- Proxy'nin hâlâ çalışıp çalışmadığını. Proxy bozulursa uygulama sıradakine geçer ve az proxy kaldığında size bildirir.
+- O sırada bu sitenin sertifikasını kimsenin değiştirip değiştirmediğini. Bunu yaptığı tespit edilen proxy elenir.
+- Proxy'nin hâlâ çalışıp çalışmadığını. Proxy çalışmayı durdurursa uygulama sıradakine geçer ve az proxy kaldığında durumu size bildirir.
 
 ## Proxy sahibinin görebildikleri
 
@@ -43,6 +43,6 @@ Bu proxy'leri yabancılar işletir. Sahibi adresinizi ve hangi siteleri açtığ
 - **Proxy bulunamadı.** Site alanını boş bırakıp düğmeye yeniden basın.
 - **Yavaş.** Ücretsiz proxy'lerde bu olağandır. **Daha fazla ücretsiz proxy bulun** düğmesine basın.
 - **Çalışıyordu, sonra durdu.** Ücretsiz proxy'ler aylarca değil, saatlerce çalışır. Yeniden arayın.
-- **Proxy adreslerinin kendisi gerekiyor.** [Çalışan ücretsiz proxy bulun](find-free-proxies.tr.md) sayfasına bakın.
+- **Proxy adreslerinin kendisi gerekiyor.** [Çalışan ücretsiz proxy'ler bulun](find-free-proxies.tr.md) sayfasına bakın.
 
 Olmadı mı? Bir yapay zekâya sorun ya da projeye [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden yazın.

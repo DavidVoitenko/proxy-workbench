@@ -17,9 +17,7 @@ order: 29
 
 Kichik server ijaraga olasiz, Proxy Workbench esa uni faqat siz uchun VPNga aylantiradi. Ijara oyiga taxminan 2 dan 7 dollar yoki yevrogacha turadi, ilovaning o‘zi bepul. Kompyuteringizda terminal kerak emas. Ehtimol, xosting saytidagi server konsoliga bitta yoki ikkita tayyor buyruqni qo‘yishga to‘g‘ri kelar.
 
-Kompyuterdagi dastur hozircha o‘zbek tilida emas va inglizcha ko‘rsatiladi. Shu sababli tugma nomlari bu yerda inglizcha, ma’nosi esa qavs ichida berilgan.
-
-**Kerakli tugma: A safe VPN of your own** (O‘zingizning xavfsiz VPNingiz). U **Tools** (Asboblar) sahifasida va **Internet → All ways and settings** (Internet → Barcha usullar va sozlamalar)da joylashgan.
+**Kerakli tugma: O‘zingizning xavfsiz VPN’ingiz.** U **Asboblar** sahifasida (**Shaxsiy xavfsiz VPN**) va **Internet → Barcha usullar va sozlamalar** bo‘limida joylashgan.
 
 ## Sizga kerakmi
 
@@ -32,7 +30,7 @@ Kompyuterdagi dastur hozircha o‘zbek tilida emas va inglizcha ko‘rsatiladi. 
 | Nechta mamlakat | ko‘p, lekin doim emas | har bir serverga bitta | odatda ko‘p |
 | Nima bo‘lishi mumkin | server istalgan kuni yo‘qolishi mumkin | manzil bloklanadi va yangisi kerak bo‘ladi | saytlar umumiy manzilni tanib, rad etadi |
 
-Hali ishonchingiz komil emasmi? Bepul **Connect** (Ulanish) tugmasidan boshlang. Bepul serverlar parollar, bank yoki ish uchun emas: ular uchun o‘z serveringiz yoki ishongan kompaniyangiz kerak.
+Hali ishonchingiz komil emasmi? Bepul **Ulanish** tugmasidan boshlang. Bepul serverlar parollar, bank yoki ish uchun emas: ular uchun o‘z serveringiz yoki ishongan kompaniyangiz kerak.
 
 O‘z serveringiz sizni ko‘rinmas qilmaydi. Xosting kompaniyasi kim to‘layotganini biladi. Kirgan saytingiz kimligingizni biladi. Manzil doim bitta va faqat sizniki, shuning uchun saytlar sizni undan tanib qolishi mumkin.
 
@@ -45,7 +43,7 @@ Bu VPS yoki “virtual server” deyiladi. Buyurtmada quyidagilarni tanlang:
 - **Manzil:** o‘z IPv4 manzili. Eng arzon tariflarda ba’zan faqat IPv6 bo‘ladi: ular mos kelmaydi.
 - **Trafik:** bir kishi uchun oyiga 500 GB odatda yetarli. Yuqori sifatli video soatiga bir necha gigabayt oladi. Ayrim sotuvchilar server qabul qilgan va yuborgan trafikni qo‘shib hisoblaydi: unda 1 TB ning yarmi sizga qoladi. Limitdan oshganda nima bo‘lishini aniqlang: biri serverni sekinlashtiradi, boshqasi pul oladi. Amazon Lightsail’da ortiqcha gigabayt $0.09 dan boshlanadi va 100 GB serverning o‘zidan qimmatga tushadi.
 - **Muddat:** soatbay yoki bir oy. Birdaniga bir yilga to‘lamang.
-- **SSH kalit:** ilovadagi qatorni qo‘ying. Uni **Create a key for the server** (Server uchun kalit yaratish) tugmasi yasaydi.
+- **SSH kalit:** ilovadagi qatorni qo‘ying. Uni **Server uchun kalit yaratish** tugmasi yasaydi.
 
 Sizga boshqaruv panellari, zaxira nusxalar, litsenziyalar yoki ikkinchi manzil kerak emas.
 
@@ -141,15 +139,15 @@ Qolganlari uchun server haqidagi xatga qarang. Ko‘pincha bu `root` bo‘ladi.
 
 ## Sotib olganingizdan keyin: uch qadam
 
-1. **Sotib oling.** Ilovada **All ways and settings → A safe VPN of your own** (Barcha usullar va sozlamalar → O‘zingizning xavfsiz VPNingiz)ni oching va **Create a key for the server** (Server uchun kalit yaratish)ni bosing. Qatorni buyurtmadagi “SSH key” maydoniga nusxalang. Server allaqachon bormi yoki bunday maydon yo‘qmi? Buyruqni nusxalab, xosting saytidagi server konsoliga qo‘ying.
+1. **Sotib oling.** Ilovada **Barcha usullar va sozlamalar → O‘zingizning xavfsiz VPN’ingiz** bo‘limini oching va **Server uchun kalit yaratish** tugmasini bosing. Qatorni buyurtmadagi “SSH key” maydoniga nusxalang. Server allaqachon bormi yoki bunday maydon yo‘qmi? Buyruqni nusxalab, xosting saytidagi server konsoliga qo‘ying.
 2. **Manzilni qo‘ying.** U `203.0.113.5` ko‘rinishida bo‘ladi va xosting panelida yoki xatda turadi. Foydalanuvchi nomini tekshiring.
-3. **Sozlang.** Ilova serverda nima o‘zgarishini va server barmoq izini ko‘rsatadi. Barmoq izini xosting saytidagi bilan solishtiring. U yerda yo‘qmi? Yonida uni server konsolida ko‘rsatadigan buyruq turibdi. Bir xilmi? **Set up the server** (Serverni sozlash), keyin **Connect** (Ulanish)ni bosing.
+3. **Sozlang.** Ilova serverda nima o‘zgarishini va server barmoq izini ko‘rsatadi. Barmoq izini xosting saytidagi bilan solishtiring. U yerda yo‘qmi? Yonida uni server konsolida ko‘rsatadigan buyruq turibdi. Bir xilmi? **Serverni sozlash**, keyin **Ulanish** tugmasini bosing.
 
-Telefon: sozlashdan keyin **Show the code to a phone** (Kodni telefonga ko‘rsatish)ni bosing va kamerani unga qarating. Batafsil: [Android](phone-android.uz.md), [iPhone](phone-iphone.uz.md).
+Telefon: sozlashdan keyin **Kodni telefonga ko‘rsatish** tugmasini bosing va kamerani unga qarating. Batafsil: [Android](phone-android.uz.md), [iPhone](phone-iphone.uz.md).
 
 ## Ishlamasa
 
-- **“Server ilovani kiritmadi.”** Foydalanuvchi nomi va kalitni tekshiring. **Create a key for the server** (Server uchun kalit yaratish)ni yana bosing: bu o‘sha kalit. Buyruqni server konsoliga qo‘ying. Ilovadagi nom konsolga kirishda ishlatgan nomingiz bo‘lishi kerak.
+- **“Server ilovani kiritmadi.”** Foydalanuvchi nomi va kalitni tekshiring. **Server uchun kalit yaratish** tugmasini yana bosing: bu o‘sha kalit. Buyruqni server konsoliga qo‘ying. Ilovadagi nom konsolga kirishda ishlatgan nomingiz bo‘lishi kerak.
 - **Konsol parol so‘rayapti.** U xosting panelida yoki server haqidagi xatda bo‘ladi, ko‘pincha uni o‘sha yerda tiklash mumkin. Konsol matnni qo‘ymayaptimi? Buyruqni qo‘lda tering.
 - **“Server sozlandi, lekin shu yerdan javob bermayapti.”** Xosting saytida o‘z xavfsizlik devori bor. U yerda ilova aytgan portlarni oching. Amazon Lightsail Ubuntu va Debian uchun dastlab faqat 22 va 80 portlarini ochadi.
 - **“Bu server mos kelmaydi”** yoki **“Serverdagi boshqa dastur portni band qilib qo‘ygan.”** Xosting panelida unga oddiy Ubuntu yoki Debian’ni qaytadan o‘rnating. Serverdagi hamma narsa o‘chib ketadi.
@@ -199,7 +197,7 @@ Biz taxmin qilmadik: “topilmadi” degani o‘qigan sahifalarimizda bunday nar
 ### Katta buyurtmadan oldin tekshiring
 
 1. Eng kichik hajmni sotib oling: bitta manzil, bitta gigabayt yoki bir kun.
-2. Kompyuterda **I have my own proxy** (O‘z proksim bor)ni bosing, Androidda **Yana → O‘z serveringiz yoki proksi**ni oching. Sotuvchi bergan qatorni qo‘ying va **Check and connect** (Tekshirish va ulanish) / **Tekshirib ulanish**ni bosing.
+2. Kompyuterda **O‘z proksim bor** tugmasini bosing, Androidda **Yana → O‘z serveringiz yoki proksi**ni oching. Sotuvchi bergan qatorni qo‘ying va **Tekshirish va ulanish** (Androidda **Tekshirib ulanish**) tugmasini bosing.
 3. [Tezlik va tozalik](../vpn/speed-and-cleanliness.md) sahifasida mamlakat, tezlik va manzil kiritilgan ro‘yxatlarga qarang.
 4. Kerakli saytni oching. Bir-ikki kun ishladimi? Unda ko‘proq sotib oling.
 
