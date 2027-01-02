@@ -37,4 +37,19 @@ python examples/converters/threeproxy.py proxies.txt
 python examples/converters/nginx_stream.py proxies.txt
 ```
 
+### Privoxy (development checkout)
+
+Generate a configuration for Privoxy listening only on `127.0.0.1:8118`:
+
+```sh
+python examples/converters/privoxy.py proxies.txt > privoxy.cfg
+```
+
+The script takes the first usable HTTP or SOCKS5 URL with an explicit port.
+HTTP URLs with a login are skipped. SOCKS5 logins are kept only when safely
+representable in the config (letters, digits, `.`, `_`, `~`, `-`).
+Keep that file private if it contains a password. Invalid lines are skipped;
+an empty or entirely invalid list exits with status 1 and produces no config.
+Check the exit status before using the result.
+
 Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).
