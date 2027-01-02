@@ -20,14 +20,14 @@ Proxy Workbench non funziona su Windows 7, quindi un vecchio computer con Window
 5. Spunta **Utilizza un server proxy per le connessioni LAN**, inserisci **Indirizzo** e **Porta** presi dal computer più recente, spunta **Non utilizzare il server proxy per indirizzi locali** e fai clic su **OK** due volte.
 6. Apri una pagina web su Windows 7 (la prima volta potrebbe non caricarsi), premi **Sì, consenti** sul computer più recente e ricarica la pagina.
 
-[Microsoft ha terminato gli aggiornamenti di sicurezza per Windows 7](https://learn.microsoft.com/en-us/lifecycle/products/windows-7) a gennaio 2020. Non usare Windows 7 per l’home banking, le password dell’email o account sensibili, e non inviare credenziali tramite server gratuiti di sconosciuti ([Quanto è sicuro?](is-it-safe.it.md)).
+[Microsoft ha terminato gli aggiornamenti di sicurezza per Windows 7](https://learn.microsoft.com/en-us/lifecycle/products/windows-7) a gennaio 2020. Non usare Windows 7 per l’home banking, le password dell’email o account sensibili, e non inviare credenziali tramite server gratuiti di sconosciuti ([È sicuro?](is-it-safe.it.md)).
 
 Alcuni programmi ignorano le impostazioni proxy LAN di Windows. In Firefox seleziona **Utilizza le impostazioni proxy del sistema** oppure inserisci lo stesso indirizzo e la stessa porta. Quando il computer più recente è spento o la condivisione si ferma, togli la spunta a **Utilizza un server proxy per le connessioni LAN** su Windows 7 per tornare a navigare su internet.
 
 ## Se non ha funzionato
 
-- **Il computer più recente non chiede di consentire.** Assicurati che entrambi i PC siano sulla stessa rete (non ospiti). Se il firewall del PC più recente chiede conferma per le connessioni in entrata, consentile.
+- **Il computer più recente non chiede il permesso.** Assicurati che entrambi i PC siano sulla stessa rete (non ospiti). Se il firewall del PC più recente chiede conferma per le connessioni in entrata, consentile.
 - **Funzionava e ha smesso dopo un riavvio.** Il router potrebbe aver assegnato un nuovo indirizzo al computer più recente. Controlla la schermata e aggiorna l’indirizzo su Windows 7.
-- **Nessuna connessione dopo lo stop.** Togli la spunta a **Utilizza un server proxy per le connessioni LAN** in **Impostazioni LAN** su Windows 7.
+- **Nessuna connessione dopo aver fermato la condivisione.** Togli la spunta a **Utilizza un server proxy per le connessioni LAN** in **Impostazioni LAN** su Windows 7.
 
 Qualcosa non funziona? Chiedi a un’IA o scrivi al progetto su [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

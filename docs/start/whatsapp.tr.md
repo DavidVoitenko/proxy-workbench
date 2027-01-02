@@ -11,23 +11,30 @@ order: 30
 
 [English](whatsapp.md)
 
-WhatsApp mesajları gitmiyor ya da sesli ve görüntülü aramalar yeniden bağlanıyor yazısında kalıp düşüyor.
+WhatsApp mesajları gitmiyor ya da sesli ve görüntülü aramalar “yeniden bağlanıyor” yazısında kalıp düşüyor.
 
 ## Android telefonda aramalar ve mesajlar
 
 1. [Workbench VPN](phone-android.tr.md) uygulamasını açın, **Ne için: her şey** seçeneğine dokunun ve uygulamanın UDP'yi düşük ve dengeli gecikmeyle geçiren sunucuları seçmesi için **Aramalar** öğesini seçin.
 2. **Bağlan** düğmesine dokunun ve **Sunucusuz** yerine bir sunucu üzerinden bağlandığından emin olun.
-3. Aramalar hâlâ takılıyorsa UDP yanıt sürelerini karşılaştırmak için **Daha fazla** → **Oyunlar ve aramalar** bölümünü açıp **Oyun sunucusu bul** seçeneğine dokunun.
+3. Aramalar hâlâ takılıyorsa UDP yanıt sürelerini karşılaştırmak için **Daha fazla** → **Oyunlar ve aramalar** bölümünü açıp **Oyunlar için sunucu bul** seçeneğine dokunun.
 
 ## Bilgisayarda aramalar ve mesajlar
 
 1. Proxy Workbench'i açın, **İnternet** bölümünü seçin, **Bağlan** düğmesine basın ve **Tüm bilgisayar** seçeneğini açın ([VPN'den nelerin geçeceğini seçin](whole-computer.tr.md)).
-2. WhatsApp aramaları UDP ve TCP 3478, 3480 ve 3484 bağlantı noktalarına ihtiyaç duyar ([WhatsApp calling FAQ](https://faq.whatsapp.com/1318057905455179)). Yalnızca tarayıcı proxy'si aramaları taşımaz.
+2. WhatsApp aramaları UDP ve TCP 3478, 3480 ve 3484 bağlantı noktalarına ihtiyaç duyar ([WhatsApp arama SSS](https://faq.whatsapp.com/1318057905455179)). Yalnızca tarayıcı proxy'si aramaları taşımaz.
 
 ## Telefon VPN'i olmadan mesajlar için proxy
 
-1. Docker kurulu bir Linux bilgisayarda `proxy-workbench whatsapp-proxy` komutunu kullanın. Planı gözden geçirin (`plan`), imajı doğrulayın, ardından proxy'yi başlatın (`start`) ve kurulum yönergelerini alın (`guide`) ([WhatsApp proxy guide](../gateway/whatsapp-proxy.md)).
-2. Güvenilir bir ağ kullanın. Açık bağlantı noktalarına ulaşabilen herkes bu proxy'yi kullanabilir. Telefonunuzda WhatsApp Ayarlar → Depolama ve veriler → Proxy bölümünü açıp adresi girin ([WhatsApp proxy FAQ](https://faq.whatsapp.com/520504143274092)).
+1. Docker kurulu Linux sunucunuzda örnek adresi sunucunun özel IPv4 adresiyle değiştirin. Güvenilir bir ağ kullanın. TCP 443 ve 587 bağlantı noktalarına ulaşabilen herkes bu proxy'yi kullanabilir.
+
+   ```sh
+   proxy-workbench chat-proxy whatsapp --host 192.168.40.2 --confirm
+   ```
+
+2. Planı okuyun, resmi imajı indirmek ve başlatmak için `yes` yazın. Yalnızca önizleme için `--confirm` seçeneğini kaldırın. Ekranda yazdırılan `--stop` içeren komutu kaydedin.
+3. Sunucuya ulaşabilen bir telefonda QR kodunu taratın. Bağlantıyı açmak adresi WhatsApp'a gönderebilir. Elle kurulum için **Ayarlar → Depolama ve veriler → Proxy** bölümüne gidin ([WhatsApp yardımı](https://faq.whatsapp.com/520504143274092)).
+4. Bitirmek için telefondaki proxy'yi kapatın ve kaydettiğiniz komutu çalıştırın. Özel kurulum dosyaları ve mevcut `whatsapp-proxy` komutu için [sunucu rehberine](../gateway/whatsapp-proxy.md) bakın.
 
 WhatsApp'ın yerleşik sohbet proxy'si metin ve medyayı taşır; sesli veya görüntülü aramaları taşımaz. Mesajlar WhatsApp tarafından uçtan uca şifrelenmeye devam eder.
 

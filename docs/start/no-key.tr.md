@@ -9,7 +9,7 @@ description: "Bu sayfa taşındı: tek düğme artık sizin için çalışan bir
 
 [English](no-key.md)
 
-Artık size ait bir şeye ihtiyacınız yok. **Bağlan** düğmesine basın; uygulama kendi başına bir yol bulur: [Engelli siteleri tek düğmeyle açın](connect.tr.md).
+Artık kendinize ait bir sunucuya veya anahtara ihtiyacınız yok. **Bağlan** düğmesine basın; uygulama kendi başına bir yol bulur: [Engelli siteleri tek düğmeyle açın](connect.tr.md).
 
 Telefonda: [Android](phone-android.tr.md) · [iPhone](phone-iphone.tr.md)
 

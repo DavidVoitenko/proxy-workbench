@@ -35,7 +35,7 @@ The phone has its own free app, Workbench VPN. You need no computer and no accou
 - **Do not connect through some countries.** Open **Countries**, then **Do not connect through…**, and turn on the ones you do not want. [More about it](#leave-countries-out)
 - **Back to the previous server.** You changed the server and it got worse? For two minutes the main page and the notification offer **Back to the previous server**. The app checks that server first, and your connection stays until it answers.
 - **What for.** Tap **What for: everything** below the country on the main page and choose **Everything**, **Video** (faster servers first), **Calls** (a steady voice), **Games** (the quickest answer) or **AI** (the services from **For AI services**). The app compares several servers. On mobile data the speed check for video, at most 1 MB for each server, waits for your tap. Your choice stays when the app changes the server. If nothing fits, it connects as usual and says so.
-- **Is this server any good?** Tap **More**, then **Speed and address** and **Check**. [What the words mean](check-connection.md)
+- **Is this server any good?** Tap **More**, then **Speed and cleanliness** and **Check**. [What the words mean](check-connection.md)
 - **What opens through this server.** Tap **More**, then **What opens**. The app checks YouTube, Telegram, Instagram, AI services and others. Tap one that did not open, and it looks for a server that opens it.
 - **Share a site that does not open.** In the browser tap **Share** and choose **Workbench VPN**. [More about it](#share-a-site)
 - **What happened.** Tap **More**, then **What happened**, to see connections, changes of server and of network. [More about it](#what-happened)

@@ -101,6 +101,15 @@ From an Android phone it is shorter: tap **More**, then **Share the app**, **Git
 
 **One thing to know.** Whoever gets your servers uses them like you do. Give them only to people you trust.
 
+## Read the guides without internet
+
+The essential guides are built right into the program. Open **How it works → Guides without internet** (or go to `/guide/` while the app runs). They work even when GitHub and proxyworkbench.com are closed.
+
+- Search by title and heading in your language.
+- Links from the help tree and other built-in guides stay inside the program; links to pages outside it carry a small arrow and open on the website.
+- Press **Print** to print a guide or save it as PDF. Pictures are not stored inside the app and stay on the website.
+- If a guide is not yet translated into your language, the program shows the English text with a short notice at the top.
+
 ## If it did not work
 
 - **You cannot find the saved file.** Press **Copy** next to its path. On a Mac, press Cmd+Shift+G in Finder and paste. On Windows, paste into the address bar of a folder, delete the name of the file at the end and press Enter.

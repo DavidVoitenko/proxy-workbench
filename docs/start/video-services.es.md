@@ -30,8 +30,8 @@ Las grandes plataformas de streaming bloquean activamente direcciones conocidas 
 
 ## Si no ha funcionado
 
-- El servicio dice que usa una VPN o proxy. Los servidores públicos gratuitos suelen ser reconocidos. Pruebe **Otro servidor**, use [su propio proxy](own-proxy.es.md) o use **Todos excepto** solo si acepta compartir su dirección IP con el sitio y sus subdominios.
-- El vídeo se sigue cortando. En un ordenador, [pruebe la conexión de vídeo](../vpn/network-modes.md) mediante el servidor actual. Esto mide la velocidad y las pausas. No puede comprobar su acceso a una película en concreto.
-- Si ve contenido en un televisor o una consola. Consulte [Un televisor, una consola o un router](tv-console-router.es.md).
+- El servicio dice que usa una VPN o proxy. Los servidores públicos gratuitos suelen ser detectados. Pruebe **Otro servidor**, use [su propio proxy](own-proxy.es.md) o use **Todos excepto** solo si acepta compartir su dirección IP con el sitio y sus subdominios.
+- El vídeo se sigue cortando. En un ordenador, [pruebe la conexión de vídeo](../vpn/network-modes.md) a través del servidor actual. Esto mide la velocidad y las pausas. No puede comprobar su acceso a una película en concreto.
+- Para ver contenido en un televisor o una consola, consulte [Un televisor, una consola o un router](tv-console-router.es.md).
 
 ¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

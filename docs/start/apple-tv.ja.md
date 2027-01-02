@@ -15,7 +15,19 @@ order: 20.8
 
 ## 1. Apple TV の無料 App Store アプリ（tvOS 17 以降）
 
-[tvOS 17](https://developer.apple.com/documentation/tvos-release-notes/tvos-17-release-notes) 以降、Apple TV HD と Apple TV 4K は標準の VPN アプリに対応しています。次のクライアントアプリは App Store で無料かつアプリ内課金なしです（米国のストアで確認済み。本プロジェクト外の制作で、利用できるかは Apple アカウントの国によって異なります）。
+### iPhone や iPad と同じ sing-box プロファイルを使う
+
+1. 両方の端末に App Store から [sing-box](https://apps.apple.com/app/sing-box-mt/id6785326793) をインストールします。tvOS 17 以降、iOS または iPadOS 15 以降で、同じバージョンのアプリを使ってください。利用できるかは App Store によって異なります。
+2. スマホまたはタブレットで[自動切り替えプロファイルを追加](iphone-auto-switch.ja.md)します。パソコンの**スマートフォンなどの端末 → iPhoneとApple TV**にあるコードを読み取ることもできます。プロファイルを保存し、自動更新（Auto Update）を確認してください。
+3. 両方の端末を同じ自宅ネットワークにつなぎます。転送の際、sing-box は両方の端末で VPN をオフにするよう求めます。その間は通信が直接行われる可能性があるため、常に保護が必要な場合は後回しにしてください。ロックを解除したスマホまたはタブレットで sing-box を開いたままにしておきます。
+4. Apple TV の sing-box で **New Profile → Import from iPhone or iPad → Select Device** を選びます。自分の端末を選んで確認し、テレビでプロファイルを選択します。端末が表示されない場合は、sing-box のローカルネットワークアクセスを確認し、ゲスト用ネットワークにつながっていないか確かめてください。
+5. Apple TV で読み込んだプロファイルを選び、VPN を開始して tvOS の確認画面を許可し、使いたいアプリを開きます。スマホまたはタブレットで VPN を止めていた場合は、オンに戻してください。以降はスマホやパソコンなしでテレビ単独で接続できます。切断するときは、テレビの sing-box で VPN をオフにします。
+
+[sing-box 公式ページ](https://sing-box.sagernet.org/en/docs/clients/apple/) · [tvOS での読み込み](https://sing-box.sagernet.org/en/docs/clients/apple/features/) · [端末選択画面](https://github.com/SagerNet/sing-box-for-apple/blob/dev/ApplicationLibrary/Views/Profile/ImportProfileView.swift)
+
+### その他の無料アプリ
+
+[tvOS 17](https://developer.apple.com/documentation/tvos-release-notes/tvos-17-release-notes) 以降、Apple TV HD と Apple TV 4K は標準の VPN アプリに対応しています。次の無料アプリも試せます。利用できるかは App Store によって異なります。
 
 - <b>Karing</b>（[App Store](https://apps.apple.com/app/id6472431552)、開発元：Supernova Nebula LLC、tvOS 17.0 以降）。
 - <b>Happ - Proxy Utility for TV</b>（[App Store](https://apps.apple.com/app/id6748297274)、開発元：Flyfrog LLC、tvOS 17.6 以降）。

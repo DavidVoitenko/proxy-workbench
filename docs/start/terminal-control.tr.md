@@ -23,7 +23,7 @@ Python paketiyle komut `proxy-workbench` şeklindedir. Windows yükleyicisiyle `
    proxy-workbench unblock up --auto --system-proxy
    ```
 
-   Herkese açık sunuculara soru sormadan izin vermek için `--agree` ekleyin veya yalnızca kendi anahtarlarınız için `--own` kullanın. Yalnızca yerel bir `127.0.0.1:PORT` proxy (HTTP ve SOCKS5) almak için `--system-proxy` seçeneğini çıkarın. Beş dakika sonra kendiliğinden kesilmesi için `--try-minutes 5` ekleyin.
+   Herkese açık sunuculara soru sormadan izin vermek için `--agree` ekleyin veya yalnızca kendi anahtarlarınız için `--own` kullanın. Yalnızca yerel bir `127.0.0.1:PORT` proxy (HTTP ve SOCKS5) kullanmak için `--system-proxy` seçeneğini çıkarın. Bağlantının beş dakika sonra kendiliğinden kesilmesi için `--try-minutes 5` ekleyin.
 4. İkinci bir terminalde durumu ve siteleri kontrol edin:
 
    ```sh
@@ -40,7 +40,7 @@ Python paketiyle komut `proxy-workbench` şeklindedir. Windows yükleyicisiyle `
 - **Bileşen eksik (`core_missing`).** Önce `proxy-workbench unblock install` çalıştırın veya `up` komutuna `--archive FILE` ekleyin.
 - **Kayıtlı anahtar yok.** `proxy-workbench unblock add` çalıştırın veya `up` komutuna `--auto --agree` verin.
 - **Başka bir terminal bağlantıyı görmüyor.** İki komuta da aynı `--data FOLDER` değerini verin.
-- **Bir çökmeden sonra ağ ayarları değişmiş kaldı.** `proxy-workbench unblock recover` komutunu çalıştırın.
+- **Bir çökmeden sonra ağ ayarları değişmiş halde kaldı.** `proxy-workbench unblock recover` komutunu çalıştırın.
 - **Daha fazla seçenek.** [Everything about the connection](../vpn/connection-control.md) ve [A Linux server without a screen](../vpn/linux-server.md) sayfalarına bakın.
 
-Olmadı mı? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.
+Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

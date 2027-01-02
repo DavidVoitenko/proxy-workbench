@@ -20,10 +20,10 @@ Proxy Workbench, Windows, macOS, Linux ve Android’de engelli oyunları veya e�
 1. [İndirme sayfasından](https://proxyworkbench.com/download.tr.html) bilgisayarınızda Proxy Workbench’i veya Android’de **Workbench VPN** uygulamasını indirip açın.
 2. **Bağlan** düğmesine basın ve **Açık, sunucusuz** yerine bir sunucu kullandığından emin olun (gerekirse bir ülke seçin veya **Adresimi her zaman gizle** seçeneğini açın).
 3. Bilgisayarda, oyun başlatıcılarının ve UDP trafiğinin sunucudan geçmesi için [**Tüm bilgisayar**](whole-computer.tr.md) seçeneğini açın. Windows ve Linux’ta **Yalnızca bu programlar VPN üzerinden** seçeneğini de kullanabilirsiniz ([ayrıntılar](one-program.tr.md)).
-4. Android’de **Ne için: her şey → Oyunlar** seçeneğine dokunun, ardından daha düşük gecikmeli bir UDP sunucusu aramak için **Daha fazla → Oyunlar ve aramalar → Oyun sunucusu bul** yolunu açın ([Android kılavuzu](phone-android.tr.md)). İsterseniz **VPN’yi yalnızca oyun kullansın** seçeneğini açın.
+4. Android’de **Ne için: her şey → Oyunlar** seçeneğine dokunun, ardından daha düşük gecikmeli bir UDP sunucusu aramak için **Daha fazla → Oyunlar ve aramalar → Oyunlar için sunucu bul** yolunu açın ([Android kılavuzu](phone-android.tr.md)). İsterseniz **VPN’i yalnızca oyun kullansın** seçeneğini açın.
 5. **Ülke** altında yakın bir ülke seçin, oyunu başlatın ve maç sırasında sunucu değiştirmeyin.
 
-Oyuna özel kılavuzlar: [Roblox](roblox.tr.md), [PUBG Mobile ve Free Fire](pubg-free-fire.tr.md) ve [Minecraft](minecraft.tr.md). Ücretsiz sunucular yabancılara aittir: üzerlerinden asla parola veya ödeme bilgisi girmeyin ([Ne kadar güvenli?](is-it-safe.tr.md)).
+Oyuna özel kılavuzlar: [Roblox](roblox.tr.md), [PUBG Mobile ve Free Fire](pubg-free-fire.tr.md) ve [Minecraft](minecraft.tr.md). Ücretsiz sunucular yabancılara aittir: bunlar üzerinden asla parola veya ödeme bilgisi girmeyin ([Ne kadar güvenli?](is-it-safe.tr.md)).
 
 ## Ücretsiz VPN pingimi düşürür mü?
 
@@ -35,13 +35,13 @@ Bazı oyunlar kısıtlamaları aşmayı yasaklar veya paylaşılan VPN adresleri
 
 ## PlayStation, Xbox veya Nintendo Switch’i nasıl bağlarım?
 
-Konsollar Proxy Workbench’i doğrudan çalıştıramaz. VPN’i bir Windows, Mac veya Linux bilgisayarından ya da Android telefondan (**Daha fazla → VPN’i paylaş**) paylaşın veya yönlendirici kullanın ([konsol kılavuzu](tv-console-router.tr.md), [PlayStation](playstation.tr.md), [Nintendo Switch](nintendo-switch.tr.md), [Xbox](xbox.tr.md)).
+Konsollar Proxy Workbench’i doğrudan çalıştıramaz. VPN’i Windows, Mac veya Linux bilgisayardan ya da Android telefondan (**Daha fazla → VPN’i paylaş**) paylaşın veya yönlendirici kullanın ([konsol kılavuzu](tv-console-router.tr.md), [PlayStation](playstation.tr.md), [Nintendo Switch](nintendo-switch.tr.md), [Xbox](xbox.tr.md)).
 
 ## İşe yaramadıysa
 
-- **“Bu sunucuda aramalar ve oyunlar çalışmayabilir.”** O sunucu UDP’yi güvenilir şekilde iletmiyor. **Oyun sunucusu bul** seçeneğine dokunun (Android) veya yakındaki başka bir ülke seçin.
-- **Uygulama Açık, sunucusuz gösteriyor.** Sunucusuz yöntemlerin atlanması için **Ülke** altında bir ülke seçin veya **Adresimi her zaman gizle** kutusunu işaretleyin.
-- **Uzun maçlarda bağlantı kopuyor.** Ücretsiz genel sunucular sık değişir; dereceli oyunlarda [kendi sunucunuz](own-server.tr.md) daha kararlıdır.
+- **“Aramalar ve oyunlar burada çalışmayabilir.”** O sunucu UDP’yi güvenilir şekilde iletmiyor. **Oyunlar için sunucu bul** seçeneğine dokunun (Android) veya yakındaki başka bir ülke seçin.
+- **Uygulama “Açık, sunucusuz” gösteriyor.** Sunucusuz yöntemlerin atlanması için **Ülke** altında bir ülke seçin veya **Adresimi her zaman gizle** kutusunu işaretleyin.
+- **Uzun maçlarda bağlantı kopuyor.** Ücretsiz herkese açık sunucular sık değişir; dereceli oyunlarda [kendi sunucunuz](own-server.tr.md) daha kararlıdır.
 - **Engelli olmayan bir oyunda yüksek gecikme.** **Bağlantıyı kes** düğmesine basın ve arka plandaki indirmeleri kapatın.
 
 Olmadı mı? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

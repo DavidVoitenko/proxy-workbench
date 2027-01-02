@@ -18,7 +18,7 @@ Android TV, Google TV (Android 8+) və Fire TV (Fire OS 7+) cihazlarında **Work
 ## Android TV, Google TV və ya Fire TV-yə necə quraşdırmalı
 
 1. Televizorunuzun sistemini **Ayarlar → Haqqında** (`Settings → About`) bölməsində yoxlayın ([marka təlimatı](tv-brands.az.md)). Android 8 və ya daha yeni, yaxud Fire OS 7 və ya daha yeni versiya lazımdır ([Fire TV təlimatı](fire-tv.az.md)).
-2. APK faylını (`android-arm64.apk`, rədd edilərsə `android-armv7.apk`) TV brauzeri/Downloader vasitəsilə [yükləmə səhifəsindən](https://proxyworkbench.com/download.az.html), USB yaddaş kartı ilə və ya Android telefondan **Wi-Fi ilə paylaşın** seçimi ilə televizora göndərin ([ətraflı](android-tv.az.md)).
+2. APK faylını (`android-arm64.apk`, rədd edilərsə `android-armv7.apk`) TV brauzeri/Downloader vasitəsilə [yükləmə səhifəsindən](https://proxyworkbench.com/download.az.html), USB yaddaş kartı ilə və ya Android telefondan **Wi-Fi ilə paylaş** seçimi ilə televizora göndərin ([ətraflı](android-tv.az.md)).
 3. Tərtibatçı seçimlərini açın (Build/cihaz adına 7 dəfə OK basın) və brauzeriniz, Downloader və ya fayl meneceri üçün naməlum tətbiqlərin quraşdırılmasına icazə verin.
 4. **Workbench VPN** tətbiqini quraşdırıb açın. Fokus **Qoşul** düyməsindədir: **OK** basın, **Aydındır, qoşul** və ya **Başqalarının serverləri olmadan** seçin və Android VPN sorğusunu təsdiqləyin.
 5. Sonra naməlum tətbiqlər icazəsini söndürün. Yenidən başladıqdan sonra həmişə aktiv VPN istəyirsinizsə, **Daha çox → Avtomatik yandır** bölməsindən istifadə edin.

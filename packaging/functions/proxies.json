@@ -4873,5 +4873,31 @@
   "where_en": "Scan → Service catalog",
   "guide": "docs/proxies/check-services.ru.md",
   "guide_ok": true
+ },
+ {
+  "id": "proxies-48-simple-count",
+  "group": "Настройки проверки",
+  "level": "simple",
+  "ru": "Выбрать количество прокси прямо на простом экране «Проверка»",
+  "en": "Choose how many proxies to find on the simple Check page",
+  "what_ru": "Рядом со страной можно выбрать 20, 50 или 100 адресов, не открывая «Ещё настройки». Статус выгрузки виден прямо в окне фильтров.",
+  "what_en": "Pick 20, 50 or 100 addresses next to the country without opening More settings. Export status appears inside the filters dialog.",
+  "where": "Проверка → Сколько найти; Прокси → Сохранить файл",
+  "where_en": "Check → How many to find; Proxies → Save the file",
+  "guide": "docs/program/manual.ru.md#первая-проверка",
+  "guide_ok": true
+ },
+ {
+  "id": "proxies-48-eco-offer",
+  "group": "Настройки проверки",
+  "level": "simple",
+  "ru": "Включить предложенный экономный режим на слабом компьютере",
+  "en": "Turn on the offered eco mode on a smaller computer",
+  "what_ru": "Если компьютер слабый или работает от батареи, страница «Проверка» одной строкой предлагает снизить число одновременных проверок без автоматического переключения.",
+  "what_en": "On a smaller computer or on battery, the Check page offers in one line to lower parallel checks without switching automatically.",
+  "where": "Проверка → Включить экономный режим",
+  "where_en": "Check → Turn on eco mode",
+  "guide": "docs/program/manual.ru.md#первая-проверка",
+  "guide_ok": true
  }
 ]

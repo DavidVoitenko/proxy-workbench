@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from html.parser import HTMLParser
+import json
 import os
 from pathlib import Path
 import re
@@ -208,10 +209,10 @@ class DesktopA11yBrowserTests(unittest.TestCase):
                 page.wait_for_selector('#first-run:not([hidden])')
                 self._check_ax_tree_named(page)
 
-                # Skip link focuses primary visible heading.
-                page.locator('#skip-to-main').focus()
-                page.keyboard.press('Enter')
-                self.assertEqual(page.evaluate('() => document.activeElement?.id'), 'first-run-title')
+                # The question covers the page, so Tab stays inside it. The link to the content below it is no way out.
+                for _ in range(8):
+                    page.keyboard.press('Tab')
+                    self.assertTrue(page.evaluate("() => document.activeElement === document.body || Boolean(document.activeElement.closest('#first-run'))"))
 
                 # First launch choice via keyboard -> Internet (unblock).
                 page.locator('#first-run-unblock').press('Enter')
@@ -219,14 +220,14 @@ class DesktopA11yBrowserTests(unittest.TestCase):
                 self._until(page, "() => document.querySelector('#ob-hero')?.dataset.phase !== 'loading'")
                 self._check_ax_tree_named(page)
 
-                # Theme toggle reports aria-pressed once first-run overlay closes.
+                # The name of the button says what a press does. "Light theme, pressed" would say the opposite.
                 toggle = page.locator('#theme-toggle')
-                initial_pressed = toggle.get_attribute('aria-pressed')
-                self.assertEqual(initial_pressed, 'true' if theme == 'dark' else 'false')
+                name = toggle.get_attribute('aria-label')
                 toggle.press('Enter')
-                self._until(page, f"() => document.getElementById('theme-toggle')?.getAttribute('aria-pressed') === '{'false' if theme == 'dark' else 'true'}'")
+                self._until(page, f"() => document.getElementById('theme-toggle').getAttribute('aria-label') !== {json.dumps(name)}")
+                self.assertIsNone(toggle.get_attribute('aria-pressed'))
                 toggle.press('Enter')
-                self._until(page, f"() => document.getElementById('theme-toggle')?.getAttribute('aria-pressed') === '{initial_pressed}'")
+                self._until(page, f"() => document.getElementById('theme-toggle').getAttribute('aria-label') === {json.dumps(name)}")
 
                 # The connect button is described by the state and the note, and its word alone says what a press does.
                 self.assertEqual(page.locator('#ob-connect').get_attribute('aria-describedby'), 'ob-connect-about')
@@ -262,6 +263,7 @@ class DesktopA11yBrowserTests(unittest.TestCase):
                 self.stub.state['truth'] = dict(self.stub.state['truth'], sealed=True, goes_on=True)
                 page.evaluate("() => document.dispatchEvent(new Event('visibilitychange'))")
                 self._until(page, "() => document.querySelector('#ob-hero')?.dataset.phase === 'blocked'")
+                self.assertIsNone(page.locator('#ob-connect').get_attribute('aria-pressed'))
                 self._check_ax_tree_named(page)
 
                 # Viewports: 1440, 200% zoom (720x450 and root 200% font), 390x844 + settings sheet reduced motion.

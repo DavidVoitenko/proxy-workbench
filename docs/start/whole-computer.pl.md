@@ -20,7 +20,7 @@ Na początku VPN obsługuje przeglądarkę i większość programów. Niektóre 
 1. Otwórz Proxy Workbench i po lewej wybierz **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://proxyworkbench.com/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Naciśnij **Połącz** i poczekaj na komunikat **Połączono**.
 3. Naciśnij **Wszystkie sposoby i ustawienia** i włącz **Cały komputer**. Widzisz **Włączone, bez serwera** i nie ma przełącznika? Aplikacja działa teraz bez serwera. Naciśnij **Połącz przez serwer**, a potem włącz **Cały komputer**. Aby za każdym razem łączyć się przez serwer, wybierz **Wszystkie sposoby i ustawienia → Wybierz, które strony idą przez połączenie**, zaznacz **Zawsze ukrywaj mój adres**, naciśnij **Zapisz** i połącz się ponownie.
-4. System poprosi o zgodę. Na Macu lub Linuksie wpisz swoje hasło, a w Windows naciśnij **Tak**. To okno systemowe. Aplikacja nie widzi Twojego hasła.
+4. System poprosi o zgodę. Na Macu lub Linuksie wpisz swoje hasło, a w Windows naciśnij **Tak**. Jeśli Twoje konto w Windows nie ma uprawnień administratora, system poprosi o hasło administratora tego komputera. Bez niego VPN nadal działa dla przeglądarki. To okno systemowe. Aplikacja nie widzi Twojego hasła.
 5. Poczekaj, aż pod przełącznikiem pojawi się informacja **Wszystkie przeglądarki i aplikacje**.
 
 ![Włączony przełącznik Cały komputer, a pod nim informacja Wszystkie przeglądarki i aplikacje](../assets/screenshots/open/whole-computer.pl.webp)
@@ -37,7 +37,9 @@ Gdy przełącznik jest włączony, aplikacja korzysta tylko ze sposobów prowadz
 3. Wpisz adresy stron, każdy w osobnym wierszu.
 4. Naciśnij **Zapisz**.
 
-Strony otwierane bezpośrednio zawsze widzą Twój adres.
+Strony otwierane bezpośrednio zawsze widzą Twój własny adres.
+
+W sekcji **Gotowe zasady dla stron** wybierz zestawy, sprawdź, które strony łączą się bezpośrednio, i zapisz. Strony poza VPN widzą Twój adres IP. Zgódź się tylko wtedy, gdy właśnie tego chcesz. Twoje własne zasady mają pierwszeństwo. Odznacz zestawy i zapisz, aby zostawić tylko własne zasady.
 
 ## Tylko niektóre programy
 
@@ -54,7 +56,7 @@ Gdy opcja **Tylko te programy przez VPN** jest włączona i żaden serwer nie od
 
 W macOS system nie informuje aplikacji wiarygodnie, który program otworzył połączenie, więc ten wybór jest tam ukryty. Użyj zamiast tego list stron powyżej.
 
-W wierszu poleceń przekaż `--device` oraz jedną lub więcej ścieżek `--only-app`:
+W wierszu poleceń podaj `--device` oraz jedną lub więcej ścieżek `--only-app`:
 
 ```sh
 proxy-workbench unblock up --device --only-app /usr/lib/firefox/firefox

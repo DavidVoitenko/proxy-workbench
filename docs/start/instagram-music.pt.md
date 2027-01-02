@@ -30,7 +30,7 @@ Não entre na sua conta do Instagram usando servidores públicos grátis mantido
 
 ## Se não funcionou
 
-- As faixas continuam sumindo em uma conta Comercial. Use a coleção de áudio livre de royalties ou áudio original do Instagram; trocar o país da VPN não remove limites de música comercial.
+- As faixas continuam faltando em uma conta Comercial. Use a coleção de áudio livre de royalties ou áudio original do Instagram; trocar o país da VPN não remove limites de música comercial.
 - O Instagram pede para confirmar sua identidade. Endereços grátis compartilhados costumam disparar verificações de segurança. Troque para **Outro servidor** ou use o [seu próprio servidor](own-server.pt.md).
 - O Instagram não abre de jeito nenhum. Veja [Um site ou mensageiro não abre](site-does-not-open.pt.md).
 

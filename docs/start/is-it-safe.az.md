@@ -22,8 +22,8 @@ Pulsuz serverləri və proksiləri tanımadığınız şəxslər işlədir. Biz 
 | Üsul | Hansı saytları açdığınızı kim görür | Nə üçün uyğundur | Nə üçün uyğun deyil |
 | --- | --- | --- | --- |
 | **Pulsuz server** | Sahibi, yəni tanımadığınız şəxs. Sahib ünvanınızı da görür. | Hesaba girmədən saytlar və videolar | Parollar, bank, iş, sənədlər, torrentlər |
-| **Pulsuz proksi** | Sahibi, yəni tanımadığınız şəxs, ünvanınızı da görür. Provayderiniz də: proksiyə bağlantı adətən şifrələnmir. | Açıq səhifələr və saytın başqa ölkədən necə göründüyünə baxmaq | Parollar, bank, iş, sənədlər, torrentlər |
-| **Ödənişli proksi və ya VPN** | Satıcı, ünvanınızı da görür və adətən kimin ödədiyini bilir. Şifrələnməmiş proksidə provayderiniz də. | Satıcıya etibar etdiyiniz hər şey | Satıcıya əmin deyilsinizsə, bank və sənədlər |
+| **Pulsuz proxy** | Sahibi, yəni tanımadığınız şəxs, ünvanınızı da görür. Provayderiniz də: proksiyə bağlantı adətən şifrələnmir. | Açıq səhifələr və saytın başqa ölkədən necə göründüyünə baxmaq | Parollar, bank, iş, sənədlər, torrentlər |
+| **Ödənişli proxy və ya VPN** | Satıcı, ünvanınızı da görür və adətən kimin ödədiyini bilir. Şifrələnməmiş proksidə provayderiniz də. | Satıcıya etibar etdiyiniz hər şey | Satıcıya əmin deyilsinizsə, bank və sənədlər |
 | [**Öz serveriniz**](own-server.az.md) | Hostinq şirkəti serverin trafikinin hara getdiyini görür və adətən kimin ödədiyini bilir. Tanımadığınız şəxs yoxdur. | Hesablar, poçt və gündəlik işlər. Bank server ünvanını rədd edə bilər. | Tanımadığınız şəxslərlə paylaşmaq: onların etdikləri sizin etdiyiniz kimi görünər |
 | **Serversiz** | Həmişəki kimi provayderiniz. | Bank daxil olmaqla adi internetdə etdiyiniz hər şey | Ünvanınızı gizlətmək: saytlar onu görür |
 
@@ -38,7 +38,7 @@ Niyə torrentlər yox: eyni faylı paylaşan hər kəs serverin ünvanını gör
 - **Saytların şifrələnməsi: `https://`.** Bununla server sahibi saytın adını görür, amma oxuduğunuz və yazdığınız məlumatları görmür. Brauzerin “Təhlükəsiz deyil” kimi işarələdiyi səhifə oxuna və dəyişdirilə bilər. Brauzer sertifikat barədə xəbərdarlıq edirsə, səhifəni bağlayın.
 - **Sertifikat yoxlamaları.** Qoşulmazdan əvvəl tətbiq server vasitəsilə real bir sayt açır və onun sertifikatını yoxlayır. Sertifikatı dəyişdirən server istifadə olunmur.
 - **Şifrələnməmiş səhifələr.** Tətbiq tapdığı pulsuz serverlər və proksilər vasitəsilə adi `http://` səhifələrinin keçməsinə icazə vermir: sahibi onları oxuya və dəyişdirə bilər. Telefonda bağlantını kəsənədək onlara icazə verə bilərsiniz: **Daha çox → Təcrübəlilər üçün → İndi nələr qorunur**. Özünüz əlavə etdiyiniz açarla isə açılırlar.
-- **İki server.** Bağlantı ardıcıl iki serverdən keçə bilər. Birincisi ünvanınızı görür, amma saytları yox; ikincisi saytları görür, amma ünvanınızı yox. Bu daha yavaşdır. Hər ikisi eyni adama məxsusdursa və ya ikincisi şifrələnməmiş proksidirsə kömək etmir. Bir də **Qapalı** var: kompüterdə **All ways and settings** (Bütün üsullar və ayarlar) **→ Protection: usual, sealed or double** (Qoruma: adi, qapalı və ya ikiqat), Android-də **Daha çox → Qoruma** altında: arxasında Cloudflare WARP olan serverdir, ona görə server sahibi saytlarınızı görmür, Cloudflare isə ünvanınızı görmür. [Ətraflı](../vpn/double-protection.md)
+- **İki server.** Bağlantı ardıcıl iki serverdən keçə bilər. Birincisi ünvanınızı görür, amma saytları yox; ikincisi saytları görür, amma ünvanınızı yox. Bu daha yavaşdır. Hər ikisi eyni adama məxsusdursa və ya ikincisi şifrələnməmiş proksidirsə kömək etmir. Bir də **Qapalı** var: kompüterdə **Bütün üsullar və ayarlar → Qoruma: adi, qapalı və ya ikiqat**, Android-də **Daha çox → Qoruma** altında: arxasında Cloudflare WARP olan serverdir, ona görə server sahibi saytlarınızı görmür, Cloudflare isə ünvanınızı görmür. [Ətraflı](../vpn/double-protection.md)
 
 ## Tətbiq nəyi edə bilməz
 
@@ -69,7 +69,7 @@ Saytın ünvanı düzgün idisə və brauzer nə “Təhlükəsiz deyil” yazd�
 
 ## Tətbiqdə bunu harada tapmaq olar
 
-- **Kompüterdə:** **Internet** (İnternet) **→ All ways and settings** (Bütün üsullar və ayarlar) **→ How safe is it?** (Bu nə qədər təhlükəsizdir?). Eyni keçid pulsuz serverlərdən əvvəlki sualda və proksi siyahısının altında da var.
+- **Kompüterdə:** **İnternet → Bütün üsullar və ayarlar → Bu nə qədər təhlükəsizdir?** Eyni keçid pulsuz serverlərdən əvvəlki sualda və proksi siyahısının altında da var.
 - **Android telefonda:** **Daha çox → Kömək → Nə qədər təhlükəsizdir?**
 
 ## Telefonda VPN olması sizi riskə atırsa
@@ -82,6 +82,6 @@ Android-də **Daha çox → Gözə dəyməyən tətbiq** açın:
 
 Nəyə ehtiyacınız olduğundan əmin deyilsiniz? [Proksi, VPN, Tor və ya DNS](vpn-proxy-tor-dns.az.md). VPN-dən qurtulmaq istəyirsiniz? [Onu söndürün və ya silin](turn-off-vpn.az.md) və [ödənişi ləğv edin](cancel-vpn-subscription.az.md).
 
-Ümumiyyətlə tanımadığınız şəxslər olmasın istəyirsiniz? [Etibar etdiyiniz birindən proksi və ya VPN](i-have-a-key.az.md) götürün və ya [öz serverinizi](own-server.az.md) qurun. Tətbiqin özünün hansı ünvanlara müraciət etdiyi [Məxfilik](../privacy.md) bölməsində yazılıb.
+Ümumiyyətlə tanımadığınız şəxslərin olmamasını istəyirsiniz? [Etibar etdiyiniz birindən proksi və ya VPN](i-have-a-key.az.md) götürün və ya [öz serverinizi](own-server.az.md) qurun. Tətbiqin özünün hansı ünvanlara müraciət etdiyi [Məxfilik](../privacy.md) bölməsində yazılıb.
 
 Nəsə işləmir? Süni intellektdən soruşun və ya layihəyə [Telegram](https://t.me/david1799) və ya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzərindən yazın.

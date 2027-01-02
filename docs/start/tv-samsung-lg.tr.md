@@ -2,7 +2,7 @@
 layout: guide
 lang: tr
 title: "VPN ile Samsung ve LG televizyonlar"
-description: "Tizen veya webOS üzerine bizim VPN uygulamamız yüklenmez. Ev ağ geçidini ya da TV yanındaki bir bilgisayar veya telefonu kullanın."
+description: "Tizen veya webOS üzerine VPN uygulamamız yüklenmez. Ev ağ geçidini ya da TV yanındaki bir bilgisayar veya telefonu kullanın."
 entrance: open
 order: 20.3
 ---
@@ -38,13 +38,13 @@ Bazı Windows sürümleri normal bağlantıyı VPN dışından paylaşır. TV h�
 
 ## Bilgisayar veya telefon ekranını gösterin
 
-Bu durumda video kendi VPN’i üzerinden cihazınızda oynatılır, TV yalnızca görüntüyü gösterir.
+Bu durumda video, cihazınızdaki VPN üzerinden oynatılır; TV yalnızca görüntüyü gösterir.
 
 - En basit yöntem bilgisayardan bir HDMI kablosudur.
 - Kablosuz: Windows’tan [Win+K](https://support.microsoft.com/en-us/windows/hardware/display-graphics/screen-mirroring-and-projecting-to-your-pc-or-wireless-display) tuşlarına basın, Mac’ten [ekran yansıtmayı](https://support.apple.com/guide/mac-help/stream-video-and-audio-with-airplay-mchld7e543a0/mac), telefondan [Samsung ekran yansıtmayı](https://www.samsung.com/us/support/answer/ANS10001896/) veya [LG ekran yansıtmayı](https://www.lg.com/us/support/help-library/mirror-your-smartphone-to-your-lg-tv-wirelessly--20155311499809) kullanın. Her model bunların hepsini desteklemez.
-- Tüm ekranı yansıtın. Video içindeki yayınlama düğmesi, videoyu TV’nin kendisinin VPN dışından yüklemesine neden olur.
+- Tüm ekranı yansıtın. Video içindeki yayınlama düğmesine basarsanız videoyu TV’nin kendisi VPN dışından yükler.
 - Yansıtma bir VPN ayarı hatası verirse Samsung VPN’i kapatmanızı önerir. Bu durumda kablo kullanın. Bazı ücretli hizmetler yansıtmaya izin vermez.
 
-Telefon etkin noktası işe yaramaz: telefon uygulamamız VPN’i adres ve bağlantı noktası üzerinden paylaşır ve bu televizyonlarda bunları girecek bir yer yoktur.
+Telefonun erişim noktası işe yaramaz: telefon uygulamamız VPN’i adres ve bağlantı noktası üzerinden paylaşır ve bu televizyonlarda bunları girecek bir yer yoktur.
 
 Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

@@ -822,6 +822,10 @@ html.is-telegram-miniapp .iphone-page .plate,
 html.is-telegram-miniapp .iphone-page .button.quiet {
   box-shadow: 0 0 0 1px var(--joint);
 }
+html.is-telegram-miniapp .iphone-page .button.quiet {
+  background: var(--pw-surface);
+  border: 1px solid var(--pw-line-strong);
+}
 html.is-telegram-miniapp .iphone-page .button:not(.quiet),
 html.is-telegram-miniapp .iphone-app-btn[aria-checked="true"],
 html.is-telegram-miniapp .iphone-step::before {

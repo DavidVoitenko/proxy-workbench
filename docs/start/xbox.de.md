@@ -19,12 +19,22 @@ Xbox Series X|S und Xbox One haben in ihren Netzwerkeinstellungen keine Proxy-Ei
 
 ## Mobiler Hotspot auf einem Windows-Computer
 
+Ab Windows 11 24H2 kann Proxy Workbench mit einem Klick ein vorübergehendes WLAN mit dem VPN starten:
+
+1. Schließen Sie Proxy Workbench und starten Sie das Programm als Administrator.
+2. Verbinden Sie sich über einen Server, schalten Sie **Ganzer Computer** und **Meine Adresse immer verbergen** ein und entfernen Sie alle App-Ausnahmen.
+3. Öffnen Sie **Alle Wege und Einstellungen → Telefon, Fernseher, Konsole oder Router verbinden → Fernseher und Konsole** und klicken Sie auf **VPN über WLAN teilen**.
+4. Verbinden Sie die Xbox mit dem angezeigten WLAN und dem neuen Passwort und stellen Sie DNS in den Netzwerkeinstellungen der Konsole manuell auf `1.1.1.1` und `1.0.0.1`.
+5. Wenn Sie fertig sind, klicken Sie auf **WLAN-Freigabe beenden und Einstellungen wiederherstellen**. Stellen Sie auf der Xbox Ihre vorherigen DNS-Einstellungen wieder her. Solange das Teilen aktiv ist, stoppt ein Ausfall des VPNs den Datenverkehr der Konsole.
+
+Auf älteren Windows-Versionen können Sie den eingebauten mobilen Hotspot von Hand ausprobieren:
+
 1. Öffnen Sie Proxy Workbench unter Windows und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://proxyworkbench.com/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download). Klicken Sie auf **Verbinden**.
-2. Öffnen Sie **Alle Wege und Einstellungen** und schalten Sie **Ganzer Computer** ein. Klicken Sie auf **Ja**, wenn Windows um Erlaubnis fragt, und warten Sie auf **Alle Browser und Apps**. Siehe [Wählen Sie, was über das VPN läuft](whole-computer.de.md).
+2. Öffnen Sie **Alle Wege und Einstellungen** und schalten Sie **Ganzer Computer** ein. Klicken Sie auf **Ja**, wenn Windows um Erlaubnis fragt, und warten Sie auf **Alle Browser und Apps**. Siehe [Festlegen, was durch das VPN läuft](whole-computer.de.md).
 3. Öffnen Sie unter Windows **Einstellungen → Netzwerk und Internet → Mobiler Hotspot**. Wählen Sie die Internetverbindung, die Sie teilen möchten, dann WLAN. Notieren Sie den Netzwerknamen und das Passwort und schalten Sie den mobilen Hotspot ein.
 4. Drücken Sie auf der Xbox die Xbox-Taste, öffnen Sie **Profil und System → Einstellungen → Allgemein → Netzwerkeinstellungen** und verbinden Sie die Xbox mit diesem Windows-WLAN.
 
-Bei manchen Windows-Versionen teilt der mobile Hotspot direkt den physischen WLAN- oder Ethernet-Adapter statt des VPN-Tunnels. Prüfen Sie, ob der Xbox Store oder die Apps das VPN-Land anzeigen. Wenn die Xbox weiterhin Ihre normale Adresse oder Region anzeigt, nutzen Sie die Ethernet-Kabelmethode oder einen Router weiter unten.
+Bei manchen Windows-Versionen teilt der mobile Hotspot direkt den physischen WLAN- oder Ethernet-Adapter statt des VPN-Tunnels. Prüfen Sie, ob der Xbox Store oder Apps das VPN-Land erkennen. Wenn die Xbox weiterhin Ihre normale Adresse oder Region anzeigt, nutzen Sie ab Windows 11 24H2 die Schaltfläche oben, die Verbindung per Ethernet-Kabel oder einen Router weiter unten.
 
 ## Ethernet-Kabel von einem Windows-Computer
 
@@ -40,7 +50,7 @@ Wenn Sie einen dauerhaft eingeschalteten Linux-Computer mit Docker haben, der pe
 
 ## Xbox Cloud Gaming
 
-Laut den [Anforderungen von Microsoft](https://support.xbox.com/en-US/help/games-apps/cloud-gaming/getting-started-cloud-gaming) braucht Cloud Gaming mindestens 20 Mbit/s Download-Geschwindigkeit (bis zu 18 Mbit/s für 1080p und bis zu 30 Mbit/s für 1440p), geringe Latenz und wenig Paketverlust über Ethernet oder 5-GHz-WLAN. Prüfen Sie am Computer [Geschwindigkeit und Adresse](check-connection.de.md). Auf Android öffnen Sie **Mehr → Spiele und Anrufe** und **Mehr → Geschwindigkeit und Adresse** ([Android](phone-android.de.md)). Kostenlose Server halten selten einen stabilen Stream; nutzen Sie [Ihren eigenen Server](i-have-a-key.de.md).
+Laut den [Anforderungen von Microsoft](https://support.xbox.com/en-US/help/games-apps/cloud-gaming/getting-started-cloud-gaming) braucht Cloud Gaming mindestens 20 Mbit/s Download-Geschwindigkeit (bis zu 18 Mbit/s für 1080p und bis zu 30 Mbit/s für 1440p), geringe Latenz und wenig Paketverlust über Ethernet oder 5-GHz-WLAN. Prüfen Sie am Computer [Geschwindigkeit und Adresse](check-connection.de.md). Auf Android öffnen Sie **Mehr → Spiele und Anrufe** und **Mehr → Geschwindigkeit und Adresse** ([Android](phone-android.de.md)). Mit kostenlosen Servern läuft der Stream selten stabil; nutzen Sie [Ihren eigenen Server](i-have-a-key.de.md).
 
 ## So prüfen Sie, ob es funktioniert
 
@@ -49,12 +59,12 @@ Führen Sie in den Xbox-Netzwerkeinstellungen **Netzwerkverbindung testen** aus 
 ## Was über die Verbindung läuft und wie Sie zurückwechseln
 
 - Über einen Windows-Tunnel oder Router laufen Store, Video-Apps und Downloads über das VPN. Online-Spiele und Sprachchat über UDP funktionieren am besten mit Ihrem eigenen Server auf einem Router.
-- Wenn Sie fertig sind, schalten Sie den mobilen Hotspot oder die Internetfreigabe unter Windows aus und verbinden die Xbox wieder mit Ihrem normalen WLAN.
+- Wenn Sie fertig sind, schalten Sie den mobilen Hotspot oder die Internetfreigabe unter Windows aus und verbinden die Xbox wieder mit Ihrem Heim-WLAN.
 
 ## Wenn es nicht geklappt hat
 
-- **Die Xbox zeigt weiterhin Ihre normale Adresse.** Der mobile Hotspot von Windows hat möglicherweise den VPN-Adapter umgangen. Teilen Sie die Verbindung über den VPN-Adapter per Ethernet-Kabel oder nutzen Sie einen Router.
-- **Online-Spiel oder Sprachchat funktionieren nicht.** Das liegt oft an UDP oder NAT auf einem kostenlosen Server. Versuchen Sie einen anderen Server oder Ihren eigenen Server auf einem Router.
+- **Die Xbox zeigt weiterhin Ihre normale Adresse an.** Der mobile Hotspot von Windows hat das VPN umgangen. Teilen Sie die Verbindung per Ethernet-Kabel oder nutzen Sie einen Router.
+- **Online-Spiele oder Sprachchat funktionieren nicht.** Das liegt oft an UDP oder NAT auf einem kostenlosen Server. Versuchen Sie einen anderen Server oder Ihren eigenen Server auf einem Router.
 - **Nach dem Abziehen des Kabels gibt es kein Internet.** Verbinden Sie die Xbox wieder mit Ihrem Heim-WLAN und prüfen Sie, ob IP-Einstellungen und DNS-Einstellungen auf Automatisch stehen.
 
 Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie dem Projekt auf [Telegram](https://t.me/david1799) oder [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

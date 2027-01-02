@@ -33,7 +33,7 @@ Pilih baris yang paling cocok dengan situasi Anda. Setiap halaman berisi beberap
 - **TV, konsol, atau satu rumah:** [bawa VPN ke sana](tv-console-router.id.md) ([PlayStation](playstation.id.md), [Nintendo Switch](nintendo-switch.id.md), [Xbox](xbox.id.md), [Android TV dan TV lain](android-tv.id.md)).
 - **Negara tertentu:** [pilih negara](choose-country.id.md).
 - **Apakah server ini bagus?** [Periksa kecepatan dan alamat](check-connection.id.md).
-- **Apakah ini aman?** [Siapa melihat apa](is-it-safe.id.md).
+- **Apakah aman?** [Siapa melihat apa](is-it-safe.id.md).
 - **Apa itu VPN?** [Proxy, VPN, Tor, atau DNS](vpn-proxy-tor-dns.id.md).
 - **Daftar langsung server yang sudah diperiksa:** [server yang aktif sekarang dengan peta](https://proxyworkbench.com/servers.id.html).
 

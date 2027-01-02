@@ -2,7 +2,7 @@
 layout: guide
 lang: zh-CN
 title: "没有网络时传递应用"
-description: "通过 Wi-Fi、验证码或 U 盘，把应用和服务器交给身边的人。"
+description: "通过 U 盘、蓝牙或同一 Wi-Fi 传递应用和服务器，并校验适用于四种系统的签名文件。"
 entrance: open
 order: 15
 ---
@@ -17,6 +17,61 @@ order: 15
 
 **需要的按钮：分享应用**
 
+如需一键打包包含指定国家/地区、安装程序、iPhone 配置文件和备忘录的出行工具包，请参阅[出行前做好准备](before-a-trip.zh-CN.md)。
+
+## 一个文件覆盖四种系统
+
+`.pwpack` 文件包含适用于 Windows、Mac、Linux 和 Android 的安装程序，以及项目检查过的公共服务器列表。任何人都可以通过 U 盘、蓝牙或局域网复制它，无需联网即可校验。但使用 VPN 仍然需要能连通的互联网。
+
+请在已安装可信 Python 版 Proxy Workbench（含 `offline_pack`）的电脑上操作。您需要从单独的可信来源获取发布者的**公钥**，并保存为 `publisher.pub`。如果您的应用副本已内置该公钥，可省略 `--public-key-file publisher.pub`。切勿使用随未知文件一起附带的密钥或校验程序。
+
+1. 将文件复制到电脑。下面的命令以 `one.pwpack` 为例。转交给他人前，请先核验签名、有效期和 SHA-256 校验值。
+
+   ```sh
+   python -m proxy_workbench.delivery.offline_pack verify one.pwpack --public-key-file publisher.pub
+   ```
+
+2. 确认输出中包含 `"ok": true`。`bytes` 字段表示完整大小。在 `files` 中核对文件名，确保与处理器架构匹配。如需将安装程序保存到名为 `apps` 的新文件夹中，请运行：
+
+   ```sh
+   python -m proxy_workbench.delivery.offline_pack unpack one.pwpack --public-key-file publisher.pub --output apps
+   ```
+
+   任何程序都不会自动启动。请[按说明安全地打开对应文件](../program/download-warnings.md#step-3-open-the-file)。Android 设备请将对应的 APK 复制到手机。
+
+3. 恢复联网后，可以在接收方的电脑上测试这些服务器。此步骤需要 Workbench 网络组件。
+
+   **这些检测在 Workbench VPN 之外运行。** 公共服务器能看到您的地址。仅在您同意的情况下运行：
+
+   ```sh
+   python -m proxy_workbench.delivery.offline_pack check-servers one.pwpack --public-key-file publisher.pub --allow-network
+   ```
+
+   只有在此处响应的服务器才会加入公共备用列表。如果应用正在使用当前配置文件，或防护规则阻止检测，命令会停止。请保持防护开启。
+
+该文件在项目签署服务器列表三天后过期。如果校验失败，请检查系统时间并获取新文件。每次请使用同一个 Workbench 配置文件，以便应用记住更新的版本和列表。
+
+### 如果您负责打包文件，或无法访问 GitHub
+
+发布者会将同一版本的安装程序、对应的 `SHA256SUMS` 以及已签名的 `fresh.txt` 放在同一个文件夹中。在源码目录中运行 `python packaging/offline_pack.py --help` 可查看所有选项。您需要提供发布版本号，以及单独核验过的 `SHA256SUMS` 的 SHA-256 校验值。省略 `--output` 可在签名前查看精确大小。只有发布者需要签名，其他所有人都可以直接传递同一份文件。
+
+可选命令 `fetch-list` 和 `fetch-update` 需要加上 `--allow-network`，才能在 Workbench VPN 之外下载。例如，要在当前文件夹中获取新的已签名列表，请运行：
+
+```sh
+python -m proxy_workbench.delivery.offline_pack fetch-list --output fresh.txt --allow-network --allow-backup
+```
+
+加上 `--allow-backup` 后，命令会先尝试 GitHub，再尝试项目配置的备用地址，并在一小时内记住切换成功的地址。您也可以通过 `--mirror https://…` 传入自己的地址（此选项会自动启用 `--allow-backup`）。省略该选项则仅从 GitHub 下载。如果没有配置备用地址，则仅可使用 GitHub。签名无效会立即停止下载。对于 Windows 和 Mac，运行 `python -m proxy_workbench.delivery.offline_pack fetch-update --help` 可查看保存已签名更新的选项，操作时需要版本号和单独核验过的 `updates.json` 的 SHA-256 校验值。
+
+### 电脑和 Android 上的备用下载位置
+
+不做任何设置时，应用默认从 GitHub 读取服务器列表；如果 GitHub 无响应，则改从 jsDelivr 等站点的镜像副本读取。更新默认仅来自 GitHub。开启备用下载位置后，会增加 proxyworkbench.com 和您自己的 HTTPS 地址。
+
+**目前更新仅托管在 GitHub 上。** 项目的备用地址尚未存放更新文件，因此在无法访问 GitHub 时，开启该开关还不会获取到新版本。您可以请能打开 GitHub 的人帮您下载文件，或者[通过 Wi-Fi](#在同一个房间通过-wi-fi) 或[用 U 盘](#用-u-盘传递)传递。当您有自己的空间用来存放列表副本时，这项设置会很实用。
+
+- **在电脑上：** 打开 **使用说明 → 更新 → 备用下载位置**，打开开关，也可选择填入您自己的 HTTPS 地址。从其他地址获取的列表必须带有我们的签名才会被接受；更新文件必须带有发布者签名且 SHA-256 校验值正确才会被接受。普通安装不含发布者公钥，因此不会从备用位置接受更新。在 **诊断** 中可以查看最新列表和更新的来源（您自己的地址绝不会写入诊断包）。
+- **在 Android 上：** 打开 **更多 → 适合有经验的用户 → 更新 → 详细信息 → 备用下载位置**。只有在 GitHub 无响应，或 GitHub 提示有新版本却无法提供文件时，应用才会访问项目的备用地址；而您自己填写的地址会在每次检查时访问。被访问的地址会看到您的 IP 地址。文件必须带有我们应用的签名才会被接受。最新服务器列表和更新的来源会显示在 **一切正常吗** 页面及其纯文本报告中（不含您自己的地址）。
+
 ## 在同一个房间：通过 Wi-Fi
 
 1. 打开 Proxy Workbench，在左侧选择 **互联网**。还没有应用？[下载应用](https://proxyworkbench.com/download.zh-CN.html)，并[安全地打开](../program/download-warnings.md#if-your-system-warns-about-a-download)。
@@ -26,7 +81,7 @@ order: 15
 5. 对方连接到同一个 Wi-Fi，用相机扫描二维码并打开页面。浏览器可能会提示证书有问题，这是正常的，因为页面就在您的电脑上。然后输入显示的数字。
 6. 对方从打开的页面下载并打开应用。
 
-<img src="../assets/screenshots/open/handoff-page.webp" alt="供另一台设备使用的验证码和数字" width="440">
+<img src="../assets/screenshots/open/handoff-page.webp" alt="供另一台设备使用的二维码和数字" width="440">
 
 用 Android 手机操作更简单：点按 **更多**，再点按 **分享应用**、**无法打开 GitHub？** 和 **通过 Wi-Fi 分享**。Wi-Fi 不需要连接互联网，使用手机热点就够了。
 

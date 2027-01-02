@@ -51,6 +51,14 @@ class ContainerTests(unittest.TestCase):
             self.assertEqual(container.main(GATEWAY, ['--help']), 0)
             started.assert_called_once()
 
+    def test_working_folder_without_statvfs(self):
+        core = self.data / 'run' / 'core'
+        core.parent.mkdir()
+        core.touch()
+        with mock.patch.object(container, 'os', SimpleNamespace(environ={})):
+            container.working_folder(self.data)
+        self.assertFalse(core.parent.exists())
+
     def test_a_password_that_no_device_could_use_is_refused_before_anything_else(self):
         for password in ('', 'short11char', 'with a space 12', 'with-a-tab\t12', 'пароль-кириллицей', 'a' * 256):
             with self.subTest(password), self.assertRaisesRegex(ValueError, '12 to 255 Latin letters'):

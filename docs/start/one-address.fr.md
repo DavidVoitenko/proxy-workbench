@@ -11,7 +11,7 @@ order: 22
 
 [English](one-address.md)
 
-Cette page s’adresse à un programme qui a ses propres réglages de proxy. Pour les sites de votre navigateur, il est plus simple d’[appuyer sur un bouton](connect.fr.md). Proxy Workbench vous donne une seule adresse. Saisissez-la une fois : chaque nouvelle connexion passe par le prochain proxy qui fonctionne, et ceux qui échouent sont ignorés.
+Cette page concerne les programmes qui ont leurs propres réglages de proxy. Pour les sites de votre navigateur, il est plus simple d’[appuyer sur un bouton](connect.fr.md). Proxy Workbench vous donne une seule adresse. Saisissez-la une fois : chaque nouvelle connexion passe par le prochain proxy qui fonctionne, et ceux qui échouent sont ignorés.
 
 Commencez par [trouver des proxys gratuits](find-free-proxies.fr.md) ou [vérifier votre propre liste](check-my-list.fr.md) : il faut au moins un proxy fonctionnel.
 
@@ -19,7 +19,7 @@ Commencez par [trouver des proxys gratuits](find-free-proxies.fr.md) ou [vérifi
 
 ## Que faire
 
-1. Ouvrez Proxy Workbench et choisissez **Passerelle** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://proxyworkbench.com/download.fr.html), puis [ouvrez-la sans risque](../program/download-warnings.md#if-your-system-warns-about-a-download). En haut, vous voyez **Activée** et, dessous, une adresse, généralement `127.0.0.1:8899`.
+1. Ouvrez Proxy Workbench et choisissez **Passerelle** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://proxyworkbench.com/download.fr.html), puis [ouvrez-la sans risque](../program/download-warnings.md#if-your-system-warns-about-a-download). En haut, vous voyez **Activée** et, en dessous, une adresse, généralement `127.0.0.1:8899`.
 2. Vous voyez **Désactivée** ? Activez l’interrupteur à côté.
 3. Cliquez sur **Copier** à côté de l’adresse.
 4. Ouvrez les réglages de proxy de votre programme et choisissez **SOCKS5** ou **HTTP**. En général, les deux fonctionnent.
@@ -41,11 +41,11 @@ Laissez Proxy Workbench ouvert pendant que votre programme fonctionne. Vous pouv
 
 ## Si ça n’a pas marché
 
-- **« Proxys dans le pool » affiche 0.** Cette indication se trouve sous **Plus de réglages**. Aucun proxy ne fonctionne pour le moment : relancez une recherche ou une vérification.
+- **« Proxys en rotation » affiche 0.** Cette indication se trouve sous **Plus de réglages**. Aucun proxy ne fonctionne pour le moment : relancez une recherche ou une vérification.
 - **Le programme n’arrive pas du tout à se connecter.** Comparez l’adresse, le port, l’identifiant et le mot de passe avec ceux de l’application et vérifiez que **Passerelle** est activée. Essayez l’autre type, HTTP ou SOCKS5.
 - **Certains sites s’ouvrent, d’autres non.** Un proxy qui ouvre un site peut être bloqué par un autre. Vérifiez les proxys sur le site dont vous avez besoin.
 - **Votre programme est un script.** Consultez les exemples prêts à l’emploi pour [plusieurs langages](../automation/clients-other-languages.md) (en anglais) ou [connectez-le à l’API](api-mcp-n8n.fr.md).
 - **Les noms à gauche sont différents.** Le **Mode avancé** est activé. Cliquez dessus en haut pour revenir à la vue simple décrite sur cette page.
 - **Vous voulez revenir en arrière.** Désactivez le proxy dans les réglages de votre programme.
 
-Cela n’a pas marché ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Quelque chose ne fonctionne pas ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

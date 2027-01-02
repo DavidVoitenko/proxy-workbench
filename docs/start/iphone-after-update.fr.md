@@ -13,9 +13,9 @@ order: 14.3
 
 Après une mise à jour d’iOS, un VPN s’arrête le plus souvent parce que la liste des serveurs gratuits a expiré, que l’application a besoin d’une mise à jour sur l’App Store ou que la configuration VPN enregistrée doit être recréée. Suivez les étapes ci-dessous de la plus simple à la plus avancée et arrêtez-vous dès que les sites s’ouvrent.
 
-## 1. Testez Internet normal et redémarrez l’iPhone
+## 1. Testez votre connexion habituelle et redémarrez l’iPhone
 
-Désactivez le VPN dans l’application et ouvrez n’importe quel site normal. Si rien ne charge, vérifiez d’abord le Wi-Fi ou les données mobiles, puis redémarrez l’iPhone.
+Désactivez le VPN dans l’application et ouvrez n’importe quel site habituel. Si rien ne se charge, vérifiez d’abord le Wi-Fi ou les données mobiles, puis redémarrez l’iPhone.
 
 ## 2. Actualisez la liste des serveurs
 
@@ -27,13 +27,13 @@ Les serveurs gratuits ne durent pas longtemps.
 
 ## 3. Mettez l’application à jour sur l’App Store
 
-Ouvrez l’App Store et installez toute mise à jour disponible pour [Hiddify](https://apps.apple.com/app/id6596777532), [Karing](https://apps.apple.com/app/id6472431552), [Happ - Proxy Utility](https://apps.apple.com/app/id6504287215), [Streisand](https://apps.apple.com/app/id6450534064) ou [V2Box - V2ray Client](https://apps.apple.com/app/id6446814690). Après une grande version d’iOS, les développeurs publient souvent des correctifs pour le tunnel.
+Ouvrez l’App Store et installez toute mise à jour disponible pour [Hiddify](https://apps.apple.com/app/id6596777532), [Karing](https://apps.apple.com/app/id6472431552), [Happ - Proxy Utility](https://apps.apple.com/app/id6504287215), [Streisand](https://apps.apple.com/app/id6450534064) ou [V2Box - V2ray Client](https://apps.apple.com/app/id6446814690). Après une mise à jour majeure d’iOS, les développeurs publient souvent des correctifs pour le tunnel.
 
 ## 4. Vérifiez un second VPN, le proxy Wi-Fi, le DNS et la date
 
 - Ouvrez **Réglages → Général → VPN et gestion de l’appareil** ([Apple](https://support.apple.com/guide/platform-support/sup7e57396ba/web)). Désactivez tout autre VPN et vérifiez **DNS** : un ancien profil DNS peut créer un conflit.
 - Ouvrez **Réglages → Wi-Fi**, touchez le « i » à côté de votre réseau et vérifiez **Configurer le proxy**. Sauf si vous partagez la connexion depuis votre ordinateur, réglez-le sur **Désactivé**.
-- Assurez-vous que la date et l’heure sont réglées automatiquement : une horloge fausse casse les connexions chiffrées.
+- Assurez-vous que la date et l’heure sont réglées automatiquement : une heure incorrecte empêche les connexions chiffrées de fonctionner.
 
 ## 5. Supprimez et recréez la configuration VPN
 
@@ -45,7 +45,7 @@ Si vous utilisez un profil IKEv2, notez qu’à partir d’iOS 26 Apple a retir�
 
 ## 6. Essayez une autre application ou réinitialisez les réglages réseau
 
-Si une application échoue encore, ajoutez la même liste dans une seconde application du [tableau des cinq applications](iphone-apps.fr.md). En dernier recours, ouvrez **Réglages → Général → Transférer ou réinitialiser l’iPhone → Réinitialiser → Réinitialiser les réglages réseau** ([Apple](https://support.apple.com/guide/iphone/iphea1c2fe48/ios)). Cela efface les mots de passe Wi-Fi enregistrés et les VPN manuels, tout en gardant vos photos, applications et fichiers.
+Si l’application ne fonctionne toujours pas, ajoutez la même liste dans une seconde application du [tableau des cinq applications](iphone-apps.fr.md). En dernier recours, ouvrez **Réglages → Général → Transférer ou réinitialiser l’iPhone → Réinitialiser → Réinitialiser les réglages réseau** ([Apple](https://support.apple.com/guide/iphone/iphea1c2fe48/ios)). Cela efface les mots de passe Wi-Fi enregistrés et les VPN configurés manuellement, tout en gardant vos photos, applications et fichiers.
 
 Guides liés : [Comment désactiver ou supprimer n’importe quel VPN](turn-off-vpn.fr.md) · [Connecté, mais rien ne s’ouvre](connected-but-nothing-opens.fr.md).
 

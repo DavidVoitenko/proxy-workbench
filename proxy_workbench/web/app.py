@@ -882,8 +882,8 @@ class Handler(
         path = urlsplit(self.path)
         # Language packs are public static strings (no user data) and are loaded
         # via a plain <script> tag, which cannot carry the session header.
-        public = (path.path in ('/', '/app.js', '/style.css', '/favicon.ico', '/connection-review-frame', '/licences.txt')
-                  or path.path in UI_ASSETS or path.path.startswith('/i18n/'))
+        public = (path.path in ('/', '/app.js', '/style.css', '/favicon.ico', '/connection-review-frame', '/licences.txt', '/guide')
+                  or path.path in UI_ASSETS or path.path.startswith(('/i18n/', '/guide/', '/guide-data/')))
         if not self.allowed(auth=not public):
             return
         self.wait_for_start(path.path)
@@ -891,6 +891,9 @@ class Handler(
             if path.path == '/connection-review-frame':
                 from proxy_workbench.sites.connection_review import serve_frame
                 return serve_frame(self)
+            if path.path == '/guide' or path.path.startswith(('/guide/', '/guide-data/')):
+                from . import guides
+                return guides.serve(self, path)
             if path.path == '/':
                 try:
                     style_v = str(int((ROOT/'ui/style.css').stat().st_mtime))
@@ -1439,7 +1442,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if not 0 <= args.port <= 65535:
         parser.error(tr('--port должен быть от 0 до 65535', '--port must be between 0 and 65535'))
-    with _termination_request() as stopping:
+    from proxy_workbench.base import asked
+    with _termination_request() as stopping, asked.session(args.data):
         os.umask(0o077)
         update_checked = desktop_updates.allow_startup(args.data, interactive=not args.no_browser)
         if not update_checked:

@@ -131,7 +131,7 @@ package-dir = {"proxy_workbench.demo" = "docs", "proxy_workbench.gallery" = "exa
 "proxy_workbench.demo" = ["demo.html", "demo.css", "demo.js", "checksums-v3.3.0.txt", "checksums-v3.2.0.txt", "checksums-v3.1.0.txt", "privacy.md", "privacy.ru.md", "assets/social-preview.png"]
 proxy_workbench = [
   "openapi.json", "source-catalog.json", "sources.json", "vpn-cores.json", "contributors.json",
-  "data/dns-regions.json", "data/exit-regions.json", "data/service_sets.json",
+  "data/dns-regions.json", "data/exit-regions.json", "data/service_sets.json", "data/whats-new.json",
   "tray/app-icon.png", "tray/tray-icon.png", "tray/countries.json",
   "ui/api-keys.js",
   "ui/country-combobox.js",
@@ -172,4 +172,9 @@ proxy_workbench = [
   "ui/i18n/uz.js", "ui/i18n/vi.js", "ui/i18n/keys.js",
   "ui/project-sign.js",
   "ui/program-closed-worker.js", "ui/program-closed-page.js",
+  "ui/guide.js", "ui/guide.css",
+  "guides/en.xz", "guides/ru.xz", "guides/uk.xz", "guides/de.xz", "guides/es.xz", "guides/fr.xz",
+  "guides/pt.xz", "guides/it.xz", "guides/pl.xz", "guides/tr.xz", "guides/zh.xz", "guides/ja.xz",
+  "guides/fa.xz", "guides/ar.xz", "guides/hi.xz", "guides/id.xz", "guides/vi.xz", "guides/ko.xz",
+  "guides/ur.xz", "guides/bn.xz", "guides/uz.xz", "guides/kk.xz", "guides/az.xz", "guides/my.xz",
 ]

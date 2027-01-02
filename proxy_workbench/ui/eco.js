@@ -45,6 +45,20 @@
     }
     const text = parts.join(' · ');
     if (text !== hint.textContent) hint.textContent = text;
+    drawOffer();
+  }
+
+  // The simple page has no field for it. On a small or old computer, or on battery, one line offers it; nobody is switched over.
+  const offer = document.getElementById('eco-offer');
+  function drawOffer() {
+    if (!offer) return;
+    const [words, press] = offer.children, on = data?.enabled === true;
+    offer.hidden = !data || failed || !on && !(data.recommended_workers <= 16);
+    if (offer.hidden) return;
+    words.textContent = t(on ? 'eco.on' : 'eco.offer', {n: data.recommended_workers});
+    press.textContent = t(on ? 'eco.turnOff' : 'eco.turnOn');
+    press.disabled = busy;
+    press.onclick = () => update({enabled: !on});
   }
 
   async function update(payload = {}) {

@@ -18,7 +18,7 @@ Yangi Steam Deck cheklangan tarmoqda birinchi yangilanishini yuklay olmayapti yo
 Birinchi sozlash ekranida proksi maydoni yo‘q, oddiy Android ulanish nuqtasi esa VPNni chetlab o‘tadi. Steam Deck’ni allaqachon VPN ishlab turgan tarmoqqa ulang:
 
 - [O‘z serveringiz o‘rnatilgan router](home-router.uz.md) yoki [Linux’dagi uy shlyuzi](home-gateway.uz.md).
-- Proxy Workbench’da **Entire computer** (Butun kompyuter) yoqilgan va ulanish nuqtasi uchun internet ulashish sozlangan Windows kompyuter ([Xbox](xbox.uz.md)ga qarang).
+- Proxy Workbench’da **Butun kompyuter** yoqilgan va ulanish nuqtasi uchun internet ulashish sozlangan Windows kompyuter ([Xbox](xbox.uz.md)ga qarang).
 
 [Valve qo‘llanmasi](https://help.steampowered.com/en/faqs/view/69E3-14AF-9764-4C28)ga ko‘ra, LCD modellar batareyani saqlash rejimida yetkazib beriladi: Deck’ni yoqishdan oldin quvvat adapterini qisqa muddatga ulang.
 
@@ -32,7 +32,7 @@ Desktop Mode’da WireGuard profilini qo‘shish uni faqat o‘qish uchun mo‘l
 4. Yangi VPN ulanishida Connect tugmasini bosing va brauzerda biror sayt ochilishini tekshiring.
 5. Ish stolida Return to Gaming Mode ustiga ikki marta bosing. Rejimni almashtirgandan keyin VPN hali ham faol ekanini tekshiring. U uyqu rejimi yoki qayta yoqishdan keyin saqlanib qoladi deb o‘ylamang. Uni o‘chirish uchun Desktop Mode’ga qayting va uzing.
 
-O‘z serveringiz bo‘lmasa, Desktop Mode tarmoq sozlamalarida [Android’dagi VPNni ulashish](share-from-phone.uz.md) yoki kompyuterdan olingan **Manzil** va **Port** yordamida qo‘lda HTTP/HTTPS proksi o‘rnatishingiz mumkin. Faqat proksidan foydalanadigan ilovalar TCP trafigini u orqali yuboradi. UDP orqali onlayn o‘yinlar manzilingizni ochib qo‘yishi mumkin.
+O‘z serveringiz bo‘lmasa, Desktop Mode tarmoq sozlamalarida [Android’dagi VPNni ulashish](share-from-phone.uz.md) yoki kompyuterdan olingan **Manzil** va **Port** yordamida qo‘lda HTTP/HTTPS proksi o‘rnatishingiz mumkin. Faqat proksidan foydalanadigan ilovalar TCP trafigini u orqali yuboradi. UDP orqali ishlaydigan onlayn o‘yinlar manzilingizni ochib qo‘yishi mumkin.
 
 ## Ishlamasa
 

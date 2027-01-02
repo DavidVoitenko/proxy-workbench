@@ -2,7 +2,7 @@
 layout: guide
 lang: id
 title: "VPN di tablet Amazon Fire"
-description: "Periksa apakah tablet Fire Anda memakai Fire OS 7 atau lebih lama, lalu pasang Workbench VPN atau gunakan proxy Wi-Fi."
+description: "Periksa apakah tablet Fire Anda memakai Fire OS 7 atau lebih baru, lalu pasang Workbench VPN atau gunakan proxy Wi-Fi."
 entrance: open
 order: 3.7
 ---

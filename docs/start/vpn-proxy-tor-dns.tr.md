@@ -13,7 +13,7 @@ order: 4.5
 
 ## VPN nedir ve sağlayıcı neyi görür
 
-VPN, cihazınızdan başka bir bilgisayara, yani sunucuya giden şifreli bir yoldur. Siteler oradan açılır. İnternet sağlayıcınız sunucuya bağlandığınızı, ne zaman bağlandığınızı ve ne kadar veri gittiğini görür; hangi siteleri açtığınızı görmez. Bunun yerine bunu sunucunun sahibi görür. Yani VPN sizi görünmez yapmaz: güveninizi sağlayıcıdan sunucunun sahibine taşır.
+VPN, cihazınızdan başka bir bilgisayara, yani sunucuya giden şifreli bir yoldur. Siteler oradan açılır. İnternet sağlayıcınız sunucuya bağlandığınızı, ne zaman bağlandığınızı ve ne kadar veri gittiğini görür; hangi siteleri açtığınızı görmez. Açtığınız siteleri onun yerine sunucunun sahibi görür. Yani VPN sizi görünmez yapmaz: güveninizi sağlayıcıdan sunucunun sahibine taşır.
 
 <!-- who-sees -->
 
@@ -30,10 +30,10 @@ VPN, cihazınızdan başka bir bilgisayara, yani sunucuya giden şifreli bir yol
 
 **VPN.** Tarayıcıyı veya tüm bilgisayarı bir sunucu üzerinden geçirir. [Tüm bilgisayar](whole-computer.tr.md) kapsanmadıkça tarayıcıdaki aramalar ve bazı programlar VPN dışından gidebilir.
 
-**Tor.** Bağlantıyı farklı kişilerin birkaç sunucusundan geçirir. Yavaştır. Sağlayıcınız Tor kullandığınızı görebilir ve birçok site adreslerine şüpheyle yaklaşır. Son sunucu siteyi görür ama adresinizi görmez. [Uygulamada Tor](../vpn/tor-and-warp.md).
+**Tor.** Bağlantıyı farklı kişilerin birkaç sunucusundan geçirir. Yavaştır. Sağlayıcınız Tor kullandığınızı görebilir ve birçok site onun adreslerine şüpheyle yaklaşır. Son sunucu siteyi görür ama adresinizi görmez. [Uygulamada Tor](../vpn/tor-and-warp.md).
 
 **Şifreli DNS.** Yalnızca “bu sitenin adresi nedir” sorusunu gizler ve yanıtın değiştirilmesini önler. Basit engellere karşı işe yarar ama VPN değildir.
 
-Her yöntemde giriş yaptığınız anda site sizi tanır. `https://` ile sunucu sahibi sitenin adını görür, okuduğunuzu ve yazdığınızı görmez. Ücretsiz sunucular yabancılara aittir: bunlar üzerinden banka açmayın ve parola girmeyin. Daha fazlası: [Ne kadar güvenli?](is-it-safe.tr.md)
+Her yöntemde giriş yaptığınız anda site sizi tanır. `https://` ile sunucu sahibi sitenin adını görür, okuduğunuzu ve yazdığınızı görmez. Ücretsiz sunucular yabancılara aittir: bunlar üzerinden bankacılık yapmayın ve parola girmeyin. Daha fazlası: [Ne kadar güvenli?](is-it-safe.tr.md)
 
 Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

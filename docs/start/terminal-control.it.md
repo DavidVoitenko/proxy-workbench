@@ -2,7 +2,7 @@
 layout: guide
 lang: it
 title: "Controllare Proxy Workbench da terminale"
-description: "Connettiti, controlla stato e siti e disconnettiti senza aprire la finestra dell’app."
+description: "Connettiti, controlla lo stato e i siti e disconnettiti senza aprire la finestra dell’app."
 entrance: expert
 order: 35
 ---
@@ -15,7 +15,7 @@ Vuoi connetterti, verificare se un sito si apre e disconnetterti dal terminale s
 
 Con il pacchetto Python il comando è `proxy-workbench`. Con il programma di installazione per Windows è `proxy-workbench-cli`.
 
-1. Installa una volta il componente di connessione se manca: `proxy-workbench unblock install`. Se il download è bloccato, indica un archivio Mihomo salvato o un file `.pwopen` con `--file FILE`.
+1. Se manca il componente di connessione, installalo una sola volta: `proxy-workbench unblock install`. Se il download è bloccato, indica un archivio Mihomo salvato o un file `.pwopen` con `--file FILE`.
 2. Facoltativo: salva la tua chiave o il tuo proxy con `proxy-workbench unblock add` (incolla la riga e premi Ctrl+D) oppure `proxy-workbench unblock add --file FILE`. Salta questo passaggio per la modalità automatica.
 3. Connettiti e lascia aperto questo terminale:
 
@@ -31,7 +31,7 @@ Con il pacchetto Python il comando è `proxy-workbench`. Con il programma di ins
    proxy-workbench unblock check example.com
    ```
 
-   Senza nome di un sito, `check` prova i servizi di IA.
+   Senza il nome di un sito, `check` prova i servizi di IA.
 5. Disconnettiti premendo `Ctrl+C` nel primo terminale, oppure esegui `proxy-workbench unblock down` da un altro terminale.
 6. Per gli script, aggiungi `--json` a `up`, `status`, `check` o `down`.
 
@@ -41,6 +41,6 @@ Con il pacchetto Python il comando è `proxy-workbench`. Con il programma di ins
 - **Nessuna chiave salvata.** Esegui `proxy-workbench unblock add` oppure passa `--auto --agree` a `up`.
 - **Un altro terminale non vede la connessione.** Passa lo stesso `--data FOLDER` a entrambi i comandi.
 - **Le impostazioni di rete sono rimaste modificate dopo un arresto anomalo.** Esegui `proxy-workbench unblock recover`.
-- **Altre opzioni.** Vedi [Everything about the connection](../vpn/connection-control.md) e [A Linux server without a screen](../vpn/linux-server.md).
+- **Altre opzioni.** Vedi [Tutto sulla connessione](../vpn/connection-control.md) e [Un server Linux senza schermo](../vpn/linux-server.md).
 
 Qualcosa non funziona? Chiedi a un’IA o scrivi al progetto su [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

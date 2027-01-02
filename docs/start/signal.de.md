@@ -2,7 +2,7 @@
 layout: guide
 lang: de
 title: "Signal: Nachrichten, Anrufe und TLS-Proxy"
-description: "Verbinden Sie Signal-Nachrichten und Anrufe über VPN oder geben Sie einen Signal-TLS-Proxy-Link ein."
+description: "Verbinden Sie Signal über VPN, öffnen Sie einen Proxy-Link oder starten Sie Ihren eigenen Signal-TLS-Proxy unter Linux."
 entrance: open
 order: 31
 ---
@@ -18,7 +18,18 @@ Signal sendet keine Nachrichten oder verbindet Sprach- und Videoanrufe in Ihrem 
 1. Versuchen Sie zuerst die eingebaute Zensurumgehung in Signal (Signal-Einstellungen → Datenschutz → Erweitert → Zensurumgehung), falls sie auf Ihrem Gerät verfügbar ist.
 2. Öffnen Sie am Computer Proxy Workbench, wählen Sie **Internet**, klicken Sie auf **Verbinden** und schalten Sie **Ganzer Computer** ein ([Festlegen, was durch das VPN läuft](whole-computer.de.md)), damit Signal Desktop und UDP-Anrufe über das VPN laufen.
 3. Öffnen Sie auf dem Handy einen Signal-Proxy-Link (`https://signal.tube/#...`) von jemandem, dem Sie vertrauen, und bestätigen Sie in Signal ([Signal-Proxy-Hilfe](https://support.signal.org/hc/articles/360056058012-Proxy-Support)).
-4. Für einen eigenen TLS-Proxy auf einem Server folgen Sie der offiziellen Anleitung [Signal-TLS-Proxy](https://github.com/signalapp/Signal-TLS-Proxy). Proxy Workbench richtet keinen Signal-TLS-Proxy automatisch ein.
+
+## Eigenen Signal-Proxy betreiben
+
+1. Sie brauchen Docker unter Linux, eine Domain, die auf den Server zeigt, und ein vorhandenes Zertifikat für diesen Namen unter `/etc/letsencrypt/live/`. Verwenden Sie eine Adresse, bei der TCP-Port 443 frei ist. Jeder, der diesen Port erreichen kann, kann den Proxy für Signal nutzen.
+2. Ersetzen Sie beide Beispiele durch die IPv4-Adresse und Domain Ihres Servers. Führen Sie diesen Befehl im Terminal des Servers aus:
+
+   ```sh
+   proxy-workbench chat-proxy signal --host 192.168.40.3 --domain relay.example.org --confirm
+   ```
+
+3. Prüfen Sie den Plan und geben Sie zum Starten `yes` ein. Ohne `--confirm` sehen Sie nur den Plan. Scannen Sie den QR-Code oder öffnen Sie den angezeigten Link auf Ihrem Handy. Bestätigen Sie in Signal. Geben Sie den Link nur privat weiter.
+4. Zum Beenden deaktivieren Sie den Proxy in Signal und führen den angezeigten Befehl mit `--stop` aus. Hinweise zur Zertifikatserneuerung finden Sie in der [Server-Anleitung](../gateway/whatsapp-proxy.md) und die eigenen Installationsschritte im [offiziellen Signal-Projekt](https://github.com/signalapp/Signal-TLS-Proxy).
 
 ## Auf einem Android-Handy
 

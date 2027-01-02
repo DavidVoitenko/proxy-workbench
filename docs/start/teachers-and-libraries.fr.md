@@ -11,13 +11,13 @@ order: 4.9
 
 [English](teachers-and-libraries.md)
 
-Vous gérez des ordinateurs partagés dans une école ou une bibliothèque et souhaitez installer l’application proprement sans droits administrateur, tout en expliquant comment l’utiliser en sécurité.
+Vous gérez des ordinateurs partagés dans une école ou une bibliothèque et souhaitez installer l’application proprement sans droits administrateur, tout en expliquant comment l’utiliser en toute sécurité.
 
-1. Vérifiez d’abord les règles locales. Consultez le règlement de votre école ou bibliothèque ([Puis-je utiliser Proxy Workbench au travail ?](use-at-work.fr.md), [Sans compte, sans publicité](no-account-no-ads.fr.md)), et demandez à votre administrateur informatique avant de modifier les réglages réseau des postes gérés.
+1. Vérifiez le règlement de votre école ou bibliothèque ([Puis-je utiliser Proxy Workbench au travail ?](use-at-work.fr.md), [Sans compte, sans publicité](no-account-no-ads.fr.md)). Demandez à votre administrateur informatique avant de modifier les réglages réseau sur des postes gérés.
 2. Utilisez une copie portable sans droits administrateur. Décompressez l’archive ZIP portable Windows dans un dossier utilisateur accessible en écriture ou lancez l’AppImage Linux ; aucun des deux n’installe de service système ([Mode portable](../program/portable.md)). Vérifiez d’abord l’empreinte SHA-256 ([Avertissements de téléchargement](../program/download-warnings.md)).
-3. Donnez à chaque visiteur une session invité distincte. N’enregistrez jamais de mots de passe ni de liens de serveurs personnels sur un poste partagé. Après utilisation, cliquez sur **Se déconnecter**, quittez l’application et fermez la session invité. La [commande de nettoyage](../privacy.md) conserve les réglages, les entrées personnelles, les sauvegardes et les données du navigateur.
+3. Prévoyez une session invité distincte pour chaque visiteur. N’enregistrez jamais de mots de passe ni de liens de serveurs personnels sur un poste partagé. Après utilisation, cliquez sur **Se déconnecter**, quittez l’application et fermez la session invité. La [commande de nettoyage](../privacy.md) conserve les réglages, les entrées personnelles, les sauvegardes et les données du navigateur.
 4. Partagez trois règles simples. Les serveurs gratuits appartiennent à des inconnus : utilisez-les uniquement pour la lecture libre, jamais pour les mots de passe, la messagerie ou la banque ([Est-ce sûr ?](is-it-safe.fr.md)). Fermez toute page qui affiche une [erreur de certificat](certificate-error.fr.md). Cliquez sur **Se déconnecter** quand vous avez terminé ([Désactiver ou supprimer tout VPN](turn-off-vpn.fr.md)).
-5. Aidez les visiteurs à démarrer en toute sécurité sur leurs propres appareils. Montrez la démo intégrée au navigateur sans requêtes réseau, ou transmettez des fichiers vérifiés hors ligne ([Transmettre l’application sans Internet](without-internet.fr.md)).
+5. Aidez les visiteurs à démarrer en toute sécurité sur leurs propres appareils. Montrez la démo dans le navigateur ou partagez des fichiers vérifiés hors ligne ([Transmettre l’application sans Internet](without-internet.fr.md)).
 
 ## Si ça n’a pas marché
 

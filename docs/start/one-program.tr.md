@@ -20,7 +20,7 @@ Oyun veya banka uygulaması VPN ile çalışmıyor mu? Doğrudan internete bağl
 3. **VPN kullanmayan programlar** altında **Program seç**'e basıp programın dosyasını seçin. Ayar hemen kaydedilir.
 4. Program başka bir programı, örneğin başlatıcıdaki bir oyunu açıyor mu? Onu da ekleyin.
 
-Bu programlarda siteler kendi adresinizi görür. **Adresimi her zaman gizle** açıkken liste beklemede kalır. macOS 27 yüklü Mac'te bu düğme yoktur; bu Mac programları birbirinden ayıramaz. Bunun yerine **Şunlar dışında hepsi**'ni seçip siteleri listeye yazın.
+Bu programlarda siteler kendi adresinizi görür. **Adresimi her zaman gizle** açıkken liste beklemede kalır. macOS 27 yüklü Mac'te bu düğme yoktur; bu Mac programları birbirinden ayırt edemez. Bunun yerine **Şunlar dışında hepsi**'ni seçip siteleri listeye yazın.
 
 ## Bilgisayarda yalnızca tek programı VPN'e bağlayın
 
@@ -33,7 +33,7 @@ Tarayıcı ve diğer programlar her zamanki gibi internete bağlanır.
 ## Android telefonda
 
 1. [Workbench VPN](phone-android.tr.md) içinde **Daha fazla**'ya, ardından **VPN kullanan uygulamalar**'a dokunun.
-2. VPN dışında kalmasını istediğiniz uygulamaları kapatın. En fazla 50 uygulama seçebilirsiniz.
+2. VPN dışında kalmasını istediğiniz uygulamaları kapatın. En fazla 50 uygulama dışarıda bırakabilirsiniz.
 
 ## Çalışmadıysa
 

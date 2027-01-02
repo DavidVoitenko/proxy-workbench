@@ -17,7 +17,7 @@ Sizə [öz serveriniz](own-server.az.md) və yönləndirici (router) üçün ayr
 
 1. **Əvvəlcə kompüterinizdə ehtiyat nüsxə saxlayın.** Hazırkı DNS, marşrut, cihaz qaydaları və VPN ayarlarını qeyd edin. Yoxlama zamanı yönləndiriciyə kabelli bağlantı saxlayın. Yeni profil adı istifadə edin.
 2. Proxy Workbench quraşdırılmış Linux və ya macOS-də şəxsi profilinizi məxfi yerli qovluqda `input.conf` kimi yadda saxlayın. Limit 16 KiB-dir. Adi fayl istifadə edin və açarı əmr sətrindən kənarda saxlayın.
-3. Aşağıdakı birinci sütundan bir ad seçin. Məsələn, Keenetic üçün icra edin
+3. Aşağıdakı birinci sütundan bir ad seçin. Məsələn, Keenetic üçün icra edin:
 
    ```sh
    chmod 600 input.conf

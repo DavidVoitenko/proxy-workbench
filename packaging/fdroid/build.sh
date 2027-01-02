@@ -156,6 +156,7 @@ with zipfile.ZipFile(apk, 'a', compression=zipfile.ZIP_DEFLATED, compresslevel=9
     for rel in ('unblock/public_sources.json', 'unblock/whitelist_data.json', 'data/service_sets.json'):
         archive.write(root / 'proxy_workbench' / rel, 'assets/' + rel.partition('/')[2])
     archive.write(root / 'frontend' / 'contacts.json', 'assets/contacts.json')
+    archive.write(android_dir / 'help_tree.json', 'assets/help_tree.json')
     for name in ('seed_servers.json', 'proxy_lists.json', 'direct_sites.json', 'THIRD_PARTY_NOTICES.txt'):
         archive.write(work / name, 'assets/' + name)
 

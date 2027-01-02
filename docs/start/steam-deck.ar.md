@@ -18,7 +18,7 @@ order: 19.5
 لا تحتوي شاشة الإعداد الأول على حقل بروكسي، ونقطة اتصال Android العادية تتجاوز VPN. وصّل Steam Deck بشبكة تحمل VPN بالفعل:
 
 - [موجّه مع خادمك الخاص](home-router.ar.md)، أو [بوابة منزلية على Linux](home-gateway.ar.md).
-- كمبيوتر Windows يشغّل Proxy Workbench مع تفعيل **Entire computer** (الكمبيوتر بالكامل) وإعداد مشاركة الإنترنت لنقطة الاتصال (راجع [Xbox](xbox.ar.md)).
+- كمبيوتر Windows يشغّل Proxy Workbench مع تفعيل **الكمبيوتر كله** وإعداد مشاركة الإنترنت لنقطة الاتصال (راجع [Xbox](xbox.ar.md)).
 
 وفقًا لـ [دليل Valve](https://help.steampowered.com/en/faqs/view/69E3-14AF-9764-4C28)، تُشحن طرازات LCD في وضع حفظ البطارية: وصّل الشاحن لفترة وجيزة قبل تشغيل الجهاز.
 

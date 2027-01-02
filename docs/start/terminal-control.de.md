@@ -11,7 +11,7 @@ order: 35
 
 [English](terminal-control.md)
 
-Sie möchten sich verbinden, prüfen ob sich eine Website öffnet, und die Verbindung über ein Terminal trennen, ohne das Fenster zu öffnen, oder eine bereits laufende Verbindung steuern.
+Sie möchten sich verbinden, prüfen, ob sich eine Website öffnet, und die Verbindung über ein Terminal trennen, ohne das Fenster zu öffnen, oder eine bereits laufende Verbindung steuern.
 
 Beim Python-Paket lautet der Befehl `proxy-workbench`. Beim Windows-Installer lautet er `proxy-workbench-cli`.
 
@@ -24,14 +24,14 @@ Beim Python-Paket lautet der Befehl `proxy-workbench`. Beim Windows-Installer la
    ```
 
    Fügen Sie `--agree` hinzu, um öffentliche Server ohne Rückfrage zu erlauben, oder nutzen Sie `--own` nur für Ihre eigenen Schlüssel. Lassen Sie `--system-proxy` weg, um nur einen lokalen Proxy unter `127.0.0.1:PORT` (HTTP und SOCKS5) zu erhalten. Mit `--try-minutes 5` trennt sich die Verbindung nach fünf Minuten von selbst.
-4. Prüfen Sie in einem zweiten Terminal den Status und Websites:
+4. Prüfen Sie in einem zweiten Terminal Status und Websites:
 
    ```sh
    proxy-workbench unblock status
    proxy-workbench unblock check example.com
    ```
 
-   Ohne Websitenamen testet `check` KI-Dienste.
+   Ohne Angabe einer Website testet `check` KI-Dienste.
 5. Trennen Sie die Verbindung mit `Ctrl+C` im ersten Terminal oder mit `proxy-workbench unblock down` in einem anderen Terminal.
 6. Für Skripte fügen Sie `--json` zu `up`, `status`, `check` oder `down` hinzu.
 
@@ -41,6 +41,6 @@ Beim Python-Paket lautet der Befehl `proxy-workbench`. Beim Windows-Installer la
 - **Keine Schlüssel gespeichert.** Führen Sie `proxy-workbench unblock add` aus oder übergeben Sie `--auto --agree` an `up`.
 - **Ein anderes Terminal sieht die Verbindung nicht.** Übergeben Sie beiden Befehlen dasselbe `--data FOLDER`.
 - **Netzwerkeinstellungen blieben nach einem Absturz geändert.** Führen Sie `proxy-workbench unblock recover` aus.
-- **Weitere Optionen.** Siehe [Everything about the connection](../vpn/connection-control.md) und [A Linux server without a screen](../vpn/linux-server.md).
+- **Weitere Optionen.** Siehe [Alles über die Verbindung](../vpn/connection-control.md) und [Ein Linux-Server ohne Bildschirm](../vpn/linux-server.md).
 
 Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie dem Projekt auf [Telegram](https://t.me/david1799) oder [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

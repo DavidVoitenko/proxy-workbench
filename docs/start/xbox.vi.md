@@ -19,10 +19,8 @@ Xbox Series X|S và Xbox One không có cài đặt proxy trong menu mạng. Tro
 
 ## Điểm phát sóng di động trên máy tính Windows
 
-Chương trình trên máy tính chưa có bằng tiếng Việt và hiển thị bằng tiếng Anh. Vì vậy, tên các nút của chương trình ở đây được viết bằng tiếng Anh, kèm nghĩa trong ngoặc.
-
-1. Mở Proxy Workbench trên Windows rồi chọn **Internet** ở bên trái. Chưa có ứng dụng? [Tải xuống](https://proxyworkbench.com/download.vi.html) rồi [mở an toàn](../program/download-warnings.md#if-your-system-warns-about-a-download). Nhấn **Connect** (Kết nối).
-2. Mở **All ways and settings** (Tất cả cách và cài đặt) rồi bật **Entire computer** (Toàn bộ máy tính). Nhấn **Yes** khi Windows hỏi quyền và chờ dòng **All browsers and apps** (Tất cả trình duyệt và ứng dụng). Xem [chọn những gì đi qua VPN](whole-computer.vi.md).
+1. Mở Proxy Workbench trên Windows rồi chọn **Internet** ở bên trái. Chưa có ứng dụng? [Tải xuống](https://proxyworkbench.com/download.vi.html) rồi [mở an toàn](../program/download-warnings.md#if-your-system-warns-about-a-download). Nhấn **Kết nối**.
+2. Mở **Tất cả cách và cài đặt** rồi bật **Toàn bộ máy tính**. Nhấn **Yes** khi Windows hỏi quyền và chờ dòng **Tất cả trình duyệt và ứng dụng** hiện ra. Xem [chọn những gì đi qua VPN](whole-computer.vi.md).
 3. Trong Windows, mở **Cài đặt → Mạng và Internet → Điểm phát sóng di động**. Chọn kết nối Internet muốn chia sẻ, chọn Wi-Fi, ghi lại tên mạng và mật khẩu rồi bật **Điểm phát sóng di động**.
 4. Trên Xbox, nhấn nút Xbox, mở **Profile & system → Settings → General → Network settings** (Hồ sơ và hệ thống → Cài đặt → Chung → Cài đặt mạng) rồi kết nối vào mạng Wi-Fi Windows đó.
 
@@ -30,13 +28,13 @@ Trên một số phiên bản Windows, Điểm phát sóng di động chia sẻ 
 
 ## Cáp Ethernet từ máy tính Windows
 
-1. Nối Xbox với máy tính Windows bằng cáp Ethernet. Giữ bật **Entire computer** (Toàn bộ máy tính) trong Proxy Workbench.
+1. Nối Xbox với máy tính Windows bằng cáp Ethernet. Giữ bật **Toàn bộ máy tính** trong Proxy Workbench.
 2. Trên Windows, nhấn Win+R, gõ `ncpa.cpl` rồi nhấn Enter. Mở **Thuộc tính** (Properties) của bộ điều hợp mạng VPN đang hoạt động, vào thẻ **Chia sẻ** (Sharing), cho phép người dùng mạng khác kết nối qua kết nối Internet của máy tính này rồi chọn bộ điều hợp Ethernet đang nối với Xbox.
 3. Trên Xbox, mở **Profile & system → Settings → General → Network settings → Advanced settings** (Hồ sơ và hệ thống → Cài đặt → Chung → Cài đặt mạng → Cài đặt nâng cao). Giữ cài đặt IP và DNS ở chế độ **Automatic** (Tự động).
 
 ## Bộ định tuyến
 
-Đây là cách ổn định nhất cho Xbox và máy tính có thể tắt. Bạn cần [máy chủ của riêng bạn](i-have-a-key.vi.md). Trong Proxy Workbench, mở **All ways and settings → Connect a phone, a TV, a console or a router** (Tất cả cách và cài đặt → Kết nối điện thoại, TV, máy chơi game hoặc bộ định tuyến) → **Router** (Bộ định tuyến) rồi lưu tệp cho WireGuard hoặc OpenClash. Xem [TV, máy chơi game hoặc bộ định tuyến](tv-console-router.vi.md) và [cài đặt bộ định tuyến](../phone/other-devices.md#router).
+Đây là cách ổn định nhất cho Xbox và máy tính có thể tắt. Bạn cần [máy chủ của riêng bạn](i-have-a-key.vi.md). Trong Proxy Workbench, mở **Tất cả cách và cài đặt** → **Kết nối điện thoại, TV, máy chơi game hoặc bộ định tuyến** → **Bộ định tuyến** rồi lưu tệp cho WireGuard hoặc OpenClash. Xem [TV, máy chơi game hoặc bộ định tuyến](tv-console-router.vi.md) và [cài đặt bộ định tuyến](../phone/other-devices.md#router).
 
 Nếu bạn có máy tính Linux luôn bật nối với bộ định tuyến bằng cáp Ethernet và có Docker, bạn cũng có thể dùng [VPN cho cả ngôi nhà](home-gateway.vi.md): trỏ IP, Gateway và DNS của Xbox về container đó mà không cần chỉnh bộ định tuyến. Với trò chơi trực tuyến và trò chuyện thoại qua UDP, máy chủ riêng vẫn tốt hơn máy chủ miễn phí.
 

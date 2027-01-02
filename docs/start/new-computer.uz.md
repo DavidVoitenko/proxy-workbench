@@ -13,17 +13,15 @@ order: 4
 
 Parolli bitta fayl serverlaringiz, proksilaringiz, sozlamalaringiz va saytlar ro‘yxatingizni o‘zi bilan olib o‘tadi. Yangi kompyuter xuddi eskisi kabi sozlanadi.
 
-**Kerakli tugma: Move to another computer** (Boshqa kompyuterga ko‘chirish)
+**Kerakli tugma: Boshqa kompyuterga ko‘chirish**
 
 ## Nima qilish kerak
 
-Kompyuterdagi dastur hozircha o‘zbek tilida mavjud emas va inglizcha ko‘rsatiladi. Shuning uchun tugmalar nomi bu yerda inglizcha, ma’nosi esa qavs ichida berilgan.
-
-1. Eski kompyuterda Proxy Workbench’ni oching va chap tomondan **Internet**ni tanlang. **All ways and settings** (Barcha usullar va sozlamalar), keyin **Move to another computer** (Boshqa kompyuterga ko‘chirish)ni bosing.
-2. **Make the file** (Fayl yaratish)ni bosing va parolni yozib oling. Brauzer faylni Downloads papkasiga saqlaydi.
-3. Faylni yangi kompyuterga olib o‘ting, masalan USB fleshka orqali.
-4. U yerda ayni sahifani oching va **Open a file from the old computer** (Eski kompyuterdagi faylni ochish)ni bosing. Faylni tanlang va parolni kiriting. Ilova hali yo‘qmi? [Yuklab oling](https://proxyworkbench.com/download.uz.html) va [xavfsiz oching](../program/download-warnings.md#if-your-system-warns-about-a-download).
-5. **Yes, move everything** (Ha, hammasini ko‘chirish), keyin **Connect** (Ulanish)ni bosing. Faylni fleshkadan o‘chirib tashlang.
+1. Eski kompyuterda Proxy Workbench’ni oching va chap tomondan **Internet**ni tanlang. **Barcha usullar va sozlamalar**, keyin **Boshqa kompyuterga ko‘chirish**ni bosing.
+2. **Fayl yaratish**ni bosing va parolni yozib oling. Brauzer faylni Downloads papkasiga saqlaydi.
+3. Faylni yangi kompyuterga olib o‘ting, masalan, USB fleshka orqali.
+4. U yerda xuddi shu sahifani oching va **Eski kompyuterdan fayl ochish**ni bosing. Faylni tanlang va parolni kiriting. Ilova hali yo‘qmi? [Yuklab oling](https://proxyworkbench.com/download.uz.html) va [xavfsiz oching](../program/download-warnings.md#if-your-system-warns-about-a-download).
+5. **Ha, hammasini ko‘chirish**, keyin **Ulanish**ni bosing. Faylni fleshkadan o‘chirib tashlang.
 
 **Nimalar qoladi.** Tekshiruv natijalari, xosting kompaniyalariga kirish kalitlari, yaqinlaringiz uchun taklifnomalar, Tor va SSH kalit fayli. Sahifa sizda borlarini nomma-nom ko‘rsatadi.
 

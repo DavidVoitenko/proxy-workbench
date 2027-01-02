@@ -35,7 +35,7 @@
     "message": "Leyendo la lista de proxies..."
   },
   "status_failover": {
-    "message": "El proxy dejó de funcionar, comprobando el siguiente ($1 de $2)",
+    "message": "El proxy dejó de responder; comprobando el siguiente ($1 de $2)",
     "placeholders": {
       "1": {
         "content": "$1"
@@ -49,13 +49,13 @@
     "message": "No se encontró ningún proxy que funcione. El proxy está desactivado."
   },
   "err_list_unavailable": {
-    "message": "No se pudo cargar la lista de proxies de GitHub ni de sus fuentes alternativas. El proxy está desactivado."
+    "message": "No se pudo cargar la lista de proxies de GitHub ni de sus espejos. El proxy está desactivado."
   },
   "err_no_candidates": {
     "message": "La lista de proxies está vacía. Inténtelo más tarde."
   },
   "err_no_country_candidates": {
-    "message": "No hay proxies en la lista para este país. Pruebe El más rápido."
+    "message": "No hay proxies en la lista para este país. Pruebe «El más rápido»."
   },
   "err_invalid_own_proxy": {
     "message": "Introduzca un servidor y un puerto válidos para el proxy."
@@ -115,7 +115,7 @@
     "message": "Omitir proxy"
   },
   "bypass_hint": {
-    "message": "Estos sitios y las direcciones locales van directos sin protección del proxy."
+    "message": "Estos sitios y las direcciones locales se conectan directamente sin protección del proxy."
   },
   "bypass_placeholder": {
     "message": "bank.example"
@@ -171,7 +171,7 @@
     "message": "Antes de usar proxies gratuitos"
   },
   "consent_body": {
-    "message": "Estos servidores pertenecen a desconocidos. Su propietario ve qué sitios visita y puede leer las páginas sin protección. No introduzca contraseñas ni abra su banco a través de ellos."
+    "message": "Estos servidores pertenecen a desconocidos. Quien los gestiona ve qué sitios visita y puede leer las páginas sin protección. No introduzca contraseñas ni abra su banco a través de ellos."
   },
   "consent_https_note": {
     "message": "Esta extensión solo envía tráfico HTTPS a través de proxies gratuitos. Las páginas http:// sin cifrar se bloquean en vez de enviarse sin protección."
@@ -186,7 +186,7 @@
     "message": "Cambia la conexión de este navegador, no la de todo el ordenador. No es una VPN del sistema."
   },
   "honest_webrtc_on": {
-    "message": "El tráfico UDP de WebRTC sin proxy está limitado mientras está conectado."
+    "message": "El tráfico UDP de WebRTC sin proxy se limita mientras esté conectado."
   },
   "honest_webrtc_off": {
     "message": "WebRTC aún puede mostrar su dirección real si el navegador bloquea este ajuste."
@@ -230,7 +230,7 @@
     "message": "Solo esta pestaña"
   },
   "direct_warning": {
-    "message": "El resto del tráfico va directo, SIN protección de este proxy."
+    "message": "El resto del tráfico sale directo, SIN protección de este proxy."
   },
   "group_video": {
     "message": "Vídeo"
@@ -245,7 +245,7 @@
     "message": "Importar reglas"
   },
   "domains_only": {
-    "message": "Solo dominios y subdominios. Revisa los cambios antes de guardar."
+    "message": "Solo dominios y subdominios. Revise los cambios antes de guardar."
   },
   "skipped": {
     "message": "Omitidos (perfil / regla o línea)"
@@ -254,13 +254,13 @@
     "message": "Añadir a la lista"
   },
   "invalid_rules": {
-    "message": "Revisa el archivo y los límites (1 MiB, 4096 reglas)."
+    "message": "Revise el archivo y los límites (1 MiB, 4096 reglas)."
   },
   "err_invalid_scope": {
-    "message": "Elige un sitio público fuera de las excepciones."
+    "message": "Elija un sitio público que no omita el proxy."
   },
   "err_auth_required": {
-    "message": "Permite el acceso al proxy y elige HTTP."
+    "message": "Permita el acceso al proxy y use HTTP."
   },
   "rtc_limit": {
     "message": "Limitar WebRTC al conectar"

@@ -13,17 +13,15 @@ order: 67
 
 Proxy Workbench는 Windows, macOS, Linux, Android에서 계정 없이 무료로 차단된 게임이나 매칭 서버를 여는 데 도움이 돼요. VPN이 핑을 낮추는 경우는 드물고, 주로 네트워크에서 게임이나 서버가 막혔을 때 도움이 돼요.
 
-컴퓨터 프로그램은 아직 한국어로 제공되지 않으며 영어로 표시됩니다. 따라서 여기서는 프로그램 버튼 이름을 영어로 쓰고, 뜻을 괄호 안에 적었습니다.
-
 <p class="actions"><a class="button" href="https://proxyworkbench.com/download.ko.html">Proxy Workbench 다운로드</a></p>
 
 ## 게임 연결하는 방법
 
 1. [다운로드 페이지](https://proxyworkbench.com/download.ko.html)에서 컴퓨터용 Proxy Workbench 또는 Android용 **Workbench VPN**을 내려받아 실행하세요.
-2. **Connect** (연결, Android에서는 **연결**)를 누르고 **On, without a server** (켜짐, 서버 없음)가 아니라 서버를 사용하는지 확인하세요(필요하면 국가를 고르거나 **Always hide my address** (항상 내 주소 숨기기)를 켜세요).
-3. 컴퓨터에서는 게임 런처와 UDP 트래픽도 서버를 거치도록 [**Entire computer** (전체 컴퓨터)](whole-computer.ko.md)를 켜세요. Windows와 Linux에서는 **Only these programs through the VPN** (이 프로그램만 VPN 사용)도 선택할 수 있어요([자세히 보기](one-program.ko.md)).
+2. **연결**을 누르고 **켜짐, 서버 없음**이 아니라 서버를 사용하는지 확인하세요(필요하면 국가를 고르거나 **항상 내 주소 숨기기**를 켜세요).
+3. 컴퓨터에서는 게임 런처와 UDP 트래픽도 서버를 거치도록 [**전체 컴퓨터**](whole-computer.ko.md)를 켜세요. Windows와 Linux에서는 **이 프로그램만 VPN 사용**도 선택할 수 있어요([자세히 보기](one-program.ko.md)).
 4. Android에서는 **용도: 모두 → 게임**을 누른 뒤 **더보기 → 게임 및 통화 → 게임 서버 찾기**를 열어 지연이 낮은 UDP 서버를 찾으세요([Android 안내서](phone-android.ko.md)). 원하면 **게임만 VPN 사용**을 켤 수 있어요.
-5. **Country** (국가, Android에서는 **국가**)에서 가까운 국가를 선택해 게임을 실행하고, 경기 중에는 서버를 바꾸지 마세요.
+5. **국가**에서 가까운 국가를 선택해 게임을 실행하고, 경기 중에는 서버를 바꾸지 마세요.
 
 게임별 안내서: [Roblox](roblox.ko.md), [PUBG Mobile 및 Free Fire](pubg-free-fire.ko.md), [Minecraft](minecraft.ko.md). 무료 서버는 낯선 사람 소유이므로 비밀번호나 결제 정보를 입력하지 마세요([얼마나 안전한가요?](is-it-safe.ko.md)).
 
@@ -42,8 +40,8 @@ Proxy Workbench는 Windows, macOS, Linux, Android에서 계정 없이 무료로 
 ## 작동하지 않을 때
 
 - **"여기서는 통화와 게임이 작동하지 않을 수 있어요."** 해당 서버가 UDP를 안정적으로 전달하지 못해요. **게임 서버 찾기**(Android)를 누르거나 가까운 다른 국가를 선택하세요.
-- **앱에 On, without a server (켜짐, 서버 없음)가 표시돼요.** 서버 없는 방식을 건너뛰도록 **Country** (국가)에서 국가를 선택하거나 **Always hide my address** (항상 내 주소 숨기기)에 체크하세요.
+- **앱에 ‘켜짐, 서버 없음’이 표시돼요.** 서버 없는 방식을 건너뛰도록 **국가**에서 국가를 선택하거나 **항상 내 주소 숨기기**에 체크하세요.
 - **긴 경기 도중 연결이 끊겨요.** 무료 공개 서버는 자주 바뀌어요. 랭크 게임에는 [내 서버](own-server.ko.md)가 더 안정적이에요.
-- **차단되지 않은 게임의 지연이 높아요.** **Disconnect** (연결 끊기)를 누르고 백그라운드 다운로드를 닫으세요.
+- **차단되지 않은 게임의 지연이 높아요.** **연결 끊기**를 누르고 백그라운드 다운로드를 닫으세요.
 
 문제가 있나요? AI에 물어보거나 [Telegram](https://t.me/david1799) 또는 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions)에서 프로젝트에 문의하세요.

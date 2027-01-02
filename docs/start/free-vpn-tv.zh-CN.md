@@ -18,10 +18,10 @@ order: 65
 ## 如何在 Android TV、Google TV 或 Fire TV 上安装
 
 1. 在电视的 **设置 → 关于** 中查看系统版本（[品牌指南](tv-brands.zh-CN.md)）。需要 Android 8 及以上，或 Fire OS 7 及以上（[Fire TV 指南](fire-tv.zh-CN.md)）。
-2. 通过电视浏览器/Downloader 从[下载页面](https://proxyworkbench.com/download.zh-CN.html)获取 APK（`android-arm64.apk`；若被拒绝请用 `android-armv7.apk`），也可用 U 盘或从 Android 手机通过 **通过 Wi-Fi 分享** 传输（[详情](android-tv.zh-CN.md)）。
-3. 解锁开发者选项（在版本号/设备名称上连按 7 次 **确定**），并为浏览器、Downloader 或文件管理器允许安装未知应用。
-4. 安装并打开 **Workbench VPN**。焦点默认在 **连接** 上：按 **确定**，选择 **了解并连接** 或 **不使用他人的服务器**，然后确认 Android 的 VPN 提示。
-5. 安装完成后关闭安装未知应用权限。如果希望重启后自动开启常开 VPN，请打开 **更多 → 自动开启**。
+2. 通过电视浏览器/Downloader 从[下载页面](https://proxyworkbench.com/download.zh-CN.html)获取 APK（`android-arm64.apk`；若被拒绝请用 `android-armv7.apk`），也可用 U 盘或从 Android 手机使用 **通过 Wi-Fi 分享** 传输（[详情](android-tv.zh-CN.md)）。
+3. 解锁开发者选项（在版本号/设备名称上连按 7 次 **确定**），并允许浏览器、Downloader 或文件管理器安装未知应用。
+4. 安装并打开 **Workbench VPN**。打开后默认选中 **连接**：按 **确定**，选择 **了解并连接** 或 **不使用他人的服务器**，然后确认 Android 的 VPN 提示。
+5. 安装完成后，关闭“安装未知应用”权限。如果希望重启后自动开启常开 VPN，请打开 **更多 → 自动开启**。
 
 免费服务器由陌生人运行，观看视频时可能断线，请勿通过它们登录敏感账号（[它安全吗？](is-it-safe.zh-CN.md)）。如需每天稳定观看，[自己的服务器](own-server.zh-CN.md)更合适。
 
@@ -44,4 +44,4 @@ order: 65
 - **停止手动代理共享后电视断网。** 请在电视网络设置中关闭手动代理。
 - **免费服务器看视频卡顿或停止。** 请切换到其他国家，或使用[自己的服务器](own-server.zh-CN.md)。
 
-没有成功？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。
+遇到问题？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

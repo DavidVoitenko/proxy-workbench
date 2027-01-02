@@ -3,7 +3,7 @@
     "message": "Proxy Workbench"
   },
   "ext_description": {
-    "message": "Mit einer Taste leiten Sie diesen Browser über geprüfte kostenlose Proxys, Ihren Proxy oder das lokale Proxy Workbench-Gateway."
+    "message": "Mit einem Klick verbinden Sie diesen Browser über geprüfte kostenlose Proxys, Ihren Proxy oder das lokale Proxy-Workbench-Gateway."
   },
   "connect": {
     "message": "Verbinden"
@@ -32,7 +32,7 @@
     }
   },
   "status_searching_list": {
-    "message": "Proxy-Liste wird gelesen..."
+    "message": "Proxy-Liste wird geladen..."
   },
   "status_failover": {
     "message": "Proxy ausgefallen, nächster wird geprüft ($1 von $2)",
@@ -55,7 +55,7 @@
     "message": "Die Proxy-Liste ist leer. Versuchen Sie es später erneut."
   },
   "err_no_country_candidates": {
-    "message": "Für dieses Land sind derzeit keine Proxys aufgeführt. Wählen Sie Am schnellsten."
+    "message": "Für dieses Land sind derzeit keine Proxys aufgeführt. Wählen Sie „Am schnellsten“."
   },
   "err_invalid_own_proxy": {
     "message": "Geben Sie eine gültige Proxy-Adresse und einen Port ein."
@@ -103,7 +103,7 @@
     "message": "Nur aufgelistete Websites"
   },
   "sites_presets_label": {
-    "message": "Schnellschaltflächen"
+    "message": "Schnellauswahl"
   },
   "sites_custom_label": {
     "message": "Eigene Websites (eine Domain pro Zeile)"
@@ -174,7 +174,7 @@
     "message": "Diese Server werden von Fremden betrieben. Der Betreiber sieht, welche Websites Sie öffnen, und kann ungeschützte Seiten lesen. Geben Sie darüber keine Passwörter ein und öffnen Sie keine Bankseiten."
   },
   "consent_https_note": {
-    "message": "Diese Erweiterung leitet über kostenlose Proxys nur HTTPS. Einfache http://-Seiten werden gestoppt, statt unverschlüsselt gesendet."
+    "message": "Diese Erweiterung sendet über kostenlose Proxys nur HTTPS. Einfache http://-Seiten werden blockiert, statt unverschlüsselt gesendet zu werden."
   },
   "consent_accept": {
     "message": "Verstanden, verbinden"
@@ -230,7 +230,7 @@
     "message": "Nur dieser Tab"
   },
   "direct_warning": {
-    "message": "Der übrige Verkehr läuft direkt und ist durch diesen Proxy NICHT geschützt."
+    "message": "Der übrige Datenverkehr läuft direkt und ist durch diesen Proxy NICHT geschützt."
   },
   "group_video": {
     "message": "Video"

@@ -23,7 +23,7 @@ Manche Websites öffnen sich nur für Besucher aus bestimmten Ländern. Wählen 
 4. Klicken Sie auf das Land. Die App prüft dort Server. Das dauert bis zu einer Minute. Ihre aktuelle Verbindung bleibt bis dahin bestehen.
 5. Wenn **Sie sind verbunden** angezeigt wird, öffnen Sie die Website.
 
-Der Pfeil neben einem Land öffnet dessen Seite. Dort sehen Sie bis zu 50 gefundene Server, jeweils mit Geschwindigkeit und Zeitpunkt der letzten Prüfung. Klicken Sie auf einen Server, um zu ihm zu wechseln, auf den Stern, damit er zuerst ausprobiert wird, oder auf den durchgestrichenen Kreis, damit er nie wieder verwendet wird. **Weitere Server suchen** unterbricht Ihre Verbindung nicht.
+Der Pfeil neben einem Land öffnet dessen Seite. Dort sehen Sie bis zu 50 gefundene Server, jeweils mit Geschwindigkeit und Zeitpunkt der letzten Prüfung. Klicken Sie auf einen Server, um zu ihm zu wechseln, auf den Stern, damit er zuerst ausprobiert wird, oder auf den durchgestrichenen Kreis, damit er nie wieder verwendet wird. **Weitere Server suchen** unterbricht Ihre Verbindung nicht. Das Proxy-Symbol neben einem Land und **Proxys dieses Landes** auf dessen Seite öffnen **Proxys** mit diesem ausgewählten Land. Ist die Liste leer, bietet die App an, eine Suche zu starten.
 
 <img src="../assets/screenshots/open/countries.de.webp" alt="Die Länderliste mit der Geschwindigkeit der einzelnen Länder" width="440">
 
@@ -50,13 +50,13 @@ Der Pfeil neben einem Land öffnet dessen Seite. Dort sehen Sie bis zu 50 gefund
 
 Möchten Sie ein bestimmtes Land nie nutzen, zum Beispiel Ihr eigenes? Klicken Sie am Computer am Ende der Liste auf **Nicht verbinden über…** und markieren Sie das Land.
 
-Damit die App das Land wieder selbst auswählt, wählen Sie **Das schnellste**, auf einem Android-Handy **Schnellster Server**.
+Damit die App das Land wieder selbst auswählt, nehmen Sie **Das schnellste**, auf einem Android-Handy **Schnellster Server**.
 
 **Gut zu wissen.** Diese Server werden von Fremden betrieben. Sie sehen, welche Websites Sie öffnen. Geben Sie dort keine Passwörter ein und nutzen Sie nicht Ihre Bank.
 
 ## Wenn es nicht geklappt hat
 
-- **Dort wurde kein funktionierender Server gefunden.** Klicken Sie auf **Weitere suchen**, auf einem Android-Handy auf **Weiter suchen**. Oder wählen Sie ein benachbartes Land, dessen Server gerade funktionieren.
+- **Dort wurde kein funktionierender Server gefunden.** Klicken Sie auf **Weitere suchen**, auf einem Android-Handy auf **Weiter suchen**. Oder wählen Sie ein anderes Land daneben, das gerade funktioniert.
 - **Der Server ist langsam.** Klicken Sie auf **Anderer Server**. Die App nimmt den nächsten Server im selben Land.
 - **Sie brauchen jeden Tag dasselbe Land.** Kostenlose Server kommen und gehen. [Ein eigener Proxy](own-proxy.de.md) in diesem Land ist zuverlässiger.
 

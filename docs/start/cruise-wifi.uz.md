@@ -17,7 +17,7 @@ Kruiz kemasidagi sun’iy yo‘ldosh Wi-Fi ko‘pincha VPN’ni cheklaydi, tarif
 2. Hamma narsani hali qirg‘oq Wi-Fi tarmog‘ida tayyorlab oling: Proxy Workbench’ni yangilang, agar ishlatsangiz [o‘z serveringizni](i-have-a-key.uz.md) qo‘shing va serverlar zaxirasini oldindan saqlang ([Safardan oldin tayyorgarlik](before-a-trip.uz.md)).
 3. Portdan chiqishdan oldin telefonda Parvoz rejimini (Airplane Mode) yoqing va keyin Wi-Fi’ni qayta yoqing, shunda qimmat dengiz mobil roumingiga ulanib qolmaysiz.
 4. Kema Wi-Fi tarmog‘iga ulaning va avval uning kirish sahifasidan o‘ting ([Mehmonxona, kafe yoki aeroport Wi-Fi tarmog‘i](hotel-wifi.uz.md)).
-5. Agar kruiz kompaniyangiz VPN’ga ruxsat bersa, **Ulanish** (**Connect**) tugmasini bosing. Sun’iy yo‘ldosh aloqasida kechikish katta bo‘lishini kutib turing va cheklangan tarifda katta yuklamalar yoki avtomatik yangilanishlardan saqlaning.
+5. Agar kruiz kompaniyangiz VPN’ga ruxsat bersa, **Ulanish** tugmasini bosing. Sun’iy yo‘ldosh aloqasida kechikish katta bo‘lishi mumkin, cheklangan tarifda esa katta yuklamalar yoki avtomatik yangilanishlardan saqlaning.
 
 Begonalarning bepul serverlari orqali parol kiritmang va bankingizni ochmang ([Bu qanchalik xavfsiz?](is-it-safe.uz.md)).
 

@@ -33,17 +33,20 @@
 
   // Fallback chains keep only ways that fit the visitor's answers.
   const CHAINS = {
-    hiddify: ['hiddify', 'karing', 'wifi', 'home-gateway', 'own-key'],
-    'hiddify-nopc': ['hiddify', 'karing'],
-    'karing-nopc': ['karing', 'hiddify'],
-    wifi: ['wifi', 'hiddify', 'karing', 'home-gateway', 'own-key'],
-    'home-gateway': ['home-gateway', 'wifi', 'hiddify', 'karing', 'own-key'],
-    'own-key-pc': ['own-key', 'wifi', 'home-gateway', 'hiddify', 'karing'],
-    'own-key-nopc': ['own-key', 'karing', 'hiddify'],
+    'sing-box': ['sing-box', 'karing', 'hiddify', 'wifi', 'home-gateway', 'own-key'],
+    'sing-box-nopc': ['sing-box', 'karing', 'hiddify'],
+    hiddify: ['hiddify', 'karing', 'sing-box', 'wifi', 'home-gateway', 'own-key'],
+    'hiddify-nopc': ['hiddify', 'karing', 'sing-box'],
+    'karing-nopc': ['karing', 'hiddify', 'sing-box'],
+    wifi: ['wifi', 'sing-box', 'hiddify', 'karing', 'home-gateway', 'own-key'],
+    'home-gateway': ['home-gateway', 'wifi', 'sing-box', 'hiddify', 'karing', 'own-key'],
+    'own-key-pc': ['own-key', 'wifi', 'home-gateway', 'sing-box', 'karing', 'hiddify'],
+    'own-key-nopc': ['own-key', 'sing-box', 'karing', 'hiddify'],
   };
 
   // Direct hash entries pre-fill the matching canonical answers so sharing a link works cleanly.
   const HASH_PRESETS = {
+    'sing-box': { pc: 'no', key: 'no', open: null, chain: 'sing-box-nopc', step: 0 },
     hiddify: { pc: 'no', key: 'no', open: null, chain: 'hiddify-nopc', step: 0 },
     karing: { pc: 'no', key: 'no', open: null, chain: 'karing-nopc', step: 0 },
     'own-key': { pc: 'no', key: 'yes', open: null, chain: 'own-key-nopc', step: 0 },
@@ -64,10 +67,10 @@
     if (state.key === 'yes') {
       return { needOpen: false, way: 'own-key', chainKey: state.pc === 'yes' ? 'own-key-pc' : 'own-key-nopc' };
     }
-    if (state.pc === 'no') return { needOpen: false, way: 'hiddify', chainKey: 'hiddify-nopc' };
+    if (state.pc === 'no') return { needOpen: false, way: 'sing-box', chainKey: 'sing-box-nopc' };
     if (!state.open) return { needOpen: true, way: null, chainKey: null };
     if (state.open === 'browser') return { needOpen: true, way: 'wifi', chainKey: 'wifi' };
-    return { needOpen: true, way: 'hiddify', chainKey: 'hiddify' };
+    return { needOpen: true, way: 'sing-box', chainKey: 'sing-box' };
   };
 
   const syncHash = id => {
@@ -459,7 +462,7 @@
     return null;
   };
 
-  const validCountry = code => typeof code === 'string' && COUNTRY_RE.test(code) ? code : 'ALL';
+  const validCountry = code => typeof code === 'string' && COUNTRY_RE.test(code) && code !== 'XX' && code !== 'ZZ' ? code : 'ALL';
   const validApp = id => (id && Object.hasOwn(APPS, id)) ? id : 'sing-box';
 
   const listUrl = (base, country) => {
@@ -525,7 +528,7 @@
       const singBox = Number.isSafeInteger(rp.sing_box) && rp.sing_box > 0 ? rp.sing_box : 0;
       const clash = Number.isSafeInteger(rp.clash) && rp.clash > 0 ? rp.clash : 0;
       const profCountries = Array.isArray(rp.countries)
-        ? rp.countries.filter(code => typeof code === 'string' && COUNTRY_RE.test(code))
+        ? rp.countries.filter(code => typeof code === 'string' && COUNTRY_RE.test(code) && code !== 'XX' && code !== 'ZZ')
         : [];
       iphoneProfiles = { singBox, clash, countries: profCountries };
       if (Object.hasOwn(rp, 'by_format')) {
@@ -540,7 +543,7 @@
         iphoneProfiles.smart = ['json', 'yaml'].filter(ext => {
           const codes = rp.smart[ext]?.countries;
           return (ext === 'json' ? singBox : clash) > 0 && Array.isArray(codes) &&
-            codes.length <= 676 && codes.every(code => typeof code === 'string' && COUNTRY_RE.test(code));
+            codes.length <= 676 && codes.every(code => typeof code === 'string' && COUNTRY_RE.test(code) && code !== 'XX' && code !== 'ZZ');
         });
       }
     }
@@ -558,7 +561,7 @@
         return code;
       }
     };
-    const entries = Object.entries(counts || {}).filter(([code, n]) => COUNTRY_RE.test(code) && Number.isSafeInteger(n) && n > 0);
+    const entries = Object.entries(counts || {}).filter(([code, n]) => COUNTRY_RE.test(code) && code !== 'XX' && code !== 'ZZ' && Number.isSafeInteger(n) && n > 0);
     const filtered = entries.filter(([, n]) => n >= 10);
     const chosen = filtered.length ? filtered : entries;
     return chosen
@@ -661,6 +664,8 @@
   const fullSection = $('ip-full');
   const handoffSection = $('ip-handoff');
   const countrySelect = $('ip-country');
+  const countryLabelEl = $('ip-country-label');
+  const mirrorHint = $('ip-mirror-hint');
   const loadBtn = $('ip-load');
   const mirrorBox = $('ip-mirror-box');
   const mirror = $('ip-mirror');
@@ -792,11 +797,22 @@
     }
   };
 
+  let verification;
+  const selectApp = nextApp => {
+    state.app = validApp(nextApp);
+    state.unavailable = false;
+    if (!canChooseGroups()) {
+      verification?.abort();
+      verification = null;
+      state.checking = false;
+      state.smart = false;
+    }
+    render();
+  };
+
   appButtons.forEach((btn, index) => {
     btn.addEventListener('click', () => {
-      state.app = validApp(btn.dataset.app);
-      state.unavailable = false;
-      render();
+      selectApp(btn.dataset.app);
     });
     btn.addEventListener('keydown', event => {
       const rtl = getComputedStyle(btn.parentElement).direction === 'rtl';
@@ -808,14 +824,11 @@
       if (!step) return;
       event.preventDefault();
       const target = appButtons[(index + step + appButtons.length) % appButtons.length];
-      state.app = validApp(target.dataset.app);
-      state.unavailable = false;
-      render();
+      selectApp(target.dataset.app);
       target.focus();
     });
   });
 
-  let verification;
   if (smartCheck) {
     smartCheck.addEventListener('change', async () => {
       verification?.abort();
@@ -830,7 +843,7 @@
       verification = attempt;
       const data = await fetchFresh(base, attempt).catch(() => null);
       if (verification !== attempt) return;
-      if (!data && mirrorBox) mirrorBox.hidden = false;
+      if (!data && base === state.base && mirrorBox) mirrorBox.hidden = false;
       verification = null;
       state.checking = false;
       state.smartFormats = base === state.base ? data?.iphoneProfiles?.smart || [] : [];
@@ -840,7 +853,8 @@
       }
       if (data && base === state.base) {
         const stale = Date.now() - data.checkedAt.getTime() > STALE_HOURS * 36e5;
-        $('check-stale').hidden = !stale;
+        const staleNote = $('check-stale');
+        if (staleNote) staleNote.hidden = !stale;
         if (stale) {
           statusEl.hidden = loadBtn.hidden = false;
           statusEl.classList.remove('is-live', 'is-error');
@@ -859,6 +873,11 @@
   if (countrySelect) {
     countrySelect.addEventListener('change', () => {
       state.country = validCountry(countrySelect.value);
+      if (state.country !== 'ALL') {
+        verification?.abort();
+        verification = null;
+        state.checking = false;
+      }
       render();
     });
   }
@@ -979,6 +998,8 @@
       countrySelect.replaceChildren(...options);
       countrySelect.value = state.country;
       countrySelect.disabled = false;
+      countrySelect.hidden = false;
+      if (countryLabelEl) countryLabelEl.hidden = false;
     }
 
     const ageHours = (Date.now() - data.checkedAt.getTime()) / 36e5;
@@ -1043,9 +1064,17 @@
 
   if (mirror && mirrorBox) {
     mirrorBox.hidden = query.get('from') !== 'mirror';
-    if (state.step === 'open') handoffOpen.before?.(mirrorBox);
+    if (state.step === 'open') {
+      if (mirrorHint) {
+        mirrorHint.hidden = mirrorBox.hidden;
+        handoffOpen.before?.(mirrorHint, mirrorBox);
+      } else {
+        handoffOpen.before?.(mirrorBox);
+      }
+    }
     mirror.checked = false;
     mirror.addEventListener('change', () => {
+      if (mirrorHint && state.step === 'open') mirrorHint.hidden = mirrorBox.hidden || mirror.checked;
       loading?.abort();
       verification?.abort();
       loading = verification = null;
@@ -1065,6 +1094,8 @@
       countrySelect.replaceChildren(selectedCountry());
       countrySelect.value = state.country;
       countrySelect.disabled = true;
+      countrySelect.hidden = true;
+      if (countryLabelEl) countryLabelEl.hidden = true;
       loadBtn.disabled = loadBtn.hidden = false;
       loadBtn.textContent = T.country_load;
       render();

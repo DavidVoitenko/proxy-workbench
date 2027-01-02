@@ -53,7 +53,7 @@ proxy-workbench unblock ikev2 status
 proxy-workbench unblock ikev2 devices
 ```
 
-iPhone рұқсатын қайтару үшін VPN байланысын үзіп, профильді жойыңыз да, соңғы пәрменді орындаңыз.
+iPhone рұқсатын қайтарып алу үшін VPN байланысын үзіп, профильді жойыңыз да, соңғы пәрменді орындаңыз.
 
 ```sh
 proxy-workbench unblock ikev2 revoke iPhone

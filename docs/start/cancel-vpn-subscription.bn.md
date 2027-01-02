@@ -35,7 +35,7 @@ order: 7
 
 টাকা ফেরতের নিশ্চয়তা নেই: এটি কেনাকাটা ও দেশের ওপর নির্ভর করে।
 
-- **Apple:** [reportaproblem.apple.com](https://reportaproblem.apple.com/)-এ সাইন ইন করুন, **Request a refund** বেছে নিন, কারণ লিখুন, আইটেমটি বেছে নিয়ে পাঠিয়ে দিন। সাধারণত ২৪ থেকে ৪৮ ঘণ্টায় উত্তর আসে। যে চার্জ এখনো অপেক্ষমাণ আছে তার টাকা এখনো ফেরত নেওয়া যাবে না ([Apple](https://support.apple.com/en-us/118223))।
+- **Apple:** [reportaproblem.apple.com](https://reportaproblem.apple.com/)-এ সাইন ইন করুন, **Request a refund** বেছে নিন, কারণ লিখুন, আইটেমটি বেছে নিয়ে পাঠিয়ে দিন। সাধারণত ২৪ থেকে ৪৮ ঘণ্টায় উত্তর আসে। যে চার্জ এখনো অপেক্ষমাণ আছে তার টাকা ফেরত নেওয়া যাবে না ([Apple](https://support.apple.com/en-us/118223))।
 - **Google Play, কেনার ৪৮ ঘণ্টার মধ্যে:** আপনি Google থেকে টাকা ফেরত পেতে পারেন। [play.google.com](https://play.google.com/)-এ আপনার প্রোফাইল ছবিতে চাপুন, তারপর **Payments & subscriptions**, **Budget & order history**, এবং অর্ডারের পাশে **Report a problem** ([Google](https://support.google.com/googleplay/answer/15574897))। এর পরে অ্যাপের নির্মাতাকে লিখুন ([নিয়মাবলি](https://support.google.com/googleplay/answer/15574908))।
 - **যে চার্জ আপনি করেননি,** তা ১২০ দিনের মধ্যে Google-কে জানাতে পারেন ([Google](https://support.google.com/googleplay/answer/2479637))।
 

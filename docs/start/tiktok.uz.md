@@ -17,7 +17,7 @@ VPN faqat tarmoq manzilingizni o‘zgartiradi. [TikTok maxfiylik siyosati](https
 
 ## Nimalarni tekshirish kerak
 
-1. Kerakli mamlakatdagi server orqali ulaning (kompyuterda **Country** (Mamlakat), Android’da **Mamlakatlar**; [Mamlakatni tanlang](choose-country.uz.md)ga qarang). Serversiz ulanmaganingizga ishonch hosil qiling (kompyuterda **On, without a server** (Yoqilgan, serversiz) yoki Android’da **Serversiz**).
+1. Kerakli mamlakatdagi server orqali ulaning (kompyuterda **Mamlakat**, Android’da **Mamlakatlar**; [Mamlakatni tanlang](choose-country.uz.md)ga qarang). Serversiz ulanmaganingizga ishonch hosil qiling (kompyuterda **Yoqilgan, serversiz** yoki Android’da **Serversiz**).
 2. Saytlar qaysi mamlakatni ko‘rayotganini tasdiqlash uchun [ulanishni tekshirish sahifasini](https://proxyworkbench.com/vpn-check.uz.html) oching.
 3. Telefonda tizim joylashuv sozlamalarini tekshiring va kerak bo‘lmasa TikTok uchun GPS ruxsatini o‘chiring.
 4. Qurilmangiz hududi, tili va vaqt mintaqasini tekshiring. TikTok’da shuningdek Account region bandini ko‘ring (Settings and privacy → Account → Account information), agar hisobingizda bu parametr mavjud bo‘lsa.
@@ -29,7 +29,7 @@ Bepul serverlarni begona odamlar yuritadi: ular orqali parollar yoki hisob ma’
 ## Ishlamasa
 
 - Lenta baribir o‘sha-o‘sha ko‘rinmoqda. For You lentasi faqat mamlakatingizga emas, balki nimalarni tomosha qilishingiz, yoqtirishingiz va qidirishingizga ham moslashadi.
-- TikTok bu serverda yuklanishni rad etmoqda. **Another server** (Boshqa server)ni bosing yoki boshqa mamlakatni tanlang. Ayrim umumiy bepul manzillar bloklangan.
+- TikTok bu serverda yuklanishni rad etmoqda. **Boshqa server**ni bosing yoki boshqa mamlakatni tanlang. Ayrim umumiy bepul manzillar bloklangan.
 - Ilovada hech narsa yordam bermayapti. VPN ulangan holda veb-versiyani yangi maxfiy brauzer yorlig‘ida sinab ko‘ring yoki hisob hududi shartlarini [TikTok yordam markazi](https://support.tiktok.com/)dan tekshiring.
 
 Biror narsa ishlamayaptimi? Sun’iy intellektdan so‘rang yoki loyihaga [Telegram](https://t.me/david1799) yoxud [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) orqali yozing.

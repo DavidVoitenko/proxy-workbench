@@ -178,7 +178,9 @@
       const live = $('.live-now', lists);
       if (!live || !servers) return;
       const serverCount = Number.isInteger(servers.servers) ? servers.servers : servers.published;
-      const countryCount = servers.countries && typeof servers.countries === 'object' ? Object.keys(servers.countries).length : servers.countries;
+      const countryCount = servers.countries && typeof servers.countries === 'object' && !Array.isArray(servers.countries)
+        ? Object.entries(servers.countries).filter(([code, n]) => /^[A-Z]{2}$/.test(code) && code !== 'XX' && code !== 'ZZ' && Number.isInteger(n) && n > 0).length
+        : servers.countries;
       if (Number.isInteger(serverCount)) $('[data-count="servers"]', live).textContent = number(serverCount);
       if (Number.isInteger(countryCount)) $('[data-count="countries"]', live).textContent = number(countryCount);
       const when = $('.live-when', live);
@@ -286,27 +288,66 @@
     }, { threshold: .12 }).observe(plate);
 
     // Fetch live numbers early; if unavailable, the built-in real snapshot stays cleanly visible.
-    const read = async name => {
+    const MAX_JSON_BYTES = 1024 * 1024;
+    const validProxies = value => value && typeof value === 'object' && !Array.isArray(value) &&
+      [value.asked, value.opened, value.published].every(n => Number.isInteger(n) && n > 0);
+    const validServers = value => value && typeof value === 'object' && !Array.isArray(value) &&
+      Number.isInteger(value.published) && value.published >= 0;
+    const read = async (name, valid) => {
       for (const base of sources) {
+        const controller = typeof AbortController === 'function' ? new AbortController() : null;
+        const timer = controller ? setTimeout(() => controller.abort(), 8000) : null;
         try {
-          const answer = await fetch(base + name, { cache: 'no-cache' });
-          if (answer.ok) return await answer.json();
+          const opts = { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' };
+          if (controller) opts.signal = controller.signal;
+          const answer = await fetch(base + name, opts);
+          if (answer.status !== 200 || !answer.body) continue;
+          let payload;
+          if (typeof answer.body.getReader === 'function') {
+            const reader = answer.body.getReader();
+            const decoder = new TextDecoder('utf-8', { fatal: true });
+            let total = 0;
+            let text = '';
+            try {
+              while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                total += value.byteLength;
+                if (total > MAX_JSON_BYTES) {
+                  reader.cancel().catch(() => {});
+                  throw new Error('too_large');
+                }
+                text += decoder.decode(value, { stream: true });
+              }
+              text += decoder.decode();
+            } finally {
+              reader.releaseLock();
+            }
+            payload = JSON.parse(text);
+          } else {
+            payload = await answer.json();
+          }
+          if (!valid || valid(payload)) return payload;
         } catch { /* try next mirror */ }
+        finally {
+          if (timer !== null) clearTimeout(timer);
+          if (controller) controller.abort();
+        }
       }
       return null;
     };
     new IntersectionObserver(async ([entry], watcher) => {
       if (!entry.isIntersecting) return;
       watcher.disconnect();
-      const [proxies, servers] = await Promise.all([read('proxies.json'), read('fresh.json')]);
-      if (proxies && [proxies.asked, proxies.opened, proxies.published].every(value => Number.isInteger(value) && value > 0)) {
+      const [proxies, servers] = await Promise.all([read('proxies.json', validProxies), read('fresh.json', validServers)]);
+      if (proxies) {
         data = proxies;
         setShare(proxies);
         if (plateSeen) rollCounts();
         else setPlainCounts(proxies);
         redraw();
       }
-      if (servers && Number.isInteger(servers.published)) applyServers(servers, proxies);
+      if (servers) applyServers(servers, proxies);
     }, { rootMargin: '100% 0px' }).observe(lists);
   }
 

@@ -13,17 +13,17 @@ order: 10
 
 Ha comprado un proxy y quiere que el ordenador o el teléfono se conecte a internet a través de él, como con una VPN. No tiene que reescribir nada: la aplicación entiende una línea, una tabla, un correo con «Usuario: … Contraseña: …» y un enlace de Telegram.
 
-**El botón que necesita: Comprobar y conectar**
+**El botón que necesita: Compruebe y conecte**
 
 ## En un ordenador
 
 1. Copie todo lo que le envió el vendedor.
 2. Abra Proxy Workbench y, a la izquierda, elija **Internet**. ¿Aún no tiene la aplicación? [Descárguela](https://proxyworkbench.com/download.es.html) y [ábrala de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. Pulse **Tengo mi propio proxy** y pegue lo que ha copiado en el campo.
-4. Pulse **Comprobar y conectar**. La aplicación identifica el tipo de proxy, comprueba si puede abrir sitios a través de él y se conecta.
+4. Pulse **Compruebe y conecte**. La aplicación identifica el tipo de proxy, comprueba si puede abrir sitios a través de él y se conecta.
 5. Cuando aparezca **Está conectado**, mire el país. Si el mensaje del vendedor indicaba un país y los sitios ven otro, la aplicación se lo indicará.
 
-<img src="../assets/screenshots/open/own-proxy-checked.es.webp" alt="El mensaje del vendedor en el campo y, debajo, el botón Comprobar y conectar" width="440">
+<img src="../assets/screenshots/open/own-proxy-checked.es.webp" alt="El mensaje del vendedor en el campo y, debajo, el botón Compruebe y conecte" width="440">
 
 ## En un teléfono
 
@@ -41,7 +41,7 @@ Ha comprado un proxy y quiere que el ordenador o el teléfono se conecte a inter
 
 ## Si no ha funcionado
 
-- **«Usuario o contraseña incorrectos».** Vuelva a copiarlos. Algunos vendedores solo permiten el acceso desde una dirección de internet que haya introducido en la cuenta que tiene en su sitio web.
+- **«Usuario o contraseña incorrectos».** Vuelva a copiarlos. Algunos vendedores solo permiten el acceso desde una dirección de internet que haya introducido en su cuenta del sitio web del vendedor.
 - **El proxy no responde.** Compruebe en su cuenta que está pagado y activado.
 - **La aplicación pregunta qué tipo de proxy tiene.** Busque HTTP, HTTPS o SOCKS5 en el mensaje del vendedor y elija esa opción.
 - **SOCKS4.** La VPN no puede usar este tipo antiguo. Pida al vendedor uno SOCKS5.

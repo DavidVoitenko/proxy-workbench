@@ -21,9 +21,9 @@ Bir hizmet VPN’i reddediyorsa alan adını (örneğin bankanızın alan adın�
 
 ### 2. O uygulama açıkken VPN’i kapatın
 
-Apple’ın **Kestirmeler** (Shortcuts) uygulamasıyla ([Apple](https://support.apple.com/guide/shortcuts/apdfbdbd7123/ios)) ve **Karing** ile iki otomasyon oluşturun:
+Apple’ın **Kestirmeler** (Shortcuts) uygulaması ([Apple](https://support.apple.com/guide/shortcuts/apdfbdbd7123/ios)) ve **Karing** ile iki otomasyon oluşturun:
 
-1. **Otomasyon → + → Uygulama**: uygulamayı seçin, **Açıldığında** (Is Opened) seçeneğini seçin, **Hemen Çalıştır** (Run Immediately) seçeneğini seçin ve VPN’i kapatmak için **Karing** eylemini ekleyin.
+1. **Otomasyon → + → Uygulama**: uygulamayı belirleyin, **Açıldığında** (Is Opened) ve **Hemen Çalıştır** (Run Immediately) seçeneklerini seçin, ardından VPN’i kapatmak için **Karing** eylemini ekleyin.
 2. **Kapatıldığında** (Is Closed) seçeneğiyle **Karing**’i yeniden açan ikinci bir otomasyon oluşturun.
 
 Tüm adımlar için [iPhone’da VPN’i otomatik başlatma](iphone-auto-vpn.tr.md) rehberine bakın. O uygulama açıkken tüm iPhone trafiğinin VPN olmadan doğrudan gittiğini unutmayın.

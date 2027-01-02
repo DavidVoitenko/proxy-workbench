@@ -56,7 +56,7 @@ class PhoneSettings(unittest.TestCase):
             self.assertIn('Pairs.chosen(app.state())', screen, name)
             self.assertIn('app.state().tor()', screen, name)
             self.assertIn('Shield.unseen(app)', screen, name)
-            self.assertIn('app.confirm(t("shows_address")', screen, name)
+            self.assertRegex(screen, r'app\.confirm\((?:Lang\.)?t\("shows_address"\)', name)
 
     def test_a_selected_pair_is_protected_even_while_switching_levels(self):
         self.assertIn('Pairs.chosen(state)', source('PhoneOptions'))

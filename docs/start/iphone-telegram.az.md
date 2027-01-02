@@ -40,7 +40,7 @@ QR. Digər telefonda kodu VPN tətbiqi ilə skan edin. Bot bütün siyahıda cav
 
 ## Telegram · `/start …` · `/stop`
 
-Şəxsi bota `/start`, boşluq və birdəfəlik dəvət kodunu göndərin. Telegram-dan gələn keçiddə açar var, onu paylaşmayın. Bot sahibinin kompüteri açıq olduqda ən çox 8 saat işləyir. `/stop` yeni keçidlərin verilməsini dayandırır. Aldığınız açarı yalnız sahibi ləğv edə bilər.
+Şəxsi bota `/start`, boşluq və birdəfəlik dəvət kodunu göndərin. Telegram-dan gələn keçiddə açar var, onu paylaşmayın. Sahibinin kompüteri açıq olduqda bot ən çox 8 saat işləyir. `/stop` yeni keçidlərin verilməsini dayandırır. Aldığınız açarı yalnız sahibi ləğv edə bilər.
 
 [Proxy Workbench · Telegram (EN/RU)](../../packaging/community/telegram-bot.md)
 

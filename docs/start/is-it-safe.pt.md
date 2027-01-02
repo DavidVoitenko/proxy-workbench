@@ -22,7 +22,7 @@ Desconhecidos operam os servidores e proxies gratuitos. Não sabemos quem são e
 | Método | Quem vê os sites que você acessa | Serve para | Não serve para |
 | --- | --- | --- | --- |
 | **Servidor grátis** | O dono do servidor, que é um desconhecido. Ele também vê seu endereço. | Sites e vídeos sem fazer login | Senhas, banco, trabalho, documentos e torrents |
-| **Proxy grátis** | O dono do proxy, que é um desconhecido, e também vê seu endereço. Seu provedor também: o link para o proxy geralmente não é criptografado. | Páginas públicas e para ver como um site aparece em outro país | Senhas, banco, trabalho, documentos e torrents |
+| **Proxy grátis** | O dono do proxy, que é um desconhecido, e também vê seu endereço. Seu provedor também: a conexão com o proxy geralmente não é criptografada. | Páginas públicas e para ver como um site aparece em outro país | Senhas, banco, trabalho, documentos e torrents |
 | **Proxy ou VPN pago** | O vendedor, que também vê seu endereço e geralmente sabe quem pagou. Se o proxy não for criptografado, seu provedor também. | O que você confiaria ao vendedor | Banco e documentos, a menos que você confie no vendedor |
 | [**Seu próprio servidor**](own-server.pt.md) | A empresa de hospedagem vê para onde vai o tráfego do servidor e geralmente sabe quem paga. Não há desconhecidos. | Contas, e-mail e tarefas do dia a dia. Um banco pode recusar o endereço de um servidor. | Compartilhar com desconhecidos: tudo o que fizerem vai parecer que foi você |
 | **Sem servidor** | Seu provedor, como sempre. | Tudo o que você faz na internet normalmente, inclusive acessar o banco | Esconder seu endereço: os sites veem esse endereço |
@@ -31,7 +31,7 @@ Uma chave que alguém publica para todos em um grupo ou canal também é um serv
 
 Uma chave WARP gratuita é diferente: nesse caso, a Cloudflare, uma empresa, ocupa o lugar do dono e também vê seu endereço.
 
-Por que não usar torrents: todos que compartilham o mesmo arquivo veem o endereço do servidor, e o dono recebe as reclamações. Um programa de torrent também pode ignorar a conexão e mostrar seu endereço.
+Por que não usar torrents: todos que compartilham o mesmo arquivo veem o endereço do servidor, e o dono recebe as reclamações. Um programa de torrent também pode ignorar a conexão e mostrar seu próprio endereço.
 
 ## O que protege você
 
@@ -70,7 +70,7 @@ Se o endereço do site estava correto e o navegador não marcou a página como �
 ## Onde encontrar isso no aplicativo
 
 - **No computador:** **Internet → Todos os métodos e ajustes → É seguro?** O mesmo link fica na pergunta antes dos servidores gratuitos e abaixo da lista de proxies.
-- **No celular Android:** **Mais → Ajuda → É seguro?**
+- **No celular Android:** **Mais → Ajuda → Quão seguro é?**
 
 ## Se ter uma VPN no celular coloca você em risco
 

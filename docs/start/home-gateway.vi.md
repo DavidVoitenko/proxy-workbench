@@ -146,7 +146,7 @@ Với các thiết bị này, container chặn các trang web người lớn: kh
 PW_VPN_BLOCK_ADS='yes'
 ```
 
-Với mọi thiết bị, container chặn tên miền quảng cáo và theo dõi, dùng chung danh sách với công tắc **Block ads and trackers** (Chặn quảng cáo và trình theo dõi) trong ứng dụng trên máy tính. Cách này hữu ích cho TV vì không cài được trình chặn quảng cáo. Quảng cáo đi từ cùng địa chỉ với video, chẳng hạn trên YouTube, vẫn sẽ hiện. Nếu một ứng dụng ngừng hoạt động, hãy xóa dòng này.
+Với mọi thiết bị, container chặn tên miền quảng cáo và theo dõi, dùng chung danh sách với công tắc **Chặn quảng cáo và trình theo dõi** trong ứng dụng trên máy tính. Cách này hữu ích cho TV vì không cài được trình chặn quảng cáo. Quảng cáo đi từ cùng địa chỉ với video, chẳng hạn trên YouTube, vẫn sẽ hiện. Nếu một ứng dụng ngừng hoạt động, hãy xóa dòng này.
 
 ### Chơi game
 

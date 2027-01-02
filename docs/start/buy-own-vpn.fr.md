@@ -17,7 +17,7 @@ order: 29
 
 Vous louez un petit serveur et Proxy Workbench le transforme en VPN réservé à votre usage. La location coûte environ 2 à 7 dollars ou euros par mois ; l’application est gratuite. Vous n’avez pas besoin de terminal sur votre ordinateur. Il faudra peut-être coller une ou deux commandes prêtes à l’emploi dans la console du serveur, sur le site de l’hébergeur.
 
-**Le bouton qu’il vous faut : Un VPN personnel et sûr**. Il se trouve dans la page **Outils** et sous **Internet → Toutes les méthodes et réglages**.
+**Le bouton qu’il vous faut : Un VPN personnel et sûr**. Il se trouve sur la page **Outils** et sous **Internet → Toutes les méthodes et réglages**.
 
 ## Est-ce nécessaire ?
 
@@ -61,14 +61,14 @@ Certains sites, parfois même une banque, reconnaissent les adresses des centres
 - La plupart des hébergeurs acceptent les cartes et PayPal. Tous n’acceptent pas les cryptomonnaies.
 - Votre carte bancaire peut être refusée à l’étranger. Vérifiez les moyens de paiement sur le site de l’hébergeur avant de saisir vos coordonnées.
 - Les cartes virtuelles et prépayées sont parfois refusées.
-- Un nouvel utilisateur devra peut-être confirmer son numéro de téléphone ou présenter un document. Indiquez vos vrais renseignements : une commande avec des informations inventées ou celles d’une autre personne peut être annulée.
+- Un nouveau client devra peut-être confirmer son numéro de téléphone ou présenter un document. Indiquez vos vrais renseignements : une commande avec des informations inventées ou celles d’une autre personne peut être annulée.
 - Désactivez le VPN et le proxy pendant la commande. Certains hébergeurs le demandent.
 
 ## Faire un essai à petit prix
 
 1. Choisissez un paiement à l’heure. Un serveur loué pour une soirée coûte quelques centimes.
 2. Configurez-le et ouvrez les sites dont vous avez besoin.
-3. Il ne vous convient pas ? Cliquez sur **Supprimer** le serveur sur le site de l’hébergeur. Un serveur simplement éteint reste payant.
+3. Il ne vous convient pas ? **Supprimez** le serveur sur le site de l’hébergeur. Un serveur simplement éteint reste payant.
 
 Pas de paiement à l’heure ? Vérifiez si l’hébergeur rembourse et prenez un mois.
 
@@ -149,9 +149,9 @@ Sur téléphone : après la configuration, appuyez sur **Afficher le code sur un
 
 - **« Le serveur n’a pas laissé l’application se connecter. »** Vérifiez le nom d’utilisateur et la clé. Appuyez de nouveau sur **Créer une clé pour le serveur** : c’est la même clé. Collez la commande dans la console du serveur. Dans l’application, le nom doit être celui utilisé pour ouvrir la console.
 - **La console demande un mot de passe.** Il se trouve dans le panneau d’hébergement ou dans le message reçu ; vous pouvez souvent le réinitialiser sur le site. La console ne permet pas de coller du texte ? Saisissez la commande.
-- **Le serveur est configuré, mais ne répond pas depuis chez vous.** L’hébergeur a son propre pare-feu. Ouvrez les ports indiqués par l’application sur son site. Au départ, Amazon Lightsail n’ouvre que les ports 22 et 80 pour Ubuntu et Debian.
+- **« Le serveur est configuré, mais ne répond pas depuis chez vous. »** L’hébergeur a son propre pare-feu. Ouvrez les ports indiqués par l’application sur son site. Au départ, Amazon Lightsail n’ouvre que les ports 22 et 80 pour Ubuntu et Debian.
 - **« Ce serveur ne convient pas »** ou **« Un autre programme occupe déjà un port sur le serveur ».** Réinstallez Ubuntu ou Debian sans autre programme depuis le panneau d’hébergement. Tout ce qui se trouvait sur le serveur sera effacé.
-- **Un site voulu refuse la connexion.** Essayez un autre pays ou un autre hébergeur. Les services d’IA ont leur [propre vérification](ai-services.fr.md).
+- **Un site dont vous avez besoin refuse la connexion.** Essayez un autre pays ou un autre hébergeur. Les services d’IA ont leur [propre vérification](ai-services.fr.md).
 - **Vous n’en avez plus besoin.** Supprimez le serveur sur le site de l’hébergeur, sinon vous continuerez à payer.
 
 Autres questions : [Configurer votre propre serveur](own-server.fr.md).
@@ -187,7 +187,7 @@ Les critères sont les mêmes : prix affiché sur le site sans compte, petite pr
 | [IPRoyal](https://iproyal.com/pricing/residential-proxies/) [2](https://iproyal.com/pricing/datacenter-proxies/) [3](https://iproyal.com/pricing/mobile-proxies/) [4](https://help.iproyal.com/en/articles/7222680-what-payment-methods-do-you-offer) [5](https://help.iproyal.com/en/articles/7215815-what-is-your-refund-policy-for-residential-proxies) | 5 adresses personnelles pour 9 $ pendant 30 jours | 7,35 $/Go | 10,11 $ par jour ou 130 $ pour 30 jours, une adresse | Cartes, PayPal, Google Pay, Apple Pay, Alipay, cryptomonnaie | Avec PayPal : justificatif d’identité | Pour le résidentiel : remboursement sous 24 h si le proxy ne fonctionne pas et si vous avez utilisé au plus 100 Mo. Cryptomonnaies non remboursées |
 | [Oxylabs](https://oxylabs.io/pricing/residential-proxy-pool) [2](https://oxylabs.io/pricing/datacenter-proxies) [3](https://oxylabs.io/products/residential-proxy-pool) [4](https://developers.oxylabs.io/help-center/billing-and-payments/what-forms-of-payment-do-you-accept) [5](https://oxylabs.io/products/mobile-proxies/pricing) [6](https://oxylabs.io/kyc-and-safety) | 1 $ par adresse et par mois | 5 $/Go | 7,50 $/Go | Cartes, PayPal, Google Pay, Apple Pay. Pas de cryptomonnaie | Formulaire obligatoire : nom de l’entreprise, coordonnées, usage prévu. Le vendeur dit refuser au moins un quart des demandes | Offre minimale à 15 $ par mois, sans remboursement. Essai gratuit sur demande seulement |
 | [Proxy-Seller](https://proxy-seller.com/) [2](https://proxy-seller.com/price/) [3](https://proxy-seller.com/return/) | À partir de 0,49 $ l’adresse ; durée précisée dans la commande | 3,50 $/Go | À partir de 10 $ l’adresse ; durée précisée dans la commande | Cartes, PayPal, cryptomonnaie | Rien trouvé dans les pages consultées | Remboursement ou remplacement du proxy sous 24 h s’il ne fonctionne pas |
-| [Rayobyte](https://rayobyte.com/pricing/) [2](https://portal.rayobyte.com/en/support/solutions/articles/64000256657-what-payment-methods-do-you-accept-) [3](https://portal.rayobyte.com/en/support/solutions/articles/64000256660-does-rayobyte-process-refunds-) | 2,50 $ par adresse aux États-Unis et par mois, à partir de 5 adresses | 3,50 $/Go | À partir de 250 $ par mois | Cartes, PayPal. Pas de cryptomonnaie | Rien trouvé dans les pages consultées | Essai gratuit sans carte. Centre de données : remboursement sous 2 jours |
+| [Rayobyte](https://rayobyte.com/pricing/) [2](https://portal.rayobyte.com/en/support/solutions/articles/64000256657-what-payment-methods-do-you-accept-) [3](https://portal.rayobyte.com/en/support/solutions/articles/64000256660-does-rayobyte-process-refunds-) | 2,50 $ par mois et par adresse aux États-Unis, à partir de 5 adresses | 3,50 $/Go | À partir de 250 $ par mois | Cartes, PayPal. Pas de cryptomonnaie | Rien trouvé dans les pages consultées | Essai gratuit sans carte. Centre de données : remboursement sous 2 jours |
 | [Webshare](https://www.webshare.io/pricing) | 100 adresses partagées pour 2,99 $ par mois | 3,50 $/Go | Non indiqué | Cartes ; Google Pay et Apple Pay sur téléphone | Rien trouvé dans les pages consultées | 10 adresses partagées et 1 Go par mois gratuits, sans carte. Remboursement sous 2 jours avec peu de trafic |
 
 <!-- /sellers: proxies -->
@@ -199,7 +199,7 @@ Nous n’avons rien deviné : « non indiqué » signifie que les pages consult�
 1. Achetez la plus petite quantité : une adresse, un gigaoctet ou une journée.
 2. Sur ordinateur, appuyez sur **J’ai déjà un proxy** ; sur Android, ouvrez **Plus → Mon serveur ou proxy**. Collez la ligne du vendeur et appuyez sur **Vérifier et se connecter**.
 3. Sur la page [Vitesse et réputation](../vpn/speed-and-cleanliness.md), vérifiez le pays, la vitesse et les listes qui mentionnent l’adresse.
-4. Ouvrez le site souhaité. Il fonctionne depuis un jour ou deux ? Vous pouvez alors en acheter davantage.
+4. Ouvrez le site souhaité. Il fonctionne pendant un jour ou deux ? Vous pouvez alors en acheter davantage.
 
 Ça ne fonctionne pas ? Écrivez aussitôt au vendeur : le délai de remboursement n’est souvent que d’un ou deux jours.
 

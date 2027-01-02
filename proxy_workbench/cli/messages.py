@@ -176,8 +176,8 @@ def explain(exc, stage):
         return tr('Проверьте --input, права чтения, кодировку UTF-8 и ограничения размера списка.',
                   'Check --input, read permissions, UTF-8 encoding and list size limits.')
     if stage == 'source check':
-        return tr('Проверьте ID или адрес источника и --source-format. Для source check используйте txt или json.',
-                  'Check the source ID or URL and --source-format. Use txt or json with source check.')
+        return tr('Проверьте ID или адрес источника и --source-format. Список адресов построчно — line, данные JSON — json-records.',
+                  'Check the source ID or URL and --source-format. A list with one address in a line is line, JSON data is json-records.')
     if stage == 'config':
         return tr('Проверьте --url, --config или --check-bundle. Нужна доступная цель HTTP(S) без данных входа и корректные правила ответа.',
                   'Check --url, --config or --check-bundle. Supply an HTTP(S) target without credentials and valid response rules.')

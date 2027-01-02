@@ -218,12 +218,12 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
         <div class="api-card-row">
           <span class="api-method-tag">GET</span>
           <span class="api-title-text" data-i18n="api.label">API for your programs:</span>
-          <code id="api-example">http://127.0.0.1:8765/random?format=txt</code>
+          <code id="api-example">http://127.0.0.1:8765/proxies?limit=50&amp;format=txt</code>
           <button class="button chip copy-action-btn" id="copy-api">
             <span class="btn-icon"><svg class="pw-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="11" height="12" rx="2.2"/><path d="M16 8V6a2.2 2.2 0 0 0-2.2-2.2H6A2.2 2.2 0 0 0 3.8 6v8.8A2.2 2.2 0 0 0 6 17h2"/></svg></span>
             <span class="btn-text" data-i18n="api.copy">Copy</span>
           </button>
         </div>
-        <small class="api-hint" data-i18n="api.hint">Returns the latest export, filtered by protocol, country, latency and anonymity. See README → Local API.</small>
+        <small class="api-hint" data-i18n="api.hint">Gives the latest export. You can add country, protocol, max_latency, anonymity, limit and format (txt or json). With /random in place of /proxies you get one address.</small>
       </div>
     </section>

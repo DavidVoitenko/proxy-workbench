@@ -25,11 +25,11 @@ O Roblox não abre, não carrega jogos ou perde a conexão na sua rede.
 
 1. Abra o [Workbench VPN](phone-android.pt.md) e toque em **Conectar**. Confira se ele conectou por um servidor, não em **Sem servidor**.
 2. Toque em **Mais**, depois em **Jogos e chamadas**, e pressione **Buscar servidor para jogos** (ou escolha **Para quê: tudo** → **Jogos** na tela inicial).
-3. Para enviar só o Roblox pela VPN, marque o jogo em **Só o jogo usa a VPN**. Os outros apps saem direto e veem seu endereço real.
+3. Se concordar em deixar os apps não marcados se conectarem direto e exporem o seu endereço aos sites, marque o Roblox em **Só o jogo usa a VPN**. Revise os outros apps marcados e toque em **Reconectar**, se esse botão aparecer.
 
 ## O que dizem as regras do Roblox
 
-O Roblox detecta a localização da sua conta automaticamente pelos sinais do aparelho, incluindo o seu endereço IP ([Roblox Account Location](https://en.help.roblox.com/hc/en-us/articles/23030386766484-Account-Location)). Antes de conectar, leia os [Termos de Uso do Roblox](https://en.help.roblox.com/hc/en-us/articles/115004647846-Roblox-Terms-of-Use) e os [Padrões da Comunidade](https://about.roblox.com/community-standards), pois mudanças rápidas de local podem disparar verificações de segurança ou restrições na conta. Servidores grátis são mantidos por desconhecidos: não digite senhas nem dados de pagamento por eles ([É seguro?](is-it-safe.pt.md)).
+O Roblox detecta a localização da sua conta automaticamente pelos sinais do aparelho, incluindo o seu endereço IP ([Roblox Account Location](https://en.help.roblox.com/hc/en-us/articles/23030386766484-Account-Location)). Antes de conectar, leia os [Termos de Uso do Roblox](https://en.help.roblox.com/hc/en-us/articles/115004647846-Roblox-Terms-of-Use) e os [Padrões da Comunidade](https://about.roblox.com/community-standards), pois mudanças rápidas de localização podem disparar verificações de segurança ou restrições na conta. Servidores grátis são mantidos por desconhecidos: não digite senhas nem dados de pagamento usando esses servidores ([É seguro?](is-it-safe.pt.md)).
 
 ## Se não funcionou
 

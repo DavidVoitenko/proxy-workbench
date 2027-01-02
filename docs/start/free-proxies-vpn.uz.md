@@ -11,20 +11,18 @@ order: 11
 
 [English](free-proxies-vpn.md)
 
-**Connect** (Ulanish) tugmasi yaxshiroq variant topilmasa, baribir bepul proksilarni sinab ko‘radi. Bu sahifa aynan ularni tanlash kerak bo‘lganda, masalan bitta sayt uchun kerak.
+**Ulanish** tugmasi yaxshiroq variant topilmasa, baribir bepul proksilarni sinab ko‘radi. Bu sahifa aynan ularni tanlash kerak bo‘lganda, masalan bitta sayt uchun asqotadi.
 
-**Kerakli tugma: Find and connect (Topish va ulanish)**
+**Kerakli tugma: Topish va ulanish**
 
 ## Nima qilish kerak
 
-Kompyuterdagi dastur hozircha o‘zbek tilida mavjud emas va inglizcha ko‘rsatiladi. Shuning uchun uning tugmalari nomi bu yerda inglizcha, ma’nosi esa qavs ichida berilgan.
-
 1. Proxy Workbench’ni oching va chap tomondan **Internet**ni tanlang. Ilova hali yo‘qmi? [Yuklab oling](https://proxyworkbench.com/download.uz.html) va [xavfsiz oching](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. **All ways and settings** (Barcha usullar va sozlamalar), keyin **Free ways: without a server, Telegram** (Bepul usullar: serversiz, Telegram)ni bosing.
-3. **Free proxies found and checked by the app** (Ilova topgan va tekshirgan bepul proksilar) bo‘limini oching.
+2. **Barcha usullar va sozlamalar**, keyin **Bepul usullar: serversiz, Telegram**ni bosing.
+3. **Bepul proksilar: topish, tekshirish va ulanish** bo‘limini oching.
 4. Kerakli saytni yozing yoki maydonni bo‘sh qoldiring.
-5. **I understand the risk and will not enter passwords** (Xavfni tushunaman va parol kiritmayman) katakchasini belgilang va **Find and connect** (Topish va ulanish) tugmasini bosing. Ilova ochiq ro‘yxatlarni o‘qiydi va sanoqni ko‘rsatadi: **Checking which ones work** (Qaysilari ishlashi tekshirilmoqda).
-6. **You are connected** (Ulandingiz) yozuvi chiqqanda saytni oching.
+5. **Xavfni tushunaman va parol kiritmayman** katakchasini belgilang va **Topish va ulanish** tugmasini bosing. Ilova ochiq ro‘yxatlarni o‘qiydi va sanoqni ko‘rsatadi: **Qaysilari ishlashi tekshirilmoqda**.
+6. **Ulandingiz** yozuvi chiqqanda saytni oching.
 
 <img src="../assets/screenshots/open/free-proxies.webp" alt="Ilova tekshirilgan bepul proksilarni sanamoqda" width="440">
 
@@ -43,7 +41,7 @@ Bu proksilarni begona odamlar yuritadi. Egasi sizning manzilingizni va qaysi say
 ## Ishlamasa
 
 - **Proksi topilmadi.** Sayt maydonini bo‘sh qoldiring va tugmani yana bosing.
-- **Sekin ishlayapti.** Bepul proksilar uchun bu odatiy hol. **Find more free proxies** (Yana bepul proksilar topish)ni bosing.
+- **Sekin ishlayapti.** Bepul proksilar uchun bu odatiy hol. **Yana bepul proksilar topish** tugmasini bosing.
 - **Ishladi va to‘xtab qoldi.** Bepul proksilar oylab emas, soatlab yashaydi. Qidiruvni qaytadan boshlang.
 - **Sizga manzillarning o‘zi kerak.** [Ishlaydigan bepul proksilarni topish](find-free-proxies.uz.md) sahifasiga qarang.
 

@@ -11,9 +11,9 @@ order: 29
 
 [English](video-services.md)
 
-Un site vidéo ou une application de streaming met longtemps à charger, indique que le contenu est indisponible ou vous demande de désactiver votre VPN ou proxy.
+Un site vidéo ou une application de streaming s’arrête souvent pour charger, indique que le contenu est indisponible ou vous demande de désactiver votre VPN ou proxy.
 
-Les grandes plateformes de streaming bloquent activement les adresses connues de VPN et de centres de données à cause des licences régionales. Par exemple, l’[Aide Netflix](https://help.netflix.com/en/node/277) explique pourquoi les VPN et proxys déclenchent des erreurs de proxy et précise qu’ils ne sont pas pris en charge sur les offres avec publicité ni pour les événements en direct. Aucun VPN ne peut garantir l’accès à chaque catalogue vidéo.
+Les grandes plateformes de streaming bloquent activement les adresses connues de VPN et de centres de données à cause des licences régionales. Par exemple, l’[Aide Netflix](https://help.netflix.com/en/node/277) explique pourquoi les VPN et proxys déclenchent des erreurs de proxy et précise qu’ils ne sont pas pris en charge sur les offres avec publicité ni pour les événements en direct. Aucun VPN ne peut garantir l’accès à tous les catalogues vidéo.
 
 ## Sur un ordinateur
 
@@ -26,7 +26,7 @@ Les grandes plateformes de streaming bloquent activement les adresses connues de
 ## Sur un téléphone Android
 
 1. Ouvrez [Workbench VPN](phone-android.fr.md), touchez **Usage : tout**, puis choisissez **Vidéo** pour que l’application privilégie des serveurs plus rapides et plus stables.
-2. Choisissez un pays dans **Pays** si besoin et touchez **Se connecter**. Vérifiez **Plus** → **Sites accessibles** pour tester les sites courants.
+2. Choisissez un pays dans **Pays** si besoin et touchez **Se connecter**. Ouvrez **Plus** → **Sites accessibles** pour tester les sites courants.
 
 ## Si ça n’a pas marché
 

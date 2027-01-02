@@ -29,11 +29,11 @@ Para iPhone o iPad, vea [Una VPN gratis en un iPhone sin ordenador](iphone-witho
 - **Sin cuenta.** No hay perfiles de usuario, inicios de sesión ni servidores propios.
 - **Sin anuncios ni rastreo.** No hay banners, redes publicitarias, estadísticas de uso ni informes automáticos de fallos. Todas las direcciones a las que se conecta la aplicación figuran en [Privacidad](../privacy.md).
 - **Sin documentos.** Nunca se pide pasaporte, documento de identidad, teléfono, correo ni método de pago.
-- **Código abierto y archivos comprobados.** El código fuente está abierto ([AGPL-3.0-only](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE) en ordenador, [GPL-3.0](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE) en Android) con sumas de comprobación SHA-256 en cada versión.
+- **Código abierto y archivos comprobados.** El código fuente es abierto ([AGPL-3.0-only](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE) en ordenador, [GPL-3.0](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE) en Android) con sumas de comprobación SHA-256 en cada versión.
 
 ## Qué comprobar en cualquier VPN gratis
 
-- **¿Por qué es gratis?** Un servidor cuesta dinero. Compruebe si la aplicación gana con anuncios, vendiendo datos de navegación o con planes de pago. Proxy Workbench lee listas abiertas de servidores de terceros en lugar de mantener una red de pago.
+- **¿Por qué es gratis?** Un servidor cuesta dinero. Compruebe si la aplicación gana dinero con anuncios, vendiendo datos de navegación o con planes de pago. Proxy Workbench lee listas abiertas de servidores de terceros en lugar de mantener una red de pago.
 - **Permisos de la aplicación.** En Android, **Workbench VPN** solo pide el permiso de VPN, la cámara únicamente para códigos QR y sus propias actualizaciones ([guía de permisos](android-permissions.es.md)).
 - **Salida limpia y control.** Prefiera herramientas de código abierto que permitan [desactivar o eliminar la VPN](turn-off-vpn.es.md) sin restos y cambiar a [su propio servidor](own-server.es.md) cuando necesite confianza.
 
@@ -53,6 +53,6 @@ Sí. En Android 8 o superior, instale **Workbench VPN** desde la página de desc
 
 - **Su sistema avisa sobre una descarga sin firmar.** Compare la suma SHA-256 en la página de descarga antes de abrirla ([detalles](../program/download-warnings.md#if-your-system-warns-about-a-download)).
 - **Ningún servidor gratuito respondió.** Pulse **Volver a intentarlo**, pruebe otro país o lea [No funciona](it-does-not-work.es.md).
-- **Necesita banca o inicios de sesión en cuentas.** Los servidores gratuitos pertenecen a desconocidos; use en su lugar [su propio servidor](own-server.es.md).
+- **Necesita usar la banca en línea o iniciar sesión en cuentas.** Los servidores gratuitos pertenecen a desconocidos; use en su lugar [su propio servidor](own-server.es.md).
 
 ¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o en [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

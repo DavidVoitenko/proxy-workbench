@@ -32,7 +32,7 @@ Diese Seite ist für alle, die Skripte schreiben oder Abläufe automatisieren. I
 
 ## Wenn Sie mehr brauchen
 
-- **Prüfungen aus einem Programm starten und Ergebnisse lesen.** Schalten Sie oben **Erweiterter Modus** ein, öffnen Sie **API-Schlüssel** und klicken Sie auf **Ersten Schlüssel ausstellen**. Der geheime Schlüssel wird nur einmal angezeigt. Danach hilft Ihnen die [API-Anleitung](../automation/api.md) (auf Englisch).
+- **Prüfungen aus einem Programm starten und Ergebnisse lesen.** Schalten Sie oben **Erweiterter Modus** ein, öffnen Sie **Schlüssel** und klicken Sie auf **Ersten Schlüssel ausstellen**. Der geheime Schlüssel wird nur einmal angezeigt. Danach hilft Ihnen die [API-Anleitung](../automation/api.md) (auf Englisch).
 - **Ein KI-Agent.** Ein lokaler MCP-Server sagt ihm, wie viele Proxys funktionieren und wie weit eine Prüfung ist. Er darf nur lesen, bis Sie ihm mehr erlauben. [MCP-Anleitung](../automation/mcp-status.md) (auf Englisch)
 - **n8n.** Installieren Sie auf Ihrem eigenen n8n-Server den Community-Node `n8n-nodes-proxy-workbench`. [n8n-Anleitung](../automation/n8n.md) (auf Englisch)
 

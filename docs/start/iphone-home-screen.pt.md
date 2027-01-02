@@ -45,7 +45,7 @@ Abra a página pelo ícone e, em **Adicionar à Tela de Início**, ative **Guard
 - **Sem internet?** Conecte-se ao Wi-Fi ou ative os dados celulares e toque em **Verificar VPN**.
 - **A lista tem mais de um dia?** Toque em **Atualizar lista** e atualize o perfil no sing-box.
 
-1. Se a importação falhar, abra a seção **Não funcionou?** e cole o endereço em um novo perfil remoto no sing-box. Dê a ele o nome **Proxy Workbench**.
+1. Se a importação falhar, abra a seção **Não funcionou?** e copie o endereço para um novo perfil remoto no sing-box. Dê a ele o nome **Proxy Workbench**.
 2. Se o atalho falhar, confira o nome e o perfil. Tente ativar a VPN pelo sing-box.
 3. Atualize a lista de países e tente outro perfil. Veja [VPN no iPhone sem computador](iphone-without-computer.pt.md).
 

@@ -59,7 +59,8 @@ public final class Updates {
 
         public String file(String version) { return file(version, ""); }
         /** The files of a spare place lie in a commit. It never changes, so no cache can mix two versions there. */
-        String file(String version, String commit) { return folder.replace("{commit}", commit).replace("{version}", version) + fileName(version); }
+        String file(String version, String commit) { return file(version, commit, fileName(version)); }
+        String file(String version, String commit, String name) { return folder.replace("{commit}", commit).replace("{version}", version) + name; }
         public String catalog() { return catalogUrl != null ? catalogUrl : folder + "updates.json"; }
         public String sums(String version) { return folder.replace("{version}", version) + SUMS; }
     }
@@ -146,7 +147,14 @@ public final class Updates {
     }
 
     /** A place of the project beside GitHub, which only somebody who has switched it on gets. */
-    private static boolean spare(Mirror mirror) { return mirror.requireSums && mirror != GITHUB; }
+    static boolean spare(Mirror mirror) { return mirror.requireSums && mirror != GITHUB; }
+
+    /** The signed note of a spare place, or null if it is not a spare place, unreachable, or invalid. */
+    static SpareNote spareNote(Mirror mirror, Source source) {
+        if (!spare(mirror)) return null;
+        Object word = newest(mirror, source);
+        return word instanceof SpareNote ? (SpareNote) word : null;
+    }
 
     public static Found check(long installed, List<Mirror> mirrors, Source source) { return check(installed, mirrors, source, Collections.emptySet()); }
 

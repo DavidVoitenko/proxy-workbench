@@ -47,6 +47,6 @@ VLESS는 [OpenClash](https://github.com/vernesong/OpenClash)와 호환되는 Mih
 
 켜기 전에 DNS, IPv6, 터널이 끊겼을 때 트래픽을 차단하는 옵션을 확인하세요. 그렇지 않으면 공유기가 트래픽을 직접 보낼 수 있어요. 가능하면 기기 하나부터 시작하세요. [주소를 확인하고](check-connection.ko.md) VPN 서버 연결을 끊었을 때 새 페이지가 열리지 않는지 확인하세요.
 
-되돌리려면 새로 만든 기기 규칙을 지우고 새 프로필을 끄고 삭제한 뒤 원래 경로, 방화벽, DNS를 복원하세요. OpenWrt에서는 `ifdown pwhome`으로 해당 이름으로 만든 인터페이스만 중지해요. OpenClash는 중지하고 이전 파일과 모드로 되돌리세요. MikroTik에서는 끄기 전에 인터페이스 이름을 확인하세요. 전체 백업을 복원하면 나중 변경 사항도 함께 되돌아가고 공유기가 재부팅돼요. 먼저 `steps.txt`의 개별 단계를 읽어 보세요.
+되돌리려면 새로 만든 기기 규칙을 지우고 새 프로필을 끄고 삭제한 뒤 원래 경로, 방화벽, DNS를 복원하세요. OpenWrt에서는 `ifdown pwhome`으로 해당 이름으로 만든 인터페이스만 중지해요. OpenClash는 중지하고 이전 파일과 모드로 되돌리세요. MikroTik에서는 끄기 전에 인터페이스 이름을 확인하세요. 전체 백업을 복원하면 이후 변경 사항도 함께 되돌아가고 공유기가 재부팅돼요. 먼저 `steps.txt`의 개별 단계를 읽어 보세요.
 
 잘 안 되나요? AI에 물어보거나 [Telegram](https://t.me/david1799) 또는 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions)에서 프로젝트에 문의하세요.

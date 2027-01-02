@@ -144,7 +144,7 @@ Bu qurilmalar uchun konteyner kattalar saytlarini rad etadi: ochiq [Stiven Blek 
 PW_VPN_BLOCK_ADS='yes'
 ```
 
-Barcha qurilmalar uchun konteyner reklama va kuzatuvchilar nomlarini rad etadi, kompyuter dasturidagi **Block ads and trackers** (Reklama va kuzatuvchilarni bloklash) tugmasi bilan bir xil ro‘yxatdan foydalanadi. Bu reklama bloklagich o‘rnatib bo‘lmaydigan televizorlarda yordam beradi. YouTube’dagidek video bilan bitta manzildan keladigan reklamalar qoladi. Biror ilova ishlamay qolsa, bu qatorni olib tashlang.
+Barcha qurilmalar uchun konteyner reklama va kuzatuvchilar nomlarini rad etadi, kompyuter dasturidagi **Reklama va kuzatuvchilarni bloklash** tugmasi bilan bir xil ro‘yxatdan foydalanadi. Bu reklama bloklagich o‘rnatib bo‘lmaydigan televizorlarda yordam beradi. YouTube’dagidek video bilan bitta manzildan keladigan reklamalar qoladi. Biror ilova ishlamay qolsa, bu qatorni olib tashlang.
 
 ### O‘yinlar
 

@@ -42,7 +42,7 @@ Repetir a verificação nunca estraga as cópias salvas. Se outra ferramenta alt
 
 **Computador de trabalho ou gerenciado.** Se houver políticas de grupo, perfis MDM ou regras NRPT, o cartão fica apenas no modo de verificação. Fale com o administrador.
 
-**O próprio Proxy Workbench.** Se a conexão, proteção ou recuperação do próprio app estiver ativa, o cartão apenas verifica para não interferir na restauração dele. Para remover tudo o que o Proxy Workbench ajustou, veja [Remover o app](remove-the-app.pt.md).
+**O próprio Proxy Workbench.** Se a conexão, a proteção ou a recuperação do próprio app estiver ativa, o cartão apenas verifica para não interferir na restauração dele. Para remover tudo o que o Proxy Workbench ajustou, veja [Remover o app](remove-the-app.pt.md).
 
 ## 3. O proxy volta a ligar sozinho
 
@@ -76,6 +76,6 @@ Códigos compatíveis:
 - **789:** Falha na negociação de segurança L2TP/IPsec. Abra as propriedades da VPN → **Segurança** → **Configurações avançadas**. Confira o método de autenticação, o certificado ou a chave compartilhada com o administrador.
 - **806:** O servidor respondeu, mas o túnel falhou. No PPTP, peça ao administrador para verificar o GRE (protocolo 47). Nas configurações de VPN, escolha outro tipo se seu provedor oferecer.
 - **809:** O servidor VPN não respondeu a tempo. Abra VPN → **Opções avançadas** → **Editar** e confira o endereço. No IPsec, peça ao administrador para verificar as portas UDP 500 e 4500.
-- **868:** O DNS não encontrou o endereço do servidor. Abra VPN → **Opções avançadas** → **Editar** e confira o nome. Se estiver certo, clique em **Verificar** no cartão de reparo e cheque o DNS.
+- **868:** O DNS não encontrou o nome do servidor. Abra VPN → **Opções avançadas** → **Editar** e confira o nome. Se estiver certo, clique em **Verificar** no cartão de reparo e verifique o DNS.
 
 Algo não funcionou? Pergunte a uma IA ou escreva para o projeto no [Telegram](https://t.me/david1799) ou no [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

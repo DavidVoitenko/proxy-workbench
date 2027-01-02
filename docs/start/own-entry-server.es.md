@@ -2,7 +2,7 @@
 layout: guide
 lang: es
 title: "Su propio servidor de entrada para una red con sitios aprobados"
-description: "Pruebe una dirección antes de pagar más y una dos servidores para crear una salida."
+description: "Pruebe una dirección antes de pagar más y conecte dos servidores para tener una sola salida."
 entrance: expert
 order: 32
 ---
@@ -29,19 +29,19 @@ Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la apl
 4. **Alquilar un servidor dentro del país.** Contrate el más barato, por horas. La aplicación muestra una línea que empieza por `ssh-ed25519`: péguela donde el pedido solicite una clave SSH. Escriba la dirección del servidor nuevo y pulse **Continuar**.
 5. **Comprobar su dirección.** Vuelva a conectarse al punto de acceso del teléfono y pulse **Comprobar desde este ordenador**. Esta comprobación decide.
    - **Se puede acceder a la dirección.** Vaya al paso 6.
-   - **No se puede.** Contrate primero una dirección nueva y luego elimine el servidor antiguo. De lo contrario, podrían asignarle otra vez la misma. Escriba la dirección nueva y pulse **Tomar otra dirección**.
-6. **Configure el servidor.** Conecte el ordenador a su internet habitual y pulse **Empezar a configurar**. Compare la huella con la que aparece en la web de alojamiento. ¿Coinciden? Pulse **Son iguales**, lea la lista de cambios y pulse **Configurar el servidor**.
+   - **No se puede.** Contrate primero una dirección nueva y luego elimine el servidor antiguo. De lo contrario, podrían asignarle otra vez la misma. Escriba la dirección nueva y pulse **Obtener otra dirección**.
+6. **Configurar el servidor.** Conecte el ordenador a su internet habitual y pulse **Empezar a configurar**. Compare la huella con la que aparece en la web de alojamiento. ¿Coinciden? Pulse **Son iguales**, lea la lista de cambios y pulse **Configurar el servidor**.
 7. **Comprobar los dos servidores juntos.** Vuelva a conectarse al punto de acceso y pulse **Comprobar desde este ordenador**. Cuando aparezca **Todo funciona**, pulse **Conectar**.
 
 <!-- screenshot: ../assets/screenshots/open/entry-check.png | alt: La aplicación indica si la red permite el acceso a la dirección del servidor de entrada -->
 
-**Una cosa que debe saber.** Decida de antemano cuánto está dispuesto a perder. La aplicación suma lo que ha pagado para que vea cuánto ha gastado.
+**Algo que debe saber.** Decida de antemano cuánto está dispuesto a perder. La aplicación suma lo que ha pagado para que vea cuánto ha gastado.
 
 ## Si no ha funcionado
 
-- **No se aceptaron tres direcciones seguidas.** Pulse **Otro proveedor** o pare aquí. Seguir intentándolo en el mismo sitio rara vez ayuda.
+- **Tres direcciones seguidas no pasaron la comprobación.** Pulse **Otro proveedor** o pare aquí. Seguir intentándolo en el mismo sitio rara vez ayuda.
 - **No puede comprobar desde este ordenador.** **Pedírselo a alguien que esté allí** crea un enlace. Esa persona lo abre en su copia de la aplicación y le envía la respuesta.
 - **Funcionaba y luego dejó de hacerlo.** Abra la misma sección y vuelva a comprobarlo. La aplicación indica cuál de los dos servidores no responde.
-- **Se rinde.** Elimine ambos servidores en las webs de alojamiento o seguirá pagando.
+- **Si decide dejarlo.** Elimine ambos servidores en las webs de alojamiento o seguirá pagando.
 
 ¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

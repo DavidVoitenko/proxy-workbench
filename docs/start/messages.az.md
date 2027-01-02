@@ -1140,6 +1140,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Paylaşmaq üçün aktiv server lazımdır. Serversiz keçid rejimində paylaşmaq olmur.
 - Bu sessiyada hələ icazə verilən cihaz yoxdur.
 - Burada bu keçidi açan tətbiq yoxdur. Kodu telefonla skan edin və ya ünvanı yazın.
+- Android keeps this app away from devices in your Wi-Fi. Open the app settings, then Permissions → Nearby devices → Allow. The VPN works without it.
 
 <a id="android-cable"></a>
 
@@ -1158,6 +1159,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Ünvan https:// ilə başlamalı və qovluğa aparmalıdır.
 - Tərtibatçıların daha yeni versiyasıdır. İmza doğrudur.
 - Başqa tətbiqdir. Kimin hazırladığı məlum deyil.
+- The file needs … of free space on this device.
 
 <a id="android-files"></a>
 
@@ -1172,6 +1174,7 @@ Gördüyünüz sözləri tapın. Yanında nə etmək lazım olduğu yazılıb.
 - Yadda saxlamaq olmadı. Telefonda boş yer olub-olmadığını yoxlayın.
 - Bu fayl başqa tətbiq üçündür. Adi keçid istəyin.
 - Nəyi paylaşacağınızı seçin: serverləri, yoxsa tətbiqi.
+- The picture was not saved. Check the free space and try again.
 - Yadda saxlamaq olmadı. Boş yeri yoxlayın.
 - Çox az boş yer qalıb (…).
 - Boş yer azalır (…).

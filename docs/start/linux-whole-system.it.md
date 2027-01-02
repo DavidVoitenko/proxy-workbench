@@ -13,7 +13,9 @@ order: 36
 
 Le impostazioni proxy del browser lasciano andare direttamente gli strumenti da terminale, i servizi in background e molte app Linux. Puoi instradare l’intera macchina Linux da un solo indirizzo con un comando pronto e una verifica.
 
-La protezione completa (`--device --kill-switch`) gira come root e richiede il kernel Linux 5.12 o successivo (più `systemd` per l’avvio automatico). Ogni utente conserva chiavi separate, quindi lascia `sudo` in ogni passaggio.
+Sul desktop avvia l’app come utente normale. Sotto **Internet → Tutti i metodi e le impostazioni**, scegli [Tutto il computer](whole-computer.it.md). Il sistema chiede il permesso tramite polkit solo per la parte che configura la rete.
+
+I comandi qui sotto sono per un server con un’installazione di sistema di `proxy-workbench`. Non avviare il file AppImage come root. La protezione completa (`--device --kill-switch`) richiede il kernel Linux 5.12 o successivo, il supporto nftables (`nf_tables`) e il comando `ip`. Non serve modificare a mano le regole di iptables. L’avvio automatico richiede `systemd`. Ogni utente conserva chiavi separate, quindi usa lo stesso account per tutti i passaggi.
 
 1. Installa il componente Mihomo per root: `sudo proxy-workbench unblock install`.
 2. Salva il tuo indirizzo (un proxy come `socks5://user:pass@host:port`, `http://...`, oppure un link server come `vless://...`, `wireguard://...`): `sudo proxy-workbench unblock add`, incolla la riga e premi Ctrl+D. Per un semplice proxy `host:port` senza schema, aggiungi `--kind socks5` oppure `--kind http`.
@@ -38,8 +40,6 @@ La protezione completa (`--device --kill-switch`) gira come root e richiede il k
    sudo systemctl daemon-reload
    sudo systemctl enable --now proxy-workbench-vpn.service
    ```
-
-Su un desktop Linux con interfaccia grafica, attiva invece **Internet → Tutti i metodi e le impostazioni → Tutto il computer** (serve `polkit`/`pkexec`; vedi [Scegli cosa passa dalla VPN](whole-computer.it.md)).
 
 ## Se non ha funzionato
 

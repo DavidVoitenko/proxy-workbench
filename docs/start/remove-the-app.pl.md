@@ -19,12 +19,12 @@ Nie potrzebujesz już Proxy Workbench? Najpierw przywróć komputerowi jego usta
 
 1. Otwórz aplikację i wybierz po lewej **Internet**. Naciśnij **Wszystkie sposoby i ustawienia**, a potem **Usuń wszystko z tego komputera**.
 2. Naciśnij **Przywróć wszystko**. Aplikacja się rozłączy, przywróci ustawienia internetu, zamknie dostęp dla innych i przestanie uruchamiać się razem z komputerem. Sprawdzi każdą z tych rzeczy.
-3. Poczekaj na komunikat **Przywrócono poprzednie ustawienia komputera**. Linia bez zaznaczenia wskaże, co jeszcze trzeba zrobić.
+3. Poczekaj na komunikat **Przywrócono poprzednie ustawienia komputera**. Pozycja bez zaznaczenia wskaże, co jeszcze trzeba zrobić.
 4. Nie potrzebujesz już serwerów, haseł ani wyników? Zaznacz **Rozumiem, że niczego nie da się odzyskać** i naciśnij **Usuń wszystko i zamknij aplikację**. Tych danych nie da się odzyskać.
-5. Włączono tu Telegrama? W Telegramie wybierz **Ustawienia → Zaawansowane → Typ połączenia** i **Wyłącz proxy**.
+5. Masz tu włączonego Telegrama? W Telegramie wybierz **Ustawienia → Zaawansowane → Typ połączenia** i **Wyłącz proxy**.
 6. Zamknij aplikację i usuń program.
    - **Windows:** otwórz **Ustawienia → Aplikacje → Zainstalowane aplikacje**, znajdź **Proxy Workbench** i naciśnij **Odinstaluj**. Korzystasz z wersji przenośnej? Usuń jej folder.
-   - **Mac:** w folderze **Aplikacje** przeciągnij **Proxy Workbench** do Kosza.
+   - **Mac:** w folderze **Aplikacje** przeciągnij **Proxy Workbench** do Kosza. Nie ma aplikacji w tym folderze? Jeśli została zainstalowana poleceniem, w Finderze naciśnij `Shift + Command + G` i wpisz `~/Applications`.
    - **Linux:** usuń plik AppImage.
 
 Aplikacja skonfigurowała dla Ciebie serwer? Przed krokiem 1 naciśnij **Usuń z serwera**, zgodnie z [tą instrukcją](own-server.pl.md#jeśli-się-nie-udało). Potem zakończ wynajem na stronie firmy hostingowej, bo inaczej nadal będziesz płacić.

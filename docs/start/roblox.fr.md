@@ -2,7 +2,7 @@
 layout: guide
 lang: fr
 title: "Roblox ne s’ouvre pas ou se déconnecte"
-description: "Connectez Roblox sur un ordinateur ou un téléphone Android, et sachez ce que disent les règles de Roblox sur les VPN."
+description: "Connectez Roblox sur un ordinateur ou un téléphone Android, et découvrez ce que disent les règles de Roblox sur les VPN."
 entrance: open
 order: 21
 ---
@@ -24,17 +24,17 @@ Roblox ne s’ouvre pas, ne charge pas les jeux ou se déconnecte sur votre rés
 ## Sur un téléphone Android
 
 1. Ouvrez [Workbench VPN](phone-android.fr.md) et touchez **Se connecter**. Vérifiez qu’il se connecte via un serveur, et non **Sans serveur**.
-2. Touchez **Plus**, puis **Jeux et appels**, et appuyez sur **Trouver un serveur de jeu** (ou choisissez **Usage : tout** → **Jeux** sur l’écran d’accueil).
-3. Pour n’envoyer que Roblox par le VPN, cochez-le sous **Seul le jeu utilise le VPN**. Les autres applications passent en direct et montrent votre vraie adresse.
+2. Touchez **Plus**, puis **Jeux et appels**, et touchez **Trouver un serveur pour les jeux** (ou choisissez **Usage : tout** → **Jeux** sur l’écran d’accueil).
+3. Si vous acceptez que les applications non cochées se connectent directement et montrent votre adresse aux sites, sélectionnez Roblox sous **Seul le jeu utilise le VPN**. Vérifiez les autres choix et touchez **Reconnecter** si le bouton apparaît.
 
 ## Ce que disent les règles de Roblox
 
-Roblox détecte automatiquement l’emplacement de votre compte à partir des signaux de l’appareil, y compris votre adresse IP ([emplacement du compte Roblox](https://en.help.roblox.com/hc/en-us/articles/23030386766484-Account-Location)). Avant de vous connecter, lisez les [conditions d’utilisation de Roblox](https://en.help.roblox.com/hc/en-us/articles/115004647846-Roblox-Terms-of-Use) et les [normes de la communauté](https://about.roblox.com/community-standards), car des changements rapides d’emplacement peuvent déclencher des contrôles de sécurité ou des restrictions de compte. Les serveurs gratuits sont gérés par des inconnus : ne saisissez ni mots de passe ni coordonnées bancaires via eux ([Est-ce sûr ?](is-it-safe.fr.md)).
+Roblox détecte automatiquement l’emplacement de votre compte à partir des signaux de l’appareil, y compris votre adresse IP ([emplacement du compte Roblox](https://en.help.roblox.com/hc/en-us/articles/23030386766484-Account-Location)). Avant de vous connecter, lisez les [conditions d’utilisation de Roblox](https://en.help.roblox.com/hc/en-us/articles/115004647846-Roblox-Terms-of-Use) et les [normes de la communauté](https://about.roblox.com/community-standards), car des changements rapides d’emplacement peuvent déclencher des contrôles de sécurité ou des restrictions de compte. Les serveurs gratuits sont gérés par des inconnus : ne saisissez ni mots de passe ni données de paiement sur ces serveurs ([Est-ce sûr ?](is-it-safe.fr.md)).
 
 ## Si ça n’a pas marché
 
 - Latence élevée ou déconnexions. Un VPN fait rarement baisser le ping : il aide quand le jeu est bloqué. Cliquez sur **Autre serveur**. Les serveurs gratuits changent souvent : [votre propre serveur](own-server.fr.md) ou [votre propre proxy](own-proxy.fr.md) est plus stable.
-- L’application affiche Activé, sans serveur. Choisissez un pays sous **Pays**, ou activez **Toujours masquer mon adresse** pour que l’application ignore les méthodes sans serveur.
+- L’application affiche « Activé, sans serveur ». Choisissez un pays sous **Pays**, ou activez **Toujours masquer mon adresse** pour que l’application ignore les méthodes sans serveur.
 - Seul le navigateur utilise le VPN. Vérifiez que **Tout l’ordinateur** est activé et que vous avez accepté la demande d’autorisation système.
 
 Quelque chose ne fonctionne pas ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

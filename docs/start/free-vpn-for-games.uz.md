@@ -13,17 +13,15 @@ order: 67
 
 Proxy Workbench Windows, macOS, Linux va Android’da hisobsiz hamda bepul tarzda bloklangan o‘yinlarni yoki ularning serverlarini ochishga yordam beradi. VPN pingni kamdan-kam pasaytiradi: u asosan tarmog‘ingiz o‘yinni yoki uning serverlarini bloklaganda foyda beradi.
 
-Kompyuterdagi dastur hozircha o‘zbek tilida emas va inglizcha ko‘rsatiladi. Shuning uchun uning tugmalari nomi bu yerda inglizcha, ma’nosi esa qavs ichida berilgan.
-
 <p class="actions"><a class="button" href="https://proxyworkbench.com/download.uz.html">Proxy Workbench’ni yuklab olish</a></p>
 
 ## O‘yinni qanday ulash mumkin
 
 1. [Yuklab olish sahifasidan](https://proxyworkbench.com/download.uz.html) kompyuterga Proxy Workbench’ni yoki Android’ga **Workbench VPN**ni yuklab olib oching.
-2. **Connect** (Ulanish) tugmasini bosing va u **On, without a server** (Yoqilgan, serversiz) emas, balki server orqali ulanganiga ishonch hosil qiling (kerak bo‘lsa mamlakat tanlang yoki **Always hide my address** (Manzilimni doim yashirish)ni yoqing).
-3. Kompyuterda o‘yin launcherlari va UDP trafigi server orqali o‘tishi uchun [**Entire computer** (Butun kompyuter)](whole-computer.uz.md)ni yoqing. Windows va Linux’da **Only these programs through the VPN** (Faqat shu dasturlar VPN orqali)ni ham tanlashingiz mumkin ([batafsil](one-program.uz.md)).
+2. **Ulanish** tugmasini bosing va u **Yoqilgan, serversiz** emas, balki server orqali ulanganiga ishonch hosil qiling (kerak bo‘lsa mamlakat tanlang yoki **Manzilimni doim yashirish**ni yoqing).
+3. Kompyuterda o‘yin launcherlari va UDP trafigi server orqali o‘tishi uchun [**Butun kompyuter**](whole-computer.uz.md)ni yoqing. Windows va Linux’da **Faqat bu dasturlar VPN orqali**ni ham tanlashingiz mumkin ([batafsil](one-program.uz.md)).
 4. Android’da **Nima uchun: hammasi → O‘yinlar**ni bosing, keyin kechikishi pastroq UDP serverini topish uchun **Yana → O‘yinlar va qo‘ng‘iroqlar → O‘yinlar uchun server topish**ni oching ([Android qo‘llanmasi](phone-android.uz.md)). Xohlasangiz **VPNdan faqat o‘yin foydalansin**ni yoqing.
-5. **Country** (Mamlakat) bo‘limidan yaqinroq mamlakatni tanlang, o‘yinni ishga tushiring va match paytida serverni almashtirmaslikka harakat qiling.
+5. **Mamlakat** bo‘limidan yaqinroq mamlakatni tanlang, o‘yinni ishga tushiring va match paytida serverni almashtirmaslikka harakat qiling.
 
 O‘yinlar bo‘yicha alohida qo‘llanmalar: [Roblox](roblox.uz.md), [PUBG Mobile va Free Fire](pubg-free-fire.uz.md) hamda [Minecraft](minecraft.uz.md). Bepul serverlar begonalarga tegishli: ular orqali hech qachon parol yoki to‘lov ma’lumotlarini kiritmang ([Bu qanchalik xavfsiz?](is-it-safe.uz.md)).
 
@@ -42,8 +40,8 @@ Konsollar Proxy Workbench’ni to‘g‘ridan-to‘g‘ri ishlata olmaydi. VPN�
 ## Ishlamasa
 
 - **“Bu yerda qo‘ng‘iroq va o‘yinlar ishlamasligi mumkin.”** Bu server UDP’ni barqaror o‘tkazmaydi. **O‘yinlar uchun server topish**ni (Android) bosing yoki boshqa yaqin mamlakatni tanlang.
-- **Ilovada On, without a server (Yoqilgan, serversiz) ko‘rinadi.** Serversiz usullarni o‘tkazib yuborish uchun **Country** (Mamlakat)dan mamlakat tanlang yoki **Always hide my address** (Manzilimni doim yashirish)ni belgilang.
+- **Ilovada “Yoqilgan, serversiz” ko‘rinadi.** Serversiz usullarni o‘tkazib yuborish uchun **Mamlakat**dan mamlakat tanlang yoki **Manzilimni doim yashirish**ni belgilang.
 - **Uzoq matchlarda ulanish uzilib qoladi.** Bepul ommaviy serverlar tez-tez o‘zgaradi; reytingli o‘yinlar uchun [o‘z serveringiz](own-server.uz.md) barqarorroq.
-- **Bloklanmagan o‘yinda kechikish yuqori.** **Disconnect** (Uzish) tugmasini bosing va fondagi yuklamalarni yoping.
+- **Bloklanmagan o‘yinda kechikish yuqori.** **Uzish** tugmasini bosing va fondagi yuklamalarni yoping.
 
 Biror narsa ishlamayaptimi? Sun’iy intellektdan so‘rang yoki loyihaga [Telegram](https://t.me/david1799) yoxud [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) orqali yozing.

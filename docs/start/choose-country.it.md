@@ -11,7 +11,7 @@ order: 5
 
 [English](choose-country.md)
 
-Alcuni siti si aprono solo per chi arriva da certi paesi. Scegline uno: l’app cerca un server gratuito lì. Si connette solo quando i siti vedono davvero quel paese. Guarda cosa funziona in questo momento nell’[elenco aggiornato dei paesi](free-vpn-by-country.it.md).
+Alcuni siti si aprono solo per chi arriva da certi paesi. Scegline uno: l’app cerca un server gratuito in quel paese. Si connette solo quando i siti vedono davvero quel paese. Guarda cosa funziona in questo momento nell’[elenco aggiornato dei paesi](free-vpn-by-country.it.md).
 
 **Il pulsante che ti serve: Paese**
 
@@ -23,14 +23,14 @@ Alcuni siti si aprono solo per chi arriva da certi paesi. Scegline uno: l’app 
 4. Selezionalo. L’app controlla i server disponibili: può volerci fino a un minuto. Nel frattempo la connessione attuale resta attiva.
 5. Quando compare **Sei connesso**, apri il sito.
 
-La freccia accanto a un paese apre la relativa pagina: fino a 50 server trovati, ciascuno con la velocità e l’ora dell’ultimo controllo. Seleziona un server per passare a quello, la stella per provarlo per primo o il cerchio barrato per non usarlo mai più. **Trova altri server qui** non interrompe la connessione.
+La freccia accanto a un paese apre la sua pagina: fino a 50 server trovati, ciascuno con la velocità e l’ora dell’ultimo controllo. Seleziona un server per passare a quello, la stella per provarlo per primo o il cerchio barrato per non usarlo mai più. **Trova altri server qui** non interrompe la connessione. L’icona dei proxy accanto a un paese e **Proxy di questo paese** nella sua pagina aprono **Proxy** con quel paese selezionato; se l’elenco è vuoto, l’app propone di avviare una ricerca.
 
 <img src="../assets/screenshots/open/countries.it.webp" alt="Elenco dei paesi e velocità di ciascuno" width="440">
 
 ## Su un telefono Android
 
 1. Apri [Workbench VPN](phone-android.it.md) e tocca **Paesi** in basso.
-2. Trova il paese e toccalo. Anche un paese sotto **Non ancora verificati** può funzionare.
+2. Trova il paese e toccalo. Un paese sotto **Non ancora verificati** funziona allo stesso modo.
 3. Aspetta. Vedrai quanti server di questo paese sono stati controllati. La connessione attuale resta attiva finché non ne viene trovato uno nuovo.
 4. Quando compare **Connesso**, apri il sito.
 
@@ -42,10 +42,10 @@ La freccia accanto a un paese apre la relativa pagina: fino a 50 server trovati,
 
 ## Che cosa indica l’elenco
 
-- **Negli elenchi.** Quanti server dichiarano di essere in quel paese. Non sappiamo ancora quanti funzionino.
+- **Negli elenchi.** Quanti server dichiarano di essere in quel paese. Non si sa ancora quanti funzionino.
 - **Attivi.** Quanti server hanno già aperto siti sul computer o sul telefono.
-- **Barre.** Più sono numerose, più velocemente risponde il paese. Un server di quel paese ha già funzionato e l’app ha verificato che si trova davvero lì.
-- **Cercheremo un server lì.** Gli elenchi di oggi non indicano server in questo paese. Toccalo sul computer e l’app cercherà di nuovo. Sul telefono questi paesi non vengono mostrati.
+- **Barre.** Più ce ne sono, più velocemente risponde il paese. Un server di quel paese ha già funzionato e l’app ha verificato che si trova davvero lì.
+- **Cercheremo un server lì.** Gli elenchi di oggi non indicano server in questo paese. Premilo sul computer e l’app cercherà di nuovo. Sul telefono questi paesi non vengono mostrati.
 - **Una stella.** Il telefono o il computer prova per primo il server con la stella. La scegli tu.
 
 Non vuoi mai passare da un certo paese, per esempio dal tuo? Sul computer premi **Non connetterti tramite…** in fondo all’elenco e selezionalo.

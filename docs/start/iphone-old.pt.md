@@ -11,17 +11,17 @@ order: 14.2
 
 [English](iphone-old.md)
 
-Confira a versão do iOS em **Ajustes → Geral → Sobre** ([Apple](https://support.apple.com/109065)). No iOS 15 ou mais recente, os cinco principais apps grátis da App Store instalam direto. No iOS 12 a 14, use o [Fair VPN](https://apps.apple.com/app/id1533873488), o [OneClick](https://apps.apple.com/app/id1545555197), ou conecte por um computador no Wi-Fi de casa sem app no iPhone.
+Confira a versão do iOS em **Ajustes → Geral → Sobre** ([Apple](https://support.apple.com/109065)). No iOS 15 ou mais recente, os cinco principais apps grátis da App Store instalam direto. No iOS 12 a 14, use o [Fair VPN](https://apps.apple.com/app/id1533873488), o [OneClick](https://apps.apple.com/app/id1545555197) ou conecte por um computador no Wi-Fi de casa sem app no iPhone.
 
 | Versão do iOS | App grátis (desenvolvedor) | Bom saber |
 | --- | --- | --- |
 | iOS 15.5 ou mais recente | [Hiddify Proxy & VPN](https://apps.apple.com/app/id6596777532) (Holistic Resilience) e todos os apps do iOS 15.0 | A [página de servidores](https://proxyworkbench.com/servers.pt.html) tem o botão **Hiddify** de um toque |
 | iOS 15.0 ou mais recente | [Karing](https://apps.apple.com/app/id6472431552) (SUPERNOVA NEBULA LLC), [Happ - Proxy Utility](https://apps.apple.com/app/id6504287215) (Flyfrog LLC), [Streisand](https://apps.apple.com/app/id6450534064) (ARCADIA ODYSSEY INC.), [V2Box - V2ray Client](https://apps.apple.com/app/id6446814690) (techlaim) | Cole o link da assinatura da [página de servidores](https://proxyworkbench.com/servers.pt.html); veja a [tabela de cinco apps](iphone-apps.pt.md) |
 | iOS 14.0–14.8 | [OneClick](https://apps.apple.com/app/id1545555197) (WE MUM PTY LTD), [Fair VPN](https://apps.apple.com/app/id1533873488) (UltraReach Internet Corp.) | O OneClick suporta Shadowsocks, Trojan e VMess; nosso [perfil de DNS criptografado](iphone-dns-proxy.pt.md) também funciona ([Apple](https://support.apple.com/102400)) |
-| iOS 13.0–13.7 | [Fair VPN](https://apps.apple.com/app/id1533873488) (UltraReach Internet Corp.), [1.1.1.1](https://apps.apple.com/app/id1423538627) (Cloudflare Inc.) | O 1.1.1.1 oferece DNS criptografado e WARP, mas redes rígidas podem bloqueá-lo |
+| iOS 13.0–13.7 | [Fair VPN](https://apps.apple.com/app/id1533873488) (UltraReach Internet Corp.), [1.1.1.1](https://apps.apple.com/app/id1423538627) (Cloudflare Inc.) | O 1.1.1.1 oferece DNS criptografado e WARP, mas redes mais restritivas podem bloqueá-lo |
 | iOS 12.0–12.5 | [Fair VPN](https://apps.apple.com/app/id1533873488) (UltraReach Internet Corp.) | Suporta VLESS, VMess, Trojan e Shadowsocks |
 
-Versões mínimas do iOS e gratuidade foram verificadas pela App Store (`itunes.apple.com/lookup`).
+As versões mínimas do iOS e o fato de os apps serem grátis foram verificados pela App Store (`itunes.apple.com/lookup`).
 
 ## O que fazer no iOS 12 a 14
 
@@ -31,6 +31,6 @@ Versões mínimas do iOS e gratuidade foram verificadas pela App Store (`itunes.
 
 Outras pessoas fazem esses apps, e este projeto não os controla. Confira o nome do desenvolvedor na App Store para não instalar uma cópia paga parecida.
 
-Desconhecidos mantêm os servidores grátis e veem quais sites você acessa. Não digite senhas nem acesse seu banco por eles.
+Os servidores grátis são mantidos por desconhecidos, que veem quais sites você acessa. Não digite senhas nem acesse seu banco por eles.
 
 Algo não funcionou? Pergunte a uma IA ou escreva para o projeto no [Telegram](https://t.me/david1799) ou no [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

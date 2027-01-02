@@ -16,7 +16,7 @@ order: 39
 1. Sitenin kapalı olmadığını, yerel filtre tarafından engellendiğini doğrulayın ve kurumunuzun kabul edilebilir kullanım kurallarını gözden geçirin ([Öğretmenler ve kütüphaneciler için bir not](teachers-and-libraries.tr.md)).
 2. Bilimsel makaleler ve dergiler için önce resmi akademik erişimi deneyin: kütüphane proxy'niz veya [OpenAthens](https://www.openathens.net/), kampüs [eduroam](https://eduroam.org/) Wi-Fi ağı ya da [Unpaywall](https://unpaywall.org/) üzerinden yasal açık erişimli kopyalar.
 3. Okul veya üniversite bilgisayarında ağ filtresini aşmaya çalışmayın. Bunun yerine BT ekibinden siteyi incelemesini isteyin.
-4. Aşağıdaki şablonu tam adres, ders veya araştırma konunuz ve engel sayfasının ekran görüntüsüyle birlikte BT destek masasına veya kütüphanecinize gönderin.
+4. Aşağıdaki şablonu tam adres, ders veya araştırma konunuz ve engel sayfasının ekran görüntüsüyle birlikte BT destek ekibine veya kütüphanecinize gönderin.
 5. Kendi kişisel cihazınızda yalnızca açık başvuru sitelerine ihtiyacınız varsa ve kampüs kuralları izin veriyorsa mobil veriye geçin veya [tek düğmeyi](connect.tr.md) kullanın.
 
 ```text
@@ -35,6 +35,6 @@ Yardımınız için teşekkür ederim,
 
 - **BT ekibi onay istiyor.** Yanıta öğretmeninizi, eğitmeninizi veya araştırma danışmanınızı kopya (CC) olarak ekleyin.
 - **Kütüphane dergiye abone değil.** Kütüphaneye kütüphaneler arası ödünç almayı sorun veya [Unpaywall](https://unpaywall.org/) ile yasal bir yazar kopyası arayın.
-- **Ağ yalnızca onaylı sitelere izin veriyor.** Hâlâ nelerin kontrol edilebileceğini görmek için [Yalnızca onaylı siteler açılıyor](allowed-sites-only.tr.md) sayfasına bakın.
+- **Ağ yalnızca onaylı sitelere izin veriyor.** Hâlâ nelerin kontrol edilebileceğini görmek için [Yalnızca izin verilen siteler açılıyor](allowed-sites-only.tr.md) sayfasına bakın.
 
 Olmadı mı? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

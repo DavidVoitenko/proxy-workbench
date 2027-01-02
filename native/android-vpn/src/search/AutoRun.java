@@ -2674,7 +2674,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         long[] taskStartMs = {0L};
         boolean[] engineTaskMissed = {false};
         boolean[] settled = {false};
-        Known.Shown shown = new Known.Shown(context, list);
+        Known.Shown shown = strange ? new Known.Shown(context, list).whole() : new Known.Shown(context, list);
         int[] cut = {-1}, sure = {-1}; // the best server through which no page loads, and the best one of a country
         Set<OpenNodes.Node> alive = new java.util.LinkedHashSet<>(); // those through which one may
         Set<String> answeredKeys = new HashSet<>(), cutKeys = new HashSet<>();

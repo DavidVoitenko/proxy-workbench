@@ -18,9 +18,9 @@ No siempre se puede instalar una VPN en una consola o un televisor. Un proxy es 
 | [PlayStation (PS5, PS4)](playstation.es.md), [Nintendo Switch y Switch 2](nintendo-switch.es.md), televisor con ajustes de proxy | Una dirección y un puerto de un teléfono Android o del ordenador | Sí (o un teléfono) |
 | [Un teléfono Android anterior a la versión 8](#old-phone) | Una dirección y un puerto desde un ordenador | Sí |
 | [Android TV, Google TV, decodificadores y Fire TV](android-tv.es.md) | Nuestra aplicación directamente en el televisor | No |
-| [Xbox (Series X, Series S, One)](xbox.es.md) | Una zona Wi-Fi de Windows, un cable Ethernet desde Windows, un router o una [pasarela Linux por cable](home-gateway.es.md) | Sí, o un router / Linux |
+| [Xbox (Series X, Series S, One)](xbox.es.md) | Wi-Fi temporal con un botón en Windows 11 24H2+, una zona Wi-Fi o un cable Ethernet desde Windows, un router o una [pasarela Linux por cable](home-gateway.es.md) | Sí, o un router / Linux |
 | [Apple TV (tvOS)](apple-tv.es.md) | Una aplicación gratuita del App Store (tvOS 17+), una [pasarela Linux por cable](home-gateway.es.md), un router, duplicar pantalla con AirPlay o un cable HDMI | No (app/router) / Linux |
-| [Televisores sin Android (Samsung, LG)](tv-samsung-lg.es.md) | Un cable HDMI, duplicar toda la pantalla, un router o una [pasarela Linux por cable](home-gateway.es.md) (proxy solo en algunos modelos) | Sí, o un router / Linux |
+| [Televisores sin Android (Samsung, LG)](tv-samsung-lg.es.md) | Un cable HDMI, duplicar toda la pantalla, un router o una [pasarela Linux por cable](home-gateway.es.md) (proxy solo en muy pocos modelos) | Sí, o un router / Linux |
 | Toda la casa | Un router y su propio servidor, o una [pasarela Linux por cable](home-gateway.es.md) | No (router) / Linux |
 
 Guías breves por dispositivo: [PlayStation](playstation.es.md) · [Nintendo Switch](nintendo-switch.es.md) · [Xbox](xbox.es.md) · [Apple TV](apple-tv.es.md) · [Android TV, Fire TV, Apple TV, Samsung y LG](android-tv.es.md) · [VPN para toda la casa](home-gateway.es.md) · [Qué opción sirve para mi televisor](tv-brands.es.md) · [Fire TV Stick](fire-tv.es.md) · [Samsung y LG](tv-samsung-lg.es.md).
@@ -58,7 +58,7 @@ En un Android TV, Google TV o decodificador, instale Workbench VPN directamente 
 3. En el televisor, la consola o la tableta, abra los ajustes de red, conéctese a la misma red Wi-Fi o zona Wi-Fi, elija un proxy manual e introduzca esa dirección y ese puerto. Deje vacíos el usuario y la contraseña.
 4. Cuando el dispositivo se conecte, el teléfono le preguntará si es suyo. Pulse **Sí, permitir**. El dispositivo aparecerá en **Dispositivos permitidos** y solo tendrá permiso durante esta sesión.
 
-La tienda, los vídeos y las descargas pasan por el teléfono (solo TCP). Los juegos en línea y las aplicaciones que ignoran el proxy del dispositivo lo evitan. La conexión compartida se detiene automáticamente si se pierde la VPN o el Wi-Fi; puede pulsar **Desconectar** junto a cualquier dispositivo permitido o **Dejar de compartir** cuando quiera. Después, desactive el proxy en el televisor o la consola para que vuelva a tener internet.
+Con un proxy configurado en el televisor o la consola, la tienda, los vídeos y las descargas pasan por el teléfono (solo TCP), mientras que los juegos en línea y las aplicaciones que ignoran el proxy del dispositivo pasan por fuera. La conexión compartida se detiene automáticamente si se pierde la VPN o el Wi-Fi; puede pulsar **Desconectar** junto a cualquier dispositivo permitido o **Dejar de compartir** cuando quiera. Después, desactive el proxy en el televisor o la consola para que vuelva a tener internet.
 
 ## Compartir la VPN con cualquier dispositivo mediante un código QR
 
@@ -75,10 +75,10 @@ El archivo `/proxy.pac` envía los sitios públicos a través del teléfono sin 
 
 ## Apple TV, Samsung, LG o Xbox
 
-- **Xbox (Series X|S, One):** no tiene ajustes de proxy. Use una zona Wi-Fi móvil de Windows con **Todo el ordenador**, un cable Ethernet con la conexión compartida a internet de Windows o un router. Consulte [Xbox](xbox.es.md).
+- **Xbox (Series X|S, One):** no tiene ajustes de proxy. Use el botón **Compartir la VPN por wifi** en Proxy Workbench en Windows 11 24H2+ (en **Televisor y consola**, ejecutándolo como administrador y poniendo manualmente el DNS `1.1.1.1` / `1.0.0.1` en la consola), una zona Wi-Fi móvil de Windows con **Todo el ordenador**, un cable Ethernet con la conexión compartida a internet de Windows o un router. Consulte [Xbox](xbox.es.md).
 - **Apple TV (tvOS):** los modelos de consumo no tienen un menú de proxy manual en los ajustes de Wi-Fi (solo perfiles de configuración mediante MDM). Consulte [Apple TV a través de una VPN](apple-tv.es.md) para ver aplicaciones gratuitas del App Store (tvOS 17+), la pasarela doméstica de Linux, duplicación con AirPlay, HDMI o un router.
 - **Samsung (Tizen) y LG (webOS):** los modelos de consumo normalmente no tienen un menú de proxy (solo IP y DNS). Conecte un ordenador con un cable HDMI y duplique toda la pantalla.
-- El botón para enviar un vídeo o usar AirPlay dentro del reproductor no sirve: el televisor carga el vídeo por su cuenta y evita la VPN. Duplique toda la pantalla (algunos servicios de pago prohíben duplicarla).
+- El botón para enviar un vídeo o usar AirPlay dentro del reproductor no sirve: el televisor carga el vídeo por su cuenta, sin pasar por la VPN. Duplique toda la pantalla (algunos servicios de pago prohíben duplicarla).
 
 ## Para usuarios con experiencia: un router
 

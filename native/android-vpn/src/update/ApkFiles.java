@@ -17,6 +17,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
+import org.proxyworkbench.vpn.servers.OpenNodes;
 
 /** What Android says about an APK. It verifies the whole signature before it names a certificate. */
 public final class ApkFiles implements Updates.Inspector {
@@ -35,8 +36,63 @@ public final class ApkFiles implements Updates.Inspector {
         }
     }
 
-    /** The file of the installed app, the one to give to another phone. */
+    /** The file of the installed app, the one to give to another phone of the same kind. */
     public File file() { return new File(context.getApplicationInfo().sourceDir); }
+
+    /** Fetched packages for other devices. Android never clears this folder, and no other app can read it. */
+    private File others() { return new File(context.getNoBackupFilesDir(), "others"); }
+
+    private String version() {
+        try {
+            String version = context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionName;
+            return version == null ? "" : version.trim();
+        } catch (PackageManager.NameNotFoundException impossible) {
+            return "";
+        }
+    }
+
+    /** The package of this version for such a device, or null while nobody has fetched it. */
+    public File file(OtherDevice.Kind kind) {
+        if (kind == null || kind == OtherDevice.here()) return file();
+        File found = OtherDevice.file(others(), version(), kind);
+        return found.isFile() ? found : null;
+    }
+
+    /** Looks at a fetched package once more before it leaves this phone. Not on the main thread. */
+    public File checked(OtherDevice.Kind kind) {
+        File found = file(kind);
+        if (found == null) throw new OpenNodes.Failure("update_gone");
+        if (!found.equals(file()) && !OtherDevice.genuine(found, kind, own(), this)) throw new OpenNodes.Failure("unverified");
+        return found;
+    }
+
+    /** Fetches the package for another device, after a tap. The network decides whose address the other side sees. */
+    public File fetch(OtherDevice.Kind kind, Updates.Source network) throws IOException {
+        OtherDevice.clean(others(), version());
+        return OtherDevice.take(others(), version(), kind, own(),
+            AutoUpdate.mirrors(AutoUpdate.mirror(context), AutoUpdate.fallbackOn(context)), network, this);
+    }
+
+    /** After an update of this app the fetched packages are old. */
+    public void clean() { OtherDevice.clean(others(), version()); }
+
+    /** The free space for a second download beside an unfinished one. */
+    public boolean roomFor(long bytes) { return context.getNoBackupFilesDir().getUsableSpace() > bytes + (20L << 20); }
+
+    /**
+     * What an installation takes on the other device: the downloaded file, the copy that Android keeps, and the programs that it
+     * unpacks from it. Boxes of televisions often have little left.
+     */
+    public static long space(File apk) throws IOException {
+        long bytes = 2 * apk.length();
+        try (ZipFile zip = new ZipFile(apk)) {
+            for (Enumeration<? extends ZipEntry> all = zip.entries(); all.hasMoreElements(); ) {
+                ZipEntry entry = all.nextElement();
+                if (entry.getName().startsWith("lib/") || entry.getName().endsWith(".dex")) bytes += Math.max(0, entry.getSize());
+            }
+        }
+        return bytes;
+    }
 
     @SuppressWarnings("deprecation")
     @Override public Updates.Apk inspect(File file) {

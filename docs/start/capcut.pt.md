@@ -23,7 +23,7 @@ O CapCut mostra erro de rede, diz que a região não está disponível ou não c
 
 ## Em um celular Android
 
-1. Abra o [Workbench VPN](phone-android.pt.md), escolha um país aceito em **Países** e toque em **Conectar**.
+1. Abra o [Workbench VPN](phone-android.pt.md), escolha um país onde o CapCut esteja disponível em **Países** e toque em **Conectar**.
 2. Abra **Mais** → **O que abre** para conferir se o servidor abre sites normalmente, ou teste `capcut.com` na verificação de sites.
 3. Limpe o cache do CapCut nas configurações de aplicativos do Android e abra o CapCut de novo.
 

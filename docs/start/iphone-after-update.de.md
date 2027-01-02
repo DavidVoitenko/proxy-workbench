@@ -2,7 +2,7 @@
 layout: guide
 lang: de
 title: "VPN nach iPhone-Update kaputt: Schritt für Schritt prüfen"
-description: "Sechs Prüfungen von einfach bis fortgeschritten, wenn ein VPN nach einem iOS-Update keine Verbindung mehr herstellt oder keine Websites lädt."
+description: "Sechs Prüfungen, von einfachen bis zu fortgeschrittenen, wenn ein VPN nach einem iOS-Update keine Verbindung mehr herstellt oder keine Websites lädt."
 entrance: open
 order: 14.3
 ---
@@ -11,7 +11,7 @@ order: 14.3
 
 [English](iphone-after-update.md)
 
-Nach einem iOS-Update hört ein VPN meistens auf zu funktionieren, weil die Liste kostenloser Server abgelaufen ist, die App ein Update aus dem App Store braucht oder die gespeicherte VPN-Konfiguration neu erstellt werden muss. Gehen Sie die Schritte unten von einfach bis fortgeschritten durch und hören Sie auf, sobald Websites wieder laden.
+Nach einem iOS-Update funktioniert ein VPN meistens deshalb nicht mehr, weil die Liste kostenloser Server abgelaufen ist, die App ein Update aus dem App Store braucht oder die gespeicherte VPN-Konfiguration neu erstellt werden muss. Gehen Sie die Schritte unten von den einfachen bis zu den fortgeschrittenen durch und hören Sie auf, sobald Websites wieder laden.
 
 ## 1. Normales Internet testen und das iPhone neu starten
 
@@ -19,7 +19,7 @@ Schalten Sie das VPN in der App aus und öffnen Sie eine normale Website. Wenn n
 
 ## 2. Serverliste aktualisieren
 
-Kostenlose Server halten nicht lange.
+Kostenlose Server bleiben oft nicht lange erreichbar.
 
 - Tippen Sie in [Hiddify](https://apps.apple.com/app/id6596777532) auf der Profilkarte auf den Knopf mit den zwei Pfeilen.
 - Öffnen Sie in [Karing](https://apps.apple.com/app/id6472431552) **Meine Profile** (My Profiles) und tippen Sie auf die Wolke mit dem Pfeil.
@@ -32,8 +32,8 @@ Kostenlose Server halten nicht lange.
 ## 4. Zweites VPN, WLAN-Proxy, DNS und Datum prüfen
 
 - Öffnen Sie **Einstellungen → Allgemein → VPN & Geräteverwaltung** ([Apple](https://support.apple.com/guide/platform-support/sup7e57396ba/web)). Schalten Sie jedes andere VPN aus und prüfen Sie **DNS**: Ein altes DNS-Profil kann stören.
-- Öffnen Sie **Einstellungen → WLAN**, tippen Sie neben Ihrem Netzwerk auf das „i“ und prüfen Sie **Proxy konfigurieren**. Außer Sie teilen die Verbindung Ihres Computers, stellen Sie dies auf **Aus**.
-- Achten Sie darauf, dass Datum und Uhrzeit automatisch eingestellt sind: Eine falsche Uhrzeit bricht verschlüsselte Verbindungen ab.
+- Öffnen Sie **Einstellungen → WLAN**, tippen Sie neben Ihrem Netzwerk auf das „i“ und prüfen Sie **Proxy konfigurieren**. Stellen Sie die Option auf **Aus**, sofern Sie nicht die Verbindung Ihres Computers teilen.
+- Achten Sie darauf, dass Datum und Uhrzeit automatisch eingestellt sind: Eine falsche Uhrzeit verhindert verschlüsselte Verbindungen.
 
 ## 5. VPN-Konfiguration löschen und neu anlegen
 
@@ -45,7 +45,7 @@ Wenn Sie ein IKEv2-Profil nutzen: Ab iOS 26 hat Apple ältere Verfahren gestrich
 
 ## 6. Eine zweite App testen oder Netzwerkeinstellungen zurücksetzen
 
-Wenn eine App weiterhin nicht funktioniert, fügen Sie dieselbe Liste zu einer zweiten App aus der [Tabelle mit fünf Apps](iphone-apps.de.md) hinzu. Als letzten Ausweg öffnen Sie **Einstellungen → Allgemein → iPhone übertragen/zurücksetzen → Zurücksetzen → Netzwerkeinstellungen** ([Apple](https://support.apple.com/guide/iphone/iphea1c2fe48/ios)). Dadurch werden gespeicherte WLAN-Passwörter und manuelle VPNs gelöscht, während Fotos, Apps und Dateien erhalten bleiben.
+Wenn eine App weiterhin nicht funktioniert, fügen Sie dieselbe Liste in einer zweiten App aus der [Tabelle mit fünf Apps](iphone-apps.de.md) ein. Als letzten Ausweg öffnen Sie **Einstellungen → Allgemein → iPhone übertragen/zurücksetzen → Zurücksetzen → Netzwerkeinstellungen** ([Apple](https://support.apple.com/guide/iphone/iphea1c2fe48/ios)). Dadurch werden gespeicherte WLAN-Passwörter und manuelle VPNs gelöscht, während Fotos, Apps und Dateien erhalten bleiben.
 
 Verwandte Anleitungen: [Beliebiges VPN ausschalten oder entfernen](turn-off-vpn.de.md) · [Verbunden, aber nichts öffnet sich](connected-but-nothing-opens.de.md).
 

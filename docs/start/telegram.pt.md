@@ -2,7 +2,7 @@
 layout: guide
 lang: pt
 title: "Faça o Telegram voltar"
-description: "Ative as mensagens do Telegram sem servidor nem conta adicional enquanto o aplicativo estiver aberto."
+description: "Ative as mensagens do Telegram sem servidor e sem conta enquanto o aplicativo estiver aberto."
 entrance: open
 order: 7
 ---
@@ -11,7 +11,11 @@ order: 7
 
 [English](telegram.md)
 
-No computador, você não precisa de servidor. O aplicativo inicia um web-proxy local em `127.0.0.1` (MTProto/SOCKS5) e leva o Telegram por TLS WebSocket até a entrada web oficial (`web.telegram.org`, [transportes MTProto do Telegram](https://core.telegram.org/mtproto/mtproto-transports)), sem servidores de outras pessoas. Quando há um contorno sem servidor ativo, o aplicativo direciona a entrada web por ele; se os endereços web falharem enquanto a VPN estiver conectada, ele recorre à VPN em execução. Seu provedor pode ver esse endereço. Como sempre, o Telegram protege suas mensagens com criptografia. Esta forma serve para mensagens. Para chamadas, [conecte com um botão](connect.pt.md) e ative [**Todo o computador**](whole-computer.pt.md). Prefere um proxy SOCKS5 verificado? Veja [proxies gratuitos que funcionam para o Telegram](free-telegram-proxy.pt.md).
+O Proxy Workbench inicia um proxy web local em `127.0.0.1` para MTProto e SOCKS5. Você não precisa de servidor próprio. O proxy usa TLS WebSocket até a entrada web oficial em `web.telegram.org` ([transportes MTProto do Telegram](https://core.telegram.org/mtproto/mtproto-transports)). Se houver um contorno sem servidor ativo, a conexão web passa por ele.
+
+**Quem vê seu endereço?** Esse modo pode se conectar diretamente ao Telegram. Se um endereço web falhar, o proxy tenta outros endereços do Telegram. Ele pode tentar uma conexão direta a um datacenter do Telegram antes de usar uma VPN conectada. Seu provedor pode ver o destino e o Telegram pode ver seu endereço IP. Se você precisar esconder seu endereço ou fazer chamadas, deixe esse proxy desligado, [conecte a VPN](connect.pt.md) e ative [**Todo o computador**](whole-computer.pt.md).
+
+Para um endereço SOCKS5 verificado, veja [proxies gratuitos para o Telegram](free-telegram-proxy.pt.md). Para um proxy de servidor para outro aplicativo, veja [WhatsApp](whatsapp.pt.md) ou [Signal](signal.pt.md).
 
 **O botão de que você precisa: Ativar para o Telegram**
 
@@ -43,6 +47,7 @@ No Telegram, abra **Configurações → Avançado → Tipo de conexão** e escol
 
 ## Se não funcionou
 
+- **Uma conversa abre enquanto outra continua tentando se conectar.** O Telegram usa vários endereços. Espere a próxima tentativa e veja se chegam mensagens novas. Se não chegarem, desative o proxy no Telegram e tente a VPN.
 - **O Telegram continua tentando se conectar.** No aplicativo, pressione **Desativar**, depois **Ativar para o Telegram** e **Abrir no Telegram** de novo.
 - **O Telegram parou depois que você fechou o aplicativo ou reiniciou o computador.** Abra o aplicativo, volte ao mesmo lugar e pressione **Ativar para o Telegram**. O Telegram se conecta de novo sozinho. Ou desative o proxy como explicado acima.
 - **Nada resolveu.** Talvez a sua rede também bloqueie o site do Telegram. Nesse caso, [conecte com um botão](connect.pt.md).

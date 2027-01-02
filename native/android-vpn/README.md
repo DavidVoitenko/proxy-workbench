@@ -219,7 +219,7 @@ goes into the APK unchanged, `Services` takes the rules out of it, and `engine/s
 
 Before a sign-in no server can be reached, and a browser is inside the VPN. The app is outside of its own VPN, so
 `SignInScreen` opens the page in a `WebView` of its own: only http and https, no files, no location, and nothing is kept
-afterwards. That page is the only reason for `usesCleartextTraffic`, and `test_android_screens.py` lets no other class use the
+afterwards. That page is the only reason for `usesCleartextTraffic` and `res/xml/network.xml`, and `test_android_screens.py` lets no other class use the
 network classes of Android. After every loaded page the app asks Android to look at the network again
 (`reportNetworkConnectivity`), because by itself Android does so only after minutes. A new network gets six seconds to show such
 a page before a search starts by itself. The app never waits for the word "validated" alone: where the test address of Android is
@@ -622,7 +622,7 @@ A root that somebody installed on the phone is therefore noticed.
 
 ### Questions about the connection
 
-The page "Speed and address" asks the core of the running session, with `Q`, a length and `{"ID","Kind"}`. The answers have the same letter,
+The page "Speed and cleanliness" asks the core of the running session, with `Q`, a length and `{"ID","Kind"}`. The answers have the same letter,
 a 16-bit length and the number of the question. A new question ends the one before. `speed.go` and `clean.go` answer:
 
 * **`speed`** takes at most 10 seconds and 25 MB: a delay, four downloads, four uploads. It reports every 200 ms. An upload counts after the
@@ -759,10 +759,37 @@ servers and never cancels the search that it has started. With a finger on the s
 this as long as they come from `Ui` or `Parts`. On a television the window has margins of 48 and 27 dp.
 
 `tests/device/remote.py` walks through the app with keys on an emulator, `open_key.py` gives it a key and opens a page through its VPN. The workflow `android-tv.yml` does it on images of
-Android TV, Google TV with memory pages of 16 KiB, and phones with Android 8.0 (1 GB of memory), 8.1, 9, 10 and 16, all x86_64, and runs the tests of the core
+Android TV, Google TV with memory pages of 16 KiB, and phones with Android 8.0 (1 GB of memory), 8.1, 9, 10, 16 and 17, all x86_64, and runs the tests of the core
 as a 32-bit program. No emulator for ARM runs on those machines. So `tests/device/old_arm.py` starts the core for arm64-v8a and Tor with QEMU
 and the linker and libraries of the real images of Android 8.0 and 9, and the core for armeabi-v7a with those of Android 7.1, the last image that has them
 for 32 bits.
+
+**More checks on emulators**, all in `android-tv.yml`. Start it by hand with one part, or with `all` for a tag before a release:
+
+| Part | Script in `tests/device` | What has to come true |
+| --- | --- | --- |
+| `start` | `help_walk.py` | Help in three questions in airplane mode, with the keys on a television and with a finger on a phone: every answer ends in one step with a button |
+| `start` | `talkback.py` | Android 16 and 17: TalkBack of the image names the big button, the country, an error and the disconnect. `Voice.java` is the voice of Android here and writes down what it is told to say |
+| `start` | `home_network.py` | Android 17 with the permission for the home network and after it was taken away |
+| `second` | `second.py` | One emulator fetches the package for a TV box, refuses changed and foreign files and hands it to a second emulator, which installs it as a 32-bit app |
+| `life` | `life.py` | The VPN comes back after a killed process, an update, a restart and ten minutes of deep sleep, and stays off after a manual disconnect: Android 8.0, 10, 16, 17 and Android TV |
+| `night` | `night.py`, `soak.py` | 24 times deep sleep with a count of wake-ups, processor time, alarms and packets, and thirty rounds through every page. Every Friday night |
+
+With `trial` the English words stand in for texts that are not translated yet. `packages` takes the number of an earlier run when only a script
+has changed.
+
+**Android 17.** The app runs there and still has `targetSdkVersion` 35. With 37 Android would close the home network until the person answers
+a question. Sharing the VPN with a console would stop after an update, and the sign-in page of a hotel, which mostly has an address of the local
+network, would stay empty. There is also no image of a television with Android 17 to try it on. Before the target moves, these places need the question
+in front of them: every page with `HomeNetwork.warn`, servers of the person in the home network, and the core with "Block connections without VPN", which
+carries printers and boxes through the tunnel. `onBackPressed` needs an `OnBackInvokedCallback` from target 36 on.
+
+**Packages for other devices.** `OtherDevice` and `ApkFiles` fetch the package of the installed version for another processor, only by a tap and with the
+checks of `Updates`. It lies in `no_backup/others` until `Restarted` hears of the next version. A build for a store has no such choice, because the store signs
+its own package.
+
+**Help without internet.** `help_tree.json` is a copy of `frontend/app/help-tree-data.js` with the words in 24 languages. `packaging/help_tree.py --write` makes
+it, and `packaging/help_tree_android.json` names the page behind each button.
 
 **Android 8 and 9.** `minSdkVersion` is 26. `tests/levels` lets D8 name every call that is newer, and the build ends when one has no question for the
 version around it. What stands in for the missing parts:

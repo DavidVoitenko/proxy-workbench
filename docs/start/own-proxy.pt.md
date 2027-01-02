@@ -19,8 +19,8 @@ Você comprou um proxy e quer que o computador ou o celular acesse a internet po
 
 1. Copie tudo o que o vendedor enviou.
 2. Abra o Proxy Workbench e escolha **Internet** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://proxyworkbench.com/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download).
-3. Toque em **Tenho meu próprio proxy** e cole na caixa o que você copiou.
-4. Toque em **Verificar e conectar**. O aplicativo identifica o tipo de proxy, verifica se os sites abrem por ele e se conecta.
+3. Pressione **Tenho meu próprio proxy** e cole na caixa o que você copiou.
+4. Pressione **Verificar e conectar**. O aplicativo identifica o tipo de proxy, verifica se os sites abrem por ele e se conecta.
 5. Quando aparecer **Você está conectado**, confira o país. Se o vendedor mencionou um país e os sites mostrarem outro, o aplicativo avisa.
 
 <img src="../assets/screenshots/open/own-proxy-checked.pt.webp" alt="A mensagem do vendedor no campo e, abaixo, o botão Verificar e conectar" width="440">

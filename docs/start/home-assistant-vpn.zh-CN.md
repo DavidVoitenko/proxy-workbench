@@ -23,10 +23,9 @@ order: 34.2
    python -m proxy_workbench.vpn.home_assistant pw_home
    ```
 
-2. 将整个文件夹（包括 `.dockerignore`）复制到 Home Assistant 的 `/addons/pw_home`，例如通过本地 Samba 共享。不要把密钥放进这个文件夹。
-3. 打开 **Settings → Apps → App store**（原为 **Add-ons**）。在菜单中检查更新，在本地应用中找到 **Proxy Workbench Home**，然后选择 **Install**。构建过程需要当前版本已发布的镜像。请参阅 [Supervisor 说明](https://developers.home-assistant.io/docs/apps/tutorial/)。
-4. 打开 **Configuration**。在 `server` 中粘贴一条使用 TLS 或 Reality 的个人 VLESS 链接。将 `password` 设为 12 到 255 个不含空格的可打印 ASCII 字符组成的随机新密码。请保护好设置和备份的访问权限，其中包含这两项机密信息。
-5. 仅在可信的家庭网络中操作：如果 `7890` 端口空闲，将 `7890/tcp` 的宿主机端口设为 `7890`。将 `enabled` 设为 true，保存并点击 **Start**。应用需要手动启动。每次启动都会将 VPN 组件下载到一个新的临时文件夹中。
+   将整个文件夹（包括 `.dockerignore` 和 `translations`）复制到 Home Assistant 的 `/local_apps/pw_home`（原为 `/addons/pw_home`），例如通过 Samba 共享。不要把密钥放进这个文件夹。
+2. 打开 **Settings → Apps → App store**（原为 **Add-ons**）。在菜单中检查更新，在本地应用中找到 **Proxy Workbench Home**，然后选择 **Install**。构建过程需要当前版本已发布的镜像。请参阅 [Supervisor 说明](https://developers.home-assistant.io/docs/apps/tutorial/)。
+3. 打开 **Configuration**。在 `server` 中粘贴一条使用 TLS 或 Reality 的个人 VLESS 链接，并将 `password` 设为 12 到 255 个不含空格的可打印 ASCII 字符组成的随机新密码。请保护好设置和备份的访问权限，其中包含这两项机密信息。仅在可信的家庭网络中操作：如果 `7890` 端口空闲，将 `7890/tcp` 的宿主机端口设为 `7890`，将 `enabled` 设为 true，保存并点击 **Start**。应用需要手动启动，每次启动都会将 VPN 组件下载到一个新的临时文件夹中。
 
 ## 连接一个应用并检查
 

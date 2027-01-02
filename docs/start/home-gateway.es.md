@@ -27,22 +27,39 @@ order: 34
 
 **Cuándo es mejor otra opción:**
 
-Si no tiene un ordenador Linux conectado por cable y encendido todo el tiempo, esta guía no le sirve. Xbox, Apple TV y la mayoría de los televisores Samsung o LG no tienen campo de proxy, así que con una pasarela su tráfico pasa por la VPN sin tocar el router. Sin servidor Linux hay otras opciones:
+Si no tiene un ordenador Linux conectado por cable y encendido todo el tiempo, la pasarela de Docker no le sirve. Aun así, puede ejecutar la [pasarela web en Mac o Windows](#sin-linux-en-mac-o-windows) para dispositivos concretos (HTTP y HTTPS con nombre de sitio visible), o usar el [modo solo DNS para un televisor](#si-solo-puede-cambiar-el-dns) si el televisor solo permite cambiar el DNS. También existen otras opciones:
 
-- [Xbox](xbox.es.md): una zona con cobertura inalámbrica móvil de Windows, un cable Ethernet desde un ordenador Windows o un router.
+- [Xbox](xbox.es.md): un punto de acceso móvil de Windows, un cable Ethernet desde un ordenador Windows o un router.
 - [PlayStation](playstation.es.md) y [Nintendo Switch](nintendo-switch.es.md): un proxy desde un teléfono Android o un ordenador.
 - [Android TV y Google TV](android-tv.es.md): instale Workbench VPN directamente en el televisor.
 - Samsung, LG y Apple TV: un cable HDMI, duplicación de pantalla completa o un router ([televisor, consola o router](tv-console-router.es.md)).
 
-Ejecute un contenedor en ese ordenador Linux y cambie solo **IP**, **Puerta de enlace** y **DNS** en el dispositivo. No se instala nada en la consola ni en el televisor, y el router sigue igual.
+Ejecute un contenedor en ese ordenador Linux y cambie solo **IP**, **Pasarela** y **DNS** en el dispositivo. No se instala nada en la consola ni en el televisor, y el router sigue igual.
 
 > **Límites reales:** los servidores gratuitos pertenecen a desconocidos y sus dueños ven qué sitios abre su casa (bancos, servicios de pago, cuentas de vendedores y servicios públicos [de nuestra lista](../vpn/finance-domain-sources.md) van directamente salvo que active ocultar dirección). Los servidores gratuitos sirven para la tienda, vídeo y descargas, **no** para juegos en línea con amigos: son lentos para jugar y a menudo no pasan UDP. Para jugar en línea o para uso diario en casa, es mejor [su propio servidor](i-have-a-key.es.md).
 
 ### Si solo puede cambiar el DNS
 
-El DNS indica al dispositivo la dirección de un sitio. La puerta de enlace decide la ruta. Aunque el DNS devuelva la dirección del contenedor, el nombre del sitio al inicio de la conexión (SNI) puede ir oculto. Un navegador puede pedir varios sitios en una misma conexión a un servidor compartido. La pasarela no puede leer los nombres dentro de peticiones cifradas. Una aplicación con su propio DNS puede salir directamente.
+En un ordenador Mac o Windows puede ejecutar un modo sencillo solo DNS para un televisor que solo permita cambiar el DNS:
 
-Aquí no existe un modo solo DNS. Si ya cambió el DNS, restaure su valor anterior. Puede [usar un router con su propio servidor](home-router.es.md). Para aplicaciones con campos de proxy, usuario y contraseña, consulte [Home Assistant](home-assistant-vpn.es.md).
+```sh
+python -m proxy_workbench.vpn.home.desktop tv --host 192.168.1.10 --device 192.168.1.60 --port 19101 --site example.com --router-dns 192.168.1.1 --allow-direct
+```
+
+Cómo funciona:
+
+- Solo reciben respuesta los dispositivos indicados con `--device`. No es un resolvedor abierto, y cada petición tiene límites estrictos de tamaño y frecuencia.
+- Para cada sitio indicado con `--site` (y sus subdominios), el DNS responde con la dirección de este ordenador y rechaza los atajos de IPv6 y HTTPS/SVCB.
+- Las conexiones HTTPS con nombre de sitio visible (SNI) se envían sin modificar por el puerto fijo de su servidor personal (`--port`). Ese puerto debe apuntar a su propio servidor TLS, Reality o WireGuard con ocultar dirección desactivado y protección simple activada.
+- Los demás sitios y su DNS salen directamente por `--router-dns`. Debe pasar `--allow-direct` para confirmarlo de forma explícita.
+
+Límites reales:
+
+- Solo se admite HTTPS con nombre de sitio visible. Encrypted ClientHello (ECH) y las aplicaciones con su propio DNS no se capturan.
+- Si está activada una protección más fuerte (corte sin VPN, ocultar dirección, doble protección o Tor), el programa se niega a iniciarse.
+- Para volver atrás, detenga el comando con `Ctrl+C` y vuelva a poner el DNS del televisor en **Automático**.
+
+En el contenedor Docker de Linux sigue sin existir un modo solo DNS. También puede [usar un router con su propio servidor](home-router.es.md). Para aplicaciones con campos de proxy, usuario y contraseña, consulte [Home Assistant](home-assistant-vpn.es.md).
 
 ### Si usa Starlink
 
@@ -76,7 +93,7 @@ Necesita un puerto Ethernet en el router o un adaptador compatible. Conecte el o
 
 ## Pasos para un televisor
 
-Los nombres de los menús varían ligeramente según el modelo y el año. Introduzca los cuatro números que muestra el comando `steps` (IP del dispositivo, máscara de subred o longitud de prefijo, puerta de enlace y DNS). Tanto en **Puerta de enlace** como en **DNS** va la dirección del contenedor.
+Los nombres de los menús varían ligeramente según el modelo y el año. Introduzca los cuatro números que muestra el comando `steps` (IP del dispositivo, máscara de subred o longitud de prefijo, puerta de enlace y DNS). Tanto en **Pasarela** como en **DNS** va la dirección del contenedor.
 
 - **Android TV / Google TV:** si el televisor permite instalar archivos APK, es más sencillo instalar [Workbench VPN directamente en el televisor](android-tv.es.md) sin ordenador Linux. Para usar la pasarela doméstica, abra **Ajustes → Red e Internet → su red Wi-Fi o Ethernet → Configuración de IP → Estática**. Introduzca la IP del dispositivo, la puerta de enlace, la longitud de prefijo (por ejemplo `24`) y DNS 1.
 - **Samsung (Tizen):** abra **Ajustes → General (o Conexión) → Red → Estado de red → Config. IP**. Cambie **Config. IP** a **Introducir manualmente** (y **Config. DNS** a **Introducir manualmente** si aparece aparte), luego rellene Dirección IP, Máscara de subred, Puerta de enlace y Servidor DNS.
@@ -93,7 +110,7 @@ Los nombres de los menús varían ligeramente según el modelo y el año. Introd
 
 La página solo informa. No hay nada que pulsar y solo se abre en dispositivos autorizados a usar el contenedor.
 
-La marca verde “VPN is working” aparece cuando el navegador ha accedido a la página interna de la pasarela tanto por dirección como por nombre y la pasarela está conectada a la VPN. Esto comprueba la configuración del navegador. No verifica todas las aplicaciones ni IPv6. Para compartir el resultado, recorte una captura solo con el recuadro de la marca y los tres pasos. La dirección del dispositivo queda fuera.
+La marca verde «VPN is working» aparece cuando el navegador ha accedido a la página interna de la pasarela tanto por dirección como por nombre y la pasarela está conectada a la VPN. Esto comprueba la configuración del navegador. No verifica todas las aplicaciones ni IPv6. Para compartir el resultado, recorte una captura solo con el recuadro de la marca y los tres pasos. La dirección del dispositivo queda fuera.
 
 **Para una consola sin navegador**, pregunte al contenedor qué ruta usó cada dispositivo en los últimos diez minutos:
 
@@ -126,7 +143,7 @@ PW_VPN_DIRECT_WHEN_DOWN='192.168.1.70'
 
 Mientras funcione un servidor, el televisor pasa por la VPN como los demás. Cuando no funcione ninguno, sale a internet directamente y los demás dispositivos quedan bloqueados. El cambio tarda hasta un minuto y, en cuanto vuelve un servidor, el televisor regresa a él. Mientras sale directamente, los sitios ven su dirección real y lo que esté bloqueado no se abrirá.
 
-Un dispositivo que también figure en `PW_VPN_DEVICES` permanece bloqueado: esa lista significa “solo por la VPN”. Si se apaga el contenedor, ningún dispositivo que lo use tendrá internet.
+Un dispositivo que también figure en `PW_VPN_DEVICES` permanece bloqueado: esa lista significa «solo por la VPN». Si se apaga el contenedor, ningún dispositivo que lo use tendrá internet.
 
 ### Modo infantil
 
@@ -158,8 +175,40 @@ Los juegos y la voz necesitan UDP, y muchos servidores gratuitos no lo admiten. 
 
 El contenedor solo gestiona IPv4. Si su router entrega IPv6, los dispositivos conservan la dirección IPv6 y el DNS IPv6 del router, así que parte de su tráfico sale directo por el router saltándose la VPN, incluso cuando no responde ningún servidor VPN.
 
-- **Cómo notarlo:** los detalles de red del dispositivo muestran una dirección IPv6 o un DNS IPv6 (direcciones largas con dos puntos `:`), un sitio para comprobar IP muestra su dirección o país habitual en lugar del país de la VPN o los sitios siguen abriendo aunque no responda ningún servidor VPN.
+- **Cómo notarlo:** los detalles de red del dispositivo muestran una dirección IPv6 o un DNS IPv6 (direcciones largas con dos puntos `:`), un sitio para comprobar IP muestra su dirección o país habitual en lugar del país de la VPN o los sitios siguen abriéndose aunque no responda ningún servidor VPN.
 - **Cómo arreglarlo:** desactive primero IPv6 en los ajustes del router (la mayoría de los televisores, consolas y teléfonos no tienen un interruptor propio de IPv6). En Windows también puede desactivar **Protocolo de Internet versión 6 (TCP/IPv6)** en las propiedades del adaptador de red.
+
+## Sin Linux: en Mac o Windows
+
+Si no tiene un ordenador Linux siempre encendido, puede ejecutar en primer plano una pasarela web IPv4 en un ordenador Mac o Windows normal para dispositivos concretos:
+
+```sh
+python -m proxy_workbench.vpn.home.desktop gateway --host 192.168.1.10 --device 192.168.1.60 --port 19101 --ipv4-only
+```
+
+- `--host` es la dirección de este ordenador en una red doméstica privada (no en un Wi-Fi público ni en un adaptador virtual).
+- `--device` es la dirección de cada dispositivo autorizado a usar la pasarela (repita `--device` para añadir más, hasta 16).
+- `--port` es un puerto fijo de su servidor personal abierto en Proxy Workbench (su propio servidor TLS, Reality o WireGuard, nunca un servidor ajeno).
+- `--ipv4-only` confirma que IPv6 está desactivado en el dispositivo.
+
+Qué permanece seguro:
+
+- El programa no cambia rutas, reglas de cortafuegos, proxy del sistema ni ARP en este ordenador, y no activa el reenvío de paquetes. Compartir Internet debe estar desactivado.
+- Cuando lo detiene con `Ctrl+C`, o si el programa falla, la red de este ordenador queda exactamente como estaba antes.
+- Si el puerto del servidor VPN se detiene, cambia o deja de estar disponible, la pasarela se detiene y no envía el tráfico web del dispositivo directamente.
+
+Qué necesita y límites reales:
+
+- Los puertos 53, 80 y 443 deben estar libres en `--host` (en macOS, abrir puertos por debajo de 1024 requiere permisos de administrador, por ejemplo `sudo`).
+- Este modo solo admite HTTP y HTTPS por IPv4 con nombre de sitio visible (SNI). No admite UDP, juegos en línea ni SNI oculto (ECH).
+- En cada dispositivo elija IPv4 **Manual** (o **Estático**). Conserve su propia dirección IP y su máscara de subred. Ponga solo en **Pasarela** y **DNS** la dirección del ordenador (`--host`). Para devolver un dispositivo a internet normal, vuelva a cambiar su IP y DNS a **Automático**.
+
+## Tráfico nocturno de los dispositivos de casa
+
+Puede ver qué dispositivo de casa descarga cuánto entre medianoche y las 06:00 y hacia dónde, contado solo en memoria en este ordenador. Está desactivado de forma predeterminada, se conserva como máximo 24 horas (o hasta el día natural siguiente), tiene un límite de 512 filas, nunca se guarda en un archivo y nunca se envía fuera. Solo funciona en el modo de pasarela para toda la casa, no en el modo solo DNS para televisor.
+
+- En Mac o Windows, añada `--night` al comando `gateway` anterior. Los totales se muestran al pulsar `Ctrl+C`.
+- En la pasarela Docker de Linux, inicie el comando del contenedor con `python -m proxy_workbench.vpn.home.night --gateway` y consulte los totales actuales con `python -m proxy_workbench.vpn.home.night show`.
 
 ## Cuando un servidor se detiene y cómo volver atrás
 

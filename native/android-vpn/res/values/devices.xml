@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="give_for">Which device is it for?</string>
+    <string name="give_phone">A phone or tablet</string>
+    <string name="give_box">A TV, a TV box or an old phone</string>
+    <string name="give_chromebook">A Chromebook</string>
+    <string name="give_other">This device holds only the file for its own kind. The other one is about %1$s. It is downloaded once and stays here until the next version.</string>
+    <string name="give_other_get">Download the file</string>
+    <string name="give_other_offline">There is no internet now. You can hand over only the file that is already here: “%1$s”.</string>
+    <string name="give_other_full">The file needs %1$s of free space on this device.</string>
+    <string name="give_space">The other device needs about %1$s of free space.</string>
+    <string name="page_app_other">Take this file only if Android says that the first one does not fit or cannot be read.</string>
+    <string name="page_app_space">It needs about %1$s of free space.</string>
+    <string name="help_tree">Help in three questions</string>
+    <string name="help_tree_hint">Works without internet</string>
+    <string name="help_tree_guide">The guide opens only with internet.</string>
+    <string name="home_network_closed">Android keeps this app away from devices in your Wi-Fi. Open the app settings, then Permissions → Nearby devices → Allow. The VPN works without it.</string>
+</resources>

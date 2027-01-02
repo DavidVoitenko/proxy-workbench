@@ -39,7 +39,7 @@ Chế độ bảo vệ đầy đủ (`--device --kill-switch`) chạy bằng quy
    sudo systemctl enable --now proxy-workbench-vpn.service
    ```
 
-Trên máy Linux có giao diện đồ họa, bạn có thể bật **Internet → All ways and settings → Entire computer** (Tất cả cách và cài đặt → Toàn bộ máy tính) thay thế (cần `polkit`/`pkexec`; xem [Chọn phần nào đi qua VPN](whole-computer.vi.md)).
+Trên máy Linux có giao diện đồ họa, bạn có thể bật **Internet → Tất cả cách và cài đặt → Toàn bộ máy tính** thay thế (cần `polkit`/`pkexec`; xem [Chọn phần nào đi qua VPN](whole-computer.vi.md)).
 
 ## Nếu không hoạt động
 

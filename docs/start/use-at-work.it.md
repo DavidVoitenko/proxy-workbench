@@ -17,10 +17,10 @@ Sì. Le licenze open source di Proxy Workbench permettono l’uso gratuito in az
 
 - **Programma per computer, pacchetto Python e container:** [AGPL-3.0-only](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE).
 - **App Android:** [GPL-3.0](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE) (integra il motore Mihomo).
-- **Uso interno e commerciale:** consentito gratis. Usare copie dentro una stessa organizzazione non costituisce distribuzione ([GNU GPL FAQ](https://www.gnu.org/licenses/gpl-faq.html#InternalDistribution)).
-- **Modifiche tenute dentro l’azienda:** non devi pubblicarle se nessuno fuori dalla tua organizzazione riceve la copia modificata o vi accede tramite rete.
+- **Uso interno e commerciale:** consentito gratuitamente. Usare copie dentro una stessa organizzazione non costituisce distribuzione ([GNU GPL FAQ](https://www.gnu.org/licenses/gpl-faq.html#InternalDistribution)).
+- **Modifiche usate solo dentro l’azienda:** non devi pubblicarle se nessuno fuori dalla tua organizzazione riceve la copia modificata o vi accede tramite rete.
 - **Modifiche condivise fuori o tramite rete:** se passi una copia modificata ad altri, o con AGPL-3.0 lasci che utenti esterni usino una versione modificata in rete, devi fornire loro il codice sorgente modificato con la stessa licenza ([AGPL-3.0](https://www.gnu.org/licenses/agpl-3.0.html)).
-- **Non c’è alcuna garanzia.** Altro: [Licenze](../program/licences.md).
+- **Non c’è alcuna garanzia.** Vedi anche: [Licenze](../program/licences.md).
 
 ## Computer di lavoro e dati aziendali
 

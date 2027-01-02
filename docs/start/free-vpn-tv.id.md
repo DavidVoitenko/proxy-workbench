@@ -23,7 +23,7 @@ Di Android TV, Google TV (Android 8+), dan Fire TV (Fire OS 7+), Anda dapat mema
 4. Pasang lalu buka **Workbench VPN**. Fokus berada di **Hubungkan**: tekan **OK**, pilih **Mengerti, hubungkan** atau **Tanpa server milik orang lain**, lalu setujui permintaan VPN Android.
 5. Setelah selesai, matikan izin aplikasi tidak dikenal. Gunakan **Lainnya → Aktifkan otomatis** jika Anda ingin VPN selalu aktif setelah TV dimulai ulang.
 
-Server gratis dijalankan oleh orang asing dan bisa terputus saat memutar video: jangan masuk ke akun penting melaluinya ([Seberapa amankah ini?](is-it-safe.id.md)). Untuk menonton stabil setiap hari, [server sendiri](own-server.id.md) bekerja lebih baik.
+Server gratis dijalankan oleh orang asing dan bisa terputus saat memutar video: jangan masuk ke akun penting melaluinya ([Seberapa amankah ini?](is-it-safe.id.md)). Untuk menonton dengan stabil setiap hari, [server sendiri](own-server.id.md) bekerja lebih baik.
 
 ## Bisakah aplikasi dipasang di Samsung, LG, atau Apple TV?
 
@@ -31,7 +31,7 @@ Tidak. TV Samsung (Tizen), LG (webOS), Apple TV (tvOS), Roku, VIDAA, dan Titan O
 
 ## File APK mana yang cocok untuk TV box saya?
 
-Coba `android-arm64.apk` terlebih dahulu. Jika TV atau TV box menolaknya sebagai tidak kompatibel, pasang `android-armv7.apk` dari [halaman unduhan](https://proxyworkbench.com/download.id.html#android) yang sama.
+Coba `android-arm64.apk` terlebih dahulu. Jika TV atau TV box menolaknya karena tidak kompatibel, pasang `android-armv7.apk` dari [halaman unduhan](https://proxyworkbench.com/download.id.html#android) yang sama.
 
 ## Apakah cast dari pemutar video ponsel memakai VPN ponsel?
 

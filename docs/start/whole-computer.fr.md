@@ -11,17 +11,17 @@ order: 8
 
 [English](whole-computer.md)
 
-Au départ, le VPN protège le navigateur et la plupart des programmes. Certains l’ignorent et vont sur internet comme avant. Un bouton permet de faire passer tous les programmes par le VPN.
+Au départ, le VPN protège le navigateur et la plupart des programmes. Certains l’ignorent et vont sur internet comme avant. Un seul interrupteur permet de faire passer tous les programmes par le VPN.
 
-**Le bouton qu’il vous faut : Tout l’ordinateur**
+**L’interrupteur qu’il vous faut : Tout l’ordinateur**
 
 ## Tout l’ordinateur
 
 1. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://proxyworkbench.com/download.fr.html) et [ouvrez-la en toute sécurité](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Appuyez sur **Se connecter** et attendez le message **Vous êtes connecté**.
 3. Appuyez sur **Toutes les méthodes et réglages** et activez **Tout l’ordinateur**. Vous voyez **Activé, sans serveur** et l’interrupteur n’apparaît pas ? L’application fonctionne sans serveur. Appuyez sur **Se connecter par un serveur**, puis activez **Tout l’ordinateur**. Pour passer par un serveur à chaque fois, choisissez **Toutes les méthodes et réglages → Choisir les sites passant par la connexion**, cochez **Toujours masquer mon adresse**, appuyez sur **Enregistrer** et reconnectez-vous.
-4. Le système demande votre autorisation. Sur Mac ou Linux, saisissez votre mot de passe ; sous Windows, appuyez sur **Oui**. Cette fenêtre appartient au système : l’application ne voit pas votre mot de passe.
-5. Attendez que **Tous les navigateurs et applis** apparaisse sous le bouton.
+4. Le système demande votre autorisation. Sur Mac ou Linux, saisissez votre mot de passe ; sous Windows, appuyez sur **Oui**. Si votre compte Windows n’a pas les droits d’administrateur, Windows demande le mot de passe d’un administrateur de cet ordinateur. Sans cela, le VPN fonctionne quand même pour le navigateur. Cette fenêtre appartient au système : l’application ne voit pas votre mot de passe.
+5. Attendez que **Tous les navigateurs et applis** apparaisse sous l’interrupteur.
 
 ![Le bouton Tout l’ordinateur est activé et le texte Tous les navigateurs et les applications apparaît dessous](../assets/screenshots/open/whole-computer.fr.webp)
 
@@ -38,6 +38,8 @@ Quand l’interrupteur est activé, l’application utilise uniquement des méth
 4. Appuyez sur **Enregistrer**.
 
 Les sites qui s’ouvrent directement voient toujours votre adresse.
+
+Sous **Règles de sites prêtes à l’emploi**, sélectionnez des ensembles, vérifiez quels sites passent en direct et enregistrez. Les sites hors du VPN voient votre adresse IP. Acceptez seulement si c’est ce que vous voulez. Vos propres règles ont la priorité. Décochez les ensembles et enregistrez pour ne garder que vos règles.
 
 ## Seulement certains programmes
 
@@ -66,8 +68,8 @@ Pour que les sites ne voient pas votre vraie adresse si le VPN se coupe, ouvrez 
 
 ## Si ça n’a pas marché
 
-- **Vous avez fermé la fenêtre du système.** Activez de nouveau le bouton et acceptez.
-- **C’est un ordinateur du travail ou de l’école.** Il peut refuser ce réglage. Laissez le bouton désactivé : le navigateur fonctionne quand même.
+- **Vous avez fermé la fenêtre du système.** Activez de nouveau l’interrupteur et acceptez.
+- **C’est un ordinateur du travail ou de l’école.** Il peut refuser ce réglage. Laissez l’interrupteur désactivé : le navigateur fonctionne quand même.
 - **Un autre VPN est actif.** Désactivez-le d’abord.
 - **Sous Linux, l’interrupteur n’apparaît pas.** Le bureau a besoin de `pkexec`. Installez le paquet `polkit` (ou `pkexec` sur certains systèmes), puis relancez l’application.
 - **Un site refuse de s’ouvrir.** Ajoutez-le à la liste **Tous sauf**.

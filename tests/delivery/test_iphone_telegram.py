@@ -93,6 +93,15 @@ class IphoneTelegramPageTests(unittest.TestCase):
                              f'https://local.test/{name}?step=open&app=happ&country=DE')
             self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), 390)
 
+    def test_mirror_handoff_hint_and_hidden_country_select(self):
+        self.assertIn('id="ip-country-label" for="ip-country" hidden', self.layout)
+        self.assertIn('id="ip-country" disabled hidden', self.layout)
+        self.assertIn('id="ip-mirror-hint" hidden', self.layout)
+        self.assertIn('mirrorHint.hidden = mirrorBox.hidden', self.js)
+        self.assertIn('countrySelect.hidden = false', self.js)
+        self.assertIn('html.is-telegram-miniapp .iphone-page .button.quiet {', self.css)
+        self.assertIn('border: 1px solid var(--pw-line-strong);', self.css)
+
     def test_no_filter_ends_the_variable_early(self):
         # Liquid stops at the first "}}" or "}" inside quotes, and then the whole site is not built.
         for tag in re.findall(r'\{\{.*?\}\}', (DOCS / '_layouts/iphone.html').read_text(encoding='utf-8')):

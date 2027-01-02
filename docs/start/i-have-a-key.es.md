@@ -39,9 +39,9 @@ Un servidor le da un enlace que empieza por `vless://`, `vmess://`, `ss://`, `tr
 ## Si no ha funcionado
 
 - **La aplicación no reconoce la línea.** Falta una parte. Vuelva a copiarla.
-- **Es un archivo o una imagen con un código cuadrado.** En un teléfono Android, pulse **Más**, después **Mi servidor o proxy** y **Escanear un código QR**. En un ordenador, pegue el enlace como texto. Un archivo cuyo nombre termina en `.pwopen` se abre en el mismo lugar: en el teléfono pulse **Abrir un archivo**; en el ordenador, pulse **Qué más puede usar** y después **Abrir el archivo**.
+- **Es un archivo o una imagen con un código cuadrado.** En un teléfono Android, pulse **Más**, después **Mi servidor o proxy** y **Escanear un código QR**. En un ordenador, abra **Leer un código QR de servidor**. Elija una imagen PNG, JPEG o WebP de hasta 8 MB y 16 megapíxeles o pulse **Usar cámara**. **Detener lectura** cierra la cámara. Revise el enlace en el campo antes de continuar. Un archivo cuyo nombre termina en `.pwopen` se abre en el mismo lugar: en el teléfono pulse **Abrir un archivo**; en el ordenador, pulse **Qué más puede usar** y después **Abrir el archivo**.
 - **Ningún servidor responde.** El servidor está apagado o bloqueado en su red. Compruébelo en el panel de la empresa de alojamiento o [vuelva a configurarlo](own-server.es.md).
-- **El servidor le rechaza.** El enlace está desactualizado. Obtenga otro desde el servidor.
+- **El servidor rechaza la conexión.** El enlace está desactualizado. Obtenga otro desde el servidor.
 - **Tiene un proxy con usuario y contraseña.** Consulte [Mi propio proxy](own-proxy.es.md).
 
 ¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

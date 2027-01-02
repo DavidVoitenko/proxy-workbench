@@ -40,7 +40,7 @@ INSTALL_WITHIN_MINUTES = 8
 STORE_GAPS = {'ru': frozenset({'happ', 'streisand', 'hiddify', 'amneziavpn'}),
               'cn': frozenset(share.CLIENTS) - {'amneziawg'}}
 #: Which one to try first when several take the same keys: free, one tap, plain. The one that costs money comes later.
-_FIRST = ('hiddify', 'karing', 'happ', 'streisand', 'sing-box', 'clash-mi', 'shadowrocket', 'amneziawg', 'wireguard',
+_FIRST = ('sing-box', 'karing', 'hiddify', 'happ', 'streisand', 'clash-mi', 'shadowrocket', 'amneziawg', 'wireguard',
           'amneziavpn')
 _NAMESPACE = uuid.UUID('6f1c5a52-9f1e-4c0b-8a57-2d5b7f6f0c11')
 

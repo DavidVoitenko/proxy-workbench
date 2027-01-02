@@ -2,7 +2,7 @@
 layout: guide
 lang: kk
 title: "Amazon Fire планшетіндегі VPN"
-description: "Fire планшетінде Fire OS 7 не ескірек нұсқа екенін тексеріңіз, содан кейін Workbench VPN орнатыңыз не Wi-Fi проксиін қолданыңыз."
+description: "Fire планшетінде Fire OS 7 не одан жаңа нұсқа екенін тексеріңіз, содан кейін Workbench VPN орнатыңыз не Wi-Fi проксиін қолданыңыз."
 entrance: open
 order: 3.7
 ---
@@ -25,7 +25,7 @@ Fire OS нұсқасын көру үшін **Settings → Device Options → Sys
 
 1. Планшетте Silk Browser ашып, [жүктеп алу бетіне](https://proxyworkbench.com/download.kk.html#android) өтіңіз де, `ARM64` `.apk` файлын жүктеп алыңыз. Орнатылмаса, `ARMv7` нұсқасын көріңіз.
 2. **Settings → Security & Privacy → Apps from Unknown Sources** (немесе Install unknown apps) бөлімін ашыңыз.
-3. Silk Browser (немесе `.apk` файлын ашатын Files қолданбасына) қолданба орнатуға рұқсат беріңіз.
+3. Silk Browser-ге (немесе `.apk` файлын ашатын Files қолданбасына) қолданба орнатуға рұқсат беріңіз.
 4. Жүктелген `.apk` файлын ашып, **Install** түймесін түртіңіз.
 5. 2-қадамдағы баптауға қайта барып, сол рұқсатты өшіріңіз.
 6. Workbench VPN қолданбасын ашып, **Бастау**, содан кейін **Қосылу** түймесін түртіп, VPN сұрауын растаңыз.

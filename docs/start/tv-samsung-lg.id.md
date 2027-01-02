@@ -28,11 +28,9 @@ TV Samsung menjalankan Tizen dan TV LG menjalankan webOS. Aplikasi kami tidak bi
 
 ## Melalui komputer Windows
 
-Program di komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa Inggris. Jadi, nama tombolnya ditulis di sini dalam bahasa Inggris, dengan artinya dalam tanda kurung.
-
 TV terhubung ke Wi-Fi komputer itu sendiri.
 
-1. Di Proxy Workbench pilih **Internet**, tekan **Connect** (Hubungkan), buka **All ways and settings** (Semua cara dan setelan), lalu aktifkan **Entire computer** (Seluruh komputer). Tekan **Yes** (Ya) saat Windows bertanya.
+1. Di Proxy Workbench pilih **Internet**, tekan **Hubungkan**, buka **Semua cara dan setelan**, lalu aktifkan **Seluruh komputer**. Tekan **Yes** (Ya) saat Windows bertanya.
 2. Di Windows buka **Setelan → Jaringan & internet → Hotspot seluler** (Mobile hotspot) lalu aktifkan.
 3. Di TV, hubungkan ke jaringan Wi-Fi tersebut.
 
@@ -45,7 +43,7 @@ Video kemudian diputar di perangkat Anda melalui VPN-nya, dan TV hanya menampilk
 - Kabel HDMI dari komputer adalah cara paling sederhana.
 - Tanpa kabel: dari Windows tekan [Win+K](https://support.microsoft.com/en-us/windows/hardware/display-graphics/screen-mirroring-and-projecting-to-your-pc-or-wireless-display), dari Mac gunakan [pencerminan layar](https://support.apple.com/guide/mac-help/stream-video-and-audio-with-airplay-mchld7e543a0/mac), dari ponsel gunakan [pencerminan Samsung](https://www.samsung.com/us/support/answer/ANS10001896/) atau [pencerminan LG](https://www.lg.com/us/support/help-library/mirror-your-smartphone-to-your-lg-tv-wirelessly--20155311499809). Tidak semua model mendukung setiap cara tersebut.
 - Cerminkan seluruh layar. Tombol cast di dalam video membuat TV memuat video sendiri di luar VPN.
-- Samsung menyarankan mematikan VPN jika pencerminan melaporkan kesalahan setelan VPN. Dalam hal itu, gunakan kabel. Beberapa layanan berbayar tidak mengizinkan pencerminan.
+- Samsung menyarankan mematikan VPN jika pencerminan melaporkan kesalahan setelan VPN. Jika demikian, gunakan kabel. Beberapa layanan berbayar tidak mengizinkan pencerminan.
 
 Hotspot ponsel tidak membantu: aplikasi ponsel kami membagikan VPN lewat alamat dan port, sedangkan TV ini tidak punya tempat untuk memasukkannya.
 

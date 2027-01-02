@@ -2,7 +2,7 @@
 layout: guide
 lang: tr
 title: "Steam Deck: ilk güncelleme ve Gaming Mode'da VPN"
-description: "Yeni bir Steam Deck'i VPN ağı üzerinden güncelleyin ve SteamOS'u değiştirmeden Gaming Mode'da WireGuard VPN'i etkin tutun."
+description: "Yeni bir Steam Deck'i VPN ağı üzerinden güncelleyin ve Gaming Mode'da WireGuard bağlantısının açık kalıp kalmadığını kontrol edin."
 entrance: open
 order: 19.5
 ---
@@ -24,7 +24,7 @@ Yeni bir Steam Deck kısıtlı bir ağda ilk güncellemesini indiremiyor ya da G
 
 ## Gaming Mode'da VPN
 
-Desktop Mode'da bir WireGuard profili eklemek, salt okunur SteamOS sistem dosyalarını değiştirmeden onu NetworkManager içinde saklar ([Steam Deck Desktop FAQ](https://help.steampowered.com/en/faqs/view/671A-4453-E8D2-323C)):
+Desktop Mode'da SteamOS dosyalarını elle düzenlemeden NetworkManager'a bir WireGuard profili ekleyebilirsiniz ([Steam Deck Desktop FAQ](https://help.steampowered.com/en/faqs/view/671A-4453-E8D2-323C)):
 
 1. STEAM → Power → Switch to Desktop yolunu izleyin (sağ dokunmatik yüzey fareyi hareket ettirir; STEAM + X klavyeyi açar).
 2. [Kendi sunucunuz](i-have-a-key.tr.md) için bir WireGuard `.conf` dosyası kaydedip Steam Deck'e kopyalayın.
@@ -32,7 +32,7 @@ Desktop Mode'da bir WireGuard profili eklemek, salt okunur SteamOS sistem dosyal
 4. Yeni VPN bağlantısında Connect düğmesine tıklayın ve tarayıcıda bir sitenin açıldığını kontrol edin.
 5. Masaüstündeki Return to Gaming Mode simgesine çift tıklayın. Mod değiştirdikten sonra VPN'in hâlâ etkin olduğunu kontrol edin. Uyku modundan veya yeniden başlatmadan sonra açık kalacağını varsaymayın. Kapatmak için Desktop Mode'a dönün ve bağlantıyı kesin.
 
-Kendi sunucunuz yoksa Desktop Mode ağ ayarlarında [Android VPN’i paylaş](share-from-phone.tr.md) veya bir bilgisayardan aldığınız **Adres** ve **Bağlantı noktası** bilgileriyle elle bir HTTP/HTTPS proxy ayarlayabilirsiniz. Yalnızca proxy'yi kullanan uygulamalar TCP trafiğini oradan gönderir. UDP üzerinden çalışan çevrim içi oyunlar adresinizi gösterebilir.
+Kendi sunucunuz yoksa Desktop Mode ağ ayarlarında [Android VPN’i paylaş](share-from-phone.tr.md) veya bir bilgisayardan aldığınız **Adres** ve **Bağlantı noktası** bilgileriyle elle bir HTTP/HTTPS proxy ayarlayabilirsiniz. Yalnızca proxy'yi kullanan uygulamalar TCP trafiğini bu proxy üzerinden gönderir. UDP üzerinden çalışan çevrim içi oyunlar adresinizi gösterebilir.
 
 ## İşe yaramadıysa
 

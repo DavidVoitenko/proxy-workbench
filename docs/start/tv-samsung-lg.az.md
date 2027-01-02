@@ -30,7 +30,7 @@ Yönləndiricidə [IPv6-nı da yoxlayın](home-gateway.az.md#ipv6-nı-yoxlayın)
 
 Televizor kompüterin öz Wi-Fi şəbəkəsinə qoşulur.
 
-1. Proxy Workbench-də **Internet** (İnternet) seçin, **Connect** (Qoşul) düyməsinə basın, **All ways and settings** (Bütün üsullar və ayarlar) bölməsini açın və **Entire computer** (Bütün kompüter) seçimini yandırın. Windows soruşanda **Yes** basın.
+1. Proxy Workbench-də **İnternet** seçin, **Qoşul** düyməsinə basın, **Bütün üsullar və ayarlar** bölməsini açın və **Bütün kompüter** seçimini yandırın. Windows soruşanda **Yes** basın.
 2. Windows-da Settings → Network & internet → Mobile hotspot bölməsini açın və onu yandırın.
 3. Televizorda həmin Wi-Fi şəbəkəsinə qoşulun.
 
@@ -38,7 +38,7 @@ Bəzi Windows versiyaları adi bağlantını VPN-dən yan keçərək paylaşır.
 
 ## Kompüterin və ya telefonun ekranını göstərin
 
-Bu halda video öz VPN-i ilə cihazınızda oynayır, televizor isə yalnız şəkli göstərir.
+Bu halda video öz VPN-i ilə cihazınızda oxunur, televizor isə yalnız şəkli göstərir.
 
 - Ən sadə yol kompüterdən HDMI kabelidir.
 - Kabelsiz: Windows-da [Win+K](https://support.microsoft.com/en-us/windows/hardware/display-graphics/screen-mirroring-and-projecting-to-your-pc-or-wireless-display) basın, Mac-da [ekran əks etdirməsindən](https://support.apple.com/guide/mac-help/stream-video-and-audio-with-airplay-mchld7e543a0/mac) istifadə edin, telefondan isə [Samsung əks etdirməsinə](https://www.samsung.com/us/support/answer/ANS10001896/) və ya [LG əks etdirməsinə](https://www.lg.com/us/support/help-library/mirror-your-smartphone-to-your-lg-tv-wirelessly--20155311499809) baxın. Hər model bunların hamısını dəstəkləmir.

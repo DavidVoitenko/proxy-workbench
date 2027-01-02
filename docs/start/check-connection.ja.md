@@ -15,6 +15,12 @@ order: 13
 
 <b>使うボタン：速度とアドレスの安全性</b>
 
+## このブラウザーで接続を確認する
+
+[VPNはオン？](https://proxyworkbench.com/vpn-check.ja.html)を開きます。<b>Run deeper check</b>（詳細確認）は任意です。bash.ws で DNS、Cloudflare STUN で WebRTC、Cloudflare でサイトから見えるアドレスを確認します。これらのサービスには確認に使ったアドレスが見えます。ページを閉じると終了します。ブラウザーの結果から、別のアプリの接続状態を確認することはできません。
+
+パソコンでは、<b>出口アドレスから</b>はサイトから見えるアドレスをアプリが確認したことを意味します。<b>リストから</b>と<b>名前またはサーバーアドレスから</b>は目安です。確認日時を見てください。<b>未確認</b>はまだ測定がないという意味です。
+
 ## パソコンの場合
 
 1. Proxy Workbenchを開き、左側の<b>ネット</b>を選びます。アプリがまだない場合は、[ダウンロード](https://proxyworkbench.com/download.ja.html)して、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)を確認してください。<b>接続</b>を押します。
@@ -44,4 +50,4 @@ order: 13
 - <b>アドレスに問題がないのにサイトで拒否される。</b> データセンターのアドレスをすべて拒否するサイトがあります。自宅のアドレスを使う[自分のプロキシ](own-proxy.ja.md)なら、開けることがあります。
 - <b>ブラウザーでの通話。</b> スマホの確認では、ブラウザー内の通信漏れを調べられません。パソコンの確認で調べるのは、その確認ページを開いたブラウザーだけです。
 
-うまくいきませんでしたか。AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに連絡してください。
+うまくいかない場合は、AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに連絡してください。

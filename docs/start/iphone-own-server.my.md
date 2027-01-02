@@ -53,7 +53,7 @@ proxy-workbench unblock ikev2 status
 proxy-workbench unblock ikev2 devices
 ```
 
-iPhone ခွင့်ပြုချက် ရုပ်သိမ်းရန် VPN ဖြုတ်ပြီး ပရိုဖိုင်ဖျက်ပါ။ နောက်ဆုံးအမိန့်ကို သုံးပါ။
+iPhone ခွင့်ပြုချက် ရုပ်သိမ်းရန် VPN ဖြုတ်ပြီး ပရိုဖိုင်ဖျက်ပါ။ အောက်ပါအမိန့်ကို သုံးပါ။
 
 ```sh
 proxy-workbench unblock ikev2 revoke iPhone

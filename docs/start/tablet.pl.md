@@ -17,7 +17,7 @@ Tak, to działa na tabletach. Tablet z Androidem (Android 8 lub nowszy) uruchami
 
 ## Na tablecie z Androidem
 
-Potrzebujesz Androida 8 lub nowszego i żadnego konta.
+Potrzebujesz Androida 8 lub nowszego — konto nie jest potrzebne.
 
 1. Na tablecie otwórz [stronę pobierania](https://proxyworkbench.com/download.pl.html#android) i naciśnij plik dla Androida (`.apk`). Najpierw pobierz `ARM64`; jeśli tablet go odrzuci, użyj `ARMv7` (albo `x86-64` na Chromebooku lub w emulatorze).
 2. Otwórz pobrany plik. Zezwól przeglądarce na instalowanie aplikacji, gdy system zapyta, a potem naciśnij **Zainstaluj**.
@@ -41,7 +41,7 @@ Możesz też połączyć iPada [przez komputer](phone-iphone.pl.md) albo [z tele
 
 ## Co warto wiedzieć
 
-- Darmowe serwery należą do nieznajomych, a ich właściciele widzą, jakie strony otwierasz. Nadają się do stron i wideo, ale nie do haseł, banku ani dokumentów. Zobacz [Czy to bezpieczne?](is-it-safe.pl.md).
+- Darmowe serwery należą do obcych osób, a ich właściciele widzą, jakie strony otwierasz. Nadają się do stron i wideo, ale nie do haseł, banku ani dokumentów. Zobacz [Czy to bezpieczne?](is-it-safe.pl.md).
 - Aby przenieść własne serwery między urządzeniami z Androidem, użyj **Więcej → Przenieś na inny telefon** (działa też na tabletach).
 - Darmowe serwery pojawiają się i znikają. Jeśli potrzebujesz stabilnego połączenia każdego dnia, dodaj [własny serwer](i-have-a-key.pl.md) albo [własne proxy](own-proxy.pl.md).
 

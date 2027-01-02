@@ -26,8 +26,8 @@ Muchos servidores multijugador bloquean direcciones conocidas de VPN y proxy par
 ## En un teléfono Android
 
 1. Abra [Workbench VPN](phone-android.es.md) y pulse **Más**, luego **Aplicaciones que usan la VPN**.
-2. Desactive Minecraft para que salga directamente mientras las demás aplicaciones siguen usando la VPN.
-3. Cierre y vuelva a abrir Minecraft.
+2. Elija **Todas menos las elegidas** y desactive Minecraft. El servidor del juego verá su dirección. Si Android bloquea las conexiones sin VPN, el juego no tendrá acceso a internet.
+3. Vuelva atrás, pulse **Reconectar** si se lo pide y reinicie Minecraft.
 
 En un ordenador, la lista de excepciones se pausa mientras **Ocultar siempre mi dirección** está activado. Siga siempre las normas propias de cada servidor sobre VPN y proxies.
 

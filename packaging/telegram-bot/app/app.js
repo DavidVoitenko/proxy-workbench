@@ -173,7 +173,8 @@ function connect() {
   image.alt = '';
   image.width = image.height = 880;
   image.src = root.dataset.theme === 'dark' ? 'button-off-dark.webp' : 'button-off.webp';
-  const orb = named(btn('orb', act, image, el('strong', '', u.setup.length > 10 ? 'VPN' : u.setup)), label);
+  const orbText = next >= 0 ? `${next + 1} / ${tasks.length}` : (u.setup.length > 10 ? 'VPN' : u.setup);
+  const orb = named(btn('orb', act, image, el('strong', '', orbText)), label);
   const plate = el('div', 'plate checklist');
   if (device === 'iphone') {
     plate.append(btn('row pick', () => go('countries'), icon('countries'), countryLabel(selected), icon('arrow')));
@@ -189,10 +190,13 @@ function connect() {
       btn('row', action, el('span', '', el('strong', '', title), el('small', '', detail)),
         icon(i === 2 ? 'check' : 'external'))));
   });
+  const markHint = el('p', 'hint', u.markHint || (u.lang === 'ru'
+    ? 'После шага нажмите на его номер, чтобы перейти к следующему.'
+    : 'After a step, tap its number to move to the next one.'));
   if (device === 'iphone' && selected !== 'ALL' && feeds.countries.value && !feeds.countries.value.countries.has(selected)) {
-    main.append(controls, status(u.missing), el('div', 'switch', orb), plate, note(u.caution));
+    main.append(controls, status(u.missing), el('div', 'switch', orb), plate, markHint, note(u.caution));
   } else {
-    main.append(controls, el('div', 'switch', orb), plate, note(u.caution));
+    main.append(controls, el('div', 'switch', orb), plate, markHint, note(u.caution));
   }
 }
 
@@ -281,7 +285,9 @@ function countries(data) {
         (list.querySelector('[data-cc="' + cc + '"]') || favorite).focus({preventScroll: true});
       }, icon('star')), favorites.has(cc)), u.favorites + ' · ' + title);
       star.dataset.cc = cc;
-      const count = u.servers.replace('{n}', String(n));
+      const ms = data.latency?.[cc] > 0
+        ? new Intl.NumberFormat(u.lang, {style: 'unit', unit: 'millisecond', useGrouping: false}).format(data.latency[cc]) : '';
+      const count = [u.servers.replace('{n}', String(n)), ms].filter(Boolean).join(' · ');
       const titleNode = el('span', '', el('strong', '', title), el('small', '', count));
       const flagNode = el('span', 'flag', flag(cc));
       const row = device === 'iphone' ?

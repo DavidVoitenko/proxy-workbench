@@ -43,11 +43,12 @@ Bu, bilgisayarınız için ücretsiz bir VPN'dir. Tek bir düğmeye basarsınız
 ## Burada yapabilecekleriniz
 
 - **Ülke seçin.** **Ülke** düğmesine basın. Başlangıçta **En hızlısı** seçilidir. Bağlıyken ülkenin adının yazdığı karta basın.
+- **Basit görünüm ve sonraki adımlar.** İlk ekran, her iki bölümün de menüde kaldığını ve başlangıç sayfasının pencerenin altından değiştirilebileceğini belirtir. **Basit görünüm** yalnızca tek bir büyük bağlantı düğmesi ve güvenlik mesajları bırakır. Boş ekranlar ve hata mesajları, sıradaki adım için tek ve net bir düğme gösterir.
 - **Sunucu bozulunca bir şey yapmayın.** Uygulama kendiliğinden sıradaki sunucuya geçer. Size ait sunucu veya proxy’lerden hiçbiri yanıt vermezse uygulama, başka birinin sunucusunu kullanmadan önce size sorar. Siz yanıt verene kadar hiçbir site açılmaz.
 - **Sayfayı kapatın.** Bağlantı sürer. Bağlantıyı kesmek için Proxy Workbench'i yeniden açın. Mac'te saatin yanındaki menüden de kesebilirsiniz.
 - **Bilgisayarı yeniden başlatın.** **Tüm yöntemler ve ayarlar → Bağlantıdan geçecek siteleri seçin** bölümünde **Bilgisayar açıldığında bağlanın** kutusunu işaretleyin; uygulama açılır ve yeniden bağlanır. **Tüm bilgisayar** açıksa her seferinde sistem izin istediğinden **Bağlan** düğmesine kendiniz basın.
-- **Açılması gereken siteleri belirtin.** **Tüm yöntemler ve ayarlar**, ardından **Açılması gereken siteleri belirle** ve **Hangi siteler açılmalı?** düğmelerine basın. En fazla sekiz site yazıp **Kaydet** düğmesine basın. Uygulama hepsini açan bir yol üzerinden bağlanır.
-- **Adresinizi her zaman gizleyin.** <a id="always-hide"></a>Bazı yollar siteyi sunucu kullanmadan açar; bu durumda site kendi adresinizi görür. **Tüm yöntemler ve ayarlar**, ardından **Bağlantıdan geçecek siteleri seçin** düğmesine basın. **Adresimi her zaman gizle** kutusunu işaretleyip **Kaydet** düğmesine basın. Uygulama bu yolları kullanmaz. Tarayıcı aramaları ve bazı programlar yine de VPN dışından geçebilir; [**Tüm bilgisayar**](whole-computer.tr.md) seçeneğini de açın.
+- **Açılması gereken siteleri belirtin.** **Tüm yöntemler ve ayarlar**, ardından **Açılması gereken siteleri belirleyin** ve **Hangi siteler açılmalı?** düğmelerine basın. En fazla sekiz site yazıp **Kaydet** düğmesine basın. Uygulama yalnızca hepsini açan bir yol üzerinden bağlanır.
+- **Adresinizi her zaman gizleyin.** <a id="always-hide"></a>Bazı yollar siteyi sunucu kullanmadan açar; bu durumda site kendi adresinizi görür. **Tüm yöntemler ve ayarlar**, ardından **Bağlantıdan geçecek siteleri seçin** düğmesine basın. **Adresimi her zaman gizle** kutusunu işaretleyip **Kaydet** düğmesine basın. Uygulama bu yolları kullanmaz. Tarayıcıdaki sesli veya görüntülü görüşmeler ve bazı programlar yine de VPN dışından geçebilir; [**Tüm bilgisayar**](whole-computer.tr.md) seçeneğini de açın.
 
 <a id="one-command"></a>
 
@@ -73,7 +74,7 @@ Betik, bilgisayarınız için en son sürümü seçer ve SHA-256 özetini GitHub
 - **Sürüm seçmek** için aynı şekilde `PW_DRY_RUN` yerine `PW_VERSION` ve `1` yerine `4.2.0` gibi bir numara yazın.
 - **Verilerinizi koruyarak uygulamayı kaldırmak** için `| sh` yerine `| sh -s -- --uninstall` yazın. Yeni bir PowerShell penceresinde `$env:PW_UNINSTALL='1'` komutunu ve ardından yukarıdaki Windows komutunu çalıştırın. Ayarı temizlemek için o pencereyi kapatın. Uygulama önce sistem ayarlarını geri yükler. Bu işe yaramazsa uygulama yerinde kalır ve betik [ne yapmanız gerektiğini](remove-the-app.tr.md) söyler.
 
-Linux ve macOS'te betik, başarılı olduğunu bildirmeden önce yeni uygulamayı bir kez başlatır. Sisteminiz uygulamayı çalıştıramıyorsa betik nedenini ve neyin işe yarayacağını belirtir. Komut, uygulama [kendini güncelledikten](../program/auto-update.md) sonra da çalışmaya devam eder. Ne bu betikten ne de sürümlerimizden gelen bir dosya yerinde bırakılır.
+Linux ve macOS'te betik, başarılı olduğunu bildirmeden önce yeni uygulamayı bir kez başlatır. Sisteminiz uygulamayı çalıştıramıyorsa betik nedenini ve neyin işe yarayacağını belirtir. Komut, uygulama [kendini güncelledikten](../program/auto-update.md) sonra da çalışmaya devam eder. Bu betikten veya sürümlerimizden gelmeyen bir dosyaya dokunulmaz.
 
 ## Deneyimli kullanıcılar için
 

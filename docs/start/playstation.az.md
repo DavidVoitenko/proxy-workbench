@@ -32,19 +32,19 @@ PlayStation-a VPN tətbiqi quraşdırmaq olmur, amma proxy təyin etmək olar ([
 
 ## Kompüterdən
 
-1. Kompüterdə Proxy Workbench-i açın və soldan **Internet** (İnternet) bölməsini seçin. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz açın](../program/download-warnings.md#if-your-system-warns-about-a-download). **Connect** (Qoşul) düyməsinə basın.
-2. **All ways and settings** (Bütün üsullar və ayarlar) → **Connect a phone, a TV, a console or a router** (Telefon, televizor, konsol və ya yönləndirici qoş), sonra **TV and console** (Televizor və konsol), **Console, or a TV with a proxy setting** (Konsol və ya proxy ayarı olan televizor) və **Show the address and the port** (Ünvanı və portu göstər) düymələrinə basın. **Address** (Ünvan) və **Port** (Port) həmin səhifədə görünür (adətən port `8888`, `8080` və ya `3128`). Parolsuz ictimai Wi-Fi şəbəkəsində tətbiq əvvəlcə soruşur, çünki bu şəbəkədən kənar şəxslər də istifadə edir.
+1. Kompüterdə Proxy Workbench-i açın və soldan **İnternet** bölməsini seçin. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz açın](../program/download-warnings.md#if-your-system-warns-about-a-download). **Qoşul** düyməsinə basın.
+2. **Bütün üsullar və ayarlar** → **Telefon, televizor, konsol və ya yönləndirici qoş**, sonra **Televizor və konsol**, **Konsol və ya proxy ayarı olan televizor** və **Ünvanı və portu göstər** düymələrinə basın. **Ünvan** və **Port** həmin səhifədə görünür (adətən port `8888`, `8080` və ya `3128`). Parolsuz ictimai Wi-Fi şəbəkəsində tətbiq əvvəlcə soruşur, çünki bu şəbəkədən kənar şəxslər də istifadə edir.
 3. Həmin ünvanı və portu PS5 və ya PS4-də eyni Proxy Server menyusuna yazın və Use seçin.
-4. PlayStation-da Test Internet Connection işə salın. Kompüterdə **Yes, allow** (Bəli, icazə verin) düyməsinə basın, sonra konsolda Test Internet Connection yoxlamasını təkrarlayın.
+4. PlayStation-da Test Internet Connection işə salın. Kompüterdə **Bəli, icazə ver** düyməsinə basın, sonra konsolda Test Internet Connection yoxlamasını təkrarlayın.
 
-**İşlədiyini necə bilməli:** kompüterdə konsolun ünvanının yanında **It works through this computer.** (Bu kompüter üzərindən işləyir.) yazısı görünür və PlayStation yoxlaması uğurla keçir.
+**İşlədiyini necə bilməli:** kompüterdə konsolun ünvanının yanında **Bu kompüter vasitəsilə işləyir.** yazısı görünür və PlayStation yoxlaması uğurla keçir.
 
 ## Nə keçir və necə geri qayıtmalı
 
 - PlayStation Store, video tətbiqləri və oyun yükləmələri VPN-dən keçir (yalnız TCP).
 - Onlayn oyunlar əsasən UDP istifadə edir və proxy-dən yan keçir. Onlayn oyunlar üçün yönləndiricidə [öz serveriniz](i-have-a-key.az.md) və ya öz serveriniz olan kabelli Linux kompüterində [bütün ev üçün VPN](home-gateway.az.md) lazımdır (pulsuz serverlər mağaza, video və yükləmələr üçündür, dostlarla onlayn oyun üçün deyil). Baxın: [televizor, konsol və ya yönləndirici](tv-console-router.az.md).
 - Android telefonda icazə yalnız bu sessiya üçün qüvvədədir. VPN və ya Wi-Fi kəsilərsə, paylaşım avtomatik dayanır. Dayandırmaq üçün cihazın yanındakı **Bağlantını kəsin** və ya **Paylaşımı söndürün** düyməsinə toxunun.
-- Kompüterdə giriş yenidən başladıqdan sonra da eyni ev şəbəkəsində yadda saxlanır (eyni vaxtda 8 cihazadək). Dayandırmaq üçün cihazın yanındakı **Remove** (Sil) və ya **Turn off for all** (Hamı üçün söndür) düyməsindən istifadə edin.
+- Kompüterdə giriş yenidən başladıqdan sonra da eyni ev şəbəkəsində yadda saxlanır (eyni vaxtda 8 cihazadək). Dayandırmaq üçün cihazın yanındakı **Sil** və ya **Hamısı üçün söndür** düyməsindən istifadə edin.
 - Paylaşım dayandıqda və ya kompüter söndürüldükdə PlayStation-da internet olmur. Eyni Proxy Server menyusunu açın və onu yenidən Do Not Use edin.
 
 ## İşləmədisə

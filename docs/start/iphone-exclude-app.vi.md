@@ -34,7 +34,7 @@ Chọn quốc gia hiện tại của bạn khi thiết lập: **Region** trong [
 
 ### 4. Qua máy tính tại nhà
 
-Khi iPhone kết nối qua Proxy Workbench bằng cách **Without apps, over this Wi-Fi** (Không cần ứng dụng, qua Wi-Fi này) ([hướng dẫn](phone-iphone.vi.md#2-không-cần-ứng-dụng-qua-wi-fi-này)), trên máy tính (chương trình hiển thị bằng tiếng Anh) hãy mở **All ways and settings** (Tất cả cách và cài đặt) → **Choose which sites go through the connection** (Chọn trang web đi qua kết nối) → **All except** (Tất cả trừ), thêm các tên miền rồi nhấn **Save** (Lưu).
+Khi iPhone kết nối qua Proxy Workbench bằng cách **Không cần ứng dụng, qua Wi-Fi này** ([hướng dẫn](phone-iphone.vi.md#2-không-cần-ứng-dụng-qua-wi-fi-này)), trên máy tính hãy mở **Tất cả cách và cài đặt** → **Chọn trang web đi qua kết nối** → **Tất cả, trừ**, thêm các tên miền rồi nhấn **Lưu**.
 
 Trên Android và máy tính để bàn, bạn có thể loại trừ từng ứng dụng theo tên trực tiếp ([Một chương trình qua VPN](one-program.vi.md)).
 

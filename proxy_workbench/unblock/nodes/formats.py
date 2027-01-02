@@ -116,10 +116,14 @@ def parse(text, source='personal') -> Parsed:
 
 
 def _read(text, found, depth):
-    text = re.sub(r'\r\n?', '\n', text.lstrip('\ufeff'))
+    text = text.lstrip('\ufeff')
+    if '\r' in text:
+        text = text.replace('\r\n', '\n').replace('\r', '\n')
     if text.count('\n') > MAX_LINES:
         raise UnblockError('too_large')
     head = text.lstrip()
+    if not head:
+        return
     if re.search(r'^[ \t]*\[(?:Interface|Peer)\][ \t]*$', text, re.M | re.I) and head[:1] != '{':
         return _read_conf(text, found)
     if head[:1] not in ('{', '[') and openvpn.looks(text):
@@ -172,11 +176,11 @@ def _read_links(text, found, depth):
                 found.skip(number, getattr(exc, 'code', 'invalid_link'))
             found.skipped[before:] = [Skip(number, skip.code) for skip in found.skipped[before:]]   # Not lines of the key.
             continue
-        starts = [match.start() for match in _LINK.finditer(line)]
-        if re.match(r'https?://', line, re.I):
-            starts = [0, *starts]
         if not line or line[0] in '#;' or line.startswith('//'):
             continue
+        starts = [match.start() for match in islice(_LINK.finditer(line), MAX_ENTRIES - found.entries + 2)] if '://' in line else []
+        if re.match(r'https?://', line, re.I):
+            starts = [0, *starts]
         for start, end in zip(starts, [*starts[1:], None]):
             # A name may hold spaces, so only a link without a name ends at the first one.
             piece = line[start:end].split('</')[0]
@@ -244,6 +248,8 @@ class _Yaml:
             while head and head[0] == indent:
                 key, rest = self.key(head[1])
                 self.at += 1
+                if key == '<<' and self.room <= 0:
+                    raise ValueError
                 self.put(result, key, self.value(rest, indent, depth + 1, mapping=True))
                 head = self.peek()
             result = self.merged(result)
@@ -364,6 +370,8 @@ class _Yaml:
             value = None
             if self.skip() == ':':
                 self.col += 1
+                if entry == '<<' and self.room <= 0:
+                    raise ValueError
                 value = self.flow(depth + 1) if self.skip() not in ',}' else None
             self.put(result, entry, value)
         self.col += 1
