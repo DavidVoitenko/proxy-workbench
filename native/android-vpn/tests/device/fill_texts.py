@@ -21,6 +21,8 @@ def read(folder, rule):
 def fill(res):
     count = 0
     for folder in sorted(res.glob('values-*')):
+        if not (folder / 'strings.xml').is_file():
+            continue
         for rule, name in ((ROW, 'trial-words.xml'), (LIST, 'trial-lists.xml')):
             own = read(folder, rule)
             missing = [re.sub(r'(</string>|</item>)', r' *\1', text) for key, text in read(res / 'values', rule).items() if key not in own]
