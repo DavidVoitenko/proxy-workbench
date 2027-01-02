@@ -349,8 +349,11 @@ class Moment:
         row['start'] = self.program.begin()
 
         def returned(way):
-            view = self.view()
-            return way != DARK and parts.FITS.get(view.get('sites')) == way and view['phase'] in ('connected', 'stopped', 'paused')
+            state = self.program.state() or dict(session={}, returning=True)
+            view = state['session']
+            # As long as it says that it is coming back, it has not come back.
+            return not (state.get('restoring') or state.get('returning')) and way != DARK and (
+                parts.FITS.get(view.get('sites')) == way) and view['phase'] in ('connected', 'stopped', 'paused')
         calm = quiet(watch, time.monotonic(), 2, 2 * AGAIN, returned)
         row['again'], row['then'] = parts.back_after(watch.since(since), since), self.view().get('phase')
         if not calm:

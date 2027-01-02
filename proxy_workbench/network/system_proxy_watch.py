@@ -225,8 +225,8 @@ def _receive(fd):
     return bytes.fromhex(packet[:64].decode('ascii')), bytes(packet[64:])
 
 
-def _recover(switch, record):
-    """Put the settings back, or close the record when nothing was changed.
+def _recover(switch, record, untouched=lambda: None):
+    """Put the settings back, or close the record when nothing was changed. `untouched` is called when it looks like that.
 
     GNOME is changed by a command of its own. A program that was killed in that very moment leaves it behind: the settings
     look untouched, and a moment later the command sends every browser to a port where nobody is. With a closed record
@@ -242,6 +242,7 @@ def _recover(switch, record):
                     return 1                    # Also the next start of the program, which was quicker.
                 if switch._restore(record, after_crash=True, early=time.monotonic() < deadline):
                     return 0
+            untouched()
         except RuntimeError:
             # EOF and the release of the process's file locks can arrive in either
             # order. Retry only lock contention, never an uncertain native write.
@@ -284,7 +285,7 @@ def main():
             if disarmed:
                 return 0
             check_storage(directory)
-            return _recover(switch, record)
+            return _recover(switch, record, held.close)     # Without anything to give back nobody has to wait for us.
     except Exception:
         # The next launch can still offer explicit recovery from the journal.
         return 1

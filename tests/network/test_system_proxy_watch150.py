@@ -243,9 +243,10 @@ class WatchProcess(unittest.TestCase):
         with switch._guard():
             record = switch._record(ops.current(), PORT)
             switch._save(record)
-        begun = time.monotonic()
+        begun, free = time.monotonic(), Mock()
         with patch.object(watch, 'OUTLIVES', .6):
-            self.assertEqual(watch._recover(switch, record), 0)
+            self.assertEqual(watch._recover(switch, record, free), 0)
+        free.assert_called()                    # The next start of the program does not wait for a process like this one.
         self.assertGreater(time.monotonic() - begun, .5)
         self.assertFalse(switch.journal.exists())
         self.assertNotIn('test exchange', ops.events.read_text(encoding='ascii'))
