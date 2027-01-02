@@ -171,6 +171,11 @@ class Passing:
         if (found := hosting.learn(known, looked, time.time())) != self._hosted():
             self.note(hosts={str(network): row for network, row in found.items()})
 
+    def passes(self, nodes):
+        """Keys of those whose company passes here."""
+        known, now = self._hosted(), time.time()
+        return {node.key for node in nodes if known and hosting.worth(known, hosting.number(node.name), now) >= hosting.PASSES}
+
     def recognised(self):
         """Whether servers without a disguise are recognised here: True, False, or None when nobody can tell yet."""
         kinds = self._counts('kinds')

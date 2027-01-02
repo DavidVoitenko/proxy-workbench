@@ -974,8 +974,9 @@ class Sites:
             memory.hosted(looked, before)
             over = {row.node.key for row in rows if row.code != 'not_checked'}
             left = [node for node in left if node.key not in over] if over else []
-            # Whoever was silent a moment ago comes after all that nobody has asked yet.
-            silent = set() if in_order else {node.key for node in part}
+            # Whoever was silent a moment ago comes after all that nobody has asked yet. The first answers end a wave, so a
+            # server of a company that passes here has perhaps only been slower by a moment: it is asked again at once.
+            silent = set() if in_order else {node.key for node in part} - memory.passes(part)
             part = (left if in_order else [*memory.order([node for node in left if node.key not in silent]),
                                            *(node for node in left if node.key in silent)])[:passing.NEXT]
 

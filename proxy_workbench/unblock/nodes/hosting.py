@@ -22,11 +22,14 @@ OPENED, SILENT, FROZEN = 'opened', 'silent', 'frozen'
 HALF, AGE = 4 * 86400, 14 * 86400
 #: A connection that stops halfway is the work of a filter. A silent server may simply be dead.
 _WEIGHT = {OPENED: 1, SILENT: 1, FROZEN: 2}
-#: So many servers of other companies have to be in the same look before anything is compared.
-OTHERS = 4
+#: So many servers of other companies have to be in the same look before anything is compared. Silence needs them: it has many
+#: reasons. So many cut connections of one company are the work of a filter as soon as a page has opened through another one.
+OTHERS, CUTS = 4, 3
 #: How far a company can move forward or back.
 LEAST, MOST = .25, 2.0
 MOST_COMPANIES = 40
+#: No company is known better than by so many servers, or one long search would still count when it is long out of date.
+FULL = 12
 #: From here on a company counts as one that passes, and up to here as a closed one. See `front`.
 PASSES, CLOSED = 1.5, .5
 _NUMBER = re.compile(r'\s*·\s*AS(\d{1,10})(?=\s*(?:\(\d+\))?$)')
@@ -70,16 +73,20 @@ def learn(known, rows, now):
         good, weight = outcome == OPENED, _WEIGHT[outcome]
         opened, asked = opened + good, asked + weight
         if network is not None:
-            row = seen.setdefault(network, [0, 0])
+            row = seen.setdefault(network, [0, 0, 0])
             row[0] += good
             row[1] += weight
+            row[2] += outcome == FROZEN
     found = dict(known)
-    for network, (good, weight) in seen.items():
+    for network, (good, weight, cuts) in seen.items():
         others, all_others = opened - good, asked - weight
-        if all_others < OTHERS or not opened:       # Nobody to compare with, or nothing passed at all.
+        # Nobody to compare with, or nothing passed at all.
+        if not opened or all_others < OTHERS and not (cuts >= CUTS and others):
             continue
         before = _faded(known[network], now) if network in known else (0, 0)
-        found[network] = [round(before[0] + good, 3), round(before[1] + weight * others / all_others, 3), int(now)]
+        good, expected = before[0] + good, before[1] + weight * others / all_others
+        share = min(1, FULL / max(good, expected, FULL))
+        found[network] = [round(good * share, 3), round(expected * share, 3), int(now)]
     keep = sorted(found, key=lambda network: (-sum(_faded(found[network], now)), network))[:MOST_COMPANIES]
     return {network: found[network] for network in keep}
 

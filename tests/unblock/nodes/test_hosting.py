@@ -81,7 +81,7 @@ class Memory(unittest.TestCase):
         self.look(nodes, lambda node: node.key != nodes[3].key, cut=half)
         row = self.saved['passing']['home']['hosts']['24940']
         self.assertEqual(row[0], 0)
-        self.assertGreater(row[1], len(half))
+        self.assertGreater(row[1], len(half) * 3 / 4)                   # So much it would be for silence.
         self.assertLess(hosting.worth(self.memory._hosted(), 24940, time.time()), .3)
 
     def test_an_answer_is_no_page(self):
@@ -126,6 +126,11 @@ class Memory(unittest.TestCase):
         many = [server(number, 24941 if number < 150 else 13335) for number in range(200)]
         wave = [hosting.number(node.name) for node in self.memory.first(many)]
         self.assertEqual(wave[:17], [13335] * 16 + [24941])
+
+    def test_a_server_of_a_company_that_passes_is_told_apart(self):
+        self.assertEqual(self.memory.passes(self.nodes), set())
+        self.look(self.nodes[:40], lambda node: hosting.number(node.name) == 13335)
+        self.assertEqual(self.memory.passes(self.nodes[40:48]), {self.nodes[43].key, self.nodes[47].key})
 
     def test_kinds_keep_their_turn(self):
         nodes = [node for pair in zip(self.nodes, (server(number, 13335, 'ss') for number in range(80)), strict=True) for node in pair]

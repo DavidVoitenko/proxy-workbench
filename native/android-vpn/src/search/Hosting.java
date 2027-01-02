@@ -24,8 +24,8 @@ import java.util.regex.Pattern;
 public final class Hosting {
     enum Outcome { OPENED, SILENT, FROZEN }
 
-    static final double HALF_S = 4 * 86_400, AGE_S = 14 * 86_400, LEAST = .25, MOST = 2;
-    private static final int OTHERS = 4, COMPANIES = 40, NETWORKS = 24, MAX_TEXT = 65_536;
+    static final double HALF_S = 4 * 86_400, AGE_S = 14 * 86_400, LEAST = .25, MOST = 2, FULL = 12;
+    private static final int OTHERS = 4, CUTS = 3, COMPANIES = 40, NETWORKS = 24, MAX_TEXT = 65_536;
     private static final Pattern NUMBER = Pattern.compile("\\s*\u00B7\\s*AS(\\d{1,10})(?=\\s*(?:\\(\\d+\\))?$)");
 
     /** One company in one network of the phone: how many of its servers opened, how many would have as one of the others, and when. */
@@ -65,18 +65,22 @@ public final class Hosting {
             opened += good;
             asked += weight;
             if (numbers.get(i) == 0) continue;
-            double[] row = seen.computeIfAbsent(numbers.get(i), number -> new double[2]);
+            double[] row = seen.computeIfAbsent(numbers.get(i), number -> new double[3]);
             row[0] += good;
             row[1] += weight;
+            if (outcomes.get(i) == Outcome.FROZEN) row[2]++;
         }
         Map<Long, Row> found = new LinkedHashMap<>(known);
         for (Map.Entry<Long, double[]> one : seen.entrySet()) {
             double good = one.getValue()[0], weight = one.getValue()[1], all = asked - weight;
-            if (all < OTHERS || opened == 0) continue; // nobody to compare with, or nothing passed at all
+            // Nobody to compare with, or nothing passed at all. Silence has many reasons, and cut connections have one: a filter.
+            if (opened == 0 || all < OTHERS && !(one.getValue()[2] >= CUTS && opened > good)) continue;
             Row before = known.get(one.getKey());
             double share = before == null ? 0 : before.share(now);
-            found.put(one.getKey(), new Row((before == null ? 0 : before.good * share) + good,
-                (before == null ? 0 : before.expected * share) + weight * (opened - good) / all, now));
+            good += before == null ? 0 : before.good * share;
+            double expected = (before == null ? 0 : before.expected * share) + weight * (opened - one.getValue()[0]) / all;
+            double full = FULL / Math.max(FULL, Math.max(good, expected)); // one long search must not count for ever
+            found.put(one.getKey(), new Row(good * full, expected * full, now));
         }
         if (found.size() <= COMPANIES) return found;
         List<Long> keep = new ArrayList<>(found.keySet());
