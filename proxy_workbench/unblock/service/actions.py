@@ -32,6 +32,7 @@ from ..servers import ikev2_actions as service_ikev2, strong_actions as service_
 from ..sharing import family_actions, family_lan, family_page, home_exit_actions  # noqa: F401  (register their panels)
 from .jobs import action, answer, blocking, job
 from .connection import KEPT, WITHOUT_SERVER, broken_promise, everywhere
+from .controls import pause as service_pause, previous as service_previous, visited as service_visited  # noqa: F401
 from .one_site import first_way as service_first_way, fit as service_fit, fit_more as service_fit_more  # noqa: F401
 from ..sharing import homepc as service_homepc  # noqa: F401  (registers its panel too)
 from .rules import APPS, clean_apps_mode, clean_programs, clean_site_countries
@@ -328,6 +329,9 @@ def start(service, remember, without_server, only, loyal, answer_ports, listen, 
         raise UnblockError('invalid_mode')
     if without_server and (code := broken_promise(asked) or not remember and broken_promise(service.options())):
         raise UnblockError(code)                # Only the person can take a promise back. What runs now goes on.
+    service.previous.changing(changes.get('country'))
+    if remember:
+        service_countries.moved(service, changes.get('country'))
     service.loop.run(service.auto.leave())
     if search:
         if remember:
@@ -359,8 +363,11 @@ def start(service, remember, without_server, only, loyal, answer_ports, listen, 
 
 @action('save_options', **_SETTINGS)
 def save_options(service, **changes):
-    before = service.options()
-    service.save_options(given(changes))
+    before, changes = service.options(), given(changes)
+    if 'country' in changes:
+        service.previous.changing(service_countries.clean(changes['country']))
+        service_countries.moved(service, service_countries.clean(changes['country']))
+    service.save_options(changes)
     tell(service, before)
 
 
@@ -427,7 +434,9 @@ def select(service, id):
         if service.connection.session is not None and 'invalid' in (
                 service.connection.health().get(id, {}).get('code'), saved and saved['code']):
             raise UnblockError('invalid_node')      # The core refused this key. The earlier choice stays.
+    before = service.previous.before()
     service.connection.select(None if id == 'auto' else id)
+    service.previous.changed(before, None if id == 'auto' else id)
 
 
 @action('cancel', job=str)

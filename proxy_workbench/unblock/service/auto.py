@@ -1674,6 +1674,7 @@ async def auto_start(service, job, remember, loyal, answer_ports, listen, **chan
         changes['system_proxy'] = False
     if 'country' in changes:
         changes['country'] = clean(changes['country'])
+        service.previous.changing(changes['country'])
         if not changes['country']:              # The fastest one is not the one that was picked by hand.
             service.private.forget('selected')
     changes = checked(service.options(), changes)

@@ -100,6 +100,7 @@ packages = [
   "proxy_workbench.unblock.nodes",
   "proxy_workbench.unblock.servers",
   "proxy_workbench.unblock.service",
+  "proxy_workbench.unblock.service.controls",
   "proxy_workbench.unblock.service.one_site",
   "proxy_workbench.unblock.sharing",
   "proxy_workbench.unblock.terminal",
@@ -130,7 +131,7 @@ package-dir = {"proxy_workbench.demo" = "docs", "proxy_workbench.gallery" = "exa
 proxy_workbench = [
   "openapi.json", "source-catalog.json", "sources.json", "vpn-cores.json", "contributors.json",
   "data/dns-regions.json", "data/exit-regions.json", "data/service_sets.json",
-  "tray/app-icon.png", "tray/tray-icon.png",
+  "tray/app-icon.png", "tray/tray-icon.png", "tray/countries.json",
   "ui/api-keys.js",
   "ui/country-combobox.js",
   "ui/desktop-status.js",

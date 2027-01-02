@@ -5473,5 +5473,70 @@
   "where_en": "Internet → All ways and settings → Games → Invite a friend to Minecraft",
   "guide": "docs/start/minecraft-with-friend.ru.md",
   "guide_ok": true
+ },
+ {
+  "id": "vpn-50-pause",
+  "group": "Подключение",
+  "level": "simple",
+  "ru": "Поставить VPN на паузу на 5, 15 или 60 минут",
+  "en": "Pause the VPN for 5, 15 or 60 minutes",
+  "what_ru": "Сайты открываются напрямую, а потом тот же сервер подключается сам. Если вы прячете адрес, программа сначала спросит.",
+  "what_en": "Sites open directly, and then the same server takes over by itself. If you hide your address, the app asks first.",
+  "where": "Интернет → Пауза; меню значка у часов → Пауза",
+  "where_en": "Internet → Pause; menu of the icon next to the clock → Pause",
+  "guide": "docs/start/connect.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-50-off-in-an-hour",
+  "group": "Подключение",
+  "level": "simple",
+  "ru": "Отключить VPN через час",
+  "en": "Turn the VPN off in an hour",
+  "what_ru": "VPN работает как обычно и выключается сам. Отключение можно отменить.",
+  "what_en": "The VPN works as usual and ends by itself. The end can be cancelled.",
+  "where": "Интернет → Пауза → Отключить через час",
+  "where_en": "Internet → Pause → Turn off in an hour",
+  "guide": "docs/start/connect.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-50-previous-server",
+  "group": "Страны и серверы",
+  "level": "simple",
+  "ru": "Вернуть прежний сервер",
+  "en": "Return to the previous server",
+  "what_ru": "Две минуты после смены сервера можно вернуться на прежний. Программа проверит, отвечает ли он и подходит ли под защиту.",
+  "what_en": "For two minutes after a change you can go back. The app checks that the server answers and fits your protection.",
+  "where": "Интернет → Вернуть прежний сервер; меню значка у часов",
+  "where_en": "Internet → Return to the previous server; menu of the icon next to the clock",
+  "guide": "docs/start/connect.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-50-last-countries",
+  "group": "Страны и серверы",
+  "level": "simple",
+  "ru": "Выбрать одну из последних стран",
+  "en": "Choose one of the last countries",
+  "what_ru": "Список хранится только на этом компьютере и стирается одной кнопкой.",
+  "what_en": "The list stays on this computer and is erased with one button.",
+  "where": "Интернет → Страна → Последние страны; меню значка у часов → Страна",
+  "where_en": "Internet → Country → Last countries; menu of the icon next to the clock → Country",
+  "guide": "docs/start/connect.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-50-game-silent",
+  "group": "Игры и звонки",
+  "level": "simple",
+  "ru": "Решить, что делать, если игровой сервер замолчал",
+  "en": "Decide what to do when the game server goes silent",
+  "what_ru": "Причина и три кнопки стоят на главной странице: другой сервер, подождать или отключиться. Интернет до ответа закрыт.",
+  "what_en": "The reason and three buttons are on the first page: switch server, keep waiting or disconnect. Until then the internet stays closed.",
+  "where": "Интернет, когда включён режим игры",
+  "where_en": "Internet, while game mode is on",
+  "guide": "docs/start/connect.ru.md",
+  "guide_ok": true
  }
 ]

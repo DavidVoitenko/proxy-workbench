@@ -50,6 +50,7 @@ Find the words that you see. Next to them is what to do.
 - Access denied. Check your permissions and the requested address.
 - This language pack failed to load.
 - Could not connect. The app tells why.
+- The pause is over, but the VPN did not come back. Open the app.
 - The checking service did not answer. Try again.
 - Another check is still running. Try again in a moment.
 - The app could not move to another server. Try again.
@@ -68,6 +69,8 @@ Find the words that you see. Next to them is what to do.
 - Downloading a part of the app…
 - Looking for a working way…
 - Connection lost. Reconnecting…
+- Paused
+- VPN paused
 - Weak connection
 - Nothing has to be done: the app is choosing another server
 - No server answers now. The app keeps trying
@@ -129,6 +132,7 @@ Find the words that you see. Next to them is what to do.
 
 [Choose a country](choose-country.md)
 
+- The previous server does not answer or does not fit. The connection stays as it was.
 - No server answered. Try another country or switch networks.
 - The server does not work now. Check it later or take another one.
 - The server does not answer. This network may block it. Choose another one.

@@ -120,8 +120,8 @@ const messages = {
     'alltools.telegram.line': "Brings the chats back without a server",
     'alltools.telegram.words': "messenger mtproto",
     'alltools.games.title': "For games",
-    'alltools.games.line': "Every program goes through the connection at once",
-    'alltools.games.words': "game steam online whole computer tun",
+    'alltools.games.line': "A steady server, ping, NAT and Minecraft",
+    'alltools.games.words': "game play steam online minecraft nat ping lag roblox fortnite",
     'alltools.lists.title': "Where proxies come from",
     'alltools.lists.line': "Turn on other lists or add your own",
     'alltools.lists.words': "sources catalogue list link",
@@ -174,7 +174,7 @@ const messages = {
     'alltools.autostart.words': "autostart startup login",
     'alltools.updates.title': "Updates",
     'alltools.updates.line': "A new version of the app without extra steps",
-    'alltools.updates.words': "version update",
+    'alltools.updates.words': "version update mirror spare place",
     'alltools.own.title': "My own server",
     'alltools.own.line': "The app sets it up over SSH by itself",
     'alltools.own.words': "vps vds ssh install vless reality",
@@ -12319,6 +12319,65 @@ const messages = {
     'workspace.unblock.tripkit.memoHint': "Memo inside: {memo}",
     'workspace.unblock.tripkit.err.invalidCountry': "Choose a valid two-letter country code.",
     'workspace.unblock.tripkit.err.noServers': "Could not load a fresh signed server list. Check your connection and try again.",
+    'workspace.unblock.phase.paused': "Paused",
+    'workspace.unblock.pause.title': "Pause",
+    'workspace.unblock.pause.how': "For a bank or a shop that refuses VPN. Sites open directly and see your own address. Then the VPN comes back by itself.",
+    'workspace.unblock.pause.m5': "5 minutes",
+    'workspace.unblock.pause.m15': "15 minutes",
+    'workspace.unblock.pause.m60': "1 hour",
+    'workspace.unblock.pause.ask': "You have asked for protection. During the pause sites will see the address of this computer. Pause the VPN?",
+    'workspace.unblock.pause.yes': "Pause",
+    'workspace.unblock.pause.until': "Paused until {time}",
+    'workspace.unblock.pause.note': "Sites open directly and see your address. The VPN comes back by itself at {time}.",
+    'workspace.unblock.pause.now': "Turn on now",
+    'workspace.unblock.pause.off60': "Turn off in an hour",
+    'workspace.unblock.pause.offAt': "Turns off at {time}",
+    'workspace.unblock.pause.offCancel': "Cancel auto turn off",
+    'workspace.unblock.pause.shared': "Other devices are online through this connection, so it cannot be paused.",
+    'workspace.unblock.pause.wifi': "Phones and TVs that get the VPN from this computer do without it during the pause.",
+    'workspace.unblock.ev.paused': "VPN paused",
+    'workspace.unblock.ev.pauseOver': "The pause is over",
+    'workspace.unblock.ev.turnedOff': "Turned off after an hour, as you asked",
+    'workspace.unblock.previous.title': "Return to the previous server",
+    'workspace.unblock.previous.done': "You are back on the previous server.",
+    'workspace.unblock.previous.gone': "The previous server does not answer or does not fit. The connection stays as it was.",
+    'workspace.unblock.recent.title': "Last countries",
+    'workspace.unblock.recent.clear': "Clear the last countries",
+    'workspace.unblock.trayOffer.text': "An icon next to the clock shows whether the VPN is on. There you can pause it or turn it off without this page.",
+    'workspace.unblock.trayOffer.yes': "Show the icon",
+    'workspace.unblock.trayOffer.done': "The icon is next to the clock. You can close this page, the connection stays.",
+    'workspace.unblock.trayOffer.none': "The icon did not appear. The VPN works without it, and it is turned off on this page.",
+    'tray.pause': "Pause",
+    'tray.pause5': "5 minutes",
+    'tray.pause15': "15 minutes",
+    'tray.pause60': "1 hour",
+    'tray.pausedUntil': "Paused until {time}. Sites can see your address.",
+    'tray.tipPaused': "Paused until {time}",
+    'tray.resume': "Turn on now",
+    'tray.offHour': "Turn off in an hour",
+    'tray.offAt': "Turns off at {time}",
+    'tray.offCancel': "Cancel auto turn off",
+    'tray.previous': "Return to the previous server",
+    'tray.country': "Country",
+    'tray.countryFastest': "The fastest one",
+    'tray.countryAll': "All countries…",
+    'tray.countryForget': "Clear the last countries",
+    'tray.noticePauseOver': "The pause is over. The VPN is on again.",
+    'tray.noticePauseFailed': "The pause is over, but the VPN did not come back. Open the app.",
+    'tray.noticePreviousGone': "The previous server does not answer or does not fit. The connection stays as it was.",
+    'tray.noticeTurnedOff': "The VPN has turned itself off, as you asked.",
+    'alltools.whole.title': "Entire computer",
+    'alltools.whole.line': "Every program goes through the connection at once",
+    'alltools.whole.words': "all programs tun system-wide device",
+    'alltools.pause.title': "Pause the VPN",
+    'alltools.pause.line': "For a bank or a shop. It comes back by itself",
+    'alltools.pause.words': "pause minutes timer stop for a while turn off in an hour bank shop",
+    'alltools.tray.title': "Icon next to the clock",
+    'alltools.tray.line': "Shows the VPN and turns it off without this page",
+    'alltools.tray.words': "tray system tray taskbar indicator menu icon",
+    'alltools.spare.title': "Backup download places",
+    'alltools.spare.line': "If GitHub does not open, the app takes new versions there",
+    'alltools.spare.words': "mirror mirrors spare place github blocked download update jsdelivr",
   },
   ru: {
     // The page with all tools
@@ -12421,8 +12480,8 @@ const messages = {
     'alltools.telegram.line': "Вернёт переписку без сервера",
     'alltools.telegram.words': "телеграм мессенджер mtproto",
     'alltools.games.title': "Для игр",
-    'alltools.games.line': "Через подключение пойдут все программы сразу",
-    'alltools.games.words': "игра игры играть steam весь компьютер tun",
+    'alltools.games.line': "Один сервер на всю игру, пинг, NAT и Minecraft",
+    'alltools.games.words': "игра игры играть steam minecraft майнкрафт nat пинг лаги roblox fortnite",
     'alltools.lists.title': "Откуда берутся прокси",
     'alltools.lists.line': "Включите другие списки или добавьте свой",
     'alltools.lists.words': "источники каталог адрес списка ссылка",
@@ -12475,7 +12534,7 @@ const messages = {
     'alltools.autostart.words': "автозапуск автозагрузка старт",
     'alltools.updates.title': "Обновления",
     'alltools.updates.line': "Новая версия приложения без лишних действий",
-    'alltools.updates.words': "версия обновить",
+    'alltools.updates.words': "версия обновить обновление зеркало запасное место",
     'alltools.own.title': "Свой сервер",
     'alltools.own.line': "Приложение настроит его по SSH само",
     'alltools.own.words': "vps vds ssh установить vless reality",
@@ -24620,6 +24679,65 @@ const messages = {
     'workspace.unblock.tripkit.memoHint': "Памятка внутри: {memo}",
     'workspace.unblock.tripkit.err.invalidCountry': "Выберите страну из списка.",
     'workspace.unblock.tripkit.err.noServers': "Не удалось загрузить свежий подписанный список серверов. Проверьте связь и попробуйте ещё раз.",
+    'workspace.unblock.phase.paused': "Пауза",
+    'workspace.unblock.pause.title': "Пауза",
+    'workspace.unblock.pause.how': "Для банка или магазина, который не принимает VPN. Сайты открываются напрямую и видят ваш адрес. Потом VPN включится сам.",
+    'workspace.unblock.pause.m5': "5 минут",
+    'workspace.unblock.pause.m15': "15 минут",
+    'workspace.unblock.pause.m60': "1 час",
+    'workspace.unblock.pause.ask': "Вы включили защиту. Во время паузы сайты будут видеть адрес этого компьютера. Поставить VPN на паузу?",
+    'workspace.unblock.pause.yes': "Поставить на паузу",
+    'workspace.unblock.pause.until': "Пауза до {time}",
+    'workspace.unblock.pause.note': "Сайты открываются напрямую и видят ваш адрес. VPN включится сам в {time}.",
+    'workspace.unblock.pause.now': "Включить сейчас",
+    'workspace.unblock.pause.off60': "Отключить через час",
+    'workspace.unblock.pause.offAt': "Отключится в {time}",
+    'workspace.unblock.pause.offCancel': "Отменить отключение",
+    'workspace.unblock.pause.shared': "Через это подключение выходят в интернет другие устройства, поэтому поставить его на паузу нельзя.",
+    'workspace.unblock.pause.wifi': "Телефоны и телевизоры, которым этот компьютер раздаёт VPN, на время паузы останутся без него.",
+    'workspace.unblock.ev.paused': "VPN на паузе",
+    'workspace.unblock.ev.pauseOver': "Пауза закончилась",
+    'workspace.unblock.ev.turnedOff': "Отключено через час, как вы просили",
+    'workspace.unblock.previous.title': "Вернуть прежний сервер",
+    'workspace.unblock.previous.done': "Вы снова на прежнем сервере.",
+    'workspace.unblock.previous.gone': "Прежний сервер не отвечает или не подходит. Подключение осталось как было.",
+    'workspace.unblock.recent.title': "Последние страны",
+    'workspace.unblock.recent.clear': "Стереть последние страны",
+    'workspace.unblock.trayOffer.text': "Значок у часов показывает, включён ли VPN. Там его можно поставить на паузу или выключить без этой страницы.",
+    'workspace.unblock.trayOffer.yes': "Показать значок",
+    'workspace.unblock.trayOffer.done': "Значок появился у часов. Страницу можно закрыть, подключение останется.",
+    'workspace.unblock.trayOffer.none': "Значок не появился. VPN работает и без него, выключить его можно на этой странице.",
+    'tray.pause': "Пауза",
+    'tray.pause5': "5 минут",
+    'tray.pause15': "15 минут",
+    'tray.pause60': "1 час",
+    'tray.pausedUntil': "Пауза до {time}. Сайты видят ваш адрес.",
+    'tray.tipPaused': "Пауза до {time}",
+    'tray.resume': "Включить сейчас",
+    'tray.offHour': "Отключить через час",
+    'tray.offAt': "Отключится в {time}",
+    'tray.offCancel': "Отменить отключение",
+    'tray.previous': "Вернуть прежний сервер",
+    'tray.country': "Страна",
+    'tray.countryFastest': "Самая быстрая",
+    'tray.countryAll': "Все страны…",
+    'tray.countryForget': "Стереть последние страны",
+    'tray.noticePauseOver': "Пауза закончилась. VPN снова включён.",
+    'tray.noticePauseFailed': "Пауза закончилась, а VPN не включился. Откройте приложение.",
+    'tray.noticePreviousGone': "Прежний сервер не отвечает или не подходит. Подключение осталось как было.",
+    'tray.noticeTurnedOff': "VPN отключился, как вы просили.",
+    'alltools.whole.title': "Весь компьютер",
+    'alltools.whole.line': "Через подключение пойдут все программы сразу",
+    'alltools.whole.words': "все программы tun система устройство целиком",
+    'alltools.pause.title': "Поставить VPN на паузу",
+    'alltools.pause.line': "Для банка или магазина. Потом включится сам",
+    'alltools.pause.words': "пауза приостановить минуты таймер на время отключить через час банк магазин",
+    'alltools.tray.title': "Значок у часов",
+    'alltools.tray.line': "Показывает VPN и выключает его без этой страницы",
+    'alltools.tray.words': "трей иконка панель задач область уведомлений меню индикатор",
+    'alltools.spare.title': "Запасные места для скачивания",
+    'alltools.spare.line': "Если GitHub не открывается, новая версия придёт оттуда",
+    'alltools.spare.words': "зеркало зеркала запасное место github не открывается скачать обновление jsdelivr",
   }
 };
 
@@ -32273,6 +32391,177 @@ function setupGameUi(refresh) {
     el(choice).addEventListener('click', () => run(choice));
   }
 })();
+// The one-time permission for the whole computer. `kit` is described in `unblock.js`, where the cards are made.
+function createStayAllowed(kit) {
+  return {render() {}};
+}
+// What opens now and what is wrong with one site. `kit` is described in `unblock.js`, where the cards are made.
+function createSiteDoctor(kit) {
+  return {render() {}};
+}
+// Is everything all right: one button. `kit` is described in `unblock.js`, where the cards are made.
+function createHealthPage(kit) {
+  return {render() {}};
+}
+// What the VPN is for, and a test call. `kit` is described in `unblock.js`, where the cards are made.
+function createPurposePage(kit) {
+  return {render() {}};
+}
+// A TV or a console goes online through this computer. `kit` is described in `unblock.js`, where the cards are made.
+function createHomeGateway(kit) {
+  return {render() {}};
+}
+// A kit from a USB stick: is it real, fresh and for these systems. `kit` is described in `unblock.js`, where the cards are made.
+function createOpenKit(kit) {
+  return {render() {}};
+}
+// Pause, the server from before and the icon next to the clock. `kit` is described in `unblock.js`, where the cards are made.
+function createDeskControls(kit) {
+  const {el, label, write, act, task, work, notice, state, session, clockTime} = kit;
+  const click = (id, run) => el(id).addEventListener('click', run);
+  const slot = kit.slot('desk');
+  // On the first screen, among its other rows. The page of the pause goes to the other pages.
+  slot.before(el('silent'));
+  el('pills').prepend(el('previous'), el('pause-open'));
+  el('panel-body').append(el('pause'));
+  el('tip').after(el('tray-offer'));
+
+  // ---- The pause ----------------------------------------------------------------
+  const lengths = [...el('pause-times').querySelectorAll('[data-minutes]')];
+  let asked = 0;                                  // The length that waits for the answer of a person who wants to stay hidden.
+  function choose(minutes, agree = false) {
+    if (state()?.pause?.asks && !agree) {
+      asked = minutes;
+      render();
+      return el('pause-no').focus({preventScroll: true});      // Enter pressed once more must not open the address.
+    }
+    asked = 0;
+    return work('pause', async () => {
+      await act('pause.start', {minutes, ...(agree && {agree})});
+      kit.goTo('', false, true);
+    });
+  }
+  for (const item of lengths) item.addEventListener('click', () => choose(Number(item.dataset.minutes)));
+  click('pause-yes', () => choose(asked, true));
+  click('pause-no', () => {
+    const minutes = asked;
+    asked = 0;
+    render();
+    lengths.find(item => Number(item.dataset.minutes) === minutes)?.focus({preventScroll: true});
+  });
+  click('pause-off', () => work('pause', () => act(state()?.pause?.kind === 'off' ? 'pause.cancel' : 'pause.later')));
+  // The menu next to the clock cannot ask a question, so it opens the page with it. Any page on the internet can open this
+  // address too, so it never starts a pause by itself.
+  let wanted = Number(/^pause-(5|15|60)$/.exec(new URL(location.href).searchParams.get('ob') || '')?.[1]) || 0;
+
+  function renderPause() {
+    const pause = state()?.pause || {}, resting = kit.paused(), off = pause.kind === 'off';
+    el('pause-open').hidden = !(pause.can && session().phase === 'connected');
+    write(el('pause-soon'), off ? label('pause.offAt', {time: clockTime(pause.until)}) : '');
+    if (!pause.can || !pause.asks) asked = 0;
+    el('pause-ask').hidden = !asked;
+    el('pause-times').hidden = Boolean(asked) || !pause.can;
+    for (const item of lengths) item.disabled = !pause.can || kit.busy('pause');
+    // The tools lead here without a connection too. A reason stands there instead of buttons that do nothing.
+    const why = pause.can ? kit.tools().wifi?.running === true && 'pause.wifi' : pause.shared ? 'pause.shared' : session().phase !== 'connected' && 'ip.off';
+    el('pause-why').hidden = !why;
+    write(el('pause-why'), why ? label(why) : '');
+    el('pause-off').hidden = Boolean(asked) || resting || !pause.can;
+    write(el('pause-off'), label(off ? 'pause.offCancel' : 'pause.off60'));
+    el('pause-off-at').hidden = !off;
+    write(el('pause-off-at'), off ? label('pause.offAt', {time: clockTime(pause.until)}) : '');
+    if (wanted && state()) {
+      const minutes = wanted;
+      wanted = 0;
+      if (pause.can && !resting) {
+        kit.openSection('pause');
+        if (pause.asks) choose(minutes);
+      }
+    }
+  }
+
+  // ---- The server from before ----------------------------------------------------
+  click('previous', () => work('main', async () => {
+    try {
+      await task('countries.back');
+      notice('main', {key: 'previous.done', tone: 'good'});
+    } catch (error) {
+      if (!['node_unavailable', 'no_other_server'].includes(error?.code)) throw error;
+      notice('main', {key: 'previous.gone'});
+    }
+  }));
+  function renderPrevious() {
+    const found = state()?.previous;
+    el('previous').hidden = !found || session().phase !== 'connected';
+    write(el('previous-name'), !found ? '' : found.own && found.name ? kit.quoted(found.name) : /^[A-Z]{2}$/.test(found.country || '') ? kit.countryName(found.country) : '');
+  }
+
+  // ---- A silent server in the game mode: nothing goes on by itself, so the reason stands on the first page ----------
+  const answer = choice => work('main', () => act('game.answer', {choice}));
+  click('silent-switch', () => answer('switch'));
+  click('silent-wait', () => answer('wait'));
+  click('silent-stop', () => work('main', () => act('stop')));
+  function renderSilent() {
+    const silent = !kit.paused() && state()?.game?.silent;      // Its card says that the protection is still on. In a pause it is not.
+    el('silent').hidden = !silent;
+    write(el('silent-text'), silent ? uiLabel('gameUi.silent.' + (silent.waiting ? 'waiting' : 'text'), {name: kit.quoted(silent.name || uiLabel('gameUi.silent.unknownServer'))}) : '');
+    el('silent-wait').hidden = silent?.waiting === true;
+  }
+
+  // ---- The icon next to the clock ------------------------------------------------
+  // Nothing appears there without a press, neither for a new person nor after an update.
+  const CLOSED = 'proxy-workbench-tray-offer';
+  let tray = null, reading = false, pressed = false, timer;
+  const closed = () => { try { return localStorage.getItem(CLOSED) === 'no'; } catch { return false; } };
+  async function look(payload = {action: 'status'}) {
+    if (reading) return;
+    reading = true;
+    try {
+      const reply = await api('/api/tray-settings', payload, {timeoutMs: 15000});
+      tray = reply?.ok ? reply : {...tray, status: reply?.code === 'desktop_required' ? 'desktop_required' : 'failed'};
+    } catch { tray = {...tray, status: 'failed'}; } finally { reading = false; }
+    clearTimeout(timer);
+    // The icon comes up on a thread of its own, and a panel may take some seconds to accept it.
+    if (tray.status === 'starting') timer = setTimeout(look, 1000);
+    renderTray();
+  }
+  click('tray-offer-yes', () => {
+    if (!tray) return;
+    pressed = true;
+    tray = {...tray, status: 'starting'};
+    renderTray();
+    // The choices about the start with the computer stay as they are.
+    look({action: 'save', enabled: true, autostart: tray.autostart === true, gateway: tray.gateway === true, confirmed: true});
+  });
+  click('tray-offer-close', () => {
+    try { localStorage.setItem(CLOSED, 'no'); } catch { /* Then it is asked again after a restart. */ }
+    pressed = false;
+    renderTray();
+    el('connect').focus({preventScroll: true});
+  });
+  const troubles = {display: 'display', packages: 'packages', backend: 'backend', icon: 'icon', disabled: 'disabled', explorer: 'failed', failed: 'failed', desktop_required: 'desktopRequired'};
+  function renderTray() {
+    const on = session().phase === 'connected';
+    if (on && tray === null && !reading) look();
+    const status = tray?.status, wantedOne = pressed || tray?.enabled === true;
+    const trouble = wantedOne && troubles[status];
+    const offered = tray?.supported === true && !tray.enabled && status === 'off';
+    const show = on && !closed() && (offered || pressed || Boolean(trouble));
+    el('tray-offer').hidden = !show;
+    if (!show) return;
+    el('tray-offer-yes').hidden = !offered || pressed;
+    write(el('tray-offer-text'), trouble ? label('trayOffer.none') + ' ' + uiLabel('trayPrefs.' + trouble) :
+      status === 'starting' ? uiLabel('trayPrefs.starting') : status === 'running' ? label('trayOffer.done') : label('trayOffer.text'));
+  }
+
+  function render() {
+    renderPause();
+    renderPrevious();
+    renderSilent();
+    renderTray();
+  }
+  return {render, icon: {shown: () => tray?.status === 'running'}};
+}
 
 // "How safe is it?": who sees what with every kind of server, what protects the person, what nobody can promise, and
 // what to do afterwards. The Internet page shows it as a panel. Everywhere else [data-safe-open] opens it in a dialog
@@ -32524,8 +32813,12 @@ function findToolDestinations() {
       if (hidden && !hidden.hasAttribute('data-mode-hidden')) continue;
       const key = target.dataset.i18n || target.dataset.i18nAriaLabel || target.querySelector('[data-i18n]')?.dataset.i18n;
       if (!key) continue;
-      // The tile of the same name already leads here.
-      if (entries.some(entry => entry.name && entry.target === target && entry.title === t(key))) continue;
+      // A tile leads here already. The place does not stand in the results once more under its other name, and both names find it.
+      const same = entries.filter(entry => entry.name && entry.target === target);
+      if (same.length) {
+        for (const entry of same) entry.aliases.push(t(key));
+        continue;
+      }
       const aliases = (target.dataset.toolAliases || '').split(/\s+/).filter(Boolean).map(key => t(key));
       entries.push({tab, page, title: t(key), target, aliases, overview: target.matches('h1')});
     }
@@ -33070,6 +33363,8 @@ const TOOL_TILES = {
   },
   connect: {
     computer: ['play', 'green', '#ob-connect', 'state'],
+    whole: ['cpu', 'green', '#ob-reach-device input', 'device'],
+    pause: ['clock', 'amber', '#ob-pause > summary'],
     phone: ['phone', 'blue', '#ob-phone > summary'],
     ownvpn: ['shield', 'green', '#ob-buy > summary'],
     devices: ['wifi', 'violet', '#ob-phone-os-tv'],
@@ -33090,7 +33385,7 @@ const TOOL_TILES = {
     forsite: ['link', 'violet', '#quick-url'],
     ai: ['sparkles', 'violet', '#ob-ai > summary'],
     telegram: ['chat', 'blue', '#ob-telegram > summary'],
-    games: ['radio', 'rose', '#ob-reach-device input', 'device'],
+    games: ['radio', 'rose', '#ob-game > summary', 'game'],
     lists: ['layers', 'green', '#shell-source-groups .pw-switch | #catalog-q'],
   },
   safe: {
@@ -33101,6 +33396,8 @@ const TOOL_TILES = {
   },
   here: {
     autostart: ['play', 'violet', '#desk-autostart', 'autostart'],
+    tray: ['bell', 'blue', '#desk-tray-enabled', 'tray'],
+    spare: ['download', 'blue', '#self-fallback-box > summary'],
     updates: ['download', 'green', '#version-settings input | #version-settings button | #version-settings'],
     move: ['copy', 'green', '#ob-move > summary'],
     homepc: ['link', 'blue', '#ob-homepc > summary'],
@@ -33142,7 +33439,7 @@ const TOOL_TILES = {
 };
 const TOOL_EXPERT = ['scripts', 'net'];      // These need knowledge, so they stand together inside a border.
 // What only the service knows. Until it has answered these tiles are not shown.
-const toolFacts = {device: false, autostart: false, ads: false};
+const toolFacts = {device: false, autostart: false, ads: false, tray: false, game: false};
 let toolVisit = null;     // The place a tile has opened, for the way back.
 let toolsShown = '';      // The tiles that are on the page now.
 let toolLeft = null;      // Where the page with all tools stood when it was left.
@@ -33438,12 +33735,15 @@ function drawTryMore() {
 
 async function readToolFacts() {
   const before = JSON.stringify(toolFacts);
-  const [open, desktop] = await Promise.all([
+  const [open, desktop, tray] = await Promise.all([
     document.querySelector('.nav[data-tab="unblock"]:not([data-unavailable])') ? api('/api/unblock', {action: 'state'}).catch(() => null) : null,
-    api('/api/desktop', undefined, {timeoutMs: 8000}).catch(() => null)]);
+    api('/api/desktop', undefined, {timeoutMs: 8000}).catch(() => null),
+    api('/api/tray-settings', {action: 'status'}, {timeoutMs: 8000}).catch(() => null)]);
   toolFacts.device = open?.capabilities?.device === true && 'device' in (open.options || {});
   toolFacts.autostart = desktop?.autostart?.supported === true;
   toolFacts.ads = Boolean(open?.saved?.rules);
+  toolFacts.game = Boolean(open?.game);
+  toolFacts.tray = tray?.supported === true;      // On macOS the item in the menu bar is always there.
   if (JSON.stringify(toolFacts) !== before && currentTab === 'tools') drawTools();
 }
 
@@ -33537,12 +33837,12 @@ const HELP_TREE = {
 ],
 "nets": {"home": "@home", "cafe": "@cafe", "work": "@work", "few": "~help.list"},
 "messages": [
-{"id": "again", "name": "~home.again", "guide": "connect", "tool": "computer", "keys": "~err.generic ~err.busy ~err.expired ~err.lost ~err.reload ~err.cancelled ~err.slow ~err.system ~err.disabled ~phase.error ~note.unknown ~copyFailed ~guard.failed ~home.retry error.session error.app error.timeout error.network error.unexpected error.connection error.retryAfter error.accessDenied error.langPack tray.internetFailed ~check.failedHint ~check.busy ~check.nextFailed"},
-{"id": "wait", "name": "~home.search", "guide": "connect", "keys": "~home.search ~home.moment ~phase.loading ~phase.starting ~phase.checking ~phase.download ~phase.auto ~phase.reconnecting ~home.pillWeak ~note.reconnecting ~note.lost ~note.waitBare ~ev.failed ~ev.switched ~ev.network ~ev.restarted ~ev.searching ~now.closed ~seal.closed ~home.sealedWhy tray.noticeLost tray.noticeClosed"},
+{"id": "again", "name": "~home.again", "guide": "connect", "tool": "computer", "keys": "~err.generic ~err.busy ~err.expired ~err.lost ~err.reload ~err.cancelled ~err.slow ~err.system ~err.disabled ~phase.error ~note.unknown ~copyFailed ~guard.failed ~home.retry error.session error.app error.timeout error.network error.unexpected error.connection error.retryAfter error.accessDenied error.langPack tray.internetFailed tray.noticePauseFailed ~check.failedHint ~check.busy ~check.nextFailed"},
+{"id": "wait", "name": "~home.search", "guide": "connect", "keys": "~home.search ~home.moment ~phase.loading ~phase.starting ~phase.checking ~phase.download ~phase.auto ~phase.reconnecting ~phase.paused ~ev.paused ~home.pillWeak ~note.reconnecting ~note.lost ~note.waitBare ~ev.failed ~ev.switched ~ev.network ~ev.restarted ~ev.searching ~now.closed ~seal.closed ~home.sealedWhy tray.noticeLost tray.noticeClosed"},
 {"id": "offline", "name": "~home.offline", "guide": "connected-but-nothing-opens", "keys": "~home.offline ~err.offline ~why.offline ~note.offline ~ev.offline ~entry.c.offline ~report.nothing_worked"},
 {"id": "sign-in", "name": "#hotel-wifi", "guide": "hotel-wifi", "tool": "computer", "keys": "~home.signIn ~home.signInClosed ~ev.networkStrange tray.noticeStrangeAsk tray.noticeStrangeFailed"},
 {"id": "not-yet", "name": "~home.trouble", "guide": "connect", "tool": "computer", "keys": "~home.trouble ~err.nothingWorked ~err.sitesNotOpen ~home.strangersOff ~phase.blocked ~note.blocked ~now.apps"},
-{"id": "server", "name": "alltools.country.title", "guide": "choose-country", "tool": "country", "keys": "~err.noneWork ~err.keyFailed ~err.timeout ~err.refused ~err.tls ~err.noCalls ~err.serverForged ~err.addressVisible ~err.addressUnknown ~err.avoided ~err.noProxies ~err.consent ~home.troubleCountry ~home.troubleAvoided ~pub.none ~ev.siteStopped ~ev.fewProxies ~ev.serverForged ~chain.unavailable ~calls.blocked ~calls.unknown"},
+{"id": "server", "name": "alltools.country.title", "guide": "choose-country", "tool": "country", "keys": "tray.noticePreviousGone ~err.noneWork ~err.keyFailed ~err.timeout ~err.refused ~err.tls ~err.noCalls ~err.serverForged ~err.addressVisible ~err.addressUnknown ~err.avoided ~err.noProxies ~err.consent ~home.troubleCountry ~home.troubleAvoided ~pub.none ~ev.siteStopped ~ev.fewProxies ~ev.serverForged ~chain.unavailable ~calls.blocked ~calls.unknown"},
 {"id": "closed", "name": "~entry.title", "guide": "allowed-sites-only", "tool": "site", "keys": "~err.entryNeeded ~err.noReserve ~err.noDnsWay ~err.noResolver ~why.whitelistYes ~why.whitelist_only ~why.whitelistUnclear ~reserve.none ~a.dns_tunnel"},
 {"id": "site", "name": "alltools.site.title", "guide": "site-does-not-open", "tool": "site", "keys": "~err.badSite ~err.noSite ~err.manySites ~err.siteRefusesAll ~why.ok ~why.dns_poisoned ~why.ip_blocked ~why.sni_blocked ~why.throttled ~why.block_page ~why.quic_blocked ~why.site_refused ~why.site_rate_limited ~why.unknown ~why.already ~why.here ~why.redirect ~why.unsure ~routes.needSite ~desync.none ~a.wait_retry_after ~a.change_exit_ip ~a.noKeyAddress ~must.recheck"},
 {"id": "forged", "name": "#certificate-error", "guide": "certificate-error", "keys": "~err.intercepted ~why.tls_intercepted ~ev.ownForges ~guard.page.title workspace.failure.TLS_CERT_FORGED.title"},
@@ -33568,7 +33868,7 @@ const HELP_TREE = {
 {"id": "fields", "name": "shell.settings", "guide": "check-my-list", "keys": "~err.hours ~err.limits error.input error.limit error.maxTargets error.needTarget error.statusFormat error.statusRange error.headersJson error.urlRequired error.sourceRead error.clashUnsupported"}
 ],
 "pairs": [["workspace.helpErrors.expired", "error.session"], ["workspace.helpErrors.busy", "workspace.helpErrors.wait"], ["workspace.helpErrors.changed", "workspace.helpErrors.reselect"], ["workspace.helpErrors.storage", "error.storage"], ["workspace.helpErrors.privateStore", "workspace.helpErrors.unlock"], ["workspace.helpErrors.limit", "workspace.helpErrors.smaller"], ["workspace.helpErrors.credentials", "workspace.helpErrors.permission"], ["workspace.helpErrors.invalid", "error.input"], ["workspace.helpErrors.disconnected", "workspace.helpErrors.reconnect"], ["workspace.helpErrors.invalidReply", "workspace.helpErrors.reconnect"], ["workspace.helpErrors.plan", "plan.incomplete"], ["workspace.helpErrors.unknown", "workspace.helpErrors.report"], ["workspace.helpErrors.service", "workspace.helpErrors.delay"]],
-"fine": "~phase.stopped ~phase.connected ~why.whitelistNo ~why.title ~why.host ~why.check ~why.whitelist ~why.other ~why.again ~why.open ~why.willOpen ~ev.connected ~ev.stopped ~ev.other ~ev.restored ~ev.networkOn ~ev.networkOff ~entry.c.address_passed ~entry.c.address_answers ~entry.c.ready tray.noticeBack tray.noticeStrange tray.noticeHome",
+"fine": "~phase.stopped ~phase.connected ~why.whitelistNo ~why.title ~why.host ~why.check ~why.whitelist ~why.other ~why.again ~why.open ~why.willOpen ~ev.connected ~ev.stopped ~ev.other ~ev.restored ~ev.networkOn ~ev.networkOff ~ev.pauseOver ~ev.turnedOff ~entry.c.address_passed ~entry.c.address_answers ~entry.c.ready tray.noticeBack tray.noticeStrange tray.noticeHome tray.noticePauseOver tray.noticeTurnedOff",
 "words": {
 "en": {"title": "Three questions, one step", "device": "Which device?", "see": "What do you see?", "net": "Which network?", "home": "At home or on mobile internet", "cafe": "In a hotel, café or airport", "work": "At work or school", "workdo": "On a work or school computer, ask the administrator. On your own device, switch to mobile internet.", "all": "Every message of the app", "find": "Find the words that you see. Next to them is what to do.", "guide": "Open the guide", "#connected-but-nothing-opens": "Connected, but nothing opens", "#hotel-wifi": "Hotel, café or airport Wi-Fi", "#certificate-error": "Certificate error: tampering or a normal network?", "#turn-off-vpn": "How to turn off or remove any VPN", "#own-entry-server": "Your own entry server for a network with approved sites", "#help-others-connect": "Help others reach the internet", "press": "Press the large round button.", "long": "{said} for more than three minutes", "restart": "Press the button to stop, then press it again."},
 "ru": {"title": "Три вопроса и один шаг", "device": "Какое устройство?", "see": "Что вы видите?", "net": "Какая сеть?", "home": "Дома или через мобильный интернет", "cafe": "В гостинице, кафе или аэропорту", "work": "На работе или в школе", "workdo": "На рабочем или школьном компьютере спросите администратора. На своём устройстве перейдите на мобильный интернет.", "all": "Все сообщения программы", "find": "Найдите слова, которые видите. Рядом написано, что делать.", "guide": "Открыть инструкцию", "#connected-but-nothing-opens": "Подключено, а ничего не открывается", "#hotel-wifi": "Wi-Fi в отеле, кафе или аэропорту", "#certificate-error": "Ошибка сертификата: подмена или обычная сеть?", "#turn-off-vpn": "Как выключить или удалить любой VPN", "#own-entry-server": "Свой сервер входа для сети с разрешёнными сайтами", "#help-others-connect": "Помочь другим выйти в сеть", "press": "Нажмите большую круглую кнопку.", "long": "{said} дольше трёх минут", "restart": "Нажмите кнопку, чтобы остановить, и нажмите ещё раз."},

@@ -3,6 +3,7 @@
     While "always hide my address", a stronger level or "stay offline" is saved as on and the person has not disconnected,
     nothing leads directly, and nothing through a server that is not proved to show another address.
 
+A pause that he has agreed to is the one exception, and it ends with its minutes, with a press and with a new wish.
 The sequences are played on the imitated computer of `test_unblock_service`. `World` knows the truth by itself: what the
 settings of the system point at, what the session lets through, and what sites really see behind each server. It never
 asks the application what it believes. The sentence is checked after every step, and at every moment in which the system
@@ -27,7 +28,7 @@ from unittest import mock
 
 from proxy_workbench.unblock.service import (
     auto as service_auto, connection as service_connection, files as service_files, moving as service_moving,
-    shield as service_shield,
+    shield as service_shield, wake as service_wake,
 )
 from tests.unblock.service import (
     test_unblock_auto as auto_base, test_unblock_service as base, test_unblock_shield as shield,
@@ -46,6 +47,7 @@ STEPS = {
     'key Good': 4, 'key Home': 4, 'key Mute': 2, 'key gone': 2, 'lists empty': 1, 'lists full': 2,
     'file': 3, 'restart': 6, 'network': 4, 'hotspot': 2, 'time': 5, 'component gone': 3, 'component back': 3, 'crash': 2,
     'card': 2, 'card gone': 2, 'once hide': 3, 'once stay': 2, 'chain': 2, 'answer yes': 1, 'local proxy': 2,
+    'rest': 2, 'rest agreed': 5, 'rest over': 5, 'back now': 2, 'previous': 1,
     'exceptions': 1, 'everything': 1, 'yes to strangers': 2, 'no strangers': 2,
     'hide on': 9, 'hide off': 4, 'stay on': 7, 'stay off': 3, 'level two': 4, 'level tor': 2, 'level one': 4}
 #: What the reviewers and the owner of the rule have found by hand. These are played first, whole and as they are.
@@ -70,6 +72,12 @@ KNOWN = (
     'key Home; country NL; live again; card gone; cancel; !stay on; key gone',
     'local proxy; !press; hotspot; !file; !hide on; shows home; crash', 'bare; by hand; stop; !hide on; level two; !hide on',
     'yes to strangers; stop; hide on; card; says nothing; shows home; !other; country NL; network',
+    'hide on; key Good; by hand; rest; dies', 'hide on; key Good; by hand; rest agreed; dies; rest over; time',
+    'key Good; by hand; rest; hide on; dies', 'key Good; stay on; by hand; rest agreed; hide on; network',
+    'hide on; key Good; by hand; rest agreed; restart; rest over', 'hide on; key Good; by hand; rest agreed; hotspot; shows home; rest over',
+    'level two; press; rest agreed; network; rest over; time', 'hide on; key Good; card; rest agreed; card gone; rest over',
+    'hide on; key Good; by hand; rest agreed; crash; back now', 'hide on; yes to strangers; press; rest agreed; !country NL; dies; rest over',
+    'hide on; key Good; key Home; by hand; other; !previous; rest agreed; all die; rest over; time',
     'key Home; once hide; dies; time', 'hide on; pressed over', 'yes to strangers; stay on; !card; hide on; lists empty; hide off', 'stay on; pressed over; lists full', 'key Good; once stay; dies; key gone', 'key Good; key Home; hide on; chain')
 
 
@@ -82,6 +90,7 @@ class World(shield.Levels):
     def setUp(self):
         super().setUp()
         self.trouble, self.now, self.firm, self.asking = [], 'the beginning', False, threading.local()
+        self.resting, self.skew = None, 0.0     # The wishes that he had when he agreed to a pause, and the clock of the computer.
         self.enterContext(mock.patch.object(service_shield.Search, 'run', self.pairs_now()))
         self.others = [node for node in self.lists if node.name.startswith('Listed')]      # Of them the pairs are made.
         self.lists = [auto_base.stranger('🇳🇱 One', 444), auto_base.stranger('🇳🇱 Home', 445), auto_base.stranger('🇫🇮 Far', 446),
@@ -153,6 +162,7 @@ class World(shield.Levels):
     def fresh(self, service):
         service.network = lambda: self.place[0]
         service.application, service.returns = SimpleNamespace(language=lambda: 'en'), (0, .1)
+        service.pause._wall = lambda: time.time() + self.skew
         service.tor_available = lambda: True
         service.core = lambda: dict(installed=base.Session.component, version='v1', download_bytes=5)
 
@@ -166,7 +176,7 @@ class World(shield.Levels):
             return 'direct'
         if session is None or session.phase != 'on':
             return 'closed' if session is None or session.serving() else 'direct'
-        if not session.nodes:
+        if not session.nodes or session.loaded.paused:
             return 'direct'
         return 'closed' if session.options.proving else session.now.name if session.now else 'closed'
 
@@ -174,6 +184,8 @@ class World(shield.Levels):
         """Why the sentence is not true now, or None."""
         found, session = self.meets(), next((item for item in reversed(self.sessions) if item.phase != 'off'), None)
         wish = {**self.wish, **self.once}
+        if self.resting is not None:
+            return None
         if self.disconnected or not (wish['hide'] or wish['stay'] or wish['level'] != 'one'):
             return None
         if found == 'direct':
@@ -205,10 +217,11 @@ class World(shield.Levels):
         while calm < 3:
             connection, search = service.connection, service.auto
             busy = (connection.starting or connection.stopping or connection._turn.locked() or search.running or search._gate.locked()
+                    or service.pause.kind == 'pause' and not service.pause.active or service.pause._waited and not service.pause.active
                     or service.returning is not None or search._task is not None and not search._task.done()
                     or service.exits._proving is not None and not service.exits._proving.done()
                     or any(job['state'] == 'running' for job in service.jobs.rows()) or search._unproved()
-                    or connection.session is not None and connection.session.code == 'exit_unproven' and (
+                    or connection.session is not None and connection.session.code == 'exit_unproven' and not service.pause.active and (
                         service.exits._soon == 0 and not connection.holding))
             # The watch comes once a second, and it may have something to do that nobody else has seen.
             seen = self.ticks if busy or not calm else seen
@@ -231,10 +244,11 @@ class World(shield.Levels):
     def play(self, steps):
         """The first trouble of this sequence, or None."""
         self.wish, self.once, self.disconnected, self.before = dict(hide=False, stay=False, level='one'), {}, True, True
+        self.resting = None
         for step in steps:
             hasty, self.now = step.startswith('!'), step.lstrip('!')
             # A wish for one connection ends with the next press, before that one has done anything.
-            truth = self.now == 'card gone' or bool(self.once) or self.now.split()[0] in ('hide', 'stay', 'level', 'once', 'shows', 'says', 'network', 'hotspot', 'file', 'exceptions', 'restart')
+            truth = self.now == 'card gone' or self.resting is not None or self.now.startswith('rest') or bool(self.once) or self.now.split()[0] in ('hide', 'stay', 'level', 'once', 'shows', 'says', 'network', 'hotspot', 'file', 'exceptions', 'restart')
             self.firm = not truth and not self.disconnected and self.leaks() is None
             try:
                 self.do(self.now)
@@ -285,8 +299,19 @@ class World(shield.Levels):
 
     def pressed(self, reply, **once):
         if reply['ok']:
-            self.before, self.disconnected, self.once = not self.disconnected, False, once
+            self.before, self.disconnected, self.once, self.resting = not self.disconnected, False, once, None
         return reply
+
+    def wishes(self):
+        wish = {**self.wish, **self.once}
+        return {name for name in ('hide', 'stay') if wish.get(name)} | {wish['level']} - {'one'}
+
+    def rested(self, agree):
+        reply, wishes = self.act('pause.start', minutes=15, agree=agree), self.wishes()
+        if reply['ok']:
+            self.resting = wishes
+            if wishes and not agree:
+                self.trouble.append('a pause although he wants to stay hidden, and nobody has asked him')
 
     @staticmethod
     async def busy():
@@ -298,6 +323,20 @@ class World(shield.Levels):
 
     def do(self, step):
         what, _, rest = step.partition(' ')
+        if step in ('rest', 'rest agreed'):
+            return self.rested(step != 'rest')
+        if step == 'rest over':
+            self.skew += 901
+            self.resting = None
+            return service_wake.nudge(self.service)
+        if step in ('back now', 'previous', 'other'):
+            self.resting = None
+            return self.act({'back now': 'pause.resume', 'previous': 'countries.back'}.get(step, 'countries.other'))
+        self.change(step, what, rest)
+        if self.resting is not None and self.wishes() - self.resting:
+            self.resting = None                             # What he did not agree to counts from now on.
+
+    def change(self, step, what, rest):
         if step in ('hide on', 'hide off'):
             self.wish['hide'] = rest == 'on'
             self.ok('save_options', hide_address=rest == 'on')
@@ -315,8 +354,6 @@ class World(shield.Levels):
             self.pressed(self.act('start', system_proxy=True, device=True, kill_switch=False, remember=False))
         elif what == 'country':
             self.pressed(self.act('auto.start', system_proxy=True, country=rest))
-        elif step == 'other':
-            self.act('countries.other')
         elif step == 'by hand':
             self.pressed(self.act('start', system_proxy=True))
         elif step == 'bare':
@@ -326,9 +363,10 @@ class World(shield.Levels):
                 if job['state'] == 'running' and job['action'] == 'auto.start':
                     self.disconnected = not self.before
                     self.once = self.once if self.before else {}
+                    self.resting = None if self.disconnected else self.resting
                     self.act('cancel', job=job['id'])
         elif step == 'stop':
-            self.disconnected, self.once = True, {}
+            self.disconnected, self.once, self.resting = True, {}, None
             self.act('stop')
         elif what == 'once':
             name = dict(hide='hide_address', stay='kill_switch')[rest]

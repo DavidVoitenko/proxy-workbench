@@ -531,6 +531,15 @@ finish([], None)
         updater = self.updater(source=source, port=lambda: self_update.connection_port(app))
         updater.look()
         self.assertEqual((updater.status()['code'], len(used)), ('offline', 1))
+        view.update(phase='paused')
+        for hidden in (False, True):
+            app._unblock.service.promise = SimpleNamespace(hidden_wish=lambda hidden=hidden: hidden)
+            if not hidden:
+                self.assertEqual(self_update.connection_port(app), 12345, 'the port serves during a pause too')
+                continue
+            with self.assertRaises(self_update.Problem):        # It leads directly then, and he agreed to that for his sites only.
+                self_update.connection_port(app)
+        del app._unblock.service.promise
         view.update(phase='stopped')
         self.assertIsNone(self_update.connection_port(app))
         self.assertIsNone(self_update.connection_port(SimpleNamespace()))

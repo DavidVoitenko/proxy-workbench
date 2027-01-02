@@ -57,6 +57,8 @@ jobs:
           - {check: Split tunnel, os: macos-26, script: split_tun.py}
           # The script accepts only the macOS release that the documentation names.
           - {check: Application routes, os: macos-26, script: app_routes.py}
+          - {check: Pause of the VPN, os: macos-15, script: pause.py, root: true}
+          - {check: Pause of the VPN, os: ubuntu-24.04, script: pause.py, root: true}
           - {check: Tunnel filter, os: macos-15, script: macos_pf.py}
           - {check: System proxy, os: macos-15, script: system_proxy_macos.py}
           - {check: Signing keychain, os: macos-15, script: macos_keychain.py}
@@ -105,6 +107,7 @@ jobs:
         include:
           - {check: Split tunnel, os: windows-2025, script: split_tun.py}
           - {check: Application routes, os: windows-2025, script: app_routes.py}
+          - {check: Pause of the VPN, os: windows-2025, script: pause.py}
           - {check: System proxy, os: windows-2025, script: system_proxy_windows.py}
           - {check: System DNS, os: windows-2025, script: system_dns.py}
           - {check: Login item and standard user, os: windows-2025, script: windows_login.py}

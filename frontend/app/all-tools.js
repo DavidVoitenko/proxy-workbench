@@ -14,6 +14,8 @@ const TOOL_TILES = {
   },
   connect: {
     computer: ['play', 'green', '#ob-connect', 'state'],
+    whole: ['cpu', 'green', '#ob-reach-device input', 'device'],
+    pause: ['clock', 'amber', '#ob-pause > summary'],
     phone: ['phone', 'blue', '#ob-phone > summary'],
     ownvpn: ['shield', 'green', '#ob-buy > summary'],
     devices: ['wifi', 'violet', '#ob-phone-os-tv'],
@@ -34,7 +36,7 @@ const TOOL_TILES = {
     forsite: ['link', 'violet', '#quick-url'],
     ai: ['sparkles', 'violet', '#ob-ai > summary'],
     telegram: ['chat', 'blue', '#ob-telegram > summary'],
-    games: ['radio', 'rose', '#ob-reach-device input', 'device'],
+    games: ['radio', 'rose', '#ob-game > summary', 'game'],
     lists: ['layers', 'green', '#shell-source-groups .pw-switch | #catalog-q'],
   },
   safe: {
@@ -45,6 +47,8 @@ const TOOL_TILES = {
   },
   here: {
     autostart: ['play', 'violet', '#desk-autostart', 'autostart'],
+    tray: ['bell', 'blue', '#desk-tray-enabled', 'tray'],
+    spare: ['download', 'blue', '#self-fallback-box > summary'],
     updates: ['download', 'green', '#version-settings input | #version-settings button | #version-settings'],
     move: ['copy', 'green', '#ob-move > summary'],
     homepc: ['link', 'blue', '#ob-homepc > summary'],
@@ -86,7 +90,7 @@ const TOOL_TILES = {
 };
 const TOOL_EXPERT = ['scripts', 'net'];      // These need knowledge, so they stand together inside a border.
 // What only the service knows. Until it has answered these tiles are not shown.
-const toolFacts = {device: false, autostart: false, ads: false};
+const toolFacts = {device: false, autostart: false, ads: false, tray: false, game: false};
 let toolVisit = null;     // The place a tile has opened, for the way back.
 let toolsShown = '';      // The tiles that are on the page now.
 let toolLeft = null;      // Where the page with all tools stood when it was left.
@@ -382,12 +386,15 @@ function drawTryMore() {
 
 async function readToolFacts() {
   const before = JSON.stringify(toolFacts);
-  const [open, desktop] = await Promise.all([
+  const [open, desktop, tray] = await Promise.all([
     document.querySelector('.nav[data-tab="unblock"]:not([data-unavailable])') ? api('/api/unblock', {action: 'state'}).catch(() => null) : null,
-    api('/api/desktop', undefined, {timeoutMs: 8000}).catch(() => null)]);
+    api('/api/desktop', undefined, {timeoutMs: 8000}).catch(() => null),
+    api('/api/tray-settings', {action: 'status'}, {timeoutMs: 8000}).catch(() => null)]);
   toolFacts.device = open?.capabilities?.device === true && 'device' in (open.options || {});
   toolFacts.autostart = desktop?.autostart?.supported === true;
   toolFacts.ads = Boolean(open?.saved?.rules);
+  toolFacts.game = Boolean(open?.game);
+  toolFacts.tray = tray?.supported === true;      // On macOS the item in the menu bar is always there.
   if (JSON.stringify(toolFacts) !== before && currentTab === 'tools') drawTools();
 }
 
