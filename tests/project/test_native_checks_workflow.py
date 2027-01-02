@@ -50,6 +50,8 @@ class Workflow(unittest.TestCase):
             text = (ROOT / '.github/workflows' / workflow).read_text(encoding='utf-8')
             self.assertIn(f'python packaging/native_checks/{name}.py', text.replace('"$(which python)"', 'python'))
             self.assertIn(f'      - packaging/native_checks/{name}.py\n', text)         # A change of the script runs it.
+            self.assertEqual(re.findall(r'^  (\w+):', text.split('\non:\n', 1)[1].split('\npermissions:', 1)[0], re.M),
+                             ['pull_request', 'workflow_dispatch'])
             self.assertEqual({os.partition('-')[0] for os in re.search(r'os: \[(.+?)\]', text)[1].split(', ')}, wanted)
         scripts -= OWN.keys()
         for name in scripts:

@@ -2,9 +2,8 @@ name: Links by a click
 
 # The system itself opens a server link, and the program has to ask. Publishes nothing.
 on:
-  push:
-    branches: [ci/links, new48/keys]
-    paths: &files
+  pull_request:
+    paths:
       - .github/workflows/open-links.yml
       - packaging/native_checks/open_link.py
       - proxy_workbench/desktop/link_handler.py
@@ -12,8 +11,6 @@ on:
       - packaging/links_helper.py
       - proxy_workbench/unblock/service/open_link.py
       - packaging/proxy-workbench-macos.spec
-  pull_request:
-    paths: *files
   workflow_dispatch:
 
 permissions:

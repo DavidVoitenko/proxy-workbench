@@ -2,9 +2,8 @@ name: OpenVPN servers
 
 # The official OpenVPN server in every usual setting, and the program as its client. Publishes nothing.
 on:
-  push:
-    branches: [ci/openvpn, new48/keys]
-    paths: &files
+  pull_request:
+    paths:
       - .github/workflows/openvpn-real.yml
       - packaging/native_checks/openvpn_real.py
       - packaging/native_checks/openvpn_softether.py
@@ -14,8 +13,6 @@ on:
       - native/android-vpn/src/servers/OvpnFile.java
       - native/android-vpn/src/screens/keys/OvpnScreen.java
       - native/android-vpn/engine/policy.go
-  pull_request:
-    paths: *files
   workflow_dispatch:
 
 permissions:
