@@ -373,12 +373,12 @@ class UpdateFallbackVerification(unittest.TestCase):
         self.dead.serve(f'/site/releases/download/v{NEW_VERSION}/{self.name}', b'', status=503)
 
         # An ordinary installation knows no publisher of such a catalog, only the note of the project (test_spare_places).
-        # So it counts for nothing, and the page may not say that a downloaded file was wrong and has been deleted.
+        # While neither spare update keys nor a publisher key are configured, built-in spare places are not contacted.
         self.mirror.serve('/gh/repo/updates.json', self.catalog_bytes)
         with self.assertRaises(release.Problem) as ctx:
             self._release(public_key='').latest()
         self.assertEqual(ctx.exception.code, 'offline')
-        self.assertEqual(self.mirror.hits, ['/gh/repo/updates.json'])
+        self.assertEqual(self.mirror.hits, [])
 
         # Tampered catalog -> refused strictly.
         self.mirror.serve('/gh/repo/updates.json', self.catalog_bytes.replace(b'macos', b'linux'))

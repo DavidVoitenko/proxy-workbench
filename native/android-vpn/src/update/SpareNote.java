@@ -29,6 +29,7 @@ public final class SpareNote {
     public static volatile String[] keys = KEYS;
 
     static final String FORMAT = "proxy-workbench/spare/v1";
+    static final int MAX_NOTE = 64 << 10;
     private static final byte[] WORDS = (FORMAT + "\0").getBytes(StandardCharsets.UTF_8);
     private static final int MAX_WITHDRAWN = 32, MAX_FILES = 40, MAX_PIECES = 99;
     private static final long MAX_MADE = 1L << 40, MAX_FILE = 512L << 20, MAX_PIECE = 48L << 20;
@@ -65,7 +66,10 @@ public final class SpareNote {
     }
 
     /** Throws Failure: unverified for the word of a stranger, invalid_json for something else. */
-    static SpareNote read(byte[] raw) { return new SpareNote(Json.read(OpenLinks.text(raw))); }
+    static SpareNote read(byte[] raw) {
+        require(raw != null && raw.length <= MAX_NOTE);
+        return new SpareNote(Json.read(OpenLinks.text(raw)));
+    }
 
     SpareNote(Map<String, Object> envelope) {
         require(FORMAT.equals(envelope.get("format")));
@@ -73,7 +77,7 @@ public final class SpareNote {
         byte[] signature;
         try { signature = Base64.getDecoder().decode(Json.string(envelope, "signature")); }
         catch (IllegalArgumentException broken) { throw new OpenNodes.Failure("invalid_json"); }
-        if (signature.length != 64 || !Signed.ours(keys, WORDS, text.getBytes(StandardCharsets.UTF_8), signature)) {
+        if (!configured() || signature.length != 64 || !Signed.ours(keys, WORDS, text.getBytes(StandardCharsets.UTF_8), signature)) {
             throw new OpenNodes.Failure("unverified");
         }
         Map<String, Object> document = Json.read(text), rows = Json.object(document.get("files")), kinds = Json.object(document.get("places"));
