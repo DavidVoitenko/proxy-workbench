@@ -1,0 +1,46 @@
+name: Width of one page
+
+on:
+  push:
+    branches: [new48/health]
+    paths: [.github/workflows/health-width.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  width:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      max-parallel: 1
+      matrix:
+        ref: [f5254a20698c5ec882e19025af07cf43050db7fb, new48/health]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ matrix.ref }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: |
+          python -m pip install --only-binary=:all: --requirement requirements.txt playwright==1.66.0
+      - run: |
+          cat > width.py <<'X'
+          import os, unittest
+          os.environ['PROXY_WORKBENCH_TEST_CHROME'] = '1'
+          from tests.unblock.servers.test_unblock_ui import Desktop
+          JS = '''() => { const out = []; for (const e of document.querySelectorAll('body *')) { const r = e.getBoundingClientRect();
+            if (r.width && r.right > 320.5 && r.right < 340) out.push([e.tagName, e.id, String(e.className).slice(0, 60), r.left, r.right, e.textContent.slice(0, 40)]); }
+            return [document.documentElement.scrollWidth, out.slice(0, 12)]; }'''
+          class Take(Desktop):
+              def runTest(self):
+                  try:
+                      self.test_places_countries_orders_regions_one_country_ban_pardon_and_how()
+                      print('WIDTH passed')
+                  except AssertionError as error:
+                      print('WIDTH', str(error)[:80], self.page.evaluate(JS))
+          unittest.TextTestRunner(verbosity=0).run(Take())
+          X
+          python -B -W ignore width.py 2>&1 | tail -15
