@@ -276,7 +276,7 @@
   // The panel and its tile stand beside the repair of the internet, before the page sorts its panels.
   $('ob-repair')?.before(panel);
   document.querySelector('#ob-ways [data-ob-open="why"]')?.before($('ob-health-tile'));
-  $('ob-helps')?.prepend($('ob-help-health'));
+  $('ob-helps')?.append($('ob-help-health'));
   const door = press('', 'ob-go', ways.open_sign_in);
   door.id = 'ob-wifi-door';
   door.dataset.i18n = 'workspace.unblock.health.btn.open_sign_in';
@@ -304,12 +304,19 @@
   $('ob-outside-whole').addEventListener('click', whole);
 
   globalThis.pwbHealthState = now => {
-    const fresh = !view;
     view = now;
+    if ('auto' in view) panel.hidden = false;           // An older service does not know this page.
     drawDoor();         // The rest does not depend on the state, and a button that is drawn anew loses the focus of the keyboard.
-    // A window that was opened before this page was loaded.
-    if (fresh) call('sign_in.status').then(reply => { if (reply?.ok && !wifi) { wifi = reply; draw(); watchSignIn(); } }, () => {});
   };
+  // A window that was opened before this page was loaded. Nobody is asked before the person comes here.
+  $('ob-wifi').addEventListener('toggle', async () => {
+    if (!$('ob-wifi').open || wifi || busy) return;
+    const reply = await call('sign_in.status').catch(() => null);
+    if (reply?.ok !== true || wifi) return;
+    wifi = reply;
+    draw();
+    watchSignIn();
+  });
   document.addEventListener('pwb:language', draw);
   draw();
 })();

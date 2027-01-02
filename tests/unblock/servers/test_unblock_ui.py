@@ -2112,7 +2112,7 @@ class Desktop(unittest.TestCase):
         expect(self.page.locator('#ob-main-message')).to_be_hidden()
         expect(again).to_be_visible()
         cards = self.page.locator('#ob-helps > *:visible')
-        self.assertEqual(cards.locator('b').all_inner_texts(), ['Switch to another network', 'I have my own proxy'])
+        self.assertEqual(cards.locator('b').all_inner_texts(), ['Switch to another network', 'I have my own proxy', 'Is everything all right?'])
         expect(cards.first).to_contain_text('Turn on the hotspot of your phone')
         self.assertEqual(self.page.get_by_role('button', name='I have my own proxy').count(), 1)
         # The exact ways stay in the details.

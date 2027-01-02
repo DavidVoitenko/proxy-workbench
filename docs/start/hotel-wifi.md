@@ -16,7 +16,7 @@ Hotel, café or airport Wi-Fi asks you to sign in on its own page, and a VPN can
 1. Join the hotel or café Wi-Fi, then open Proxy Workbench. On a computer go to **Internet → Connect**; on Android tap **Connect**.
 2. Does the network want a sign-in? The app says so itself. Press **Open the sign-in page**.
 
-<!-- screenshot: ../assets/screenshots/open/hotel-sign-in.webp | alt: Proxy Workbench on a computer: “Not yet”, this network first asks you to sign in, and the button “Open the sign-in page” -->
+<!-- screenshot: ../assets/screenshots/open/hotel-sign-in.webp | alt: Proxy Workbench on a computer: “Not yet”, this network wants a sign-in first, and the button “Open the sign-in page” -->
 
 3. Sign in: a room number, a code or a button that you agree. On a computer a separate window opens for that.
 

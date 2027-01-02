@@ -102,6 +102,11 @@ def stay(device, lang):
           'Android has not noticed the hotel', 120)
     device.shell('am', 'start', '-W', '-n', f'{APP}/{APP}.MainActivity')
     time.sleep(4)
+    for _ in range(6):                          # The first start greets the person. Each page has one button that goes on.
+        names = {(node.get('text') or node.get('content-desc') or '').strip() for node in device.nodes()}
+        if words['more'] in names or not (on := names & {words['face_start'], words['next']}):
+            break
+        tap(device, *on)
     tap(device, words['more'])
     tap(device, words['support_title'])
     tap(device, words['health_title'])

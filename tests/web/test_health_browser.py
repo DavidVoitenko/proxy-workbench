@@ -66,7 +66,7 @@ class HealthPage(unittest.TestCase):
         run = self.page.locator('#ob-health-run')
         expect(run).to_be_visible()
         self.page.wait_for_timeout(1500)
-        self.assertEqual(self.sent('health.check'), [])
+        self.assertEqual(self.stub.actions(), [], 'nobody is asked before a press')
         run.click()
         first = self.page.locator('#ob-health-first')
         expect(first).to_contain_text('Begin with this: Servers')

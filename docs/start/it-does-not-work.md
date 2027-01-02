@@ -55,7 +55,7 @@ Press the button to stop, then press it again.<br>[Open blocked sites with one b
 **Which network?**
 
 - **At home or on mobile internet**<br>Turn on the hotspot of your phone, choose it in the Wi‑Fi list of this computer and try again.<br>[Open blocked sites with one button](connect.md)
-- **In a hotel, café or airport**<br>This network first asks you to sign in or to pay. Press “Open the sign-in page”: after that the search goes on by itself.<br>[Hotel, café or airport Wi-Fi](hotel-wifi.md)
+- **In a hotel, café or airport**<br>This network wants a sign-in or a payment first. Press “Open the sign-in page”: after that the search goes on by itself.<br>[Hotel, café or airport Wi-Fi](hotel-wifi.md)
 - **At work or school**<br>On a work or school computer, ask the administrator. On your own device, switch to mobile internet.<br>[A site is blocked on a school or university network](school-or-university-block.md)
 - **Only a few sites open here**<br>Only sites from an allowed list open on this network now. Try another network, such as home Wi-Fi, or a key made for such restrictions.<br>[Only approved sites open](allowed-sites-only.md)
 
@@ -69,7 +69,7 @@ Press the button to stop, then press it again.<br>[Open blocked sites with one b
 **Which network?**
 
 - **At home or on mobile internet**<br>There is no internet. Check Wi-Fi or the cable and try again.<br>[Connected, but nothing opens](connected-but-nothing-opens.md)
-- **In a hotel, café or airport**<br>This network first asks you to sign in or to pay, and the internet is closed to hide your address. Press “Open the sign-in page”: only that page opens, and then the app goes on by itself.<br>[Hotel, café or airport Wi-Fi](hotel-wifi.md)
+- **In a hotel, café or airport**<br>This network wants a sign-in or a payment first, and the internet is closed to hide your address. Press “Open the sign-in page”: only that page opens, and then the app goes on by itself.<br>[Hotel, café or airport Wi-Fi](hotel-wifi.md)
 - **At work or school**<br>On a work or school computer, ask the administrator. On your own device, switch to mobile internet.<br>[A site is blocked on a school or university network](school-or-university-block.md)
 
 </details>

@@ -10636,7 +10636,7 @@ const messages = {
     'shell.gatewayIsOff': "Off",
     'shell.moreDetails': "More details",
     'workspace.unblock.ev.pastStopped': "The way past the server was stopped: you chose to hide your address",
-    'workspace.unblock.home.signInClosed': "This network first asks you to sign in or to pay, and the internet is closed to hide your address. Press “Open the sign-in page”: only that page opens, and then the app goes on by itself.",
+    'workspace.unblock.home.signInClosed': "This network wants a sign-in or a payment first, and the internet is closed to hide your address. Press “Open the sign-in page”: only that page opens, and then the app goes on by itself.",
     'workspace.unblock.bare.change': "Change the setting",
     'workspace.unblock.bare.device': "“Entire computer” works only through a server.",
     'workspace.unblock.bare.kill': "You chose to stay offline without a working server, so sites do not open without one.",
@@ -11257,7 +11257,7 @@ const messages = {
     'workspace.unblock.warp.autoHint': "With this tick you accept the terms of Cloudflare. The company sees your real address.",
     'workspace.unblock.job.tor': "Downloading Tor…",
     'workspace.unblock.home.troubleWhy': "There is internet, but this network has closed every server that was found.",
-    'workspace.unblock.home.signIn': "This network first asks you to sign in or to pay. Press “Open the sign-in page”: after that the search goes on by itself.",
+    'workspace.unblock.home.signIn': "This network wants a sign-in or a payment first. Press “Open the sign-in page”: after that the search goes on by itself.",
     'workspace.unblock.home.namesOnly': "The network answers, but lets no site through. Perhaps only approved sites open here. Join another network, and the search starts by itself.",
     'workspace.unblock.home.freeServer': "Free server",
     'workspace.unblock.home.countryUnchecked': "Country not checked yet",
@@ -45088,7 +45088,7 @@ function setupDiagnosticsListeners() {
   // The panel and its tile stand beside the repair of the internet, before the page sorts its panels.
   $('ob-repair')?.before(panel);
   document.querySelector('#ob-ways [data-ob-open="why"]')?.before($('ob-health-tile'));
-  $('ob-helps')?.prepend($('ob-help-health'));
+  $('ob-helps')?.append($('ob-help-health'));
   const door = press('', 'ob-go', ways.open_sign_in);
   door.id = 'ob-wifi-door';
   door.dataset.i18n = 'workspace.unblock.health.btn.open_sign_in';
@@ -45116,12 +45116,19 @@ function setupDiagnosticsListeners() {
   $('ob-outside-whole').addEventListener('click', whole);
 
   globalThis.pwbHealthState = now => {
-    const fresh = !view;
     view = now;
+    if ('auto' in view) panel.hidden = false;           // An older service does not know this page.
     drawDoor();         // The rest does not depend on the state, and a button that is drawn anew loses the focus of the keyboard.
-    // A window that was opened before this page was loaded.
-    if (fresh) call('sign_in.status').then(reply => { if (reply?.ok && !wifi) { wifi = reply; draw(); watchSignIn(); } }, () => {});
   };
+  // A window that was opened before this page was loaded. Nobody is asked before the person comes here.
+  $('ob-wifi').addEventListener('toggle', async () => {
+    if (!$('ob-wifi').open || wifi || busy) return;
+    const reply = await call('sign_in.status').catch(() => null);
+    if (reply?.ok !== true || wifi) return;
+    wifi = reply;
+    draw();
+    watchSignIn();
+  });
   document.addEventListener('pwb:language', draw);
   draw();
 })();

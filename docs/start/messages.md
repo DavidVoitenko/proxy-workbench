@@ -103,8 +103,8 @@ Find the words that you see. Next to them is what to do.
 
 [Hotel, café or airport Wi-Fi](hotel-wifi.md)
 
-- This network first asks you to sign in or to pay. Press “Open the sign-in page”: after that the search goes on by itself.
-- This network first asks you to sign in or to pay, and the internet is closed to hide your address. Press “Open the sign-in page”: only that page opens, and then the app goes on by itself.
+- This network wants a sign-in or a payment first. Press “Open the sign-in page”: after that the search goes on by itself.
+- This network wants a sign-in or a payment first, and the internet is closed to hide your address. Press “Open the sign-in page”: only that page opens, and then the app goes on by itself.
 - Unfamiliar network. The VPN did not turn itself on
 - Unfamiliar network. Open the app and turn the VPN on.
 - Unfamiliar network, and the VPN did not turn itself on. Open the app.
