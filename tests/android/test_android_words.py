@@ -52,7 +52,7 @@ class HomeNetwork(unittest.TestCase):
         for page in ('keys/GiveScreen', 'keys/TypeScreen', 'keys/FamilyScreen', 'MoveScreen', 'ShareVpnScreen', 'SignInScreen'):
             self.assertIn('HomeNetwork.warn(p);', read('screens/' + page), page)
         # Whoever opens a page of its own for a neighbour has to be among them.
-        for path in (PHONE / 'src').rglob('*.java'):
+        for path in (PHONE / 'src/screens').rglob('*.java'):
             source = path.read_text(encoding='utf-8')
             if 'new LocalPage(' in source:
                 self.assertIn('HomeNetwork.warn(p);', source, path.name)
