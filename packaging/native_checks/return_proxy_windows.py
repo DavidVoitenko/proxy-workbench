@@ -18,7 +18,6 @@ import ctypes as c
 import json
 import os
 from pathlib import Path
-import re
 import subprocess
 import sys
 import tempfile
@@ -35,13 +34,15 @@ NAME = 'ProxyWorkbenchReturnProxy'
 
 
 def stored():
-    """The line, read with reg.exe and not with our own code."""
-    done = subprocess.run([windows_tool('reg.exe'), 'query', ONCE, '/v', NAME], capture_output=True, timeout=30)
-    if done.returncode:
+    """The line as Windows has it. reg.exe would spoil the letters of other languages on the way."""
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, ONCE.partition('\\')[2]) as key:
+            line, kind = winreg.QueryValueEx(key, NAME)
+    except FileNotFoundError:
         return None
-    match = re.search(rf'^\s+{NAME}\s+(REG_\w+)\s+(.*?)\s*$', done.stdout.decode('mbcs', 'replace'), re.M)
-    require(match and match[1] == 'REG_SZ', 'line_unreadable')
-    return match[2]
+    require(kind == winreg.REG_SZ, 'line_unreadable')
+    return line
 
 
 def take_out():

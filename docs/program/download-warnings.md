@@ -110,6 +110,10 @@ You would rather not allow it? Proxy lists, checks and the rest work without it.
 
 The 4.7.0, 4.6.1, 4.6.0, 4.5.0, 4.4.0, 4.3.1, 4.3.0, 4.2.0, 4.1.1, 4.1.0, 4.0.0, 3.3.3, 3.3.2, 3.3.1, 3.3.0, 3.2.0 and 3.1.0 installers have no publisher signature. For 3.2.0 there is a [separate list covering all 12 files](../checksums-v3.2.0.txt), including `SHA256SUMS`, and a [verification command](../development/signing.md#release-320) that works offline. For signed files, check the publisher in the digital signature details. If the release provides a build attestation, [verify the build origin](../development/signing.md#verify-the-build-origin) against the expected repository and commit.
 
+## Microsoft Defender looks at every release
+
+Since 4.8.0, a release becomes the newest one only after Microsoft Defender with that day's data has looked at every file of it: for Windows, Mac, Linux and Android. First it has to find a harmless test text, so a scanner that is switched off cannot pass for a clean result. A finding stops the release and names the file. The [download page](https://proxyworkbench.com/download.html#check) shows the date and the version of the data. This is the answer of one scanner on one day. Another antivirus can still warn you, and a clean result does not replace the checksum.
+
 ## Check a release through GitHub
 
 Releases 3.1.0 and 3.2.0 lack a full set of attestations. For releases with attestations and a common `SHA256SUMS`, download that file alongside the asset. Use a separately trusted installation of Proxy Workbench with `verify-release` and an authenticated GitHub CLI (`gh`). Replace `vVERSION` with the exact tag and `FILE` with your download path. For a full check, use a dedicated directory `DIR` with every attachment, including manifests and checksum lists. Exclude the two automatic GitHub “Source code” links.

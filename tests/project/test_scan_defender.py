@@ -46,7 +46,7 @@ class Imitation(check.Defender):
         return found
 
 
-class Scan(unittest.TestCase):
+class Case(unittest.TestCase):
     def setUp(self):
         self.home = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         self.files = self.home / 'files'
@@ -62,6 +62,8 @@ class Scan(unittest.TestCase):
             result = check.scan([self.files], self.report, now=NOW, **options)
         return result, out.getvalue()
 
+
+class Scan(Case):
     def test_a_clean_release(self):
         result, said = self.scan(Imitation())
         self.assertTrue(result)
@@ -141,7 +143,7 @@ class Scan(unittest.TestCase):
         self.assertEqual([row['name'] for row in found], ['proxy-workbench-4.8.0-macos-arm64.dmg'])
 
 
-class Page(Scan):
+class Page(Case):
     def test_the_page_gets_the_date_and_only_for_these_files(self):
         self.scan(Imitation())
         config = self.home / '_config.yml'

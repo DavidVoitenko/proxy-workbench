@@ -159,7 +159,7 @@ def look(defender, folders, *, tool=None):
     """Every file by itself, so that a finding has a name. Returns the rows of the report."""
     rows, found = [], []
     for folder in folders:
-        folder = Path(folder)
+        folder = Path(folder).resolve()     # Defender has a working folder of its own and would not find the file.
         files = sorted(path for path in folder.rglob('*') if path.is_file())
         require(files, f'There is nothing in {folder}')
         for path in files:

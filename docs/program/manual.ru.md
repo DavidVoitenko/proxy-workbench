@@ -30,7 +30,7 @@ description: Установка, первая проверка личного с
 - **Linux** · [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-arm64.AppImage). Разрешите запуск файла в его свойствах или командой `chmod u+x ФАЙЛ`, затем откройте его.
 - [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy_workbench-4.7.0-py3-none-any.whl) · [Полный архив исходников](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-v4.7.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/SHA256SUMS)
 
-Перед установкой сохраните резервную копию данных. В Windows 11 ARM64 значок в трее может не появиться. Нажмите **Alt+Tab** и выберите окно Proxy Workbench или запустите приложение ещё раз.
+Перед установкой сохраните резервную копию данных. С версии 4.8.0 для ноутбуков Windows с процессором ARM есть [свои файлы](../start/free-vpn-windows.ru.md), а установщик говорит на языке вашей Windows. В Windows 11 ARM64 значок в трее может не появиться. Нажмите **Alt+Tab** и выберите окно Proxy Workbench или запустите приложение ещё раз.
 
 **Установка wheel.** После проверки SHA-256 активируйте отдельное окружение с Python 3.11 или новее. Выполните команды в папке загрузки.
 
@@ -135,7 +135,7 @@ proxy-workbench
 
 Для [совместного обновления источников и проверок](../development/asset-catalog.md#update-both-bundles-together) изучите состав подписанной пары и подтвердите её отпечаток без повторной загрузки.
 
-В Windows в разделе «Помощь» можно одновременно настроить [фоновый запуск при входе и значок в трее](windows-login.md). Desktop откроет выбранный профиль. Перед установкой проверьте [совместимость с x64 и ARM64](portable.md#windows-architecture-and-core-selection). Если обновление прервалось, [возобновите восстановление](../development/update-preflight.md#retry-a-windows-desktop-restore-after-a-forced-exit).
+В Windows в разделе «Помощь» можно одновременно настроить [фоновый запуск при входе и значок в трее](windows-login.md). Desktop откроет выбранный профиль. Перед установкой проверьте [совместимость с x64 и ARM64](portable.md#windows-architecture-and-core-selection). Если погаснет свет при включённом VPN, [прежний прокси вернётся при следующем входе в Windows](../start/fix-internet.ru.md#after-a-power-cut). Если обновление прервалось, [возобновите восстановление](../development/update-preflight.md#retry-a-windows-desktop-restore-after-a-forced-exit).
 
 В подписанной версии Mac можно [однократно сверить подготовленный выпуск](update-mirrors.md#check-github-once-on-macos) без включения ежедневного опроса GitHub. Для резервного копирования и открытия DMG нужно отдельное подтверждение.
 

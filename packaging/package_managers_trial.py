@@ -42,9 +42,15 @@ def require(ok, message):
 
 
 def command(*argv, seconds=600, env=None, check=True):
-    done = subprocess.run([str(part) for part in argv], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                          stderr=subprocess.STDOUT, timeout=seconds, env=env, check=False)
-    said = done.stdout.decode('utf-8', 'replace')
+    # A file and not a pipe: WinGet leaves a helper running that would hold a pipe open for ever.
+    with tempfile.TemporaryFile() as output:
+        try:
+            done = subprocess.run([str(part) for part in argv], stdin=subprocess.DEVNULL, stdout=output,
+                                  stderr=subprocess.STDOUT, timeout=seconds, env=env, check=False)
+        finally:
+            output.seek(0)
+            said = output.read().decode('utf-8', 'replace')
+            print(f'$ {" ".join(map(str, argv[:3]))}\n{said[-1200:]}', flush=True)
     require(not check or done.returncode == 0, f'{Path(str(argv[0])).name} {argv[1]}: code {done.returncode}\n{said[-1500:]}')
     return said
 

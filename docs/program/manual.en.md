@@ -30,7 +30,7 @@ Prefer the terminal? [Install with one command](../start/connect.md#one-command)
 - **Linux** · [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-arm64.AppImage). Allow the file to run in its properties or with `chmod u+x FILE`, then open it.
 - [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy_workbench-4.7.0-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-v4.7.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/SHA256SUMS)
 
-Back up your workspace before installing. On Windows 11 ARM64 the tray icon may be missing at login. Press **Alt+Tab** to select the Proxy Workbench window or launch the app again.
+Back up your workspace before installing. From 4.8.0 on, Windows laptops with an ARM processor have [their own files](../start/free-vpn-windows.md), and Setup speaks the language of your Windows. On Windows 11 ARM64 the tray icon may be missing at login. Press **Alt+Tab** to select the Proxy Workbench window or launch the app again.
 
 **Install the wheel.** After verifying SHA-256, activate a Python 3.11+ virtual environment. Run these commands in the download folder.
 
@@ -135,7 +135,7 @@ In [version notifications](../development/update-preflight.md#check-the-platform
 
 To update [signed sources and checks together](../development/asset-catalog.md#update-both-bundles-together), preview the pair and confirm its digest offline.
 
-On Windows, choose [quiet startup and the tray](windows-login.md) together in Help. Desktop uses the selected profile at sign-in. Check [x64 and Arm64 support](portable.md#windows-architecture-and-core-selection) before installing. After an interrupted update, [resume the verified restore](../development/update-preflight.md#retry-a-windows-desktop-restore-after-a-forced-exit).
+On Windows, choose [quiet startup and the tray](windows-login.md) together in Help. Desktop uses the selected profile at sign-in. Check [x64 and Arm64 support](portable.md#windows-architecture-and-core-selection) before installing. If the power goes out while you are connected, [your previous proxy comes back at the next sign-in](../start/fix-internet.md#after-a-power-cut). After an interrupted update, [resume the verified restore](../development/update-preflight.md#retry-a-windows-desktop-restore-after-a-forced-exit).
 
 In the signed Mac app, [check a staged release once](update-mirrors.md#check-github-once-on-macos) without enabling daily GitHub checks. Backup and opening the DMG still require confirmation.
 

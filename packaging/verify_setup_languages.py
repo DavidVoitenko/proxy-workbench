@@ -111,16 +111,14 @@ def photograph(form, path):
 
 
 def page(form):
-    """All visible texts, and the button that leads on."""
-    rows = [(window, kind, text_of(window)) for window, kind in windows(parent=form)]
-    buttons = [row for row in rows if row[1] == 'TNewButton']
-    return [text for _, _, text in rows if text], buttons
+    """All visible windows of the page with their texts."""
+    return [(window, text) for window, _ in windows(parent=form) if (text := text_of(window))]
 
 
 def check_wizard(setup, language, messages, words, folder, pictures):
     """Three pages: the folder, the tasks and the summary. Returns what the person reads on the last one."""
     def press(form, label):
-        for window, _, text in page(form)[1]:
+        for window, text in page(form):
             if text == label:
                 send(window, _CLICK)
                 return True
@@ -131,7 +129,7 @@ def check_wizard(setup, language, messages, words, folder, pictures):
 
     with wizard(setup, language, folder) as (_, form):
         for number, heading in enumerate(('WizardSelectDir', 'WizardSelectTasks', 'WizardReady')):
-            found = wait(lambda: (texts := page(form)[0]) and title(heading) in texts and texts, f'page_missing_{language}_{heading}', 20, .2)
+            found = wait(lambda: (texts := [text for _, text in page(form)]) and title(heading) in texts and texts, f'page_missing_{language}_{heading}', 20, .2)
             photograph(form, pictures / f'{language}-{number + 1}.png')
             require(messages['ButtonCancel'] in found, f'cancel_missing_{language}', repr(found))
             if heading != 'WizardReady':
