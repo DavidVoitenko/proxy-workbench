@@ -48,7 +48,7 @@ class WhatsNewDataTests(unittest.TestCase):
         waiting = data.get('waiting', [])
         self.assertIsInstance(items, list)
         self.assertIsInstance(waiting, list)
-        self.assertTrue(1 <= len(items) <= 8, len(items))
+        self.assertTrue(1 <= len(items) <= 12, len(items))
         ids = [row['id'] for row in [*items, *waiting]]
         self.assertEqual(len(ids), len(set(ids)), ids)
 

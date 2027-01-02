@@ -99,7 +99,8 @@ function decode(update) {
 async function fetchJsonCached(path, parse, limit) {
   try {
     const saved = await cache.get(path).catch(() => null);
-    if (saved) return parse(saved);
+    const cached = saved && parse(saved);
+    if (cached) return cached;
     const response = await fetch(LIST_BASE + path);
     if (response.status !== 200) return;
     const raw = await response.text();
@@ -407,7 +408,7 @@ async function personalize(item, base) {
   const code = item.picked ? item.code : marked(previous);
   // When the address of the app cannot be read, the button keeps its own.
   const own = /^https:\/\/app[a-z0-9-]{1,60}\.tgcloud\.ai\//.exec(previous?.web_app?.url || '')?.[0];
-  const next = menu(code ? dialog(code) : item.ui, success || done, base || own, code);
+  const next = menu(code ? dialog(code) : item.ui, success || done, appUrl(base) ? base : own, code);
   if (previous?.text !== next.text || previous?.web_app?.url !== next.web_app.url) {
     await api.setChatMenuButton({chat_id, menu_button: next});
   }

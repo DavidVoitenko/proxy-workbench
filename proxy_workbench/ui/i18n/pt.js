@@ -13207,7 +13207,7 @@
     'whatsNew.home.title': "Computador de casa e Minecraft por convite",
     'whatsNew.home.text': "Abra uma porta do computador de casa ou um mundo de Minecraft com um único convite que termina na hora escolhida.",
     'whatsNew.phonetv.title': "TV ou console por este computador",
-    'whatsNew.phonetv.text': "Digite três números na TV ou no console para que todo o tráfego, incluindo jogos e voz, passe pela VPN deste computador.",
+    'whatsNew.phonetv.text': "Digite quatro números na TV ou no console para que todo o tráfego, incluindo jogos e voz, passe pela VPN deste computador.",
     'whatsNew.closednets.title': "Conexões para redes fechadas",
     'whatsNew.closednets.text': "Escolha formas mais fortes de se conectar quando os servidores VPN comuns não respondem na sua rede.",
     'error.siteRefuses': "O site não deixa este endereço entrar ou pede para fazer login.",

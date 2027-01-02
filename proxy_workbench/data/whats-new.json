@@ -74,12 +74,9 @@
         "tab": "unblock",
         "place": "ob=usual"
       }
-    }
-  ],
-  "waiting": [
+    },
     {
       "id": "helper",
-      "package": "helper",
       "icon": "cpu",
       "tone": "green",
       "open": {
@@ -90,7 +87,6 @@
     },
     {
       "id": "home",
-      "package": "home",
       "icon": "link",
       "tone": "blue",
       "open": {
@@ -100,7 +96,6 @@
     },
     {
       "id": "phonetv",
-      "package": "phonetv",
       "icon": "wifi",
       "tone": "violet",
       "open": {
@@ -110,7 +105,6 @@
     },
     {
       "id": "closednets",
-      "package": "closednets",
       "icon": "shield",
       "tone": "violet",
       "open": {
@@ -118,5 +112,6 @@
         "place": "ob=entry"
       }
     }
-  ]
+  ],
+  "waiting": []
 }

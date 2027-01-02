@@ -420,6 +420,18 @@ current += 15000;
 assert.equal((await post(busy)).status, 200);
 failures.push([403]);
 assert.equal((await post(make('/proxy'))).status, 200);
+// Commands with leading, trailing, or repeated spaces should still be accepted.
+const spacedStart = await send('/start ', 'ru', ++id);
+assert.ok(spacedStart.text.includes('Proxy Workbench'));
+const spacedHelpEvent = make('/help ', 'en', ++id);
+spacedHelpEvent.message.text = ' /help ';
+const spacedBefore = outputs.length;
+assert.equal((await post(spacedHelpEvent)).status, 200);
+assert.equal(outputs.length, spacedBefore + 1);
+const spacedHelp = outputs.at(-1);
+assert.deepEqual(links(spacedHelp), [langs.en.guides.help.url]);
+const spacedCountry = await send('/country  DE ', 'en', ++id);
+assert.equal(links(spacedCountry)[0], english + '?app=sing-box&country=DE');
 assert.deepEqual(unexpected, []);
 const png = async result => Buffer.from(await result.photo.arrayBuffer()).toString('base64');
 process.stdout.write(JSON.stringify(process.argv.includes('--screens') ? {displays, profiles} :

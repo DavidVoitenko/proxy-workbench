@@ -182,26 +182,28 @@ def opens(program, version, folder):
     """'' when a page opens through a server of the same version, with our profile and without a TUN device."""
     certificate, key = _certificate(folder)
     page = http.server.ThreadingHTTPServer(('127.0.0.1', 0), _Page)
-    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-    context.load_cert_chain(certificate, key)
-    page.socket = context.wrap_socket(page.socket, server_side=True)
-    threading.Thread(target=page.serve_forever, daemon=True).start()
-    door, entry = _free(), _free()
-    secret = 'AAAAAAAAAAAAAAAAAAAAAA=='
-    serving = {'log': {'level': 'warn'}, 'inbounds': [dict(type='shadowsocks', tag='in', listen='127.0.0.1', listen_port=entry,
-                                                           method='2022-blake3-aes-128-gcm', password=secret)],
-               'outbounds': [dict(type='direct', tag='out')],
-               # Every name of the internet leads to the page here, so nothing leaves the computer.
-               'route': {'rules': [dict(inbound='in', action='route', outbound='out', override_address='127.0.0.1', override_port=page.server_port)]}}
-    node = Node.build(dict(type='ss', server='203.0.113.5', port=443, cipher='2022-blake3-aes-128-gcm', password=secret, udp=True), 'mine')
-    client = profile_singbox.build([node], profile.Options(), version=version).config
-    client['inbounds'] = [dict(type='mixed', tag='door', listen='127.0.0.1', listen_port=door)]
-    client['route'].pop('auto_detect_interface', None)
-    for item in client['outbounds']:
-        if item.get('server') == '203.0.113.5':
-            item.update(server='127.0.0.1', server_port=entry)
+    serving_page = False
     running = []
     try:
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.load_cert_chain(certificate, key)
+        page.socket = context.wrap_socket(page.socket, server_side=True)
+        threading.Thread(target=page.serve_forever, daemon=True).start()
+        serving_page = True
+        door, entry = _free(), _free()
+        secret = 'AAAAAAAAAAAAAAAAAAAAAA=='
+        serving = {'log': {'level': 'warn'}, 'inbounds': [dict(type='shadowsocks', tag='in', listen='127.0.0.1', listen_port=entry,
+                                                               method='2022-blake3-aes-128-gcm', password=secret)],
+                   'outbounds': [dict(type='direct', tag='out')],
+                   # Every name of the internet leads to the page here, so nothing leaves the computer.
+                   'route': {'rules': [dict(inbound='in', action='route', outbound='out', override_address='127.0.0.1', override_port=page.server_port)]}}
+        node = Node.build(dict(type='ss', server='203.0.113.5', port=443, cipher='2022-blake3-aes-128-gcm', password=secret, udp=True), 'mine')
+        client = profile_singbox.build([node], profile.Options(), version=version).config
+        client['inbounds'] = [dict(type='mixed', tag='door', listen='127.0.0.1', listen_port=door)]
+        client['route'].pop('auto_detect_interface', None)
+        for item in client['outbounds']:
+            if item.get('server') == '203.0.113.5':
+                item.update(server='127.0.0.1', server_port=entry)
         for name, config in (('server', serving), ('client', client)):
             (folder / f'{name}.json').write_text(json.dumps(config))
             with open(folder / f'{name}.log', 'wb') as log:
@@ -219,8 +221,11 @@ def opens(program, version, folder):
     finally:
         for process in running:
             process.kill()
-            process.wait()
-        page.shutdown()
+            with suppress(subprocess.TimeoutExpired):
+                process.wait(timeout=10)
+        if serving_page:
+            page.shutdown()
+        page.server_close()
 
 
 # --- All together ----------------------------------------------------------------

@@ -2,14 +2,16 @@
 
 [English](next.md#en) · [Русский](next.md#ru) · [Українська](next.uk.md) · [Deutsch](next.de.md) · [Español](next.es.md) · [Français](next.fr.md) · [Italiano](next.it.md) · [Polski](next.pl.md) · [Português](next.pt.md) · [Türkçe](next.tr.md) · [日本語](next.ja.md) · [简体中文](next.zh-CN.md) · [فارسی](next.fa.md) · [العربية](next.ar.md) · [हिन्दी](next.hi.md) · [Bahasa Indonesia](next.id.md) · [Tiếng Việt](next.vi.md) · [한국어](next.ko.md) · [اردو](next.ur.md) · [বাংলা](next.bn.md) · [Oʻzbekcha](next.uz.md) · [Қазақша](next.kk.md) · [Azərbaycanca](next.az.md) · [မြန်မာ](next.my.md)
 
-取り組む順番は変わることがあります。
+## 今後の予定
 
-- Chrome、Firefox、Edge の各ストアで拡張機能を公開します。
-- LuCI パッケージを OpenWrt の公式パッケージ一覧に追加し、さらに多くのルーターで動作を確認します。
-- iPhone と Apple TV 向けに独自のアプリを開発します。
-- Windows と Mac のインストーラーに署名し、更新後も設定が引き継がれるか確認します。
-- Google Play と F-Droid で Workbench VPN を公開します。
-- スマートフォンの VPN 接続をゲーム機と共有して、オンラインゲームとボイスチャットを試します。
-- VPN と Android アプリについて第三者によるセキュリティレビューを依頼し、結果を公開します。
+順番は変わることがあります。
 
-[優先する項目に投票する](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas) · [アイデアを提案する](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) · [ロシア語のインタラクティブなロードマップを見る](https://proxyworkbench.com/roadmap.html)
+- Chrome・Firefox・Edge の各ストアにブラウザ拡張機能を公開する。
+- Workbench VPN を F-Droid と Google Play に公開する。
+- LuCI パッケージを OpenWrt 公式カタログに追加し、各メーカーの実機ルーターで試す。
+- 不明な発行元の警告を出さないように Windows と Mac のインストーラーに発行元証明書で署名し、WinGet・Scoop・Homebrew に公開する。
+- iPhone と Apple TV 向けの自社アプリを作る。
+- VPN と Android アプリの独立したセキュリティ監査を実施し、結果を公開する。
+- 実機と実際のネットワークで検証する（テレビ、ゲーム機、Fire TV、家庭用プリンター、Chromecast、AirPlay、ホテルの Wi-Fi、音声通話、Android の夜間バッテリー消費、視覚障害者による読み上げ確認、24 言語すべての母語話者による確認、制限付きネットワークからの報告）。
+
+[優先順位に投票する](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas) · [アイデアを提案する](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) · [ロシア語の対話型ロードマップを見る](https://proxyworkbench.com/roadmap.html)

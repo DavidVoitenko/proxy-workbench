@@ -147,7 +147,7 @@ def serve(folder):
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(folder))
     place = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
     threading.Thread(target=place.serve_forever, daemon=True).start()
-    return place.server_port
+    return place, place.server_port
 
 
 def attempt(phone, name, key, gift, way, work, port):
@@ -156,34 +156,42 @@ def attempt(phone, name, key, gift, way, work, port):
     install(phone, name, work)
     phone.shell('logcat', '-c')
     row = dict(program=name, version=PINS[name]['version'], system='android', kind=key['kind'], client=APPS[name]['client'], way=way)
-    if phone.opens():
-        raise SystemExit('the page opens without any VPN, so it proves nothing')
-    if way != 'link':
-        if way == 'copy':
-            copy(phone, gift['links'][0])
+    cleaned = False
+    try:
+        if phone.opens():
+            raise SystemExit('the page opens without any VPN, so it proves nothing')
+        if way != 'link':
+            if way == 'copy':
+                copy(phone, gift['links'][0])
+            else:
+                phone.adb('push', picture(gift['links'][0], work / 'code.png'), '/sdcard/Download/code.png')
+                phone.shell('am', 'broadcast', '-a', 'android.intent.action.MEDIA_SCANNER_SCAN_FILE', '-d', 'file:///sdcard/Download/code.png')
+            phone.shell('monkey', '-p', package, '-c', 'android.intent.category.LAUNCHER', '1')
         else:
-            phone.adb('push', picture(gift['links'][0], work / 'code.png'), '/sdcard/Download/code.png')
-            phone.shell('am', 'broadcast', '-a', 'android.intent.action.MEDIA_SCANNER_SCAN_FILE', '-d', 'file:///sdcard/Download/code.png')
-        phone.shell('monkey', '-p', package, '-c', 'android.intent.category.LAUNCHER', '1')
-    else:
-        address = gift['deeplink']
-        if address is None:             # A whole profile goes by its address.
-            (work / 'web').mkdir(exist_ok=True)
-            (work / 'web/profile.json').write_text(gift['file']['content'], 'utf-8')
-            address = f'sing-box://import-remote-profile?url={quote(f"http://10.0.2.2:{port}/profile.json", safe="")}#Own'
-        print('  ', name, 'started:', phone.shell('am', 'start', '-W', '-a', 'android.intent.action.VIEW', '-d', address)[:60].replace('\n', ' '), flush=True)
-    row['opens'], seen = walk(phone, name, way)
-    phone.shot(f'{name}-{key["kind"]}-{way}-{"opens" if row["opens"] else "closed"}')
-    if not row['opens']:
-        row['said'] = ' / '.join(seen[-1] if seen else ())[:400]
-        print('  ', name, 'the phone says:', phone.answer[:200], flush=True)
-        phone.shots.joinpath(f'{name}-{key["kind"]}-{way}.net').write_text('\n\n'.join(phone.shell(*words) for words in (
-            ('ip', 'address'), ('ip', 'rule'), ('ip', 'route', 'get', PAGE), ('dumpsys', 'connectivity'))), 'utf-8')
-        phone.shots.joinpath(f'{name}-{key["kind"]}-{way}.log').write_bytes(phone.adb('logcat', '-d', '-v', 'brief', raw=True)[-400_000:])
-    phone.shell('am', 'force-stop', package)
-    time.sleep(2)
-    row['closed_again'] = not phone.opens()
-    phone.adb('uninstall', package)
+            address = gift['deeplink']
+            if address is None:             # A whole profile goes by its address.
+                (work / 'web').mkdir(exist_ok=True)
+                (work / 'web/profile.json').write_text(gift['file']['content'], 'utf-8')
+                address = f'sing-box://import-remote-profile?url={quote(f"http://10.0.2.2:{port}/profile.json", safe="")}#Own'
+            print('  ', name, 'started:', phone.shell('am', 'start', '-W', '-a', 'android.intent.action.VIEW', '-d', address)[:60].replace('\n', ' '), flush=True)
+        row['opens'], seen = walk(phone, name, way)
+        phone.shot(f'{name}-{key["kind"]}-{way}-{"opens" if row["opens"] else "closed"}')
+        if not row['opens']:
+            row['said'] = ' / '.join(seen[-1] if seen else ())[:400]
+            print('  ', name, 'the phone says:', phone.answer[:200], flush=True)
+            phone.shots.joinpath(f'{name}-{key["kind"]}-{way}.net').write_text('\n\n'.join(phone.shell(*words) for words in (
+                ('ip', 'address'), ('ip', 'rule'), ('ip', 'route', 'get', PAGE), ('dumpsys', 'connectivity'))), 'utf-8')
+            phone.shots.joinpath(f'{name}-{key["kind"]}-{way}.log').write_bytes(phone.adb('logcat', '-d', '-v', 'brief', raw=True)[-400_000:])
+        phone.shell('am', 'force-stop', package)
+        time.sleep(2)
+        row['closed_again'] = not phone.opens()
+        phone.adb('uninstall', package)
+        cleaned = True
+    finally:
+        if not cleaned:
+            with suppress(subprocess.TimeoutExpired):
+                phone.shell('am', 'force-stop', package)
+                phone.adb('uninstall', package)
     return row
 
 
@@ -202,22 +210,28 @@ def main():
     args.work.mkdir(parents=True, exist_ok=True)
     work = args.work.resolve()
     owner, _ = another_machine(args.server.resolve(), work)
-    phone, found, port = Phone(args.serial, work / 'shots'), [], serve(work / 'web')
-    for name in args.apps.split(','):
-        for key in owner.keys():
-            gift = owner.give(key['id'], APPS[name]['client'])
-            if gift.get('refused'):
-                found.append(dict(program=name, version=PINS[name]['version'], system='android', kind=key['kind'], client=APPS[name]['client'],
-                                  way=None, opens=False, refused=gift['refused']))
-                continue
-            for way in APPS[name]['ways'] if key['kind'] == 'vless' else APPS[name]['ways'][:1]:
-                try:
-                    found.append(attempt(phone, name, key, gift, way, work, port))
-                except subprocess.TimeoutExpired as slow:
+    (work / 'web').mkdir(exist_ok=True)
+    phone, found = Phone(args.serial, work / 'shots'), []
+    server, port = serve(work / 'web')
+    try:
+        for name in args.apps.split(','):
+            for key in owner.keys():
+                gift = owner.give(key['id'], APPS[name]['client'])
+                if gift.get('refused'):
                     found.append(dict(program=name, version=PINS[name]['version'], system='android', kind=key['kind'], client=APPS[name]['client'],
-                                      way=way, opens=False, closed_again=True, said=f'the phone did not answer: {slow.cmd[3:6]}'))
-                print(json.dumps(found[-1], ensure_ascii=False), flush=True)
-                args.out.write_text(json.dumps(found, indent=1, ensure_ascii=False), 'utf-8')
+                                      way=None, opens=False, refused=gift['refused']))
+                    continue
+                for way in APPS[name]['ways'] if key['kind'] == 'vless' else APPS[name]['ways'][:1]:
+                    try:
+                        found.append(attempt(phone, name, key, gift, way, work, port))
+                    except subprocess.TimeoutExpired as slow:
+                        found.append(dict(program=name, version=PINS[name]['version'], system='android', kind=key['kind'], client=APPS[name]['client'],
+                                          way=way, opens=False, closed_again=True, said=f'the phone did not answer: {slow.cmd[3:6]}'))
+                    print(json.dumps(found[-1], ensure_ascii=False), flush=True)
+                    args.out.write_text(json.dumps(found, indent=1, ensure_ascii=False), 'utf-8')
+    finally:
+        server.shutdown()
+        server.server_close()
     print('\n| Application | Key | How | Opens a page |\n|---|---|---|---|')
     for row in found:
         print(f'| {row["program"]} {row["version"]} | {row["kind"]} | {row["way"] or "-"} | '

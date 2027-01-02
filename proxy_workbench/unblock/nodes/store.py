@@ -625,8 +625,9 @@ class Store:
         a subscription. Its nodes appear after `refresh`.
         """
         if isinstance(text, (bytes, bytearray)):
+            raw = bytes(text)
             try:
-                text = bytes(text).decode('utf-8-sig')
+                text = raw.decode('utf-16' if raw[:2] in (b'\xff\xfe', b'\xfe\xff') else 'utf-8-sig')
             except UnicodeDecodeError:
                 pass        # the parser knows other encodings
         addresses, rest = [], text

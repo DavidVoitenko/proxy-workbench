@@ -458,14 +458,8 @@ class SelfUpdate:
         if ready.get('by_hand'):
             file = self.folder / ready['file']
             try:
-                info = local_files.local_path(file).lstat()
-                if not paths.regular_file(info) or info.st_nlink != 1 or info.st_size > release.MAX_FILE:
+                if release.file_digest(file) != ready['digest']:
                     raise Problem('wrong_checksum')
-                rflags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
-                with os.fdopen(os.open(file, rflags), 'rb') as stream:
-                    opened = os.fstat(stream.fileno())
-                    if not os.path.samestat(info, opened) or hashlib.file_digest(stream, 'sha256').hexdigest() != ready['digest']:
-                        raise Problem('wrong_checksum')
             except (Problem, OSError, ValueError):
                 with suppress(OSError):
                     file.unlink(missing_ok=True)

@@ -319,24 +319,43 @@ class Exchange:
 
     def _stage_verified(self, download, target, expected_digest=None):
         """Copy download into our private stage directory without following symlinks, verifying SHA-256."""
+        from proxy_workbench.base import local_files
+
         flags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
-        digest = hashlib.sha256()
+        out_flags = (os.O_WRONLY | os.O_CREAT | os.O_EXCL
+                     | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0))
+        digest, total = hashlib.sha256(), 0
+        target_path = Path(target)
         try:
-            fd = os.open(download, flags)
-        except OSError:
-            raise Problem('wrong_checksum') from None
-        with os.fdopen(fd, 'rb') as source, Path(target).open('wb') as output:
-            info = os.fstat(source.fileno())
-            if not paths.regular_file(info) or info.st_nlink != 1 or info.st_size > release.MAX_FILE:
+            checked = local_files.local_path(download)
+            before = checked.lstat()
+            if not paths.regular_file(before) or before.st_nlink != 1 or before.st_size > release.MAX_FILE:
                 raise Problem('wrong_checksum')
-            while block := source.read(desktop.READ_CHUNK):
-                digest.update(block)
-                output.write(block)
-            output.flush()
-            os.fsync(output.fileno())
-        if expected_digest is not None and digest.hexdigest() != expected_digest:
-            Path(target).unlink(missing_ok=True)
-            raise Problem('wrong_checksum')
+            src_fd = os.open(checked, flags)
+        except (OSError, ValueError):
+            raise Problem('wrong_checksum') from None
+        try:
+            with os.fdopen(src_fd, 'rb') as source:
+                info = os.fstat(source.fileno())
+                if (not paths.regular_file(info) or info.st_nlink != 1
+                        or not os.path.samestat(before, info) or info.st_size > release.MAX_FILE):
+                    raise Problem('wrong_checksum')
+                dst_fd = os.open(target_path, out_flags, 0o600)
+                with os.fdopen(dst_fd, 'wb') as output:
+                    while block := source.read(desktop.READ_CHUNK):
+                        total += len(block)
+                        if total > release.MAX_FILE:
+                            raise Problem('wrong_checksum')
+                        digest.update(block)
+                        output.write(block)
+                    output.flush()
+                    os.fsync(output.fileno())
+            if expected_digest is not None and digest.hexdigest() != expected_digest:
+                raise Problem('wrong_checksum')
+        except BaseException:
+            with suppress(OSError):
+                target_path.unlink(missing_ok=True)
+            raise
 
     def apply(self, download, *, expected_digest=None):
         try:

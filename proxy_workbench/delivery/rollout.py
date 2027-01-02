@@ -93,6 +93,7 @@ def spare_made(data):
     """Highest `made` timestamp accepted from a signed spare note (monotonically non-decreasing)."""
     if data is None:
         return 0
+    data = Path(data)
     with _LOCK:
         saved = _read_state(data)[2]
         return max(saved, _UNSAVED_MADE.get(data, 0))
@@ -102,6 +103,7 @@ def observe_spare_made(data, made):
     """Persist a higher `made` timestamp from a verified spare note so older notes cannot be replayed."""
     if data is None or type(made) is not int or not 0 < made <= (1 << 40):
         return
+    data = Path(data)
     from proxy_workbench.desktop import host as desktop
 
     with _LOCK:
@@ -123,13 +125,14 @@ def observe_spare_made(data, made):
 
 
 def _with_unsaved(data, stops):
-    pending = _UNSAVED.get(data, ())
+    pending = _UNSAVED.get(Path(data), ())
     return ([v for v in stops if v not in pending] + list(pending))[-_LIMIT:]
 
 
 def known_stops(data):
     if data is None:
         return ()
+    data = Path(data)
     with _LOCK:
         return tuple(_with_unsaved(data, _saved(data)[1]))
 
@@ -145,6 +148,7 @@ def stop_snapshot(data):
 
 def _remember(data, *, restricted=None, version=None, stop=False, snapshot=None):
     global _last_stop
+    data = Path(data)
     from proxy_workbench.desktop import host as desktop
 
     # The catalog and the updater can both receive metadata in the same process.
@@ -186,6 +190,7 @@ def _remember(data, *, restricted=None, version=None, stop=False, snapshot=None)
 def withdraw(data, versions):
     """Remember what a signed note of a spare place takes back, also for a place that has stayed behind."""
     if data is not None:
+        data = Path(data)
         for version in versions:
             if not stopped(data, version):
                 _remember(data, version=version, stop=True)
@@ -198,6 +203,8 @@ def unrestricted(release):
 
 def observe(data, release, *, prior=()):
     """Share a withdrawal only from an already authorized metadata request, never from a redirect."""
+    if data is not None:
+        data = Path(data)
     rule = policy(release)
     if data is not None and rule and not rule[1]:
         _remember(data, version=rule[0], stop=True)
@@ -210,6 +217,8 @@ def observe(data, release, *, prior=()):
 
 
 def require_available(data, version, *, release=None, prior=()):
+    if data is not None:
+        data = Path(data)
     rule = observe(data, release, prior=prior) if release is not None else None
     if (rule and not rule[1]) or stopped(data, version):
         raise check.Refusal('catalog_unpublished')
@@ -402,13 +411,13 @@ def _packaged(updates):
                     return
                 if ready.get('by_hand'):
                     # Handing a file to the OS skips the normal installer's checksum check.
+                    target_file = self.folder / ready['file']
                     try:
-                        path = local_files.local_path(self.folder / ready['file'])
-                        stamp = check._stamp(path)
-                        with check._checked_open(path, stamp) as stream:
-                            if stamp[2] > updates.release.MAX_FILE or check._digest(stream, stamp[2]) != ready['digest']:
-                                raise check.Refusal('wrong_checksum')
-                    except (OSError, ValueError, check.Refusal):
+                        if updates.release.file_digest(target_file) != ready['digest']:
+                            raise check.Refusal('wrong_checksum')
+                    except (OSError, ValueError, check.Refusal, updates.Problem):
+                        with suppress(OSError):
+                            target_file.unlink(missing_ok=True)
                         self._save(ready=None, code='wrong_checksum')
                         return
                 with self._wake:

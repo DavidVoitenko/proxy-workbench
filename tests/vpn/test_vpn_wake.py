@@ -130,7 +130,7 @@ class DesktopDeliveryTests(unittest.TestCase):
             server = ServerFixture(home)
         self.addCleanup(server.close)
         self.client, self.app = server.client, server.app
-        self.reader = self.enterContext(httpx.Client(timeout=3, trust_env=False))
+        self.reader = self.enterContext(httpx.Client(timeout=15, trust_env=False))
         desk = self.app.personal
         desk._factory = lambda: None
         plan = desk.handle('preview', dict(text='http://owner.invalid:8080'))

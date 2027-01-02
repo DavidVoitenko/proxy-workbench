@@ -15,6 +15,7 @@ class WorkerCertificateFlagTests(unittest.TestCase):
         self.home = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.home)
         self.app = gui.App(self.home)
+        self.addCleanup(self.app.close)
         conn, _ = schema.open_db(self.home / schema.DB_FILENAME)
         try:
             conn.execute(
@@ -57,6 +58,17 @@ class WorkerCertificateFlagTests(unittest.TestCase):
         command = self._start_and_capture(collection=schema.PUBLIC_COLLECTION_ID, check_certificates=True)
         self.assertNotIn('--check-certificates', command)
         self.assertNotIn('--no-check-certificates', command)
+
+    def test_certificate_hint_matches_private_collection_behavior(self):
+        root = Path(__file__).resolve().parents[2]
+        en = (root / 'frontend/app/en.mjs').read_text(encoding='utf-8')
+        ru = (root / 'frontend/app/ru.mjs').read_text(encoding='utf-8')
+        scan_html = (root / 'frontend/index/scan.html').read_text(encoding='utf-8')
+        self.assertNotIn('Your own lists are left out', en)
+        self.assertNotIn('Your own lists are left out', scan_html)
+        self.assertNotIn('Ваши собственные списки не трогаем', ru)
+        self.assertIn('My proxies', en)
+        self.assertIn('Моих прокси', ru)
 
 
 if __name__ == '__main__':
