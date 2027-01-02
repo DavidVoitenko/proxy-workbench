@@ -502,7 +502,8 @@ class GatewayClientMixin:
             return await writer.drain()
         metrics = method == b'GET' and target.split(b'?')[0] == b'/metrics'
         rotate = self.rotation is not None and method == b'POST' and target == b'/rotate'
-        if (metrics or rotate) and b'proxy-authorization' not in headers:
+        status = method == b'GET' and target.split(b'?')[0] in (b'/', b'/status')
+        if (metrics or rotate or status) and b'proxy-authorization' not in headers:
             # Direct Prometheus scrapes and scripts use Basic HTTP authentication.
             headers[b'proxy-authorization'] = headers.get(b'authorization', b'')
         user, password = self.basic_credentials(headers)
@@ -527,7 +528,7 @@ class GatewayClientMixin:
             return await writer.drain()
         if rotate:
             return await self._rotate_request(fields, user, body_size, reader, writer)
-        if method == b'GET' and target.split(b'?')[0] in (b'/', b'/status'):
+        if status:
             if not self._direct_request_allowed(fields):
                 return await self._refuse(writer, b'HTTP/1.1 403 Forbidden\r\n', b'')
             # Asked directly rather than as a proxy: show the pool state.

@@ -133,7 +133,7 @@ with requests.Session() as client:
         raise SystemExit(f"Stopped: unexpected fixture response ({response.status_code})")
 ```
 
-Never print the proxy URL. For Compose use its documented login `workbench` and gateway password; don't assume that optional usernames from the desktop/CLI pool are available there. For the standard pool a named session defaults to a 600-second idle lifetime. Reuse renews it while the upstream remains eligible; expiry or upstream failure can change the route. If a location is part of an authorized regional test, select it once before starting (for example the fixed username `country-de-session-smoke`). Keep that selection unchanged on refusals or certificate errors.
+Never print the proxy URL. Compose takes the same names with its own gateway password, and the login `workbench` without a session. In both a named session defaults to a 600-second idle lifetime. Reuse renews it while the upstream remains eligible; expiry or upstream failure can change the route. If a location is part of an authorized regional test, select it once before starting (for example the fixed username `country-de-session-smoke`). Keep that selection unchanged on refusals or certificate errors.
 
 [All guides](../pages/free-proxy-guides.md) · [Privacy and responsible use](../privacy.md)
 
