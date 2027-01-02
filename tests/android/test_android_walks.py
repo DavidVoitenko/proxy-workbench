@@ -2,6 +2,7 @@
 """The walks on emulators that need no emulator to be wrong: the help without a network, and the app for another device."""
 import hashlib
 from pathlib import Path
+import re
 import sys
 import unittest
 from unittest.mock import patch
@@ -47,11 +48,16 @@ class OtherDevice(unittest.TestCase):
         for kind in second.REFUSED:
             self.assertIn(f'"{kind}"', check)
 
-    def test_the_words_that_it_presses_exist(self):
-        source = (PHONE / 'tests/device/second.py').read_text(encoding='utf-8')
-        import re
-        for name in set(re.findall(r'(?:reach\([\w.]+, |wait\(|shown\(|chip\(giver, )"([^"]+)"', source)):
-            self.assertTrue(second.shown(name), name)
+    def test_the_words_that_the_walks_press_exist(self):
+        for script in ('second', 'help_walk', 'home_network', 'talkback'):
+            source = (PHONE / f'tests/device/{script}.py').read_text(encoding='utf-8')
+            names = set(re.findall(r'(?:reach\([\w.]+, |wait\(|shown\(|chip\(giver, |tab\()"([^"]+)"', source))
+            self.assertGreater(len(names), 3, script)
+            for name in names:
+                self.assertTrue(second.shown(name), f'{script}: {name}')
+            russian = help_walk.TEXTS
+            for name in re.findall(r'TEXTS\["(\w+)"\]', source):
+                self.assertIn(name, russian, script)
 
     def test_every_test_package_has_its_classes_and_manifest(self):
         for test, classes in leak_build.TESTS.items():
