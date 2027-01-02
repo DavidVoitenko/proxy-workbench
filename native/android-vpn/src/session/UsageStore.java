@@ -59,12 +59,15 @@ public final class UsageStore {
         } catch (RuntimeException unavailable) { return null; }
     }
 
-    /** One look. `save`: the last one for a while, so everything goes into the file. */
-    public static void look(Context context, boolean save) {
+    private static boolean sample(Context context, boolean save) {
         int uid = android.os.Process.myUid();
         long in = TrafficStats.getUidRxBytes(uid), out = TrafficStats.getUidTxBytes(uid);
-        if (in < 0 || out < 0) return;
-        if (!of(context).look(in + out, mobile(context), System.currentTimeMillis(), save)) return;
+        return in >= 0 && out >= 0 && of(context).look(in + out, mobile(context), System.currentTimeMillis(), save);
+    }
+
+    /** One look. `save`: the last one for a while, so everything goes into the file. */
+    public static void look(Context context, boolean save) {
+        if (!sample(context, save)) return;
         memory(context).edit().putString(DAYS, of(context).save()).apply();
         tell(context);
     }
@@ -84,9 +87,11 @@ public final class UsageStore {
     public static java.util.List<Usage.Day> days(Context context) { return of(context).list(); }
 
     public static void erase(Context context) {
-        look(context, true); // what has just gone through belongs to the past as well
+        sample(context, true); // what has just gone through belongs to the past as well
         of(context).clear();
         memory(context).edit().putString(DAYS, of(context).save()).remove(MONTH).remove(TOLD).apply();
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        if (manager != null) manager.cancel(NOTICE);
     }
 
     public static String text(long bytes) {

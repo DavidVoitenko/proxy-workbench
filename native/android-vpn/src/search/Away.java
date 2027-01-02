@@ -76,6 +76,13 @@ public final class Away {
         return away.isEmpty() ? Seen.FINE : country == null ? Seen.UNKNOWN : away.contains(country) ? Seen.CLOSED : Seen.FINE;
     }
 
+    /** Of two servers in a row: CLOSED if either country is left out. */
+    public static Seen seen(Set<String> away, String[] route, String exit) {
+        if (away.isEmpty()) return Seen.FINE;
+        if (route != null) for (String code : route) if (closed(away, code)) return Seen.CLOSED;
+        return seen(away, exit);
+    }
+
     /** For a list on a page: the left out ones first in the order of the choice, then the others as they come. */
     public static List<String> ordered(Set<String> away, Collection<String> others) {
         Set<String> all = new LinkedHashSet<>(away);

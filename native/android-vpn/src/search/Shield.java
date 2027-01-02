@@ -129,6 +129,10 @@ public final class Shield {
     }
 
     public static void first(MainActivity app, String code) {
+        if (code != null && AwayStore.closed(app, code)) {
+            AwayStore.ask(app, code, () -> first(app, code));
+            return;
+        }
         memory(app).edit().putString("first", code).apply();
         if (doubled(app)) renew(app);
     }
@@ -161,12 +165,23 @@ public final class Shield {
         return Pairs.sealedRoute(codes, TunnelService.exit);
     }
 
+    /** Both countries of the active pair connection, or null for a single server. */
+    static String[] activePlaces() {
+        Health health = TunnelService.health;
+        return health.pair ? Pairs.codes(health.server) : null;
+    }
+
+    /** Both countries of a saved pair node, or null for a single server. */
+    static String[] pairPlaces(OpenNodes.Node node) {
+        return node != null && Pairs.pair(node) ? Pairs.codes(node.name) : null;
+    }
+
     /** Changes with everything that a page says about the level. */
     public static String version(Context context) {
         String[] route = route();
         String[] sealed = sealedRoute();
         return level(context) + ":" + single(context) + ":" + bare(context) + ":" + TunnelService.health.pair + ":" + TunnelService.health.sealed
-            + ":" + Warp.registeredDirectly(context)
+            + ":" + first(context) + ":" + Warp.registeredDirectly(context)
             + ":" + (route == null ? "" : route[0] + route[1])
             + ":" + (sealed == null ? "" : sealed[0] + sealed[1]);
     }

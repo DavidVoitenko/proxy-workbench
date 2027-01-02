@@ -67,6 +67,11 @@ public final class AwayTest {
         same(best, 2);
         expect(Away.seen(away, "DE") == Away.Seen.CLOSED && Away.seen(away, null) == Away.Seen.UNKNOWN && Away.seen(away, "PL") == Away.Seen.FINE
             && Away.seen(set(), "DE") == Away.Seen.FINE, "After the connection");
+        expect(Away.seen(away, new String[]{"DE", "PL"}, "PL") == Away.Seen.CLOSED, "First hop left out");
+        expect(Away.seen(away, new String[]{"FR", "PL"}, "DE") == Away.Seen.CLOSED, "Exit left out");
+        expect(Away.seen(away, new String[]{"FR", "PL"}, "PL") == Away.Seen.FINE, "Both hops allowed");
+        expect(Away.seen(away, null, null) == Away.Seen.UNKNOWN, "Unknown single server");
+        expect(Away.seen(set(), new String[]{"DE", "PL"}, "PL") == Away.Seen.FINE, "Nothing left out for pair");
     }
 
     /** Of two servers in a row neither may stand there. */
