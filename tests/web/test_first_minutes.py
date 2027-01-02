@@ -393,6 +393,10 @@ class FirstMinutes(unittest.TestCase):
                     self.page.locator('#tool-finder-query').fill(word)
                     self.page.wait_for_timeout(60)
                     self.assertIn(title, self.page.locator('#tool-finder-results button > span:first-child').all_inner_texts()[:2])
+            self.page.locator('#tool-finder-query').fill('семья' if lang == 'ru' else 'help a friend')
+            self.page.wait_for_timeout(60)
+            self.assertIn('Близкие' if lang == 'ru' else 'Family and friends',
+                          self.page.locator('#tool-finder-results button > span:first-child').all_inner_texts())
 
     def test_the_page_with_help_begins_with_the_questions(self):
         self.show(tab='help')
