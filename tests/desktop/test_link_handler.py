@@ -107,6 +107,34 @@ class Windows(Place):
         self.assertEqual(registry.user['Software\\Classes\\ss\\shell\\open\\command'][''], 'other.exe "%1"')
         self.assertNotIn(links.MARK, registry.user['Software\\Classes\\ss'])
 
+    def test_a_choice_in_the_settings_of_windows_counts(self):
+        registry = self.registry(**{'Their.Url': 'their.exe "%1"'})
+        registry.user[f'{links._CHOICES}\\vless\\UserChoice'] = {'ProgId': 'Their.Url'}
+        registry.user[f'{links._CHOICES}\\ss\\UserChoice'] = {'ProgId': 'Gone.Url'}          # That program is not there any more.
+        before = {path: dict(values) for path, values in registry.user.items()}
+        self.assertEqual(links.status(self.layout)['other'], ['vless'])
+        now = links.turn(self.layout, True)
+        self.assertEqual((now['on'], now['other']), (True, ['vless']))
+        self.assertNotIn('Software\\Classes\\vless', registry.user)
+        links.turn(self.layout, False)
+        self.assertEqual(registry.user, before)
+
+    def test_nothing_stays_when_the_switch_cannot_be_turned_on(self):
+        registry = self.registry(**dict.fromkeys(links.SCHEMES, 'other.exe "%1"'))
+        now = links.turn(self.layout, True)
+        self.assertEqual((now['on'], now['stale'], now['other'], registry.user), (False, False, [*links.SCHEMES], {}))
+        registry = self.registry()
+        write, left = registry.CreateKeyEx, [5]
+
+        def refuse(*args):
+            left[0] -= 1
+            if left[0] < 0:
+                raise PermissionError
+            return write(*args)
+        with patch.object(registry, 'CreateKeyEx', refuse), self.assertRaises(OSError):
+            links.turn(self.layout, True)
+        self.assertEqual(registry.user, {})
+
     def test_the_uninstaller_takes_the_entry_out_and_an_update_does_not(self):
         registry = self.registry()
         links.turn(self.layout, True)
@@ -164,7 +192,24 @@ class Linux(Place):
         self.assertEqual(links.turn(self.layout, True)['reason'], 'unreadable')
         with self.assertRaises(OSError):
             links.turn(self.layout, False)
+        self.assertEqual(links.left_over(), ['links'])                  # The removal of the program goes on and names it.
         self.assertEqual(other.read_bytes(), b'\xff\xfe\x00')
+
+    def test_nothing_stays_when_the_list_cannot_be_written(self):
+        real = links._replace
+
+        def refuse(path, text):
+            if path == self.chosen:
+                raise PermissionError
+            real(path, text)
+        with patch.object(links, '_replace', refuse), self.assertRaises(OSError):
+            links.turn(self.layout, True)
+        self.assertFalse(self.entry.exists())
+        folder = self.home / 'system' / 'applications'
+        folder.mkdir(parents=True)
+        (folder / 'mimeinfo.cache').write_text(''.join(f'x-scheme-handler/{name}=their.desktop;\n' for name in links.SCHEMES))
+        self.assertEqual(links.turn(self.layout, True)['other'], [*links.SCHEMES])
+        self.assertFalse(self.entry.exists() or self.chosen.exists())
 
     def test_a_new_account_without_a_list(self):
         self.assertTrue(links.turn(self.layout, True)['on'])
@@ -253,6 +298,17 @@ class OneLink(Place):
         host._quitting = True
         self.assertEqual(links.received(host, LINK)['error'], 'closing')
         self.assertEqual(links.received(self.host(url=''), LINK)['error'], 'starting')
+
+    def test_the_first_page_of_a_start_by_a_click_is_the_question(self):
+        # The usual first page can be another one, such as the search for proxies, and nobody would be asked there.
+        for link, page in ((None, None), (LINK, 'http://127.0.0.1:5000/?ob=open-link#unblock')):
+            host = desktop.DesktopHost(self.layout, ['--no-tray'])
+            host._open_on_ready = True
+            if link:
+                links.WAITING.put(link, told=False)
+            with patch.object(host, 'open_interface') as opened:
+                host.adopt(SimpleNamespace(server_port=5000))
+            opened.assert_called_once_with(page)
 
     def test_the_launcher_knows_the_same_word(self):
         self.assertEqual(launcher.OPEN_LINK, links.FLAG)

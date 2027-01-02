@@ -687,7 +687,8 @@ class DesktopHost:
                 os.kill(os.getpid(), signal.SIGTERM)
         elif self._open_on_ready:
             self._open_on_ready = False
-            self.open_interface()
+            from .link_handler import first_page
+            self.open_interface(first_page(url))
         _refresh_tray(self)
         if getattr(self.app, 'start_deferred', False) is True:
             self.app.when_started = lambda: _refresh_tray(self)

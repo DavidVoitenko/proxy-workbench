@@ -96,6 +96,15 @@ class Waiting:
 WAITING = Waiting()
 
 
+def _page(url, name):
+    return url.partition('#')[0].partition('?')[0] + f'?ob={name}#unblock'
+
+
+def first_page(url):
+    """Where the first page of a start by a click opens, or None for the usual one. That may be a page that never asks."""
+    return _page(url, 'open-link') if WAITING.look() else None
+
+
 def hand_over(layout, link, *, send=None, read=None, wait=HAND_OVER, first=False):
     """Give the link to the program that runs already. False when none takes it. `first`: its first page is still to come."""
     from .host import control_request, read_instance
@@ -124,11 +133,15 @@ def received(host, link, told=True):
     if on:
         WAITING.put(link, told)
     if told and WAITING.tab():
-        host.open_interface(host.url.partition('#')[0].partition('?')[0] + f'?ob={"open-link" if on else "links"}#unblock')
+        host.open_interface(_page(host.url, 'open-link' if on else 'links'))
     return dict(ok=True)
 
 
 # --- The entry in the system ------------------------------------------------
+
+#: Besides a system that refuses: a list in an unknown spelling, and a system without the registry.
+_BROKEN = (OSError, ValueError, ImportError, AttributeError)
+
 
 def command(layout):
     """What the system starts. The link is the last argument and stands alone."""
@@ -167,16 +180,16 @@ def enabled(layout):
 def turn(layout, on, *, platform=None):
     """Write or remove the entry of this account. Returns the new status."""
     platform = platform or _platform()
-    if on and not status(layout, platform=platform)['supported']:
-        return status(layout, platform=platform)
+    if on and (not (now := status(layout, platform=platform))['supported'] or not {*SCHEMES} - {*now['other']}):
+        return now                              # Nothing is left for an entry when other programs open every kind.
+    write, remove = ((_windows_on, _windows_off) if platform == 'win32' else (_macos_on, _macos_off) if platform == 'darwin'
+                     else (_linux_on, _linux_off))
     try:
-        if platform == 'win32':
-            (_windows_on if on else _windows_off)(layout)
-        elif platform == 'darwin':
-            (_macos_on if on else _macos_off)(layout)
-        elif platform.startswith('linux'):
-            (_linux_on if on else _linux_off)(layout)
-    except (ValueError, ImportError, AttributeError) as exc:    # A list in an unknown spelling, a system without the registry.
+        (write if on else remove)(layout)
+    except _BROKEN as exc:
+        if on:                                  # Half of an entry would open links although the switch says "off".
+            with contextlib.suppress(*_BROKEN):
+                remove(layout)
         raise OSError(type(exc).__name__) from None
     return status(layout, platform=platform)
 
@@ -196,7 +209,7 @@ def left_over(layout=None):
             layout = layout or resolve_layout()
             _macos_off(layout)
             return [str(path) for path in _macos_paths(layout) if os.path.lexists(path)]
-    except (OSError, ImportError):
+    except _BROKEN:
         return ['links']
     return []
 
@@ -204,6 +217,7 @@ def left_over(layout=None):
 # Windows
 
 _CLASSES = r'Software\Classes'
+_CHOICES = r'Software\Microsoft\Windows\Shell\Associations\UrlAssociations'
 
 
 def _windows_text(layout):
@@ -228,11 +242,20 @@ def _windows_ours():
             yield name, _windows_value(winreg.HKEY_CURRENT_USER, path + r'\shell\open\command')
 
 
-def _windows_status(layout):
+def _windows_opener(name):
+    """The command that opens this kind of link now, or ''. What the person chose in the settings of Windows comes first."""
     import winreg
+    for owner in (_windows_value(winreg.HKEY_CURRENT_USER, rf'{_CHOICES}\{name}\UserChoice', 'ProgId'), name):
+        for value in ('', 'DelegateExecute') if owner else ():      # An app of the store has only the second one.
+            if text := _windows_value(winreg.HKEY_CLASSES_ROOT, rf'{owner}\shell\open\command', value):
+                return text
+    return ''
+
+
+def _windows_status(layout):
     wanted, ours = _windows_text(layout), dict(_windows_ours())
     mine = [name for name, text in ours.items() if text == wanted]
-    openers = {name: _windows_value(winreg.HKEY_CLASSES_ROOT, rf'{name}\shell\open\command') or '' for name in SCHEMES}
+    openers = {name: _windows_opener(name) for name in SCHEMES}
     other = [name for name, text in openers.items() if text and FLAG not in text]
     return dict(supported=True, on=bool(mine), stale=bool(ours) and not mine, other=other, reason='')
 
