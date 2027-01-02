@@ -374,6 +374,8 @@ class Moment:
             self.row['end'] = parts.back_after(self.watch.since(since), since)
         if left := self.bench.restored():
             self.faults.append('left behind: ' + left)
+            if sys.platform == 'linux':         # Or every case after this one would begin with a dead proxy.
+                base.output('gsettings', 'reset-recursively', 'org.gnome.system.proxy')
 
 
 def words(claims):
