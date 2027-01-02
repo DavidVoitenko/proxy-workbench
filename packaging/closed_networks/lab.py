@@ -36,6 +36,7 @@ SCENARIOS = {
     'closed': 'the hosts of the lists and of the component are closed; the servers in the package live',
     'own': 'one own server, no consent to strangers',
     'none': 'no server answers at all',
+    'strict': 'the same as all, with "Always hide my address" in a network of approved sites, where nobody tells the own address',
 }
 #: The second day in the same network: other servers of the same hosting companies, with the memory of the first and without.
 DAYS = ('remembers', 'forgets')
@@ -172,7 +173,7 @@ class Lab:
         for number, source in enumerate(places.catalog()):
             limited = source.get('purpose') == 'whitelist'
             living = [row for row in alive if row.limited == limited]
-            if scenario != 'all':
+            if scenario not in ('all', 'strict'):
                 living = []
             elif not limited:                       # Each list has some of them, and together they have all.
                 living = living[number % 3::3]
@@ -193,7 +194,7 @@ class Lab:
                     files[copy.removeprefix('https://')] = str(path if scenario not in DAYS else folder / 'absent')
         for kind in servers.PLAIN:
             rows = [f'{places.REFUSING}{index + 2}:{3000 + index}' for index in range(200)]
-            if scenario == 'all':
+            if scenario in ('all', 'strict'):
                 rows[20:20] = [f'{row.options["server"]}:{row.options["port"]}' for row in self.servers if row.kind == kind]
             folder.joinpath(f'proxies-{kind}.txt').write_text('\n'.join(rows) + '\n')
         for url, kind in places.proxy_feeds().items():
@@ -211,7 +212,7 @@ class Lab:
         self.work.joinpath('names.json').write_text(json.dumps(places.names(
             name for server in self.servers for name in server.names), indent=1))
         packed = list(servers.dead(6 if scenario in DAYS else 60, 'packed'))
-        if scenario in ('all', 'packed', 'closed'):
+        if scenario in ('all', 'packed', 'closed', 'strict'):
             for index, row in enumerate(alive):
                 packed.insert(2 + index * 3, dict(row.options, limited=row.limited))
         return [dict(name=f'LAB · {index}', limited=row.pop('limited', False), options=row)
@@ -357,7 +358,11 @@ class Lab:
         shutil.rmtree(seat, ignore_errors=True)
         seat.mkdir()
         own = next(row for row in self.servers if row.kind == 'vless-reality' and row.place == 'rare')
-        order = dict(app=app, scenario=scenario, seconds=seconds, own=own.options, sites=['www.youtube.com', 'telegram.org', 'www.bbc.com', 'www.wikipedia.org'],
+        # Everywhere else the strictest press is made: what it opens, the ordinary one opens too. Where only approved sites open,
+        # nobody tells the program the own address, and then the promise refuses every server.
+        limited = json.loads((HERE / f'profiles/{profile}.json').read_text('utf-8'))['settings'].get('approved_only', False)
+        hide = scenario == 'strict' or scenario != 'none' and not limited
+        order = dict(app=app, scenario=scenario, hide='yes' if hide else 'no', seconds=seconds, own=own.options, sites=['www.youtube.com', 'telegram.org', 'www.bbc.com', 'www.wikipedia.org'],
                      person=places.PERSON, exit=places.EXIT, trace='https://1.1.1.1/cdn-cgi/trace')
         seat.joinpath('order.json').write_text(json.dumps(order))
         environment = dict(PATH=os.environ['PATH'], HOME=str(seat), LANG='C.UTF-8', PYTHONDONTWRITEBYTECODE='1', PYTHONUTF8='1',
@@ -417,7 +422,7 @@ class Lab:
             time.sleep(1)
             subprocess.run(['bash', '-c', 'ip netns pids person | xargs -r kill -9'], capture_output=True)
         time.sleep(.5)
-        result = dict(app=app, profile=profile, scenario=scenario)
+        result = dict(app=app, profile=profile, scenario=scenario, hide=hide)
         try:
             result.update(json.loads(seat.joinpath('result.json').read_text('utf-8')))
         except (OSError, ValueError):

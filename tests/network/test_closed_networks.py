@@ -68,6 +68,9 @@ class ClosedNetworksTests(unittest.TestCase):
                     text = base64.b64decode(text).decode()
                 found.update(parse_links(line)[0].server for line in text.splitlines())
             self.assertLessEqual(living, found)
+            lists = {path.name: path.read_bytes() for path in Path(folder, 'lists').iterdir() if path.is_file()}
+            self.assertEqual(stand.content('strict'), packed)
+            self.assertEqual({path.name: path.read_bytes() for path in Path(folder, 'lists').iterdir() if path.is_file()}, lists)
             for scenario in ('packed', 'closed', 'none'):
                 stand.content(scenario)
                 text = ''.join(path.read_text('utf-8') for path in Path(folder, 'lists').iterdir() if path.stem != 'x')
@@ -117,15 +120,18 @@ class ClosedNetworksTests(unittest.TestCase):
         table = report.summary([seen])
         self.assertEqual(report.lost(table, table), ['open: phone, all: a site has seen the address'])
         self.assertEqual(report.lost(report.summary([dict(seen, scenario='none')]), table), [])
+        # An ordinary press may end without any server. That way promises nothing about the address.
+        self.assertEqual(report.lost(report.summary([dict(seen, way='without_server')]), table), [])
 
     def test_the_last_table_knows_every_filter(self):
         found = self.report.last()
         self.assertEqual(set(found['kinds']), set(self.lab.PROFILES))
         self.assertEqual(set(found['presses']), set(self.lab.PROFILES))
-        for apps in found['presses'].values():
+        for profile, apps in found['presses'].items():
             self.assertLessEqual({'phone', 'computer-with-core'}, set(apps))
+            approved = json.loads((LAB / f'profiles/{profile}.json').read_text('utf-8'))['settings'].get('approved_only', False)
             for app in ('phone', 'computer-with-core'):
-                self.assertEqual(set(apps[app]), set(self.lab.SCENARIOS))
+                self.assertEqual(set(apps[app]), {name for name in self.lab.SCENARIOS if name != 'strict' or approved}, profile)
         self.assertEqual(self.report.lost(found, found), [])
 
     def test_the_phone_gets_every_file_of_its_package(self):

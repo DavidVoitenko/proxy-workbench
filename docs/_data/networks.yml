@@ -266,6 +266,7 @@ en:
     opens: "opens"
     partly: "partly"
     closed: "closed"
+    strict: "does not connect here with “Always hide my address” on. Nothing in such a network tells your real address, so there is nothing to compare with."
     cases:
       all: "Free servers"
       closed: "Free servers, when the lists and GitHub are closed too"
@@ -584,6 +585,7 @@ ru:
     opens: "открывает"
     partly: "частично"
     closed: "закрыто"
+    strict: "со «Всегда скрывать мой адрес» здесь не подключается. Узнать ваш настоящий адрес в такой сети нельзя, и сравнить не с чем."
     cases:
       all: "Бесплатные серверы"
       closed: "Бесплатные серверы, когда закрыты и списки, и GitHub"

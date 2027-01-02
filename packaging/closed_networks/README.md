@@ -35,8 +35,11 @@ loads a page of 1 MB and one that takes twelve seconds, asks a site for the addr
 | `closed` | the hosts of the lists and of the component are closed by name and by address; the servers in the package live |
 | `own` | one own server (VLESS with REALITY), no consent to strangers |
 | `none` | no server answers. The address need not be hidden |
+| `strict` | only where nothing but approved sites opens: the same as `all`, with "Always hide my address" |
 
-Everywhere but in `none` the person wants a hidden address.
+Everywhere but in `none` the person wants a hidden address, because what the strictest press opens the ordinary one opens too.
+A network of approved sites is the exception. Nobody there tells the program its own address, so the promise has nothing to
+compare with and takes no server. Ordinary people have this setting off, so there the other presses are made without it.
 
 Tor, its bridges, WARP and Psiphon need their own real networks, so nothing here says anything about them.
 

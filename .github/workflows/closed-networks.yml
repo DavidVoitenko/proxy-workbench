@@ -107,6 +107,7 @@ jobs:
           fi
           if [ "$FILTER" != one-hosting ]; then
             for servers in all packed closed own none; do set -- "$@" --run "$APP:$FILTER:$servers"; done
+            case "$FILTER" in names-and-freeze-mobile | reassembling-hard) set -- "$@" --run "$APP:$FILTER:strict" ;; esac
           fi
           sudo --preserve-env=PYTHONDONTWRITEBYTECODE,PYTHONUTF8,PATH,LD_LIBRARY_PATH "$(which python)" packaging/closed_networks/lab.py \
             --work /tmp/closed-networks --core "$RUNNER_TEMP/tools/mihomo" --archives "$RUNNER_TEMP/tools/archives" \

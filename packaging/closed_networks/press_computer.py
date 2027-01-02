@@ -69,7 +69,7 @@ class Program:
 def press(page, order, result):
     """The one button, and what the page shows until something is connected or the application says no."""
     strangers = order['scenario'] != 'own'
-    hide = order['scenario'] != 'none'
+    hide = order['hide'] == 'yes'
     clock = time.monotonic()
     result['pressed'] = page.act('auto.start', allow_public=strangers, hide_address=hide, system_proxy=False, **{'async': True})
     shown, state = None, {}

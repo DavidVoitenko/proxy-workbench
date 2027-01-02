@@ -104,7 +104,7 @@ def lost(now, before):
     for profile, apps in now['presses'].items():
         for app, scenarios in apps.items():
             found += [f'{profile}: {APPS.get(app, app)}, {scenario}: a site has seen the address' for scenario, seen in scenarios.items()
-                      if scenario != 'none' and seen['opens'] != 'no' and not seen['hidden']]
+                      if scenario != 'none' and seen['opens'] != 'no' and seen['way'] != 'without_server' and not seen['hidden']]
     return found
 
 

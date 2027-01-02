@@ -217,7 +217,7 @@ public final class Press {
         shadow.setLinkProperties(network, link);
 
         ShadowVpnService.setPrepareResult(null);        // The person has allowed the VPN in Android's own window.
-        boolean strangers = !scenario.equals("own"), hide = !scenario.equals("none");
+        boolean strangers = !scenario.equals("own"), hide = Json.string(order, "hide").equals("yes");
         OpenNodes state = OpenNodes.EMPTY;
         if (scenario.equals("own")) state = state.add(OpenNodes.parse(Files.readString(seat.resolve("own.txt"))));
         OpenStore.save(application, OpenStore.load(application), state.hide(hide));
