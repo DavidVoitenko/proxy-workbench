@@ -5794,6 +5794,10 @@ const messages = {
     'workspace.links.iphonePage': "The “VPN on iPhone” page",
     'workspace.links.scan': "Point the iPhone camera at the code to open this page.",
     'workspace.links.qrAlt': "QR code with the link to the iPhone page",
+    'workspace.guidesInside.title': "Guides without internet",
+    'workspace.guidesInside.lead': "The essential guides are inside the program and open even when websites are unreachable.",
+    'workspace.guidesInside.open': "Open the guides",
+    'workspace.guidesInside.openText': "Search, large print and printing without internet",
     'workspace.issue.title': "Report a problem",
     'workspace.issue.editor': "Review and edit your report",
     'workspace.issue.steps': "Steps to reproduce",
@@ -12319,6 +12323,7 @@ const messages = {
     'tray.noticeStrangeFailed': "Unfamiliar network, and the VPN did not turn itself on. Open the app.",
     'tray.noticeHome': "You are in your own network. The VPN has turned itself off.",
     'a11y.skipToMain': "Skip to main content",
+    'workspace.appProof.seen': "Our own check on {day}: {app} {version} opened a page through an own server with these keys: {keys}. Your version or your network may differ.",
     'workspace.gameUi.title': "Games",
     'workspace.gameUi.lead': "Check whether games and voice chat get through, compare the delay before and after, and keep one server while you play.",
     'workspace.gameUi.cancel': "Cancel",
@@ -19000,6 +19005,10 @@ const messages = {
     'workspace.links.iphonePage': "Страница «VPN на iPhone»",
     'workspace.links.scan': "Наведите камеру iPhone на код, и эта страница откроется.",
     'workspace.links.qrAlt': "QR-код со ссылкой на страницу для iPhone",
+    'workspace.guidesInside.title': "Инструкции без интернета",
+    'workspace.guidesInside.lead': "Главные инструкции лежат внутри программы и открываются, даже когда сайты недоступны.",
+    'workspace.guidesInside.open': "Открыть инструкции",
+    'workspace.guidesInside.openText': "Поиск, крупный шрифт и печать без интернета",
     'workspace.issue.title': "Сообщить о проблеме",
     'workspace.issue.editor': "Проверьте и отредактируйте отчёт",
     'workspace.issue.steps': "Как повторить проблему",
@@ -25525,6 +25534,7 @@ const messages = {
     'tray.noticeStrangeFailed': "Незнакомая сеть, а VPN сам не включился. Откройте приложение.",
     'tray.noticeHome': "Вы в своей сети. VPN выключился сам.",
     'a11y.skipToMain': "Перейти к основному содержимому",
+    'workspace.appProof.seen': "Наша проверка {day}: {app} {version} открыл страницу через свой сервер с такими ключами: {keys}. Ваша версия или сеть могут отличаться.",
     'workspace.gameUi.title': "Игры",
     'workspace.gameUi.lead': "Проверьте, пройдут ли игра и голосовой чат, сравните задержку до и после и не меняйте сервер во время игры.",
     'workspace.gameUi.cancel': "Отмена",
@@ -30221,6 +30231,91 @@ function getCountryFlag(code) {
   globalThis.pwbServiceSign = {id, node, html};
 })();
 
+// Built-in offline guides helper. Links to packed guides stay inside the program;
+// unpacked guides and the interactive demo keep leading to proxyworkbench.com.
+const PACKED_GUIDES = new Set([
+  'it-does-not-work',
+  'connect',
+  'connected-but-nothing-opens',
+  'fix-internet',
+  'hotel-wifi',
+  'messages',
+  'turn-off-vpn',
+  'remove-the-app',
+  'is-it-safe',
+  'choose',
+  'check-connection',
+  'site-does-not-open',
+  'phone-android',
+  'phone-iphone',
+  'iphone',
+  'android-tv',
+  'tv-console-router',
+  'tv-brands',
+  'family',
+  'help-relatives',
+  'home-exit',
+  'before-a-trip',
+  'without-internet',
+  'own-server',
+  'buy-own-vpn',
+  'i-have-a-key',
+  'ai-services',
+  'whole-computer',
+  'allowed-sites-only',
+  'wireguard-linux-window',
+  'free-vpn-windows',
+  'free-vpn-mac',
+  'free-vpn-linux',
+  'android-permissions',
+  'playstation',
+  'nintendo-switch',
+  'xbox',
+  'extension',
+  'find-free-proxies',
+  'check-my-list',
+  'program/everyday-help',
+  'program/when-something-breaks',
+]);
+
+function inDemoMode() {
+  return typeof DEMO === 'object' && DEMO !== null;
+}
+
+function guideSiteUrl(name, anchor = '', code = lang) {
+  const siteCode = code === 'zh' ? 'zh-CN' : code;
+  const suffix = !code || code === 'en' ? '' : '.' + siteCode;
+  const path = name.startsWith('program/')
+    ? '/' + name.slice('program/'.length) + suffix + '.html'
+    : '/start/' + name + suffix + '.html';
+  return 'https://proxyworkbench.com' + path + (anchor || '');
+}
+
+function guideLink(name, anchor = '', code = lang) {
+  if (!inDemoMode() && PACKED_GUIDES.has(name)) {
+    return '/guide/' + name + '?lang=' + encodeURIComponent(code || 'en') + (anchor || '');
+  }
+  return guideSiteUrl(name, anchor, code);
+}
+
+function guideIndexLink(code = lang) {
+  if (inDemoMode()) {
+    const siteCode = code === 'zh' ? 'zh-CN' : code;
+    const suffix = !code || code === 'en' ? '' : '.' + siteCode;
+    return 'https://proxyworkbench.com/guides' + suffix + '.html';
+  }
+  return '/guide/?lang=' + encodeURIComponent(code || 'en');
+}
+
+function syncGuideDoor() {
+  const door = $('help-guides-link');
+  if (!door) return;
+  door.href = guideIndexLink();
+}
+
+syncGuideDoor();
+document.addEventListener?.('pwb:language', syncGuideDoor);
+
 // The page "Protection" of the Internet tab: how much one stranger may learn. unblock.js brings its
 // state and its commands, this file draws the choice, the pair and the way through the servers.
 
@@ -31102,7 +31197,9 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
     if (code && (wasOn && !on || shown && shown.outdated && !codeFresh)) hideCode();
     wasOn = on;
     drawVerdict();
-    part('guide').href = 'https://proxyworkbench.com/start/home-exit' + (lang === 'en' ? '' : lang === 'zh' ? '.zh-CN' : '.' + lang) + '.html';
+    part('guide').href = typeof guideLink === 'function'
+      ? guideLink('home-exit')
+      : 'https://proxyworkbench.com/start/home-exit' + (lang === 'en' ? '' : lang === 'zh' ? '.zh-CN' : '.' + lang) + '.html';
   }
   return {render};
 }
@@ -32275,6 +32372,31 @@ function setupServerQr(el, isSubscription) {
   } catch { disable(); }
   return close;
 }
+// One line under the choice of an application of somebody else: which version of it has opened a page with a key of ours,
+// and when (unblock/sharing/app_proof.py). Where nobody has looked, nothing is said.
+const appProofNames = {vless: 'VLESS', vmess: 'VMess', trojan: 'Trojan', ss: 'Shadowsocks', hysteria2: 'Hysteria 2', tuic: 'TUIC', anytls: 'AnyTLS', wireguard: 'WireGuard'};
+let appProofShown = null;
+function appProof(before, app) {
+  if (!before) return;
+  appProofShown = [before, app];
+  let line = document.getElementById('ob-phone-proof');
+  if (!line) {
+    line = document.createElement('p');
+    line.id = 'ob-phone-proof';
+    line.className = 'hint';
+    before.before(line);
+  }
+  const seen = app?.proof, kinds = Array.isArray(seen?.opens) ? seen.opens : [];
+  const version = typeof seen?.version === 'string' ? seen.version.trim() : '';
+  const when = typeof seen?.checked === 'string' ? new Date(seen.checked + 'T12:00') : null;
+  const valid = Boolean(kinds.length && version && app?.name && when && !Number.isNaN(when.getTime()));
+  line.hidden = !valid;
+  line.textContent = valid ? uiLabel('appProof.seen', {
+    app: String(app.name), version, keys: kinds.map(kind => appProofNames[kind] || kind).join(', '),
+    day: when.toLocaleDateString(lang, {dateStyle: 'long'}),
+  }) : '';
+}
+document.addEventListener('pwb:language', () => { if (appProofShown) appProof(...appProofShown); });
 
 // The existing phone picker owns navigation. The Apple panel holds at most one private code.
 const appleHomeState = (() => {
@@ -32336,7 +32458,7 @@ const appleHomeState = (() => {
   }
 
   function links() {
-    const guide = name => 'https://proxyworkbench.com/start/' + name + (lang === 'ru' ? '.ru' : '') + '.html';
+    const guide = name => guideLink(name);
     el('guide').href = guide({auto: 'apple-tv', own: 'iphone-built-in-vpn', wifi: 'phone-iphone'}[mode]);
     el('guide').textContent = label(mode === 'auto' ? 'guide' : 'steps');
     el('shortcuts').href = guide('iphone-auto-vpn');
@@ -37808,7 +37930,6 @@ const HELP_TREE = {
 (() => {
   const box = $('help-tree');
   if (!box) return;
-  const site = 'https://proxyworkbench.com/start/';
   const siteCode = () => {
     const code = lang === 'zh' ? 'zh-CN' : lang;
     return HELP_TREE.words[code] ? code : 'en';
@@ -37838,8 +37959,7 @@ const HELP_TREE = {
       row.append(button);
     }
     const link = make('a', 'help-card-link', own().guide);
-    const code = siteCode();
-    link.href = site + guide + (code === 'en' ? '' : '.' + code) + '.html' + anchor;
+    link.href = guideLink(guide, anchor);
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     row.append(link);

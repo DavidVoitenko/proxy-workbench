@@ -309,6 +309,7 @@ Version 4.7.0 includes 1,454 functions. Everyday tasks come first, followed by a
 - [Sign in to hotel Wi-Fi in a separate window](../start/hotel-wifi.md). A separate window of Chrome, Chromium or Edge lets out only the sign-in page of this network and the check address. After the sign-in it closes by itself and the connection goes on; after ten minutes at the latest. · `Internet → All ways and settings → Is everything all right? → Sign in to hotel or cafe Wi-Fi`
 - [See the programs that go past the VPN](../start/it-does-not-work.md). Shows once the names of programs of your account that have a connection past the VPN right now. No sites, no administrator password, and nothing is saved. · `Internet → All ways and settings → Is everything all right? → Programs past the VPN`
 - [Learn whether the network or the servers are to blame](everyday-help.md). When no server was found, the program looks into the signed list: whether the servers answered the robots of the project. · `Internet, below “Not yet”`
+- [Check whether free servers are working now](manual.en.md). The status page and /status in the Telegram bot show one of three states from GitHub robot runs, the last seven days, which services open, the newest version and troubleshooting steps. Missing data is never shown as an outage. · `Website → /status.html · Telegram bot → /status`
 
 **Export and import of settings**
 
@@ -1033,6 +1034,7 @@ Version 4.7.0 includes 1,454 functions. Everyday tasks come first, followed by a
 - [Check DNS leaks and WebRTC on the website](../start/check-connection.md). Select “Run deeper check”. The browser contacts bash.ws to test DNS and stun.cloudflare.com to test WebRTC. · `Website → /vpn-check.html → Run deeper check`
 - [See what works by operator](manual.en.md). The networks page shows groups with at least five contributors in the last eight weeks. Groups with fewer than twenty are marked. The table may be empty. · `Website → /networks.html`
 - [Return to the page after closing the program](everyday-help.md). A tab or a bookmark says that the program is closed, tells how to open it and comes back by itself. · `An open tab or a bookmark while the program is closed`
+- [Read the essential guides without internet](../start/without-internet.md). Keeps 42 essential guides in 24 languages inside the app with search, large type, printing and offline links. · `How it works → Guides without internet → Open the guides (or /guide/)`
 
 **Language, theme and updates**
 

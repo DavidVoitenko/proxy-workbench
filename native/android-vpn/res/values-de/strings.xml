@@ -237,8 +237,8 @@
     <string name="help_settings">VPN-Einstellungen öffnen</string>
     <string name="help_reset">Löschen und neu beginnen</string>
     <string name="step_network">Netz wird geprüft</string>
-    <string name="step_servers">Funktionierende Server werden gesucht</string>
-    <string name="step_sites">Webseiten werden geöffnet</string>
+    <string name="step_servers">Funktionierende Server suchen</string>
+    <string name="step_sites">Webseiten öffnen</string>
     <string name="note_visible">Seiten sehen Ihre Adresse wieder</string>
     <string name="note_visible_more">Gerade antwortet kein Server, deshalb öffnen sich Seiten ohne Server.</string>
     <string name="note_visible_home">Der Server, der jetzt funktioniert, hat dieselbe Adresse wie dieses Handy.</string>

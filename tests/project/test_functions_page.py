@@ -46,5 +46,13 @@ class FunctionsPage(unittest.TestCase):
         self.assertIn('a[href*="functions-expert"][href*="#expert-"]', layout)
 
 
+    def test_closednets_entries_have_english_locations(self):
+        vpn = {row['id']: row for row in json.loads((ROOT / 'packaging/functions/vpn.json').read_text(encoding='utf-8'))}
+        for ident in ('vpn-hosting-memory', 'vpn-app-proof', 'vpn-networks-laboratory'):
+            where_en = vpn[ident].get('where_en', '')
+            self.assertTrue(where_en.strip(), f'{ident}: missing where_en')
+            self.assertIsNone(re.search(r'[А-Яа-яЁё]', where_en), f'{ident}: cyrillic in where_en')
+
+
 if __name__ == '__main__':
     unittest.main()

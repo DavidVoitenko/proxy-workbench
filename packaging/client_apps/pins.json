@@ -1,0 +1,26 @@
+{
+ "mihomo": {
+  "version": "1.19.36",
+  "linux": ["https://github.com/MetaCubeX/mihomo/releases/download/v1.19.36/mihomo-linux-amd64-v1.19.36.gz", "05b3d60ccfd828ce62f5b70e1e24f15b8e4cda312e4795d82775ed3ce0c0ffcf"],
+  "windows": ["https://github.com/MetaCubeX/mihomo/releases/download/v1.19.36/mihomo-windows-amd64-v1.19.36.zip", "be7d4d65be38412824e1e2b0a416ca05ddacaaf74153756b4f0b7285c678cde7"]
+ },
+ "sing-box": {
+  "version": "1.14.13",
+  "linux": ["https://github.com/SagerNet/sing-box/releases/download/v1.14.13/sing-box-1.14.13-linux-amd64.tar.gz", "330664c1c5e10594ca2800a92365459afff3edaf1fae23d8231704f9c136bdb6"],
+  "windows": ["https://github.com/SagerNet/sing-box/releases/download/v1.14.13/sing-box-1.14.13-windows-amd64.zip", "1f26cda2c91e9b295ca9d19d593bfa31cc42265638c36df7c0d24400d22eab11"],
+  "android": ["https://github.com/SagerNet/sing-box/releases/download/v1.14.13/SFA-1.14.13-x86_64.apk", "f559ca3ca3cce11d9cc9b2a76abcf3bdf151ce162cb418bb86633d8cc08d12cc"]
+ },
+ "xray": {
+  "version": "26.12.31",
+  "linux": ["https://github.com/XTLS/Xray-core/releases/download/v26.12.31/Xray-linux-64.zip", "0bbcb82064445b3bac014f36769a5edb0450572648663980b37348c4ecd2b6dd"],
+  "windows": ["https://github.com/XTLS/Xray-core/releases/download/v26.12.31/Xray-windows-64.zip", "541f954e95784443e84a0fe5fd09d636d139e155273b095cd810adc008bcd4b3"]
+ },
+ "v2rayng": {
+  "version": "2.3.15",
+  "android": ["https://github.com/2dust/v2rayNG/releases/download/2.3.15/v2rayNG_2.3.15_x86_64.apk", "6c5276597d913c1330334b99d03b273201834cf475ab6aa709f7413097613bd5"]
+ },
+ "hiddify": {
+  "version": "6.5.0",
+  "android": ["https://github.com/hiddify/hiddify-app/releases/download/v6.5.0/Hiddify-Android-x86_64.apk", "7c4e6aa6ae4fa5aa52269eabc91928d2cde2d36f5491165b1eb70176c6b12818"]
+ }
+}

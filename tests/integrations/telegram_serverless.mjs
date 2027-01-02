@@ -41,8 +41,8 @@ const sdk = {
     queue.push({...input, delay: options.delay});
   }},
   async fetch(url) {
-    assert.match(url, /^https:\/\/raw\.githubusercontent\.com\/DavidVoitenko\/proxy-workbench\/servers\/(fresh|proxies\/telegram)\.json$/);
-    const value = url.endsWith('fresh.json') ? source : proxySource;
+    assert.match(url, /^https:\/\/raw\.githubusercontent\.com\/DavidVoitenko\/proxy-workbench\/servers\/(fresh|history|proxies\/telegram)\.json$/);
+    const value = url.endsWith('fresh.json') ? source : url.endsWith('history.json') ? {schema: 1, rows: []} : proxySource;
     if (value === 'offline') throw Error();
     return {status: value === 'missing' ? 404 : 200,
       text: async () => typeof value === 'string' ? value : JSON.stringify(value)};

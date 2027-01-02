@@ -35,6 +35,8 @@ const messages = {
 
 // @include services.js
 
+// @include guide-link.js
+
 // @include shield.js
 // @include meeting.js
 // @include family.js
@@ -48,6 +50,7 @@ const messages = {
 // @include site-sets.js
 
 // @include server-qr.js
+// @include app-proof.js
 
 // @include apple-home.js
 

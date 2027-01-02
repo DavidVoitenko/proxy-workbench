@@ -38,17 +38,28 @@ public final class FieldReport {
         "kg=Kyrgyzstan; kz=Kazakhstan; mm=Myanmar; pk=Pakistan; ru=Russia; sa=Saudi Arabia; sd=Sudan; sy=Syria; th=Thailand",
         "tj=Tajikistan; tm=Turkmenistan; tr=Turkey; ug=Uganda; uz=Uzbekistan; ve=Venezuela; vn=Vietnam; ye=Yemen"));
     public static final Map<String, String> OPERATORS = table(
-        "ae-du=du; ae-etisalat=e& (Etisalat); by-a1=A1; by-beltelecom=Beltelecom; by-life=life:); by-mts=MTS",
-        "cn-mobile=China Mobile; cn-telecom=China Telecom; cn-unicom=China Unicom",
+        "ae-du=du; ae-etisalat=e& (Etisalat); az-azercell=Azercell; az-azeronline=AzerOnline; az-aztelekom=Aztelekom",
+        "az-bakcell=Bakcell; az-katv1=KATV1; az-nar=Nar; az-uninet=Uninet; by-a1=A1; by-beltelecom=Beltelecom; by-life=life:)",
+        "by-mts=MTS; cn-mobile=China Mobile; cn-telecom=China Telecom; cn-unicom=China Unicom; cu-etecsa=ETECSA, Cubacel",
         "eg-etisalat=e& (Etisalat); eg-orange=Orange; eg-vodafone=Vodafone; eg-we=WE (Telecom Egypt)",
-        "ir-asiatech=AsiaTech; ir-irancell=Irancell; ir-mci=Hamrah-e Aval (MCI); ir-mobinnet=MobinNet; ir-rightel=RighTel",
-        "ir-shatel=Shatel; ir-tci=Mokhaberat (TCI); kz-beeline=Beeline; kz-kazakhtelecom=Kazakhtelecom",
-        "kz-kcell=Kcell, activ; kz-tele2=Tele2, Altel; mm-atom=ATOM; mm-mpt=MPT; mm-mytel=Mytel; mm-ooredoo=Ooredoo",
-        "pk-jazz=Jazz; pk-ptcl=PTCL; pk-ufone=Ufone; pk-zong=Zong; ru-beeline=Beeline; ru-domru=Dom.ru (ER-Telecom)",
-        "ru-megafon=MegaFon; ru-mgts=MGTS; ru-mts=MTS; ru-rostelecom=Rostelecom; ru-t2=T2; ru-ttk=TTK; ru-yota=Yota",
+        "et-ethiotelecom=Ethio Telecom; et-safaricom=Safaricom Ethiopia; iq-asiacell=Asiacell; iq-earthlink=EarthLink",
+        "iq-hulum=Hulum; iq-korek=Korek; iq-newroz=Newroz Telecom; iq-zain=Zain; ir-asiatech=AsiaTech; ir-irancell=Irancell",
+        "ir-mci=Hamrah-e Aval (MCI); ir-mobinnet=MobinNet; ir-rightel=RighTel; ir-shatel=Shatel; ir-tci=Mokhaberat (TCI)",
+        "kg-beeline=Beeline; kg-kyrgyztelecom=Kyrgyztelecom; kg-mega=MegaCom; kg-o=O!; kg-saima=Saima Telecom",
+        "kz-beeline=Beeline; kz-kazakhtelecom=Kazakhtelecom; kz-kcell=Kcell, activ; kz-tele2=Tele2, Altel; mm-atom=ATOM",
+        "mm-mpt=MPT; mm-mytel=Mytel; mm-ooredoo=Ooredoo; pk-jazz=Jazz; pk-ptcl=PTCL; pk-ufone=Ufone; pk-zong=Zong",
+        "ru-beeline=Beeline; ru-domru=Dom.ru (ER-Telecom); ru-megafon=MegaFon; ru-mgts=MGTS; ru-mts=MTS",
+        "ru-rostelecom=Rostelecom; ru-t2=T2; ru-ttk=TTK; ru-yota=Yota; sa-mobily=Mobily; sa-salam=Salam; sa-stc=stc",
+        "sa-zain=Zain; sd-mtn=MTN; sd-sudani=Sudani (Sudatel); sd-zain=Zain; sy-syriatel=Syriatel; sy-telecom=Syrian Telecom",
+        "sy-zain=Zain Syria (formerly MTN); th-3bb=3BB; th-ais=AIS; th-nt=NT (National Telecom); th-true=True, dtac",
+        "tj-babilon=Babilon; tj-megafon=MegaFon; tj-tcell=Tcell; tj-tojiktelecom=Tojiktelecom; tj-zet=ZET-Mobile",
         "tm-tmcell=TMCELL (Altyn Asyr); tm-turkmentelecom=Turkmentelecom; tr-superonline=Turkcell Superonline",
-        "tr-turkcell=Turkcell; tr-turknet=TurkNet; tr-turksat=Turksat Kablonet; tr-turktelekom=Turk Telekom; tr-vodafone=Vodafone",
-        "uz-beeline=Beeline; uz-mobiuz=Mobiuz; uz-ucell=Ucell; uz-uztelecom=Uztelecom, Uzmobile");
+        "tr-turkcell=Turkcell; tr-turknet=TurkNet; tr-turksat=Turksat Kablonet; tr-turktelekom=Turk Telekom",
+        "tr-vodafone=Vodafone; ug-airtel=Airtel; ug-mtn=MTN; uz-beeline=Beeline; uz-mobiuz=Mobiuz; uz-ucell=Ucell",
+        "uz-uztelecom=Uztelecom, Uzmobile; ve-cantv=CANTV, Movilnet; ve-digitel=Digitel; ve-fibex=Fibex; ve-inter=Inter",
+        "ve-movistar=Movistar; ve-netuno=NetUno; vn-fpt=FPT; vn-mobifone=MobiFone; vn-vietnamobile=Vietnamobile",
+        "vn-viettel=Viettel; vn-vnpt=VNPT, VinaPhone; ye-sabafon=Sabafon; ye-yemenmobile=Yemen Mobile; ye-yemennet=YemenNet",
+        "ye-you=YOU");
     static { for (String country : COUNTRIES.keySet()) OPERATORS.put(country + "-other", "Other"); }
     public static final Map<String, String> REGIONS = Collections.unmodifiableMap(table(
         "cn-central-south=Central and South; cn-east=East; cn-north=North; cn-northeast=Northeast; cn-northwest=Northwest",

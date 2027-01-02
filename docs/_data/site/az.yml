@@ -324,6 +324,9 @@ download:
     portable: "Portativ"
     portable_text: "ZIP quraşdırma tələb etmir: ayrıca qovluğa çıxarın."
     arm: "Arm üçün Windows 11-də tətbiq x64 emulyasiyası ilə işləyir və ilk qoşulmada Arm şəbəkə modulunu yükləyir. Bu versiya Arm üçün Windows 10-da işləmir."
+    arm_installer: "ARM üçün quraşdırıcı"
+    arm_portable: "ARM üçün portativ"
+    arm_text: "Snapdragon kimi ARM prosessorlu noutbukunuz var? ARM üçün faylı seçin. Əmin deyilsiniz? **Parametrlər → Sistem → Haqqında → Sistem növü** bölməsini açın. Adi fayl da ARM üçün Windows 11-də işləyir."
   mac:
     heading: "Mac"
     text: "Hansını seçəcəyinizə əmin deyilsiniz? Apple menyusunu açıb **About This Mac** seçin. **Chip: Apple M…** görürsünüzsə, birinci faylı seçin. **Processor: Intel** görürsünüzsə, ikincini. macOS 11 və ya daha yenisi lazımdır."
@@ -335,6 +338,7 @@ download:
     appimage: "x86_64 üçün AppImage"
     appimage_arm: "ARM64 üçün AppImage"
     wheel: "Python paketi"
+    packages_text: "Debian, Ubuntu, Mint və Kali üçün .deb faylını, Fedora və openSUSE üçün .rpm faylını seçin. İki dəfə klikləyərək açın: tətbiq menyuda görünəcək və digər proqramlar kimi silinə biləcək."
     wheel_text: "Paket üçün Python 3.11 və ya yenisi lazımdır. Virtual mühitə quraşdırıb `proxy-workbench` əmrini başladın."
     setup: "Quraşdırma əmrləri"
     setup_path: manual
@@ -376,6 +380,7 @@ download:
       differs: "Bu faylı açmayın. Yoxlama cəmi {version} faylları arasında yoxdur. Silin və yenidən yükləyin. Yenə fərqli olsa, GitHub-da bizə yazın."
       failed: "Səhifə bu faylı oxuya bilmədi. Aşağıda göstərildiyi kimi əllə yoxlayın."
       proof: "Uyğunluq faylın yolda dəyişmədiyini göstərir. Naşiri təsdiqləmir."
+      defender: "Microsoft Defender {date} tarixində bu versiyanın bütün {n} faylını yoxladı və heç nə tapmadı. Bir antivirus nəyisə ötürə bilər, buna görə nəzarət cəmini də müqayisə edin."
     hand:
       title: "Əllə yoxlayın"
       steps:
@@ -385,7 +390,7 @@ download:
       sums: "{version} yoxlama cəmləri"
     open:
       title: "Açın"
-      windows: "Faylı başladın. Mavi pəncərədə **Ətraflı məlumat**, sonra **Hər halda işə sal** seçin. Quraşdırıcı ingiliscədir: **Next**, **Install** və **Finish** düymələrinə basın. Tətbiq brauzerinizdə səhifə kimi açılır. Sonra Başlat menyusunda tapacaqsınız. Smart App Control səbəbindən **Hər halda işə sal** düyməsi yoxdur? Aşağıdakı keçidə baxın."
+      windows: "Faylı başladın. Mavi pəncərədə **Ətraflı məlumat**, sonra **Hər halda işə sal** seçin. Quraşdırıcı Windows dilinizdə açılır: **Növbəti**, **Quraşdır** və **Bitir** düymələrinə basın. Tətbiq brauzerinizdə səhifə kimi açılır. Sonra Başlat menyusunda tapacaqsınız. Smart App Control səbəbindən **Hər halda işə sal** düyməsi yoxdur? Aşağıdakı keçidə baxın."
       mac: "Yüklənmiş faylı açıb Proxy Workbench-i **Applications** qovluğuna sürükləyin. Oradan açın. Xəbərdarlıqda **Move to Trash** yox, **Done** düyməsinə basın. Sonra **System Settings → Privacy & Security** bölməsini açın, aşağı sürüşdürüb **Open Anyway** seçin. macOS 14 və daha köhnə versiyalarda bunun əvəzinə **Cancel** basın, Control düyməsini basılı saxlayıb tətbiqə klikləyin və **Open** seçin. Parolu Mac soruşur, tətbiq onu görmür."
       android: "Yüklənmiş .apk faylını açın. Telefon soruşanda brauzerin tətbiq quraşdırmasına icazə verin, Workbench VPN-i quraşdırın, sonra həmin icazəni yenidən söndürün. Telefon fayla virus deyirsə, dayanın."
       linux: "AppImage faylının xüsusiyyətlərində işləməsinə icazə verin, sonra onu açın. Tətbiq brauzerinizdə səhifə kimi açılır."

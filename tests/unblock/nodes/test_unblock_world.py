@@ -415,6 +415,51 @@ class FirstPress(Case):
         self.assertLess(time.monotonic() - begun, 3)
         self.assertEqual(self.view()['current']['name'], 'Early')
 
+    def test_a_list_of_dead_servers_does_not_hold_them_up(self):
+        # Found by packaging/closed_networks: the list had arrived, and nobody asked the servers of the package any more.
+        self.packed = [stranger('Packed', 1)]
+        self.opens.add('Packed')
+        self.assertEqual(self.start(allow_public=True)['result'], dict(way='public'), self.steps())
+        self.assertEqual(self.view()['current']['name'], 'Packed')
+        looks = [item for item in self.asked if type(item) is list and set(item) & {'Packed', 'Public'}]
+        self.assertEqual(looks, [['Public'], ['Packed']], 'a fresh list comes first, and its dead servers are not asked again')
+
+    def test_servers_with_names_wait_for_those_with_addresses(self):
+        # Where encrypted DNS is closed, the search for one name takes the whole time of its wave.
+        self.packed = [stranger(f'Packed {number}', number, f'cdn{number}.example.com') for number in range(1, 15)]
+        self.packed += [stranger(f'Packed {number}', number, f'9.9.{number}.9') for number in range(15, 30)]
+        self.assertNotEqual(self.start(allow_public=True).get('result'), dict(way='public'))
+        waves = [{int(name.rpartition(' ')[2]) < 15 for name in item} for item in self.asked
+                 if type(item) is list and item[0].startswith('Packed')]
+        self.assertEqual(waves, [{False}, {False}, {True}, {True}])
+
+    def test_dead_ones_in_the_package_change_nothing(self):
+        self.packed = [stranger(f'Packed {number}', number, f'9.9.{number}.9') for number in range(1, 31)]
+        self.assertNotEqual(self.start(allow_public=True).get('result'), dict(way='public'))
+        self.assertEqual(self.steps()['public'], ('failed', 'sites_not_open'))
+        self.assertFalse([row['name'] for row in self.ok('state')['nodes'] if 'Packed' in row['name']], 'none of them is saved')
+        asked = [name for item in self.asked if type(item) is list for name in item if name.startswith('Packed')]
+        self.assertEqual(len(asked), len(set(asked)), 'nobody is asked twice')
+        self.assertEqual(len(asked), 30)
+
+    def test_cancelling_during_package_stops_immediately(self):
+        from proxy_workbench.unblock.nodes.model import UnblockError
+        self.packed = [stranger(f'Packed {number}', number, f'9.9.{number}.9') for number in range(1, 31)]
+        original = self.service.sites.choose
+        packed_waves = 0
+
+        def choose(nodes, *args, **kwargs):
+            nonlocal packed_waves
+            if any(node.name.startswith('Packed') for node in nodes):
+                packed_waves += 1
+                raise UnblockError('cancelled')
+            return original(nodes, *args, **kwargs)
+
+        with mock.patch.object(self.service.sites, 'choose', side_effect=choose):
+            self.assertNotEqual(self.start(allow_public=True).get('result'), dict(way='public'))
+        self.assertEqual(packed_waves, 1, 'must not try more packed waves after cancellation')
+        self.assertEqual(self.steps()['public'], ('failed', 'cancelled'))
+
     def test_lists_that_come_after_their_turn_get_another_one(self):
         self.slow = 1.0
         self.opens.add('Public')

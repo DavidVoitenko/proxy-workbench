@@ -239,11 +239,13 @@ You have closed the program, and the tab is still there? It says so and [comes b
 
 In Internet, choose **Simple view** for one large button, safety messages and the link **All ways and settings**. **Full view** brings the other controls back.
 
+From version 4.8.0 the app also remembers, for each network apart and only on your device, which hosting companies pass there, and asks their servers earlier. [How it works](../vpn/server-lists.md#hosting)
+
 The app tries the ways in this order: your own servers, public servers if you allowed them, a way without a server, Cloudflare WARP if you accepted its terms, checked free proxies, the saved reserve and Tor. It connects only through one that opens your sites. When a way stops working, it moves to the next one.
 
 > Free servers belong to strangers. The owner sees which sites you open. Do not type passwords or open your bank through them. With a free proxy or without a server, your internet provider still sees which sites you open.
 
-See the [public report](https://proxyworkbench.com/report.html) for the number of working servers and proxies dropped for site forgery. [How the checks work](../vpn/server-lists.md#report). You can also test your browser on [Is VPN on?](https://proxyworkbench.com/vpn-check.html) (including Check deeper for DNS leaks and WebRTC in EN and RU without installing the app) and see voluntary operator reports on [What works by operator](https://proxyworkbench.com/networks.html).
+See the [public report](https://proxyworkbench.com/report.html) for the number of working servers and proxies dropped for site forgery. [How the checks work](../vpn/server-lists.md#report). You can also test your browser on [Is VPN on?](https://proxyworkbench.com/vpn-check.html) (including Check deeper for DNS leaks and WebRTC in EN and RU without installing the app) and see voluntary operator reports on [What works by operator](https://proxyworkbench.com/networks.html). The same page shows what the app opens behind six filters of our laboratory.
 
 | You want | Where |
 | --- | --- |
@@ -332,7 +334,7 @@ You do not need any of this to begin. Most of it is under **All ways and setting
 
 In a terminal, all of this is under `proxy-workbench unblock --help`, for example `proxy-workbench unblock up --auto`. Guides: [terminal control](../start/terminal-control.md), [all of Linux](../start/linux-whole-system.md), and [WireGuard on Linux with a window](../start/wireguard-linux-window.md).
 
-If something fails, open **How it works → Three questions, one step**: choose the device, the words that you see and the network. The answer is one step, with a button that opens the right place. **Every message of the app** finds a message by its words, also without internet. The same questions are on the page [It does not work](../start/it-does-not-work.md), and the messages of the computer and of the Android app are in [Every message of the app](../start/messages.md).
+If something fails, open **How it works → Three questions, one step**: choose the device, the words that you see and the network. The answer is one step, with a button that opens the right place. **Every message of the app** finds a message by its words, also without internet. The same questions are on the page [It does not work](../start/it-does-not-work.md), and the messages of the computer and of the Android app are in [Every message of the app](../start/messages.md). To see whether free servers answered the latest GitHub robot checks, open [Is it working now?](https://proxyworkbench.com/status.html) or send `/status` to the Telegram bot.
 
 ### Check your connection
 
@@ -345,6 +347,8 @@ Under **Internet**, [choose encrypted DNS for the VPN](../vpn/protected-dns.md).
 ### Your servers and access
 
 For backup ways in, choose [three entrances on one server](../start/own-server.md) and review the plan before installing. When replacing keys, try the new entrances before choosing `finish` or `rollback`. Updates are optional. [Check the key’s encryption](../vpn/encryption.md) before connecting. [The key lock](all-tools.md) uses system storage to encrypt saved data only if you opt in.
+
+When you give a key to an application on a phone, the window says which version of it has opened a page with such a key in our own check. [What was checked](../phone/device-bundle.md#applications)
 
 A [third exit](../vpn/double-protection.md) after two servers affects only apps using its separate local TCP port. Remove the port from the app’s settings to undo. For one [subscription](../vpn/vpn-subscription.md#subscription-device), you can allow, replace or forget a random device ID.
 
@@ -1504,6 +1508,8 @@ In VPN setup you can [check up to three ports from a phone](../vpn/vpn-share-tls
 <a id="help"></a>
 
 ## Troubleshooting
+
+From version 4.8.0 the essential guides are built into the program and work without internet: open **How it works → Guides without internet** (or `/guide/`). Search covers titles and headings, links between packed guides stay inside, and pictures remain on the website. [Read the guides without internet](../start/without-internet.md#read-the-guides-without-internet)
 
 From version 4.8.0 the computer has **Is everything all right?**: in **Internet → All ways and settings**, on the screen **Not yet** and in **How it works**. One press looks at the computer and the network and names what to begin with, with one button for it. Three pages stand behind it. **Sign in to hotel or cafe Wi-Fi** opens the sign-in page of the network in a separate window and nothing else. **Check what happens when the connection breaks** breaks the connection for ten seconds and says whether anything went past the VPN and which setting closes that. **Programs past the VPN** names the programs that have a connection past it right now. Nothing begins without a press. [Hotel Wi-Fi](../start/hotel-wifi.md) · [Is everything all right](../start/it-does-not-work.md#health)
 
