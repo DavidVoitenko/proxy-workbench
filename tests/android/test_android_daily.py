@@ -93,6 +93,17 @@ class Countries(unittest.TestCase):
             method = part(self.run_, name)
             self.assertLess(method.index('RUN.refresh();'), method.index(' changed(app);'), name)
 
+    def test_a_change_of_countries_is_no_answer_about_the_servers_of_strangers(self):
+        method = part(self.run_, 'public static void awayChanged(MainActivity app) {')
+        self.assertLess(method.index('boolean asked = asked(app);'), method.index('RUN.begin('))
+        self.assertLess(method.index('RUN.begin('), method.index('if (!asked) prefs(app).edit().remove("strangers").apply();'))
+
+    def test_the_connection_from_before_comes_back_with_its_own_server(self):
+        # The free choice among several servers would begin again without the one that is left out since then, and take any other.
+        back = part(self.run_, '@Override public Way back() {')
+        self.assertLess(back.index('origin = itself(origin);'), back.index('app.save(origin)'))
+        self.assertIn('if (choosing ||', part(self.run_, 'private void leaveAway() {'))
+
     def test_they_move_to_another_phone(self):
         store = read('state/MoveStore.java')
         self.assertIn('AwayStore.of(app)', store)

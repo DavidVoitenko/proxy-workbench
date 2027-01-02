@@ -628,8 +628,11 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         if (RUN.unmet == Trouble.Reason.AVOIDED) RUN.unmet = null;
         // A search that runs may be about to take a server there. Without one, update() looks at the connection of now. The pages
         // are drawn before that: refresh() takes the next look away when a connection works, and nobody would leave the country.
-        if (runs) RUN.begin(app, strangers(app), country(app), false);
-        else {
+        if (runs) {
+            boolean asked = asked(app); // the question about strangers' servers is another one, and this is no answer to it
+            RUN.begin(app, strangers(app), country(app), false);
+            if (!asked) prefs(app).edit().remove("strangers").apply();
+        } else {
             RUN.refresh();
             changed(app);
         }
