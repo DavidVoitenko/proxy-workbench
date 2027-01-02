@@ -808,6 +808,18 @@
   "guide_ok": true
  },
  {
+  "id": "install-linux-packages",
+  "group": "Установка, перенос и удаление",
+  "level": "simple",
+  "ru": "Установить программу на Linux двойным щелчком",
+  "en": "Install the app on Linux with a double click",
+  "what_ru": "Файл .deb подходит для Ubuntu, Debian, Mint, Kali и Zorin OS, файл .rpm для Fedora и openSUSE. Программа появляется в меню, новая версия ставится поверх старой, а удаление возвращает настройки прокси.",
+  "what_en": "A .deb file for Ubuntu, Debian, Mint, Kali and Zorin OS, an .rpm file for Fedora and openSUSE. The app appears in the menu, a new version goes over the old one, and removing it gives the proxy settings back.",
+  "where": "Скачать proxy-workbench_*.deb или proxy-workbench-*.rpm и открыть файл. Для Arch: makepkg -si с packaging/linux_packages/PKGBUILD",
+  "guide": "docs/start/free-vpn-linux.ru.md",
+  "guide_ok": true
+ },
+ {
   "id": "install-android-apk",
   "group": "Установка, перенос и удаление",
   "level": "simple",

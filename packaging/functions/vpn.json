@@ -2102,6 +2102,30 @@
   "guide_ok": true
  },
  {
+  "id": "vpn-linux-desktops",
+  "group": "Подключение",
+  "level": "simple",
+  "ru": "Браузер через VPN на любом рабочем столе Linux",
+  "en": "The browser through the VPN on any Linux desktop",
+  "what_ru": "Кнопка «Подключить» сама направляет браузер через VPN в GNOME, KDE, Cinnamon, MATE, XFCE и на других рабочих столах. Если какой-то браузер не слушается, страница говорит об этом и открывает его отдельное окно через VPN.",
+  "what_en": "Connect points the browser at the VPN on GNOME, KDE, Cinnamon, MATE, XFCE and other desktops. If a browser does not follow, the page says so and opens a separate window of it through the VPN.",
+  "where": "Интернет → Подключить",
+  "guide": "docs/start/free-vpn-linux.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-linux-power-cut",
+  "group": "Подключение",
+  "level": "simple",
+  "ru": "Вернуть интернет на Linux после отключения света",
+  "en": "Get the internet back on Linux after a power cut",
+  "what_ru": "Если компьютер выключился при включённом VPN, прежние настройки прокси возвращаются при следующем входе, ещё до запуска программы.",
+  "what_en": "If the computer lost its power with the VPN on, the previous proxy settings come back at the next login, before the app is opened.",
+  "where": "Работает само, пока вы подключены. Файл ~/.config/autostart/proxy-workbench-restore-proxy.desktop удаляет себя",
+  "guide": "docs/start/free-vpn-linux.ru.md",
+  "guide_ok": true
+ },
+ {
   "id": "vpn-whole",
   "group": "Правила подключения",
   "level": "simple",

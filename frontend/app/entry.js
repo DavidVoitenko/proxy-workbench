@@ -39,6 +39,7 @@ const messages = {
 // @include home-exit.js
 // @include home-door.js
 // @include homepc.js
+// @include desktop-way.js
 
 // @include start-choice.js
 
@@ -168,6 +169,7 @@ setupStartChoice();
   try {
     const initialSettings = await api('/api/settings');
     if (savedSettingsForm === null) fill(initialSettings);
+    document.dispatchEvent(new Event('pwb:settings'));
   } catch (error) {
     toast(error.message, true);
   }

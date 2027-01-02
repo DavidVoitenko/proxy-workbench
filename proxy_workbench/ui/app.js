@@ -11942,6 +11942,11 @@ const messages = {
     'workspace.unblock.check.next': "Another server",
     'workspace.unblock.check.connect': "Connect",
     'workspace.unblock.check.whole': "Turn on “Entire computer”",
+    'workspace.unblock.desktopWay.none': "The proxy settings of this desktop did not take effect, so browsers go past the VPN.",
+    'workspace.unblock.desktopWay.this': "On this desktop the VPN works by itself only in {names}.",
+    'workspace.unblock.desktopWay.other': "{browser} goes past the VPN on this desktop.",
+    'workspace.unblock.desktopWay.window': "Open {browser} through the VPN",
+    'workspace.unblock.desktopWay.windowHint': "A separate window without your tabs and bookmarks. After you disconnect, sites do not open in it.",
     'workspace.unblock.check.again': "Check again",
     'workspace.unblock.check.moved': "The connection has changed since then. Check again.",
     'workspace.unblock.check.nextFailed': "The app could not move to another server. Try again.",
@@ -24590,6 +24595,11 @@ const messages = {
     'workspace.unblock.check.next': "Другой сервер",
     'workspace.unblock.check.connect': "Подключиться",
     'workspace.unblock.check.whole': "Включить «Весь компьютер»",
+    'workspace.unblock.desktopWay.none': "Настройки прокси этого рабочего стола не сработали, поэтому браузеры идут мимо VPN.",
+    'workspace.unblock.desktopWay.this': "На этом рабочем столе VPN сам работает только в {names}.",
+    'workspace.unblock.desktopWay.other': "{browser} на этом рабочем столе идёт мимо VPN.",
+    'workspace.unblock.desktopWay.window': "Открыть {browser} через VPN",
+    'workspace.unblock.desktopWay.windowHint': "Отдельное окно без ваших вкладок и закладок. После отключения сайты в нём не откроются.",
     'workspace.unblock.check.again': "Проверить ещё раз",
     'workspace.unblock.check.moved': "С тех пор подключение изменилось. Проверьте ещё раз.",
     'workspace.unblock.check.nextFailed': "Перейти на другой сервер не получилось. Попробуйте ещё раз.",
@@ -30445,6 +30455,38 @@ function createHomePcPage({el, label, node, button, picture, tools, task, work, 
   }
 
   return {render, clear};
+}
+// A Linux desktop whose proxy settings only some browsers follow. This page knows which browser it is open in.
+function createDesktopWay({el, label, node, button, write, act, work, view, session, quoted, connected}) {
+  const agent = navigator.userAgent, own = /Firefox\//.test(agent) ? 'firefox' : /Chrom(e|ium)\//.test(agent) ? 'chrome' : '';
+  const names = {firefox: 'Firefox', chrome: 'Chrome, Chromium, Edge'};
+  const way = () => connected() && session().device !== true && view()?.desktop_way || null;
+  const card = node('div', 'ob-review ob-glass'), text = node('p'), actions = node('div', 'ob-actions'), hint = node('p', 'hint');
+  card.id = 'ob-desktop-way';
+  card.hidden = true;
+  card.setAttribute('role', 'status');
+  const whole = button('check.whole', () => el('device-switch').click());
+  const apart = button('', () => work('main', () => act('desktop.window')));
+  actions.append(whole, apart);
+  card.append(text, actions, hint);
+  el('shield').after(card);
+
+  /** Whether the browser of this page goes past the connection. Nobody else can see that. */
+  const past = () => session().sites !== 'closed' && Boolean(own && way()?.[own] === false);
+  function render() {
+    const found = way(), direct = session().sites === 'direct', follows = found && !direct ? Object.keys(names).filter(name => found[name]) : [];
+    // Without the other browser on this computer nobody goes past, and there is nothing to say.
+    card.hidden = !found || session().sites === 'closed' || !past() && !direct && !found.window;
+    if (card.hidden) return;
+    write(text, !follows.length ? label('desktopWay.none') : label(past() ? 'desktopWay.this' : 'desktopWay.other',
+      {browser: quoted(found.window), names: quoted(follows.map(name => names[name]).join(', '))}));
+    write(whole, label('check.whole'));
+    whole.hidden = view()?.capabilities?.device !== true;
+    apart.hidden = hint.hidden = !found.window;
+    write(apart, found.window ? label('desktopWay.window', {browser: quoted(found.window)}) : '');
+    write(hint, label('desktopWay.windowHint'));
+  }
+  return {past, render};
 }
 
 // The first launch asks once what the person came for. The answer chooses the page
@@ -48227,6 +48269,7 @@ document.addEventListener('pwb:language', () => {
   try {
     const initialSettings = await api('/api/settings');
     if (savedSettingsForm === null) fill(initialSettings);
+    document.dispatchEvent(new Event('pwb:settings'));
   } catch (error) {
     toast(error.message, true);
   }

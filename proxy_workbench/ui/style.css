@@ -27256,6 +27256,9 @@ html[data-theme="light"] .ob-sd-badge[data-state="closed"] { color: #be123c; bac
   .pw-safe-dialog[open] { padding: 0 18px 22px; border-radius: 24px; }
   .pw-safe-head { margin-inline: -18px; padding: 14px 14px 12px 18px; }
 }
+/* Which browser goes past the connection on this Linux desktop */
+#page-unblock #ob-desktop-way { width: 100%; }
+@media (width < 768px) { #page-unblock #ob-desktop-way { margin-bottom: 14px; } }
 
 /* ==========================================================================
    The shared shell fits every language from 320 px up: controls wrap or turn
@@ -29522,6 +29525,8 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  /* A typed address runs from left to right, and its icon stays on the right. */
+  [dir="rtl"] #shell-scan #quick-url:not(:placeholder-shown) { padding-inline: 22px 62px !important; }
   #shell-scan #quick-url::placeholder { opacity: 1 !important; color: var(--shell-sub) !important; }
   #shell-scan #quick-run, #shell-sources #collect, #shell-gateway #connect-disconnect {
     display: flex !important;
@@ -32476,8 +32481,9 @@ dialog[open] :focus-visible {
       font-size: 14px !important;
       padding: 0 12px 0 42px !important;
     }
+    html[dir="rtl"] #shell-scan #quick-url { padding: 0 42px 0 12px !important; }
     #shell-site svg {
-      left: 14px !important;
+      inset-inline-start: 14px !important;
       width: 18px !important;
       height: 18px !important;
     }

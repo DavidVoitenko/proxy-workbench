@@ -32,6 +32,7 @@ Bundled destinations come from [source-catalog.json](../proxy_workbench/source-c
 
 ## What stays on the device
 
+- One file for the next login on Linux, only while the system proxy is on: `~/.config/autostart/proxy-workbench-restore-proxy.desktop`, with the paths of the app and its data folder. It gives your previous proxy back after a power cut and goes when you disconnect ([details](start/free-vpn-linux.md)).
 - Main database: `proxies.sqlite3` (addresses, profiles, jobs and observations).
 - Personal proxies: `personal.sqlite3` (addresses and metadata; passwords go to the OS vault) or the optional encrypted `personal.pwv`.
 - Gateway password: `gateway-password.json` (readable only by your account; excluded from exports).

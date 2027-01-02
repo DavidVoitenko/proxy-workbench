@@ -432,8 +432,10 @@
     enabled.checked = state.auto;
     enabled.disabled = busy;
     enabled.addEventListener('change', () => update({action: 'self-configure', enabled: enabled.checked}));
+    // The package manager of Linux asks for a password, so there the person opens the checked file.
+    const byItself = state.can_install && !['deb', 'rpm'].includes(state.kind);
     const label = node('label', '', 'check-label');
-    label.append(enabled, node('span', own(state.can_install ? 'auto' : 'news')));
+    label.append(enabled, node('span', own(byItself ? 'auto' : 'news')));
     const status = node('p', message || ownSentence(state));
     status.id = 'self-update-status';
     status.setAttribute('role', 'status');
@@ -460,9 +462,9 @@
     }
     actions.append(...channel());
     settings.replaceChildren(node('h3', own('title') + ' · ' + state.current), label,
-      node('p', own(state.can_install && phase !== 'by_hand' ? 'hint' : 'newsHint'), 'hint'));
+      node('p', own(byItself && phase !== 'by_hand' ? 'hint' : 'newsHint'), 'hint'));
     // Only where the system lets a running core pass from one program to the other.
-    if (state.can_install && state.handover_supported) {
+    if (byItself && state.handover_supported) {
       const keep = node('input');
       keep.type = 'checkbox';
       keep.checked = state.keep_connection;

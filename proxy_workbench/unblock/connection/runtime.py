@@ -117,6 +117,11 @@ class Ruled:
         """Whether it closes by a wish that is saved nowhere, see `SystemProxy.choices`."""
         return self.kill_switch or self.rule is not None and self.rule.unsaved()
 
+    @property
+    def unsaved(self):
+        """Whether it closes by a wish that is saved nowhere, see `SystemProxy.choices`."""
+        return self.kill_switch or self.rule is not None and self.rule.unsaved()
+
     def permitted(self, node, options):
         """Whether this server may carry the traffic. While a pair is being proved nobody but the question gets in."""
         return self.rule is None or bool(getattr(options, 'proving', '')) or self.rule.server(node, _route(options), bool(

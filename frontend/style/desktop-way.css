@@ -1,0 +1,3 @@
+/* Which browser goes past the connection on this Linux desktop */
+#page-unblock #ob-desktop-way { width: 100%; }
+@media (width < 768px) { #page-unblock #ob-desktop-way { margin-bottom: 14px; } }

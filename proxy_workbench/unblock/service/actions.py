@@ -18,7 +18,7 @@ import threading
 
 # noqa: F401  (they register more)
 from . import (
-    auto as service_auto, check as service_check, countries as service_countries, devices as service_devices,
+    auto as service_auto, check as service_check, countries as service_countries, desktop_way as service_desktop_way, devices as service_devices,
     files as service_files,
     game as service_game,
     guard as service_guard, many as service_many, moving as service_moving,
@@ -51,6 +51,8 @@ def state(service):
         from proxy_workbench.vpn.windows.hotspot import panel
         if spot := panel(service):
             result['tools']['winhot'] = spot.view()
+    if (way := service_desktop_way.view()) is not None:
+        result['desktop_way'] = way
     return result
 
 
