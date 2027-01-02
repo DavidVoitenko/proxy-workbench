@@ -138,6 +138,12 @@ class Page(unittest.TestCase):
         expect(example).to_contain_text('/v1/results?country=<code>&limit=50')
         self.assertNotIn(secret.inner_text(), example.inner_text())
         expect(self.page.locator('#keys-purpose')).to_have_attribute('placeholder', 'читает опубликованный список')
+        # Reloading after bootstrap must still pre-check read-only permissions.
+        self.page.reload()
+        expect(self.page.locator('#keys-create-card')).to_be_visible()
+        reloaded_ticked = self.page.evaluate("[...document.querySelectorAll('#keys-permissions [data-permission]')].filter(node => node.checked).map(node => node.value)")
+        self.assertTrue(reloaded_ticked)
+        self.assertEqual([name for name in reloaded_ticked if not name.startswith('read.')], [])
 
 
     def test_the_simple_check_page_shows_how_many_and_labels_multiple_countries(self):

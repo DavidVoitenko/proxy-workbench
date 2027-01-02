@@ -494,7 +494,7 @@ _SHARED = (
      'Файл не подходит: он пустой, неполный или повреждён. Попросите прислать его ещё раз.',
      'The file does not fit: it is empty, incomplete or damaged. Ask for it again.'),
     ('file_exists destination_exists output_exists', 'Такой файл или папка уже есть. Укажите другое имя.', 'This file or folder exists already. Give another name.'),
-    ('wizard_file_newer unsupported_version', 'Этот файл сделала более новая версия программы. Обновите программу и повторите.',
+    ('wizard_file_newer store_newer unsupported_version', 'Этот файл сделала более новая версия программы. Обновите программу и повторите.',
      'A newer version of the application made this file. Update the application and repeat.'),
     ('not_found', 'Здесь этого уже нет.', 'It is not here any more.'),
     ('unknown_client', 'Такого приложения в списке нет. Имена: proxy-workbench unblock share --help', 'This application is not in the list. The names: proxy-workbench unblock share --help'),
@@ -517,6 +517,8 @@ _SHARED = (
      'The change of the address did not finish. Look at the panel of the provider which addresses the server has.'),
     ('keychain_unavailable', 'В системе нет хранилища паролей, поэтому ключ доступа не сохранён. Передавайте его при каждом запуске.',
      'The system has no password store, so the access key was not saved. Give it at every start.'),
+    ('sudo_without_password_required', 'Этому пользователю нельзя настраивать сервер без пароля. Войдите как root или разрешите ему sudo без пароля.',
+     'This user may not set the server up without a password. Sign in as root, or allow sudo without a password for this user.'),
 )
 TEXT.update({code: (ru, en) for codes, ru, en in _SHARED for code in codes.split() if code not in TEXT})
 

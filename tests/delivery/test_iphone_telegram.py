@@ -102,6 +102,122 @@ class IphoneTelegramPageTests(unittest.TestCase):
         self.assertIn('html.is-telegram-miniapp .iphone-page .button.quiet {', self.css)
         self.assertIn('border: 1px solid var(--pw-line-strong);', self.css)
 
+    def test_iphone_js_shows_country_select_when_country_query_is_set(self):
+        web.node_ok(r"""
+const assert = require('node:assert/strict');
+function runWithSearch(search) {
+  const nodes = new Map();
+  const makeNode = (id, hidden = false) => {
+    const el = {
+      id, hidden, disabled: false, open: false, checked: false, value: '', textContent: '', innerHTML: '', href: '',
+      dataset: {}, options: [], children: [], listeners: {}, style: { setProperty() {} },
+      classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
+      addEventListener(name, fn) { (this.listeners[name] ||= []).push(fn); },
+      removeEventListener() {},
+      setAttribute() {},
+      removeAttribute() {},
+      getAttribute() { return ''; },
+      replaceChildren(...items) { this.children = items; },
+      before() {},
+      querySelector() { return null; },
+      querySelectorAll() { return []; },
+    };
+    nodes.set(id, el);
+    return el;
+  };
+  for (const id of ['ip-country', 'ip-country-label', 'ip-mirror-hint', 'ip-mirror-box', 'ip-load']) makeNode(id, true);
+  makeNode('ip-mirror', false);
+  const mainEl = makeNode('main', false);
+  mainEl.dataset = { lang: 'en' };
+  const i18nEl = makeNode('iphone-i18n', false);
+  i18nEl.textContent = JSON.stringify({
+    country_default: 'All countries', country_load: 'Load', status_loading: 'Loading',
+    btn_add: 'Add {app}', btn_install: 'Install {app}', add_note_browser: '{app}',
+    profile_auto_note: '', singbox_import: '', singbox_first: '', singbox_start: '', singbox_ondemand: '',
+  });
+  const mirror = nodes.get('ip-mirror');
+  const countrySelect = nodes.get('ip-country');
+  countrySelect.disabled = true;
+  const countryLabelEl = nodes.get('ip-country-label');
+  const document = {
+    documentElement: { lang: 'en', dataset: {}, style: { setProperty() {} }, classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } } },
+    getElementById(id) { return nodes.get(id) || makeNode(id, false); },
+    querySelector(sel) { return sel === 'main.iphone-page' ? mainEl : null; },
+    querySelectorAll() { return []; },
+    addEventListener() {},
+  };
+  const window = {
+    location: { search, hash: '', href: 'https://local.test/iphone.html' + search, origin: 'https://local.test', pathname: '/iphone.html' },
+    history: { replaceState() {} },
+    addEventListener() {},
+    removeEventListener() {},
+  };
+  globalThis.document = document;
+  globalThis.window = window;
+  globalThis.location = window.location;
+  globalThis.history = window.history;
+  globalThis.navigator = { language: 'en' };
+  globalThis.Option = function(text, value) { this.text = text; this.value = value; };
+  globalThis.URLSearchParams = URLSearchParams;
+  globalThis.AbortController = AbortController;
+  globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
+  const src = require('node:fs').readFileSync('docs/iphone.js', 'utf8');
+  eval(src);
+  const initial = { selectHidden: countrySelect.hidden, labelHidden: countryLabelEl.hidden, value: countrySelect.value };
+  mirror.checked = true;
+  for (const fn of mirror.listeners.change || []) fn();
+  const afterMirror = { selectHidden: countrySelect.hidden, labelHidden: countryLabelEl.hidden, value: countrySelect.value };
+  return { initial, afterMirror };
+}
+const withDe = runWithSearch('?country=DE');
+assert.equal(withDe.initial.selectHidden, false, 'country select should be visible for ?country=DE');
+assert.equal(withDe.initial.labelHidden, false, 'country label should be visible for ?country=DE');
+assert.equal(withDe.initial.value, 'DE', 'country select should hold DE for ?country=DE');
+assert.equal(withDe.afterMirror.selectHidden, false, 'country select should stay visible for ?country=DE after mirror switch');
+assert.equal(withDe.afterMirror.labelHidden, false, 'country label should stay visible for ?country=DE after mirror switch');
+assert.equal(withDe.afterMirror.value, 'DE', 'country select should keep DE after mirror switch');
+const withoutCountry = runWithSearch('');
+assert.equal(withoutCountry.initial.selectHidden, true, 'country select should stay hidden without ?country=');
+assert.equal(withoutCountry.initial.labelHidden, true, 'country label should stay hidden without ?country=');
+""")
+
+    def test_telegram_miniapp_latency_survives_intl_unit_error(self):
+        app_path = ROOT / 'packaging/telegram-bot/app/app.js'
+        sls_path = ROOT / 'packaging/telegram-bot/serverless/static/app.js'
+        self.assertEqual(app_path.read_text(encoding='utf-8'), sls_path.read_text(encoding='utf-8'))
+        slice_src = web.js_slice('function countries(data)', 'function proxy(', app_path.read_text(encoding='utf-8'))
+        # Verify both copies handle Intl.NumberFormat throwing RangeError for style: 'unit'.
+        web.node_ok(slice_src + r"""
+const assert = require('node:assert/strict');
+const RealNF = Intl.NumberFormat;
+Intl.NumberFormat = function(locale, opts) {
+  if (opts && opts.style === 'unit') throw new RangeError('unit style unsupported');
+  return new RealNF(locale, opts);
+};
+const el = (tag, cls, ...children) => ({ tag, cls, children, dataset: {}, style: {}, append(...c) { this.children.push(...c); }, replaceChildren(...c) { this.children = c; } });
+const named = (node) => node;
+const toggle = (node) => node;
+const btn = (cls, fn, ...children) => el('button', cls, ...children);
+const icon = () => el('svg', 'icon');
+const external = () => el('a', 'ext');
+const status = (text) => el('p', 'status', text);
+const flag = (cc) => cc;
+const countryName = (lang, cc) => cc;
+const matches = () => true;
+const fuzzyMatches = () => true;
+const touch = () => {};
+const go = () => {};
+const main = el('main', '');
+main.insertBefore = (node) => main.children.push(node);
+const u = { lang: 'en', search: 'Search', favorites: 'Favorites', all: 'All', servers: '{n} servers', countryHint: '', no_countries: '', missing: '', labels: { country: 'Country', desktop: 'Desktop' }, guides: { country: { url: '' } } };
+let filter = '', favoritesOnly = false, device = 'iphone', selected = 'ALL';
+const favorites = new Set();
+const textOf = node => typeof node === 'string' ? node : (node.children || []).map(textOf).join(' ');
+countries({ countries: new Map([['DE', 3]]), latency: { DE: 42 } });
+const rendered = textOf(main);
+assert.ok(rendered.includes('42 ms'), 'Expected fallback latency text, got: ' + rendered);
+""")
+
     def test_no_filter_ends_the_variable_early(self):
         # Liquid stops at the first "}}" or "}" inside quotes, and then the whole site is not built.
         for tag in re.findall(r'\{\{.*?\}\}', (DOCS / '_layouts/iphone.html').read_text(encoding='utf-8')):

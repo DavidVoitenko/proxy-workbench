@@ -91,6 +91,9 @@ class Release:
                 return None
         return None
 
+    def _spare_ready(self):
+        return spare_note.configured() or bool(self._publisher_key())
+
     def _open_mirror(self, client, url, expected_host, headers=None):
         """Strict fetch from one mirror host. Never follows cross-host redirects."""
         parts = urlsplit(url)
@@ -200,7 +203,10 @@ class Release:
         One place can tell about the files of another, so the note of jsDelivr is enough while the branch is still old.
         """
         import httpx
+        spare_ready = self._spare_ready()
         for kind, base_url in self._fallback_origins:
+            if kind in spare_note.HOLDERS and not spare_ready:
+                continue
             key = kind, base_url.rstrip('/')
             if key not in self._notes:
                 try:
@@ -362,9 +368,12 @@ class Release:
         # A place that is behind has a right signature as well. So all of them are asked, and the newest one counts,
         # unless another place says that this version was taken back.
         saw_bad, answers = False, []
+        spare_ready = self._spare_ready()
         try:
             with self._client(proxy) as client:
                 for kind, base_url in self._fallback_origins:
+                    if kind in spare_note.HOLDERS and not spare_ready:
+                        continue
                     try:
                         version, verified, used_base = self._catalog_from_mirror(client, kind, base_url)
                     except Problem as exc:
@@ -445,13 +454,25 @@ class Release:
         except ValueError:
             raise Problem('bad_release') from None
         saw_checksum = saw_bad = False
+        collected = []
+        spare_ready = self._spare_ready()
         try:
             with self._client(proxy) as client:
                 for kind, base_url in self._fallback_origins:
+                    if kind in spare_note.HOLDERS and not spare_ready:
+                        continue
+                    base_key = base_url.rstrip('/')
                     try:
                         cached = self._mirror_catalog
+                        known_note = self._notes.get((kind, base_key))
                         if cached and cached[0] == version and cached[2] == kind:
                             _, verified, _, host, used_base = cached
+                        elif known_note is not None:
+                            host = (urlsplit(base_url).hostname or kind).lower()
+                            used_base = base_key
+                            verified = ({name: SimpleNamespace(version=f.version, sha256=f.sha256)
+                                         for name, f in known_note.files.items()}
+                                        if known_note.version == version and known_note.files else {})
                         else:
                             _, verified, used_base = self._catalog_from_mirror(client, kind, base_url, version=version)
                             host = (urlsplit(base_url).hostname or kind).lower()
@@ -461,7 +482,7 @@ class Release:
                         # The note has them under its signature, so there is nothing to compare.
                         parsed = urlsplit(used_base)
                         try:
-                            sums_text = None if (kind, base_url.rstrip('/')) in self._notes else self._mirror_text(
+                            sums_text = None if (kind, base_key) in self._notes else self._mirror_text(
                                 client, f'{used_base}/{INDEX}', parsed.netloc, MAX_INDEX)
                         except Problem as exc:
                             if exc.code == 'not_ready':
@@ -473,10 +494,7 @@ class Release:
                             for name, candidate in verified.items():
                                 if name in mirror_sums and mirror_sums[name] != candidate.sha256:
                                     raise Problem('wrong_checksum')
-                        self._mirror_catalog = (version, verified, kind, host, used_base)
-                        self.last_source = (kind, host)
-                        self.last_verified = 'ed25519'
-                        return {name: candidate.sha256 for name, candidate in verified.items()}
+                        collected.append((kind, base_key, verified, host, used_base))
                     except Problem as exc:
                         if exc.code == 'wrong_checksum':
                             saw_checksum = True
@@ -487,6 +505,19 @@ class Release:
                         continue
         except (httpx.HTTPError, OSError):
             pass
+        floor = max(rollout.spare_made(self.data), max((note.made for note in self._notes.values()), default=0))
+        if floor > 0:
+            rollout.observe_spare_made(self.data, floor)
+        if rollout.stopped(self.data, version):
+            raise Problem('not_ready')
+        for kind, base_key, verified, host, used_base in collected:
+            note = self._notes.get((kind, base_key))
+            if note is not None and note.made < floor:
+                continue
+            self._mirror_catalog = (version, verified, kind, host, used_base)
+            self.last_source = (kind, host)
+            self.last_verified = 'ed25519'
+            return {name: candidate.sha256 for name, candidate in verified.items()}
         if saw_checksum:
             raise Problem('wrong_checksum')
         if saw_bad:
@@ -497,6 +528,8 @@ class Release:
         """A build with a built-in publisher key wants the signature of that key as well."""
         import httpx
         from proxy_workbench.delivery import update_preflight as check
+        if rollout.stopped(self.data, version):
+            raise Problem('not_ready')
         if check._BUILTIN_PUBLISHER is None and not (self._fallback_origins and self._mirror_catalog and self._mirror_catalog[0] == version):
             return
         if self._mirror_catalog and self._mirror_catalog[0] == version:
@@ -526,8 +559,12 @@ class Release:
             self._proved = version, name, digest
             return
         saw_bad = False
+        collected = []
+        spare_ready = self._spare_ready()
         with self._client(proxy) as client:
             for kind, base_url in self._fallback_origins:
+                if kind in spare_note.HOLDERS and not spare_ready:
+                    continue
                 try:
                     _, verified, used_base = self._catalog_from_mirror(client, kind, base_url, version=version)
                 except Problem as exc:
@@ -539,10 +576,21 @@ class Release:
                 candidate = verified.get(name)
                 if candidate is not None and (candidate.version, candidate.sha256) == (version, digest):
                     host = (urlsplit(base_url).hostname or kind).lower()
-                    self._mirror_catalog = (version, verified, kind, host, used_base)
-                    self._proved = version, name, digest
-                    return
-                saw_bad = True
+                    collected.append((kind, base_url.rstrip('/'), verified, host, used_base))
+                else:
+                    saw_bad = True
+        floor = max(rollout.spare_made(self.data), max((note.made for note in self._notes.values()), default=0))
+        if floor > 0:
+            rollout.observe_spare_made(self.data, floor)
+        if rollout.stopped(self.data, version):
+            raise Problem('not_ready')
+        for kind, base_key, verified, host, used_base in collected:
+            note = self._notes.get((kind, base_key))
+            if note is not None and note.made < floor:
+                continue
+            self._mirror_catalog = (version, verified, kind, host, used_base)
+            self._proved = version, name, digest
+            return
         raise Problem('not_signed') if saw_bad else primary_err
 
     def fetch(self, version, name, digest, folder, *, proxy=None, active=lambda: None, progress=lambda share: None):
@@ -579,6 +627,8 @@ class Release:
             saw_bad, spare = False, folder / (name + '.spare')
             with self._client(proxy) as client:
                 places, pieces = self._pieces(client, version, name, digest)
+            if rollout.stopped(self.data, version):
+                raise Problem('not_ready')
             if places:
                 try:
                     kind, host, _ = self._collect(places, pieces, spare, proxy, active, progress)
@@ -598,8 +648,9 @@ class Release:
             for kind, base_url in self._fallback_origins:
                 base = base_url.rstrip('/')
                 parsed = urlsplit(base)
-                if parsed.scheme != self._scheme or not parsed.netloc or self._notes and kind != 'custom':
-                    continue                    # The note says who has files. Only a person's own place may have others.
+                if (parsed.scheme != self._scheme or not parsed.netloc
+                        or (kind in spare_note.HOLDERS and (self._notes or not self._publisher_key()))):
+                    continue                    # Built-in spare places serve signed notes and commit pieces only.
                 for url in (f'{base}/v{version}/{name}', f'{base}/{name}'):
                     spare.unlink(missing_ok=True)
                     try:
@@ -658,10 +709,15 @@ class Release:
                     raise Problem('bad_release')
                 if response.status_code == 200:
                     have = 0
-                elif not response.headers.get('content-range', '').startswith(f'bytes {have}-'):
+                elif have == 0 or not response.headers.get('content-range', '').startswith(f'bytes {have}-'):
                     raise Problem('bad_release')
                 length = response.headers.get('content-length', '')
-                total = have + int(length) if length.isdecimal() else 0
+                if length:
+                    if not (length.isascii() and length.isdigit() and len(length) <= 12):
+                        raise Problem('bad_release')
+                    total = have + int(length)
+                else:
+                    total = 0
                 if total > max_bytes or have > max_bytes:
                     raise Problem('bad_release')
                 needed = 3 * total - have + RESERVE if total else max_bytes + RESERVE
@@ -700,6 +756,29 @@ def _is(raw, piece):
     return len(raw) == piece.size and hashlib.sha256(raw).hexdigest() == piece.sha256
 
 
-def file_digest(path):
-    with Path(path).open('rb') as stream:
-        return hashlib.file_digest(stream, 'sha256').hexdigest()
+def file_digest(path, *, limit=MAX_FILE):
+    try:
+        checked = local_files.local_path(path)
+        info = checked.lstat()
+    except (OSError, ValueError):
+        raise Problem('not_writable') from None
+    if not paths.regular_file(info) or info.st_nlink != 1:
+        raise Problem('not_writable')
+    if info.st_size > limit:
+        raise Problem('wrong_checksum')
+    flags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
+    try:
+        fd = os.open(checked, flags)
+    except OSError:
+        raise Problem('not_writable') from None
+    digest, total = hashlib.sha256(), 0
+    with os.fdopen(fd, 'rb') as stream:
+        opened = os.fstat(stream.fileno())
+        if not paths.regular_file(opened) or opened.st_nlink != 1 or not os.path.samestat(info, opened):
+            raise Problem('not_writable')
+        while block := stream.read(desktop.READ_CHUNK):
+            total += len(block)
+            if total > limit:
+                raise Problem('wrong_checksum')
+            digest.update(block)
+    return digest.hexdigest()

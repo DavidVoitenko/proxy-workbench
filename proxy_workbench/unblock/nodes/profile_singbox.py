@@ -415,12 +415,14 @@ def _plain_proxy(node, options, first):
     return dict(result, **_tls(node, options, first))
 
 
-def _wireguard(node, options, first):
+def _wireguard(node, options, first, release=(0, 0)):
     given = node.options
     if given.get('amnezia-wg-option'):
         raise UnblockError('unsupported_amnezia')
     peer = {'address': node.server, 'port': node.port, 'public_key': given['public-key'],
             'allowed_ips': list(given.get('allowed-ips') or ('0.0.0.0/0', '::/0'))}
+    if release >= _OLD_GONE and not (_EVERYTHING <= set(peer['allowed_ips'])):
+        raise UnblockError('unsupported_field', 'allowed-ips')
     if given.get('pre-shared-key'):
         peer['pre_shared_key'] = given['pre-shared-key']
     if given.get('persistent-keepalive'):
@@ -466,7 +468,7 @@ _CONVERTERS = {'vless': _v2ray, 'vmess': _v2ray, 'trojan': _v2ray, 'ss': _shadow
                **dict.fromkeys(('ssr', 'snell', 'mieru', 'openvpn', 'trusttunnel', 'shadowquic', 'sudoku'), _absent)}
 
 
-def _convert(link, options, taken, target_114=False):
+def _convert(link, options, taken, target_114=False, release=(0, 0)):
     """The outbound of one node and, for ShadowTLS, the second one it goes through."""
     node, given = link.node, link.node.options
     if profile.is_local(node.server):
@@ -482,6 +484,8 @@ def _convert(link, options, taken, target_114=False):
             body = _naive(node, options, link.via is None)
         elif target_114 and node.kind == 'hysteria2':
             body = _hysteria2(node, options, link.via is None, target_114=True)
+        elif node.kind == 'wireguard':
+            body = _wireguard(node, options, link.via is None, release=release)
         else:
             body = _CONVERTERS[node.kind](node, options, link.via is None)
     except UnblockError:
@@ -644,10 +648,14 @@ _SPLIT = (('fragment', 'record_fragment'), ('tls_fragment', 'tls_record_fragment
 _EVERYTHING = {'0.0.0.0/0', '::/0'}
 
 
+def _release(version):
+    match = re.match(r'^v?(\d+)\.(\d+)', version) if isinstance(version, str) else None
+    return (int(match[1]), int(match[2])) if match else (0, 0)
+
+
 def _reworded(config, version):
     """The same profile in the words of this version."""
-    match = re.match(r'^v?(\d+)\.(\d+)', version) if isinstance(version, str) else None
-    release = (int(match[1]), int(match[2])) if match else (0, 0)
+    release = _release(version)
     if release < _NEW_WORDS:
         return config
     places = [item['tls'] for item in config['outbounds'] if 'tls' in item] + config['route']['rules']
@@ -678,10 +686,11 @@ def build(nodes, options, *, target_114=False, version=None) -> Rendered:
             *profile.targets(options.domains), options.apps):
         raise UnblockError('domains_required')          # also when only programs of a computer are listed
     taken = {link.name for link in route.links}
+    release = _release(version)
     under_wireguard = {link.via for link in route.links if link.node.kind == 'wireguard'}
     for link in route.links:
         try:
-            parts = _convert(link, options, taken, target_114)
+            parts = _convert(link, options, taken, target_114, release=release)
         except UnblockError as exc:
             if options.chain:       # a shorter chain would be a different promise
                 raise UnblockError('chain_unsupported', exc.code) from None
@@ -694,7 +703,7 @@ def build(nodes, options, *, target_114=False, version=None) -> Rendered:
     missing = {item.name for item in skipped}
     exits = [name for name in route.exits if name not in missing]
     if not exits and (skipped or options.desync_port is None or options.mode != 'blocked'):
-        raise UnblockError('nothing_supported' if skipped else 'no_nodes')
+        raise UnblockError('nothing_supported', skipped[0].code) if skipped else UnblockError('no_nodes')
     groups = []
     if exits:
         automatic, interval = options.strategy != 'manual', options.interval

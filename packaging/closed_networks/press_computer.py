@@ -43,27 +43,35 @@ class Program:
     def __init__(self, seat, data):
         self.seat, address = seat, data / 'gui-address.json'
         address.unlink(missing_ok=True)
+        self.process = None
         self.log = open(seat / 'application.log', 'ab')
-        self.process = subprocess.Popen([sys.executable, '-m', 'proxy_workbench', '--no-browser', '--no-tray', '--port', '0', '--data', str(data),
-                                         '--api-port', '0', '--gateway-port', '0'], stdout=self.log, stderr=subprocess.STDOUT, cwd=data)
-        end = time.monotonic() + 60
-        while True:
-            try:
-                self.page = Page(json.loads(address.read_text())['port'])
-                break
-            except (OSError, ValueError, KeyError):
-                if self.process.poll() is not None or time.monotonic() > end:
-                    raise SystemExit('the application does not start:\n' + (seat / 'application.log').read_text()[-3000:]) from None
-                time.sleep(.2)
+        try:
+            self.process = subprocess.Popen([sys.executable, '-m', 'proxy_workbench', '--no-browser', '--no-tray', '--port', '0', '--data', str(data),
+                                             '--api-port', '0', '--gateway-port', '0'], stdout=self.log, stderr=subprocess.STDOUT, cwd=data)
+            end = time.monotonic() + 60
+            while True:
+                try:
+                    self.page = Page(json.loads(address.read_text())['port'])
+                    break
+                except (OSError, ValueError, KeyError):
+                    if self.process.poll() is not None or time.monotonic() > end:
+                        raise SystemExit('the application does not start:\n' + (seat / 'application.log').read_text()[-3000:]) from None
+                    time.sleep(.2)
+        except BaseException:
+            self.close()
+            raise
 
     def close(self):
-        self.process.send_signal(signal.SIGTERM)
-        try:
-            self.process.wait(10)
-        except subprocess.TimeoutExpired:
-            self.process.kill()
-            self.process.wait()
-        self.log.close()
+        process, self.process = self.process, None
+        if process is not None:
+            process.send_signal(signal.SIGTERM)
+            try:
+                process.wait(10)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
+        if not self.log.closed:
+            self.log.close()
 
 
 def press(page, order, result):

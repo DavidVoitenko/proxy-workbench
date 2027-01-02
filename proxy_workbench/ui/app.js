@@ -570,7 +570,7 @@ const messages = {
     'check.connectTimeoutHint': 'Dead addresses fail sooner; the full request still gets the main timeout.',
     'check.failFast': 'Stop early when a proxy can no longer pass',
     'check.checkCertificates': 'Check certificates of other sites',
-    'check.checkCertificatesHint': "For public lists. Your own lists are left out, because each connection there may cost you money.",
+    'check.checkCertificatesHint': "Applies to the list chosen in Scan; turn it off for paid lists where each connection costs money. In “My proxies” it is off by default.",
     'results.certNotCompared': 'Certificates not compared',
     'results.certNotComparedHint': 'This SOCKS4 proxy does not accept site names, so the app could not check its certificates.',
     'check.failFastHint': 'Skips the remaining attempts once the success threshold is out of reach. Much faster on big lists.',
@@ -5783,7 +5783,7 @@ const messages = {
     'whatsNew.home.title': "Home computer and Minecraft by invitation",
     'whatsNew.home.text': "Open one port of your home computer or a Minecraft world by a single invitation that ends at the hour you choose.",
     'whatsNew.phonetv.title': "TV or console through this computer",
-    'whatsNew.phonetv.text': "Enter three numbers on a TV or game console to send all of its traffic, including games and voice, through this computer’s VPN.",
+    'whatsNew.phonetv.text': "Enter four numbers on a TV or game console to send all of its traffic, including games and voice, through this computer’s VPN.",
     'whatsNew.closednets.title': "Connections for closed networks",
     'whatsNew.closednets.text': "Choose stronger ways to get online when ordinary VPN servers do not answer in your network.",
     'workspace.links.title': "Proxy Workbench online",
@@ -13854,7 +13854,7 @@ const messages = {
     'check.connectTimeoutHint': 'Мёртвые адреса отсеиваются быстрее; на весь запрос по-прежнему действует основной таймаут.',
     'check.failFast': 'Досрочно отбраковывать безнадёжные прокси',
     'check.checkCertificates': 'Проверять сертификаты других сайтов',
-    'check.checkCertificatesHint': "Для публичных списков. Ваши собственные списки не трогаем: там каждое соединение может стоить вам денег.",
+    'check.checkCertificatesHint': "Действует для выбранного в «Проверке» списка; выключите для платных списков, где каждое соединение стоит денег. В «Моих прокси» проверка выключена по умолчанию.",
     'results.certNotCompared': 'Сертификаты не сверены',
     'results.certNotComparedHint': 'Этот прокси SOCKS4 не принимает имена сайтов, поэтому программа не смогла сверить его сертификаты.',
     'check.failFastHint': 'Оставшиеся попытки пропускаются, когда порог успешности уже недостижим. Сильно ускоряет большие списки.',
@@ -19067,7 +19067,7 @@ const messages = {
     'whatsNew.home.title': "Домашний компьютер и Minecraft по приглашению",
     'whatsNew.home.text': "Открывайте один порт домашнего компьютера или мир Minecraft по одному приглашению, которое закрывается в выбранный час.",
     'whatsNew.phonetv.title': "Телевизор или приставка через компьютер",
-    'whatsNew.phonetv.text': "Введите на телевизоре или приставке три числа, чтобы весь трафик, вместе с играми и голосом, шёл через VPN этого компьютера.",
+    'whatsNew.phonetv.text': "Введите на телевизоре или приставке четыре числа, чтобы весь трафик, вместе с играми и голосом, шёл через VPN этого компьютера.",
     'whatsNew.closednets.title': "Подключение в закрытых сетях",
     'whatsNew.closednets.text': "Выбирайте усиленные способы подключения, когда обычные серверы VPN не отвечают в вашей сети.",
     'workspace.links.title': "Proxy Workbench в сети",
@@ -26950,7 +26950,7 @@ function failureDescription(code, action=false) {
 
 // What an adapter of a list says is long and exact. For a person these are a few cases, and each has its next step.
 const sourceKeys = [
-  [/^SOURCE_ROBOTS_/, 'error.sourceRules'], [/^SOURCE_(?:QUARANTINED|BACKOFF)$/, 'error.sourcePause'], [/^SOURCE_REDIRECT_/, 'error.sourceMoved'],
+  [/^SOURCE_ROBOTS_DISALLOWED$/, 'error.sourceRules'], [/^SOURCE_(?:QUARANTINED|BACKOFF)$/, 'error.sourcePause'], [/^SOURCE_REDIRECT_/, 'error.sourceMoved'],
   [/^SOURCE_(?:\w+_BUDGET|\w+_LIMIT|\w+_DEPTH|STRING_TOO_LARGE)$/, 'error.limit'], [/^SOURCE_(?:DEADLINE|TIMEOUT)$/, 'error.sourceSlow'],
   [/^SOURCE_(?:UNAVAILABLE|HTTP_ERROR|DNS_ERROR|TLS_ERROR|RATE_LIMITED|URL_INVALID|TRUNCATED|NEVER_FETCHED)$/, ''], [/^SOURCE_/, 'error.sourceFormat']
 ];
@@ -26958,6 +26958,7 @@ const sourceKeys = [
 function serverCodeText(code) {
   if (typeof code !== 'string' || code.length > 64) return '';
   if (code === 'E_SCOPE_DENYLIST') code = 'SCOPE_DENYLIST';
+  if (code === 'SOURCE_ROBOTS_UNAVAILABLE') code = 'SOURCE_UNAVAILABLE';
   if (Object.hasOwn(serverErrorKeys, code)) return t(serverErrorKeys[code]);
   const advice = (reason, tip = reason) => t('targetHealth.' + reason) + ' · ' + t('targetHealth.tip.' + tip);
   if (/^HTTP_[345]\d\d$/.test(code)) {
@@ -48686,7 +48687,9 @@ function renderPermissions(view) {
   keysState.permissions = view.permissions || [];
   const grid = $('keys-permissions');
   if (!grid) return;
-  const selected = new Set(selectedPermissions());
+  const firstBootstrapped = !keysState.permissionsReady && view.bootstrapped && !grid.querySelectorAll('[data-permission]').length;
+  const selected = new Set(firstBootstrapped ? (view.read_permissions || ['read.results']) : selectedPermissions());
+  if (view.bootstrapped) keysState.permissionsReady = true;
   const buckets = [
     {label: 'read.*', items: view.read_permissions || []},
     {label: 'write.*', items: view.write_permissions || []},
@@ -51600,7 +51603,7 @@ $('help-write-us')?.addEventListener('click', () => reportProblem('help', {press
     }
   }).catch(() => {});
 })();
-// In-app "What is new" page: shows up to eight highlights from /whats-new.json with a "Show" button
+// In-app "What is new" page: shows up to twelve highlights from /whats-new.json with a "Show" button
 // that jumps straight to each place without turning anything on. Never opens by itself.
 const whatsNew = (() => {
   const dialog = $('wn-dialog');
@@ -51608,7 +51611,7 @@ const whatsNew = (() => {
   const STORE_KEY = 'proxy-workbench-whats-new-v1';
   const PENDING = 'pending:' + PRODUCT_VERSION;
   const SEEN = 'seen:' + PRODUCT_VERSION;
-  const MAX_ITEMS = 8;
+  const MAX_ITEMS = 12;
   const listEl = $('wn-list'), emptyEl = $('wn-empty'), titleEl = $('wn-title'), allEl = $('wn-all');
   const TONES = new Set(['green', 'amber', 'blue', 'violet', 'rose']);
   let catalog = null, catalogFailed = false, loading = null, opener = null, restoreFocus = true;

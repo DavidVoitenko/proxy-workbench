@@ -37,6 +37,51 @@ KEYS = ('UNSET_SPARE_KEY_PRIMARY',
 HOLDERS = ('github_raw', 'jsdelivr')
 
 _HEX64 = re.compile(r'[0-9a-f]{64}')
+_ED_P = (1 << 255) - 19
+_ED_D = (-121665 * pow(121666, -1, _ED_P)) % _ED_P
+_ED_SQRT_M1 = pow(2, (_ED_P - 1) // 4, _ED_P)
+
+
+def _ed_add(a, b):
+    p = _ED_P
+    low = ((a[1] - a[0]) * (b[1] - b[0])) % p
+    high = ((a[1] + a[0]) * (b[1] + b[0])) % p
+    c = (a[3] * b[3] * _ED_D * 2) % p
+    d = (a[2] * b[2] * 2) % p
+    e = (high - low) % p
+    f = (d - c) % p
+    g = (d + c) % p
+    h = (high + low) % p
+    return ((e * f) % p, (g * h) % p, (f * g) % p, (e * h) % p)
+
+
+def _valid_public_hex(key):
+    if type(key) is not str or not _HEX64.fullmatch(key):
+        return False
+    raw = bytes.fromhex(key)
+    p = _ED_P
+    y = int.from_bytes(raw, 'little') & ((1 << 255) - 1)
+    if y >= p:
+        return False
+    sign = raw[31] >> 7
+    y2 = (y * y) % p
+    x2 = ((y2 - 1) * pow((_ED_D * y2 + 1) % p, -1, p)) % p
+    if x2 == 0:
+        if sign:
+            return False
+        x = 0
+    else:
+        x = pow(x2, (p + 3) // 8, p)
+        if (x * x) % p != x2:
+            x = (x * _ED_SQRT_M1) % p
+        if (x * x) % p != x2:
+            return False
+        if (x & 1) != sign:
+            x = p - x
+    pt = (x, y, 1, (x * y) % p)
+    for _ in range(3):
+        pt = _ed_add(pt, pt)
+    return not (pt[0] == 0 and pt[1] == pt[2])
 
 _VERSION = re.compile(r'(?:0|[1-9][0-9]{0,8})(?:\.(?:0|[1-9][0-9]{0,8})){2}')
 _FILE = re.compile(r'[A-Za-z0-9_][A-Za-z0-9._-]{0,118}[A-Za-z0-9]')
@@ -149,6 +194,8 @@ def release_ready(keys=None):
     if any(key in list_keys for key in keys):
         return False
     for key in keys:
+        if not _valid_public_hex(key):
+            return False
         try:
             Ed25519PublicKey.from_public_bytes(bytes.fromhex(key))
         except ValueError:
@@ -159,7 +206,9 @@ def release_ready(keys=None):
 def _keys(keys):
     if keys is None:
         keys = KEYS
-    return [bytes.fromhex(key) for key in keys if type(key) is str and _HEX64.fullmatch(key)]
+    if not configured(keys):
+        return []
+    return [bytes.fromhex(key) for key in keys]
 
 
 def verified(purpose, message, signature, keys=None):
