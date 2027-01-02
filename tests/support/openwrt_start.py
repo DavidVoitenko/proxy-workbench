@@ -342,6 +342,7 @@ class Home:
         for home in ('phone', 'printer'):
             subprocess.Popen(['ip', 'netns', 'exec', home, sys.executable, '-m', 'http.server', '8000', '--bind', '::', '--directory',
                               str(self.folder / 'www')], stdout=log, stderr=log)
+        subprocess.Popen(['ip', 'netns', 'exec', 'printer', sys.executable, __file__, 'printer'], stdout=log, stderr=log)
         self.wait('the internet of the test', lambda: (self.folder / 'internet-ready').exists(), 20)
         self.start_router()
 
@@ -520,7 +521,8 @@ class Home:
         """The firewall without counters, the routing rules and the routes."""
         text = self.router('nft -s -t list ruleset; for f in -4 -6; do ip $f rule; ip $f route show table all | sort; done; '
                            'uci show firewall; uci show network; ip -o link | cut -d: -f2 | cut -d@ -f1')
-        return '\n'.join(line.split(' expires')[0].rstrip() for line in text.splitlines())
+        # The bridge of the home has a new card in the container after every start, and so a new address of its own.
+        return '\n'.join(line.split(' expires')[0].rstrip() for line in text.splitlines() if not line.startswith('local fe80:'))
 
     def same_rules(self, before):
         import difflib
@@ -734,7 +736,7 @@ class Home:
 
         print('A new start of the service', flush=True)
         since = time.time()
-        with self.busy_phone():
+        with self.busy_phone(), self.open_lines():
             self.router('/etc/init.d/proxy-workbench-vpn restart')
             self.wait_state('connected', 60)
         self.tunnel_works()
@@ -743,7 +745,7 @@ class Home:
         if self.newer:
             print('A newer version of the package while the phone is in use', flush=True)
             since = time.time()
-            with self.busy_phone():
+            with self.busy_phone(), self.open_lines():
                 self.put_in(self.newer)
                 self.wait_state('connected', 120)
             self.tunnel_works()
@@ -822,8 +824,9 @@ class Home:
         self.opens(VPN)                                         # The VPN goes on meanwhile.
         self.wait('the answer of the server', lambda: self.status()['own']['check']['state'] == 'works', 60)
         assert self.status()['own']['check']['country'] == 'NL' and self.status()['own']['saved'] is False
-        assert self.call('use_server')['ok'] is True
-        self.wait_state('connected', 120)
+        with self.open_lines():
+            assert self.call('use_server')['ok'] is True
+            self.wait_state('connected', 120)
         status = self.status()
         assert (status['runtime']['source'], status['runtime']['server_label']) == ('own', 'Дом \U0001F1F3\U0001F1F1'), status
         assert status['own']['saved'] is True and status['own']['check'] is None, status
@@ -864,6 +867,18 @@ class Home:
 
     def busy_phone(self):
         return BusyPhone(self)
+
+    @contextlib.contextmanager
+    def open_lines(self):
+        """Two connections that stay open at home: from the phone to the router and through it to the printer."""
+        client = subprocess.Popen(['ip', 'netns', 'exec', 'phone', sys.executable, __file__, 'lines'], stdin=subprocess.PIPE,
+                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        assert client.stdout.readline() == 'open\n'
+        try:
+            yield
+        finally:
+            said = client.communicate('\n', timeout=30)[0]
+        assert said == 'whole\n', f'a connection at home has broken: {said}'
 
     def trouble(self):
         print(self.router('''cat /tmp/run/proxy-workbench-vpn/state.json; ls -la /tmp/run/proxy-workbench-vpn /etc/rc.d; ps w
@@ -989,6 +1004,36 @@ def ask_for_an_address(device, card, name):
     print(socket.inet_ntoa(address))
 
 
+def answer_lines():
+    """On the printer: everything comes back."""
+    with socket.create_server(('', 7007)) as server:
+        while True:
+            line, _ = server.accept()
+            threading.Thread(target=lambda line=line: [line.sendall(part) for part in iter(lambda: line.recv(4096), b'')], daemon=True).start()
+
+
+def keep_lines_open():
+    """On the phone: one connection to the page of the router and one to the printer, both in use all the time."""
+    import http.client
+    stop = threading.Event()
+    threading.Thread(target=lambda: (sys.stdin.readline(), stop.set()), daemon=True).start()
+    router = http.client.HTTPConnection(f'{LAN}.1', timeout=8)
+    router.connect()
+    first = router.sock
+    with socket.create_connection((DEVICES['printer'][0], 7007), timeout=8) as printer:
+        print('open', flush=True)
+        while not stop.is_set():
+            router.request('GET', '/index.html')
+            router.getresponse().read()
+            if router.sock is not first:
+                raise SystemExit('the router has closed the line')
+            printer.sendall(b'still there?')
+            if not printer.recv(4096):
+                raise SystemExit('the printer has closed the line')
+            time.sleep(0.02)
+    print('whole')
+
+
 def files_for_a_disk(folder, key):
     """What the image builder puts into the official system: the network of this home and a key to log in."""
     for name, text in (('config/network', NETWORK % {'lan': 'eth0', 'wan': 'eth1', 'rooms': 'eth2'}), ('config/system', SYSTEM),
@@ -1009,6 +1054,9 @@ def main():
         return
     if sys.argv[1:2] == ['files']:
         files_for_a_disk(*sys.argv[2:4])
+        return
+    if sys.argv[1:2] in (['printer'], ['lines']):
+        (answer_lines if sys.argv[1] == 'printer' else keep_lines_open)()
         return
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('image')

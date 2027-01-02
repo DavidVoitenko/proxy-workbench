@@ -255,9 +255,11 @@ names_nft() {
 	}'
 }
 
+# In the order of the arguments. The way into the tunnel has to go before the one of the home network, or the home network
+# would go into the tunnel too for a moment, and every open connection to the router would break.
 delete_rules() {
-	for family in -4 -6; do
-		for pref in "$PREF_OWN" "$PREF_DNS" "$PREF_LOCAL" "$PREF_TUNNEL"; do
+	for pref in "$@"; do
+		for family in -4 -6; do
 			left=64
 			while [ "$left" -gt 0 ] && ip "$family" rule del pref "$pref" >/dev/null 2>&1; do
 				left=$((left - 1))
@@ -269,6 +271,17 @@ delete_rules() {
 flush_routes() {
 	ip -4 route flush table "$1" >/dev/null 2>&1 || true
 	ip -6 route flush table "$1" >/dev/null 2>&1 || true
+}
+
+rules_there() {
+	for pref in "$PREF_LOCAL" "$PREF_TUNNEL"; do
+		[ -n "$(ip "$1" rule show pref "$pref" 2>/dev/null || true)" ] || return 1
+	done
+}
+
+delete_all_rules() {
+	rm -f "$RUN_DIR/rules" "$RUN_DIR/extra"
+	delete_rules "$PREF_TUNNEL" "$PREF_DNS" "$PREF_OWN" "$PREF_LOCAL"
 }
 
 # $1 -4 or -6, $2 mark, $3 table. The home network keeps its own routes, only the default route of the main table is
@@ -489,7 +502,7 @@ cmd_apply() {
 	fw4_update "$up" || die "the firewall does not let the tunnel through"
 
 	if [ "$up" = "0" ] && [ "$kill_switch" = "0" ]; then
-		delete_rules
+		delete_all_rules
 		flush_routes "$route_table"
 		return 0
 	fi
@@ -503,30 +516,45 @@ cmd_apply() {
 		ip -6 route replace unreachable default metric 4000 table "$route_table" || die "failed to add an IPv6 route"
 	fi
 
-	delete_rules
-	add_rules -4 "$fwmark" "$route_table" || die "failed to add ip rule"
-	if has_ipv6; then
-		add_rules -6 "$fwmark" "$route_table" || die "failed to add IPv6 rule"
-	fi
-
-	add_own_rules
-	printf '%s\n' "$resolvers" > "$RUN_DIR/resolvers"
 	for resolver in $resolvers; do
-		family="-4"
 		case "$resolver" in
 			*:*)
-				family="-6"
 				if [ "$up" = "1" ]; then
 					ip -6 route replace "$resolver" dev "$tun_name" table "$route_table" >/dev/null 2>&1 || true
 				fi
 				;;
 		esac
-		for proto in udp tcp; do
-			# "0/mark" means "without the mark". The word "not" would turn the whole rule around.
-			ip "$family" rule add fwmark "0/$fwmark" iif lo to "$resolver" ipproto "$proto" dport 53 \
-				lookup "$route_table" pref "$PREF_DNS" >/dev/null 2>&1 || true
-		done
 	done
+	printf '%s\n' "$resolvers" > "$RUN_DIR/resolvers"
+
+	# Rules that are right stay as they are, so a new server or another choice of devices disturbs nothing at home.
+	six=0
+	if has_ipv6; then six=1; fi
+	wanted="$fwmark $route_table $six"
+	if [ "$wanted" != "$(cat "$RUN_DIR/rules" 2>/dev/null || true)" ] || ! rules_there -4 ||
+		{ [ "$six" = "1" ] && ! rules_there -6; }; then
+		delete_all_rules
+		add_rules -4 "$fwmark" "$route_table" || die "failed to add ip rule"
+		if [ "$six" = "1" ]; then
+			add_rules -6 "$fwmark" "$route_table" || die "failed to add IPv6 rule"
+		fi
+		printf '%s\n' "$wanted" > "$RUN_DIR/rules"
+	fi
+	wanted=$(printf '%s\n%s\n' "$resolvers" "$ways")
+	if [ ! -f "$RUN_DIR/extra" ] || [ "$wanted" != "$(cat "$RUN_DIR/extra")" ]; then
+		delete_rules "$PREF_DNS" "$PREF_OWN"
+		add_own_rules
+		for resolver in $resolvers; do
+			family="-4"
+			case "$resolver" in *:*) family="-6" ;; esac
+			for proto in udp tcp; do
+				# "0/mark" means "without the mark". The word "not" would turn the whole rule around.
+				ip "$family" rule add fwmark "0/$fwmark" iif lo to "$resolver" ipproto "$proto" dport 53 \
+					lookup "$route_table" pref "$PREF_DNS" >/dev/null 2>&1 || true
+			done
+		done
+		printf '%s\n' "$wanted" > "$RUN_DIR/extra"
+	fi
 }
 
 # The same for the watcher. "remove" takes the mark away, so a watcher that comes a moment later changes nothing.
@@ -569,7 +597,7 @@ cmd_remove() {
 	rm -f "$RUN_DIR/on" "$RUN_DIR/resolvers" "$RUN_DIR/ways"
 	nft delete table inet "$TABLE" >/dev/null 2>&1 || true
 	nft delete table inet "$WAYS" >/dev/null 2>&1 || true
-	delete_rules
+	delete_all_rules
 	flush_routes "$route_table"
 	fw4_remove_tunnel
 	return 0

@@ -643,6 +643,8 @@ if args and args[0] in ('-4', '-6'):
     family = args.pop(0)
 tunnel = (st / 'tunnel').exists()
 table = args[args.index('table') + 1] if 'table' in args else ''
+with (st / 'ip.log').open('a') as log:
+    log.write(' '.join(args) + '\\n')
 if args[:2] == ['rule', 'add']:
     rules.append(family + ' ' + ' '.join(args[2:]))
     rf.write_text(json.dumps(rules))
@@ -833,6 +835,11 @@ exit 0
         self.assertNotIn('proxy_workbench_vpn', self._nft_tables())
         (self.state_dir / 'tunnel').touch()
         call('keep')
+        # Another server: the rules are right already. To take them away for a moment would break connections at home.
+        (self.state_dir / 'ip.log').unlink()
+        call('apply')
+        self.assertNotIn('rule del', (self.state_dir / 'ip.log').read_text())
+        self.assertNotIn('rule add', (self.state_dir / 'ip.log').read_text())
 
         tables = self._nft_tables()
         self.assertIn('chain accept_to_internet { oifname "pwb0" counter accept', tables['fw4'])
