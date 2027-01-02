@@ -85,13 +85,13 @@ def shoot(work, serial, folder, codes):
     shell("settings", "put", "global", "sysui_demo_allowed", "1")
     shell("settings", "put", "system", "time_12_24", "24")
     # Only the clock and the battery stay in the bar of the system: it has signs for an emulator that no phone shows.
-    shell("settings", "put", "secure", "icon_blacklist", "wifi,mobile,airplane,ethernet,vpn,volume,bluetooth,alarm_clock,rotate,cast,hotspot,location,zen,data_saver")
+    shell("settings", "put", "secure", "icon_blacklist", "wifi,mobile,satellite,oem_satellite,airplane,ethernet,vpn,volume,bluetooth,alarm_clock,rotate,cast,hotspot,location,zen,data_saver")
     for name, path in ((APP, "app.apk"), (RUNNER, "runner.apk")):
         shell("pm", "uninstall", name, check=False)
         require("Success" in adb("install", "-t", "-g", work / path, timeout=240), f"{name} was not installed")
     time.sleep(5)
     for line in (("enter",), ("clock", "-e", "hhmm", "1200"), ("battery", "-e", "level", "100", "-e", "plugged", "false"),
-                 ("network", "-e", "airplane", "hide", "-e", "mobile", "hide", "-e", "wifi", "hide"), ("notifications", "-e", "visible", "false")):
+                 ("network", "-e", "airplane", "hide", "-e", "mobile", "hide", "-e", "wifi", "hide", "-e", "satellite", "hide"), ("notifications", "-e", "visible", "false")):
         shell(*DEMO, *line)
     place = f"/sdcard/Android/data/{APP}/files/pictures"
     failed = []

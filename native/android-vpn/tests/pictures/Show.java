@@ -139,6 +139,7 @@ public final class Show extends Instrumentation {
     /** The bar that shows how far a page is scrolled fades away on a phone, and stays where nothing may move. */
     private static void still(View view) {
         view.setVerticalScrollBarEnabled(false);
+        view.invalidate();
         if (view instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) view).getChildCount(); i++) still(((ViewGroup) view).getChildAt(i));
     }
 
