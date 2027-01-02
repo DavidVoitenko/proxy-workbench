@@ -170,7 +170,7 @@ class Phone(Device):
             said = await self.shell(*self.privileged, "am", "startservice", "-n", SERVICE, "-a", "vpn.stop")
             require("Error" not in said, said[:120])
         else:
-            await asyncio.to_thread(self.big_button, "disconnect")
+            await self.switch_off()
         await self.disconnected()
         result = await self.adb("install", "-r", "-t", apk, timeout=60)
         require("Success" in result.splitlines(), "Update while disconnected failed")
@@ -178,6 +178,25 @@ class Phone(Device):
         require("idle" in idle.lower() and "Error" not in idle, "Broadcasts did not finish")
         await self.disconnected(stays=True)
         print("Manual disconnect survived replacement", flush=True)
+
+    async def switch_off(self):
+        """The big button while the VPN runs. The page counts the seconds then, and no tool can read a page that never rests."""
+        sh, start = self.shell, ("am", "start", "-W", "-n", f"{APP}/{MAIN}")
+        await sh(*start)
+        await asyncio.sleep(6)
+        await sh("input", "keyevent", remote.BACK)          # the window about the crash of this check, else the app itself
+        for keys in ((), (remote.DOWN, remote.UP, remote.UP), (remote.UP, remote.UP, remote.UP)):
+            await sh(*start)
+            await asyncio.sleep(6)
+            for key in (*keys, remote.OK):
+                await sh("input", "dpad", "keyevent", key)
+                await asyncio.sleep(1)
+            for _ in range(8):
+                if "TunnelService" not in await sh("dumpsys", "activity", "services", APP):
+                    print("The big button has switched the VPN off", flush=True)
+                    return
+                await asyncio.sleep(1)
+        raise RuntimeError("The big button does not switch the VPN off")
 
     def big_button(self, name):
         """Opens the app and presses the big button with the keys, as somebody in front of a television does."""
