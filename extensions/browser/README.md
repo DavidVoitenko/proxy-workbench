@@ -4,7 +4,7 @@ A small browser extension for Chrome, Edge, Brave and Opera (Manifest V3) and Fi
 
 - Free HTTP and SOCKS5 proxies checked every three hours by GitHub Actions for this project (`proxies.txt` with `fresh.json` / `proxies.json` and mirrors).
 - Your own proxy (host, port, optional login and password).
-- The local gateway of Proxy Workbench (`127.0.0.1:8899` by default) when it runs on this computer.
+- The local gateway of Proxy Workbench (`127.0.0.1:8899` by default) when it runs on this computer, with the login and password that the program shows.
 
 Settings stay in this browser. The optional IP check contacts `api64.ipify.org` only when you click it. There are no external fonts and no remote code.
 
@@ -40,8 +40,8 @@ Every permission in the manifests is requested for a single job:
 | `privacy` | Chrome, Firefox | Sets `network.webRTCIPHandlingPolicy` to `disable_non_proxied_udp` while connected when the browser allows it, and clears it on disconnect. Firefox can also disable peer connections while connected if requested. |
 | `https://www.gstatic.com/generate_204` in `host_permissions` | Chrome | Opens the small HTTPS check page through the selected proxy and reads its status. In Firefox `<all_urls>` covers it. The proxy list needs no permission: GitHub and both mirrors allow any origin to read it. |
 | `<all_urls>` (optional in Chrome, required for `proxy.onRequest` in Firefox) | Chrome, Firefox | In Firefox, `proxy.onRequest` requires `<all_urls>` to route requests. In Chrome it is optional and requested only if you enable proxy login. |
-| `webRequest`, `webRequestAuthProvider` (optional) | Chrome | Optional. Used only when you connect your own proxy with a login and password. |
-| `webRequest`, `webRequestBlocking` (optional) | Firefox | Optional. Used only when you connect your own proxy with a login and password. |
+| `webRequest`, `webRequestAuthProvider` (optional) | Chrome | Optional. Used only when you connect your own proxy or the local gateway with a login and password. |
+| `webRequest`, `webRequestBlocking` (optional) | Firefox | Optional. Used only when you connect your own proxy or the local gateway with a login and password. |
 
 ## Honest limits
 

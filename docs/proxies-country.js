@@ -183,11 +183,10 @@
   };
 
   async function readJsonLimited(url) {
-    const options = { cache: 'no-store', credentials: 'omit' };
-    if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
-      options.signal = AbortSignal.timeout(8000);
-    }
-    const response = await fetch(url, options);
+    // AbortSignal.timeout is missing in Safari 15. A silent source would then keep the page from the next one.
+    const stop = new AbortController();
+    setTimeout(() => stop.abort(), 8000);
+    const response = await fetch(url, { cache: 'no-store', credentials: 'omit', signal: stop.signal });
     if (!response.ok || !response.body) throw Error('bad_response');
     let remaining = MAX_BYTES;
     const limited = response.body.pipeThrough(new TransformStream({

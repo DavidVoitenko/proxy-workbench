@@ -154,6 +154,8 @@
       scheme: 'http',
       host: '127.0.0.1',
       port: 8899,
+      username: '',
+      password: '',
     }),
     consentAccepted: false,
     theme: 'auto',

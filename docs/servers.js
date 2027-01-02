@@ -13,6 +13,7 @@
   const CDN_BASE = BASES[1];
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const FETCH_TIMEOUT_MS = 5000;
+  const MAX_BYTES = 2 * 1024 * 1024;
   const DEFAULT_LIMIT = 15;
   const OPENS_MAX_AGE_MS = 24 * 60 * 60 * 1000;
   const OPENS_MAX_SERVICES = 8;
@@ -393,13 +394,27 @@
     return { checked_at: raw.checked_at, ts, services: cleanServices };
   };
 
+  // A blocked network often lets the headers through and then goes quiet. The time covers the whole reply.
   async function fetchWithTimeout(url, ms = FETCH_TIMEOUT_MS) {
-    const controller = typeof AbortController === 'function' ? new AbortController() : null;
-    const timer = controller ? setTimeout(() => controller.abort(), ms) : null;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), ms);
     try {
-      return await fetch(url, controller ? { cache: 'no-store', signal: controller.signal } : { cache: 'no-store' });
+      const res = await fetch(url, { cache: 'no-store', signal: controller.signal });
+      if (!res.ok) throw new Error('bad_response');
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let text = '';
+      let left = MAX_BYTES;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) return JSON.parse(text + decoder.decode());
+        left -= value.byteLength;
+        if (left < 0) throw new Error('too_large');
+        text += decoder.decode(value, { stream: true });
+      }
     } finally {
-      if (timer !== null) clearTimeout(timer);
+      clearTimeout(timer);
+      controller.abort();
     }
   }
 
@@ -407,9 +422,7 @@
     for (let i = 0; i < BASES.length; i += 1) {
       const url = BASES[i] + filename;
       try {
-        const res = await fetchWithTimeout(url);
-        if (!res.ok) continue;
-        const data = validator(await res.json());
+        const data = validator(await fetchWithTimeout(url));
         if (data) return { data, mirrorIndex: i };
       } catch {
         // Try the next mirror.
@@ -421,9 +434,7 @@
   async function fetchWorks() {
     const url = main.dataset.worksUrl || 'works.json';
     try {
-      const res = await fetchWithTimeout(url);
-      if (!res.ok) return null;
-      return validateWorks(await res.json());
+      return validateWorks(await fetchWithTimeout(url));
     } catch {
       return null;
     }
@@ -1082,7 +1093,7 @@
         bindCopyButton(copyBtn, true);
         const alt = el('span', { class: 'live-row-alt' });
         alt.append(
-          el('a', { class: 'live-app', href: HIDDIFY + RAW_BASE + rel, title: T.hiddify_open || 'Add to Hiddify', 'aria-label': `${T.hiddify_open || 'Add to Hiddify'}: ${row.name || row.code}` }, 'Hiddify'),
+          el('a', { class: 'live-app', href: HIDDIFY + state.activeBase + rel, title: T.hiddify_open || 'Add to Hiddify', 'aria-label': `${T.hiddify_open || 'Add to Hiddify'}: ${row.name || row.code}` }, 'Hiddify'),
           el('a', { href: CDN_BASE + rel, 'aria-label': `${T.link_mirror || 'mirror'}: ${row.name || row.code}` }, T.link_mirror || 'mirror'),
         );
         wrap.append(copyBtn, alt);
@@ -1568,6 +1579,9 @@
     state.activeBase = BASES[Math.min(mirrorIndex, BASES.length - 1)] || RAW_BASE;
     for (const btn of document.querySelectorAll('[data-copy-rel]')) {
       btn.dataset.copyUrl = state.activeBase + btn.dataset.copyRel;
+    }
+    for (const app of document.querySelectorAll('.live-app')) {
+      app.href = app.href.replace(RAW_BASE, () => state.activeBase);
     }
     if (els.copyMain) els.copyMain.hidden = !fresh;
 

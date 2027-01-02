@@ -26,6 +26,7 @@ def read(path):
 def dialogs():
     site = loads_own_texts(read(ROOT / 'docs/_data/servers.yml').encode())
     iphone = loads_own_texts(read(ROOT / 'docs/_data/iphone.yml').encode())
+    mine = loads_own_texts(read(ROOT / 'docs/_data/my.yml').encode())
     translations = json.loads(read(WORKER.with_name('dialog.json')))
     if not isinstance(translations, dict) or set(translations) - bot.WORDS.keys():
         raise ValueError('invalid dialog languages')
@@ -52,7 +53,7 @@ def dialogs():
         labels['country'] = lines.pop('country')
         labels['help'] = lines.pop('help', labels['help'])
         lines.setdefault('stale', iphone[code]['status_stale'])
-        ui.update(labels=labels, guide=guide,
+        ui.update(labels=labels, guide=guide, refresh=mine[code]['refresh_again'],
                   checked=texts['checked_prefix'], working=texts['history_col_servers'],
                   now=texts['just_now'], servers=texts['map_tip_servers'],
                   page=bot.SITE + ('iphone.html' if code == 'en' else f'iphone.{code}.html'))

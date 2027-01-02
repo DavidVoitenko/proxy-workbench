@@ -2,14 +2,18 @@
 export function ranked(body) {
   const data = parseFresh(body);
   if (!data || !data.ready || !object(body.iphone_profiles)) return;
-  const delay = cc => count(data.latency[cc]) && data.latency[cc] > 0 ? data.latency[cc] : Infinity;
+  data.latency = Object.fromEntries(Object.entries(data.latency).filter(([, ms]) => count(ms) && ms > 0));
+  const delay = cc => data.latency[cc] ?? Infinity;
   data.countries = new Map([...data.countries].sort(([a], [b]) => delay(a) - delay(b)));
   return data;
 }
 
+// A search asks for hundreds of names, and a new formatter for each would freeze a phone at every letter.
+const names = {};
 export function countryName(lang, cc, style = 'short') {
   try {
-    return new Intl.DisplayNames(lang, {type: 'region', style, fallback: 'none'}).of(cc) || cc;
+    names[lang + style] ??= new Intl.DisplayNames(lang, {type: 'region', style, fallback: 'none'});
+    return names[lang + style].of(cc) || cc;
   } catch { return cc; }
 }
 

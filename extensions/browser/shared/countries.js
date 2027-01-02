@@ -43,7 +43,7 @@
   // Only rebuild endpoints from validated fields, including after an MV3 wake.
   function readCache(raw, allowPrivate = false) {
     if (!Array.isArray(raw?.entries) || !raw.entries.length || raw.entries.length > 1000 ||
-        !Number.isSafeInteger(raw.fetchedAt) || raw.fetchedAt > Date.now()) return null;
+        !Number.isSafeInteger(raw.fetchedAt)) return null;
     const entries = [];
     for (const row of raw.entries) {
       if (!['http', 'socks5'].includes(row?.kind) || typeof row.address !== 'string' ||

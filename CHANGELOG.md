@@ -19,6 +19,13 @@ The format follows Keep a Changelog and semantic versioning.
 - **Copies of the database** are found, checked and restored after the folder of the app has moved to another disk. **Move aside and turn off** for the [lock of the keys](docs/program/all-tools.md) no longer takes away servers that still open.
 - **Свой сервер настраивается и с Windows.** Раньше программа на Windows не могла связаться с арендованным сервером и не принимала ключ, который делает `ssh-keygen`. [Сервер IKEv2](docs/start/iphone-own-server.ru.md) теперь работает и после перезапуска, и рядом с ufw или Docker, а потерянный телефон отключается сразу. Если такой сервер у вас уже есть, ещё раз выполните команду `install`: устройства и профили останутся прежними.
 - **An own server can be set up from Windows too.** Before, the program on Windows could not reach a rented server and refused the key that `ssh-keygen` makes. [The IKEv2 server](docs/start/iphone-own-server.md) now also works after a restart and next to ufw or Docker, and a lost phone is cut off at once. If you already have such a server, run the `install` command once more: your devices and profiles stay as they are.
+- **[Расширение для браузера](docs/start/extension.ru.md).** Источник «Шлюз» теперь подключается: введите пароль, который показывает программа. Ошибка в порту или строке прокси больше не превращается в другой прокси, домены на любом языке не теряются, а если прокси занят другим расширением, окно так и скажет.
+- **Бот в Telegram.** «Рассказать другу» сразу открывает выбор чата. У старого списка есть кнопка «Обновить список», а на приветствие или жалобу бот отвечает помощью.
+- **Сайт.** Если источник списков замолчал, страницы сами берут запасной, и кнопки Hiddify ведут туда же. Время проверки на главной теперь точное.
+
+- **[Browser extension](docs/start/extension.md).** The source "Gateway" now connects: enter the password that the app shows. A mistake in the port or the proxy line no longer turns into another proxy, domains in any language are kept, and the window says when another extension holds the proxy.
+- **Telegram bot.** "Tell a friend" opens the choice of a chat at once. An old list has the button "Update list", and the bot answers a greeting or a complaint with help.
+- **Website.** When the source of the lists goes silent, the pages take a spare one, and the Hiddify buttons lead there too. The time of the check on the home page is now exact.
 
 ## [4.7.0] — 2026-12-30
 
