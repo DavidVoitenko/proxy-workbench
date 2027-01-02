@@ -1,4 +1,4 @@
-name: Linux desktop, trial
+name: Linux, last trial
 
 on:
   push:
@@ -12,11 +12,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  appimage:
-    runs-on: ubuntu-22.04
-    timeout-minutes: 30
-    outputs:
-      sha256: ${{ steps.build.outputs.sha256 }}
+  last:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -24,68 +22,25 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: '3.12'
-      - name: Install the packaging tools
+      - name: Tests
+        env:
+          PROXY_WORKBENCH_TEST_CHROME: '1'
+          PYTHON_KEYRING_BACKEND: keyring.backends.null.Keyring
+        run: |
+          python -m pip install --quiet --requirement requirements.txt playwright pyinstaller==6.22.3
+          python -m unittest tests.network.test_linux_next_login tests.network.test_system_proxy_kde tests.network.test_system_proxy_unblock \
+            tests.project.test_linux_packages tests.project.test_run_sh tests.project.test_linux_first_start tests.project.test_privacy_docs tests.project.test_doc_links \
+            tests.unblock.servers.test_desktop_way tests.unblock.servers.test_unblock_ui tests.unblock.service.test_unblock_service tests.unblock.service.test_unblock_truth \
+            tests.unblock.connection.test_unblock_together tests.web.test_quick_start_early tests.web.test_self_update_page
+      - name: The installed package and real browsers
         run: |
           sudo apt-get update --quiet
-          sudo apt-get install --yes --no-install-recommends binutils squashfs-tools
-          python -m pip install --requirement requirements.txt pyinstaller==6.22.3
-      - name: Build once with the Linux release script
-        id: build
-        run: |
+          sudo apt-get install --yes --no-install-recommends binutils squashfs-tools dconf-service dconf-cli dconf-gsettings-backend \
+            gsettings-desktop-schemas libglib2.0-bin packagekit packagekit-tools
           python packaging/build_appimage_release.py --dist dist
-          echo "sha256=$(sha256sum dist/*.AppImage | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with:
-          name: first-start
-          path: dist/*.AppImage
-          if-no-files-found: error
-          retention-days: 1
-
-  desktop:
-    needs: appimage
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
-        with:
-          python-version: '3.12'
-      - name: Prepare the desktop test image
-        run: |
-          context=$(mktemp -d)
-          python -m pip wheel --wheel-dir "$context/wheels" '.[tray]'
-          python packaging/verify_wheel.py "$context"/wheels/proxy_workbench-*.whl
-          mkdir "$context/checks"
-          cp packaging/{linux_desktop_check.sh,verify_linux_{desktop,filter}.py,verify_tray_{linux,wayland}.py} "$context/checks/"
-          docker build --tag local/linux-desktop:check -f - "$context" <<'DOCKER'
-          FROM ubuntu:24.04
-          RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-              dbus-daemon dconf-service dconf-gsettings-backend libglib2.0-bin gsettings-desktop-schemas \
-              libkf5config-bin libproxy-tools pipx python3-gi gir1.2-gtk-3.0 gir1.2-ayatanaappindicator3-0.1 \
-              sway waybar grim fonts-dejavu-core iproute2 nftables iptables
-          COPY wheels /wheels
-          COPY checks /checks
-          DOCKER
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
-        with:
-          name: first-start
-          path: dist
-      - name: Check pipx, GNOME, Plasma, crash recovery and the Wayland tray offline
-        env:
-          EXPECTED: ${{ needs.appimage.outputs.sha256 }}
-        run: |
-          files=(dist/*-linux-x86_64.AppImage)
-          test "${#files[@]}" -eq 1
-          test "$EXPECTED" = "$(sha256sum "${files[0]}" | cut -d' ' -f1)"
-          docker run --init --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
-            --mount "type=bind,src=$PWD/${files[0]},dst=/input.AppImage,readonly" \
-            --user 65534:65534 -e HOME=/nonexistent --tmpfs /nonexistent:exec,size=1g,uid=65534,mode=700 \
-            --tmpfs /run/user/65534:uid=65534,mode=700 --tmpfs /tmp:exec,size=1g,mode=1777 \
-            --pids-limit 512 --memory 2g local/linux-desktop:check /usr/bin/timeout -k 10 480 /bin/sh /checks/linux_desktop_check.sh
-      - name: Check kernel firewall cleanup in a separate offline network namespace
-        run: |
-          docker run --init --rm --network none --read-only --cap-drop ALL --cap-add NET_ADMIN \
-            --security-opt no-new-privileges --tmpfs /run:size=8m --pids-limit 64 --memory 512m \
-            -e PWB_FILTER_CHECK=1 local/linux-desktop:check /usr/bin/timeout -k 5 90 python3 -I /checks/verify_linux_filter.py
+          python3 packaging/linux_packages/build.py --appimage dist/*.AppImage --arch x86_64 --format deb --out packages
+          sudo pkcon install-local --allow-untrusted -y packages/*.deb
+          sudo loginctl enable-linger "$USER"
+          export XDG_RUNTIME_DIR=/run/user/$(id -u) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus
+          timeout 60 sh -c 'until test -S "$XDG_RUNTIME_DIR/bus"; do sleep 1; done'
+          python3 packaging/linux_packages/check_desktops.py
