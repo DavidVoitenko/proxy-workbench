@@ -9224,7 +9224,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     part: name => document.querySelector(`[data-ob-part="${name}"]`), slot: name => el('slot-' + name),
     state: () => view, session, options, nodes, tools, jobs, running, auto, busy: area => working.has(area)};
   cards.push(...[createStayAllowed, createSiteDoctor, createHealthPage, createPurposePage, createHomeGateway, createOpenKit,
-    createDeskControls].map(create => create(kit)));
+    createDeskControls, createUsual].map(create => create(kit)));
   // The results page leads here with the proxies that the application has found.
   window.openFoundProxies = () => openSection('proxies');
   countries();

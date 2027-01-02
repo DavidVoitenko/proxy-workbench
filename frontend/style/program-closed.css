@@ -10,16 +10,22 @@
   --gone-back: #f4f7f8; --gone-card: #fff; --gone-ink: #0a1f1d; --gone-soft: #475f5d; --gone-line: rgb(12 44 42 / 13%); --gone-green: #087c57; --gone-dark: #fff;
 }
 dialog.gone:not([open]) { display: none; }
-.gone::backdrop { background: transparent; }
+/* The common look of a dialog is a small window. This one takes the place of the whole page. */
+:root dialog.gone[open] {
+  display: grid !important; width: 100vw !important; max-width: none !important; height: 100dvh !important; max-height: none !important; margin: 0 !important; padding: 20px !important;
+  border: 0 !important; border-radius: 0 !important; background: radial-gradient(60% 50% at 50% 24%, rgb(52 211 153 / 13%), transparent 70%), var(--gone-back) !important; box-shadow: none !important;
+}
+.gone::backdrop { background: none !important; backdrop-filter: none !important; }
 .gone .gone-card {
   box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 16px; width: min(520px, 100%); padding: 40px clamp(20px, 6vw, 44px) 32px;
-  border: 1px solid var(--gone-line); border-radius: 30px; background: var(--gone-card); box-shadow: 0 30px 90px rgb(0 0 0 / 28%); text-align: center;
+  border: 1px solid var(--gone-line); border-radius: 30px; background: var(--gone-card); box-shadow: 0 30px 90px rgb(0 0 0 / 16%); text-align: center;
 }
 .gone .gone-sign { display: grid; place-items: center; width: 92px; height: 92px; border: 2px solid var(--gone-line); border-radius: 50%; color: var(--gone-soft); }
 .gone .gone-sign svg { width: 42px; height: 42px; fill: none; stroke: currentcolor; stroke-width: 2; stroke-linecap: round; }
-.gone h1 { margin: 4px 0 0; color: var(--gone-ink); font-size: clamp(25px, 5vw, 31px); font-weight: 720; line-height: 1.2; letter-spacing: -.01em; text-wrap: balance; outline: none; }
+.gone h1 { margin: 4px 0 0; color: var(--gone-ink); font-size: clamp(25px, 5vw, 31px); font-weight: 720; line-height: 1.2; letter-spacing: -.01em; text-wrap: balance; }
+.gone h1:is(:focus, :focus-visible) { outline: none !important; box-shadow: none !important; }
 .gone p { max-width: 42ch; margin: 0; color: var(--gone-soft); font-size: 17px; line-height: 1.5; text-wrap: pretty; }
-.gone .gone-where { color: var(--gone-ink); font-weight: 560; }
+.gone .gone-where { color: var(--gone-ink); font-weight: 560; text-wrap: balance; }
 .gone .gone-wait { display: flex; align-items: center; gap: 10px; font-size: 15.5px; }
 .gone .gone-wait i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--gone-green); animation: gone-breath 1.8s ease-in-out infinite; }
 @keyframes gone-breath { 50% { opacity: .25; transform: scale(.7); } }

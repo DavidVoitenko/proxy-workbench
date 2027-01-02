@@ -61,6 +61,7 @@ const messages = {
 // @include home-gateway.js
 // @include open-kit.js
 // @include desk-controls.js
+// @include usual.js
 
 // @include safe.js
 

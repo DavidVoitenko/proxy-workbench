@@ -1063,7 +1063,7 @@ const messages = {
     'error.timeout': 'The request took too long; the operation may still finish in the background.',
     'error.network': 'The server is unreachable. Is the application still running?',
     'programClosed.title': "Proxy Workbench is closed",
-    'programClosed.lead': "This page works while the program is running. Open it, and the page comes back by itself.",
+    'programClosed.lead': "This tab works while the program is running. Open the program, and the tab comes back by itself.",
     'programClosed.where.windows': "Press Start and type Proxy Workbench. Open the portable version from its folder.",
     'programClosed.where.mac': "Press ⌘ and the space bar, type Proxy Workbench and press Return.",
     'programClosed.where.linux': "Find Proxy Workbench in the menu of apps, or open the file you downloaded.",
@@ -9366,6 +9366,74 @@ const messages = {
     'workspace.unblock.nearby.blocker.router_unknown': "This router could not be identified, so temporary home rules are not offered here.",
     'workspace.unblock.nearby.blocker.firewall': "The system firewall or local network permission blocked the request.",
     'workspace.unblock.nearby.blocker.lan_isolation': "Local routes are already open. Guest Wi-Fi, client isolation, a different Wi-Fi band/subnet, or system local network permission may still hide devices.",
+    'workspace.unblock.usual.title': "What you have changed",
+    'workspace.unblock.usual.lead': "Only what differs from the usual settings of the Internet tab.",
+    'workspace.unblock.usual.none': "Everything is as usual. You have changed nothing here.",
+    'workspace.unblock.usual.reading': "Reading the settings…",
+    'workspace.unblock.usual.count': "Settings that differ: {count}",
+    'workspace.unblock.usual.back': "Back to usual",
+    'workspace.unblock.usual.show': "Show",
+    'workspace.unblock.usual.all': "Back to the usual settings",
+    'workspace.unblock.usual.done': "Done. The usual settings are back.",
+    'workspace.unblock.usual.undo': "Undo",
+    'workspace.unblock.usual.stays': "Your servers, keys and permissions stay as they are.",
+    'workspace.unblock.usual.copy': "Copy the list for help",
+    'workspace.unblock.usual.promises': "Protection",
+    'workspace.unblock.usual.promisesHint': "It is switched off only where it was switched on.",
+    'workspace.unblock.usual.row.country': "Country: {country}",
+    'workspace.unblock.usual.was.country': "Usually: the fastest one",
+    'workspace.unblock.usual.row.server': "One server is chosen",
+    'workspace.unblock.usual.was.server': "Usually: the program chooses by itself",
+    'workspace.unblock.usual.row.strategy': "Choice of a server: {way}",
+    'workspace.unblock.usual.was.strategy': "Usually: the fastest one",
+    'workspace.unblock.usual.row.mode.blocked': "Only the sites of your list go through the VPN: {count}",
+    'workspace.unblock.usual.row.mode.except': "The sites of your list go past the VPN: {count}",
+    'workspace.unblock.usual.was.mode': "Usually: all sites go through it",
+    'workspace.unblock.usual.row.device': "The VPN works for the whole computer",
+    'workspace.unblock.usual.was.device': "Usually: for the browser and most programs",
+    'workspace.unblock.usual.care.device': "Without it some programs go past the VPN, and sites see your address.",
+    'workspace.unblock.usual.row.by_hand': "The VPN works only in programs where you have entered its address",
+    'workspace.unblock.usual.was.by_hand': "Usually: the browser uses it by itself",
+    'workspace.unblock.usual.row.must_open': "The server has to open your sites: {count}",
+    'workspace.unblock.usual.was.must_open': "Usually: any working server will do",
+    'workspace.unblock.usual.row.avoid': "The program avoids countries: {countries}",
+    'workspace.unblock.usual.was.avoid': "Usually: any country will do",
+    'workspace.unblock.usual.care.avoid': "Without it a server can be found there too.",
+    'workspace.unblock.usual.row.site_countries': "Some sites have a country of their own: {count}",
+    'workspace.unblock.usual.was.site_countries': "Usually: one country for all",
+    'workspace.unblock.usual.row.programs.direct': "The programs of your list go past the VPN: {count}",
+    'workspace.unblock.usual.row.programs.only': "Only the programs of your list go through the VPN: {count}",
+    'workspace.unblock.usual.was.programs': "Usually: there is no such list. It will be emptied.",
+    'workspace.unblock.usual.row.desync': "Sites open without a server where that is enough",
+    'workspace.unblock.usual.was.desync': "Usually: through a server",
+    'workspace.unblock.usual.row.first_way': "The direct way and the VPN are compared for new sites",
+    'workspace.unblock.usual.was.first_way': "Usually: nothing is compared",
+    'workspace.unblock.usual.row.game': "“Game” mode is on",
+    'workspace.unblock.usual.was.game': "Usually: off",
+    'workspace.unblock.usual.row.weak': "“Weak connection” is on",
+    'workspace.unblock.usual.was.weak': "Usually: off",
+    'workspace.unblock.usual.row.strict': "“Strict network” is on",
+    'workspace.unblock.usual.was.strict': "Usually: off",
+    'workspace.unblock.usual.row.two_paths': "“Two paths” is on",
+    'workspace.unblock.usual.was.two_paths': "Usually: off",
+    'workspace.unblock.usual.row.strange': "In networks of others the VPN comes on by itself",
+    'workspace.unblock.usual.was.strange': "Usually: you switch it on",
+    'workspace.unblock.usual.care.strange': "Without it, think of the VPN yourself in every cafe and hotel.",
+    'workspace.unblock.usual.row.home_off': "In your own network the VPN goes off",
+    'workspace.unblock.usual.was.home_off': "Usually: it stays on",
+    'workspace.unblock.usual.row.silent': "You are not told when the VPN is lost",
+    'workspace.unblock.usual.was.silent': "Usually: a message appears on the screen",
+    'workspace.unblock.usual.row.ads': "Ads and trackers are blocked",
+    'workspace.unblock.usual.was.ads': "Usually: they are not",
+    'workspace.unblock.usual.row.minecraft': "Minecraft goes past the VPN",
+    'workspace.unblock.usual.was.minecraft': "Usually: through the VPN",
+    'workspace.unblock.usual.row.hide': "Your address is always hidden",
+    'workspace.unblock.usual.row.shield.sealed': "The sealed protection is on",
+    'workspace.unblock.usual.row.shield.two': "The double protection is on",
+    'workspace.unblock.usual.row.shield.tor': "The protection through Tor is on",
+    'workspace.unblock.usual.row.chain': "The double protection uses two servers of your choice",
+    'workspace.unblock.usual.row.kill': "Without the VPN the internet is closed",
+    'workspace.unblock.usual.row.checked': "Only servers whose identity is proved",
     'workspace.unblock.repair.title': "Fix internet after a VPN",
     'workspace.unblock.repair.lead': "Turned off a VPN and lost access? Inspect settings on this computer without changing anything or opening sites. App names are clues, the cause may be different.",
     'workspace.unblock.repair.code': "Windows VPN error code",
@@ -13382,7 +13450,7 @@ const messages = {
     'error.timeout': 'Запрос длился слишком долго; операция может ещё завершиться в фоне.',
     'error.network': 'Сервер недоступен. Приложение ещё запущено?',
     'programClosed.title': "Proxy Workbench закрыт",
-    'programClosed.lead': "Страница работает, пока запущена программа. Откройте её, и страница вернётся сама.",
+    'programClosed.lead': "Вкладка работает, пока запущена программа. Откройте программу, и вкладка вернётся сама.",
     'programClosed.where.windows': "Нажмите «Пуск» и введите Proxy Workbench. Переносимую версию откройте из её папки.",
     'programClosed.where.mac': "Нажмите ⌘ и пробел, введите Proxy Workbench и нажмите Return.",
     'programClosed.where.linux': "Найдите Proxy Workbench в меню приложений или откройте файл, который вы скачали.",
@@ -21685,6 +21753,74 @@ const messages = {
     'workspace.unblock.nearby.blocker.router_unknown': "Не удалось определить роутер этой сети, поэтому временные домашние правила здесь не предлагаются.",
     'workspace.unblock.nearby.blocker.firewall': "Брандмауэр или разрешение системы на доступ к местной сети заблокировали запрос.",
     'workspace.unblock.nearby.blocker.lan_isolation': "Местные маршруты уже открыты. Устройства могут скрывать гостевой Wi-Fi, разделение клиентов на роутере, другая подсеть или запрет системы на доступ к местной сети.",
+    'workspace.unblock.usual.title': "Что вы меняли",
+    'workspace.unblock.usual.lead': "Только то, что отличается от обычных настроек вкладки «Интернет».",
+    'workspace.unblock.usual.none': "Всё как обычно. Здесь вы ничего не меняли.",
+    'workspace.unblock.usual.reading': "Читаем настройки…",
+    'workspace.unblock.usual.count': "Отличается настроек: {count}",
+    'workspace.unblock.usual.back': "Вернуть обычное",
+    'workspace.unblock.usual.show': "Показать",
+    'workspace.unblock.usual.all': "Вернуть обычные настройки",
+    'workspace.unblock.usual.done': "Готово. Обычные настройки вернулись.",
+    'workspace.unblock.usual.undo': "Отменить",
+    'workspace.unblock.usual.stays': "Ваши серверы, ключи и разрешения останутся.",
+    'workspace.unblock.usual.copy': "Скопировать список для помощи",
+    'workspace.unblock.usual.promises': "Защита",
+    'workspace.unblock.usual.promisesHint': "Её выключают только там, где включили.",
+    'workspace.unblock.usual.row.country': "Страна: {country}",
+    'workspace.unblock.usual.was.country': "Обычно: самая быстрая",
+    'workspace.unblock.usual.row.server': "Выбран один сервер",
+    'workspace.unblock.usual.was.server': "Обычно: программа выбирает сама",
+    'workspace.unblock.usual.row.strategy': "Выбор сервера: {way}",
+    'workspace.unblock.usual.was.strategy': "Обычно: самый быстрый",
+    'workspace.unblock.usual.row.mode.blocked': "Через VPN идут только сайты из вашего списка: {count}",
+    'workspace.unblock.usual.row.mode.except': "Мимо VPN идут сайты из вашего списка: {count}",
+    'workspace.unblock.usual.was.mode': "Обычно: через VPN идут все сайты",
+    'workspace.unblock.usual.row.device': "VPN работает для всего компьютера",
+    'workspace.unblock.usual.was.device': "Обычно: для браузера и большинства программ",
+    'workspace.unblock.usual.care.device': "Без этого часть программ пойдёт мимо VPN, и сайты увидят ваш адрес.",
+    'workspace.unblock.usual.row.by_hand': "VPN работает только в программах, где вы сами указали адрес",
+    'workspace.unblock.usual.was.by_hand': "Обычно: браузер подключается сам",
+    'workspace.unblock.usual.row.must_open': "Сервер подбирается под ваши сайты: {count}",
+    'workspace.unblock.usual.was.must_open': "Обычно: подойдёт любой рабочий сервер",
+    'workspace.unblock.usual.row.avoid': "Программа обходит страны: {countries}",
+    'workspace.unblock.usual.was.avoid': "Обычно: подойдёт любая страна",
+    'workspace.unblock.usual.care.avoid': "Без этого сервер может найтись и там.",
+    'workspace.unblock.usual.row.site_countries': "У части сайтов своя страна: {count}",
+    'workspace.unblock.usual.was.site_countries': "Обычно: одна страна для всех",
+    'workspace.unblock.usual.row.programs.direct': "Мимо VPN идут программы из вашего списка: {count}",
+    'workspace.unblock.usual.row.programs.only': "Через VPN идут только программы из вашего списка: {count}",
+    'workspace.unblock.usual.was.programs': "Обычно: такого списка нет. Он очистится.",
+    'workspace.unblock.usual.row.desync': "Сайты открываются без сервера, когда этого хватает",
+    'workspace.unblock.usual.was.desync': "Обычно: через сервер",
+    'workspace.unblock.usual.row.first_way': "Для новых сайтов сравниваются прямой путь и VPN",
+    'workspace.unblock.usual.was.first_way': "Обычно: без сравнения",
+    'workspace.unblock.usual.row.game': "Включён режим «Игра»",
+    'workspace.unblock.usual.was.game': "Обычно: выключен",
+    'workspace.unblock.usual.row.weak': "Включена «Слабая связь»",
+    'workspace.unblock.usual.was.weak': "Обычно: выключена",
+    'workspace.unblock.usual.row.strict': "Включена «Строгая сеть»",
+    'workspace.unblock.usual.was.strict': "Обычно: выключена",
+    'workspace.unblock.usual.row.two_paths': "Включены «Два пути»",
+    'workspace.unblock.usual.was.two_paths': "Обычно: выключены",
+    'workspace.unblock.usual.row.strange': "В чужих сетях VPN включается сам",
+    'workspace.unblock.usual.was.strange': "Обычно: вы включаете его сами",
+    'workspace.unblock.usual.care.strange': "Без этого в каждом кафе и отеле придётся помнить о VPN самому.",
+    'workspace.unblock.usual.row.home_off': "В вашей сети VPN выключается",
+    'workspace.unblock.usual.was.home_off': "Обычно: остаётся включённым",
+    'workspace.unblock.usual.row.silent': "О пропавшем VPN программа не сообщает",
+    'workspace.unblock.usual.was.silent': "Обычно: на экране появляется сообщение",
+    'workspace.unblock.usual.row.ads': "Реклама и слежка блокируются",
+    'workspace.unblock.usual.was.ads': "Обычно: нет",
+    'workspace.unblock.usual.row.minecraft': "Minecraft идёт мимо VPN",
+    'workspace.unblock.usual.was.minecraft': "Обычно: через VPN",
+    'workspace.unblock.usual.row.hide': "Ваш адрес всегда скрыт",
+    'workspace.unblock.usual.row.shield.sealed': "Включена закрытая защита",
+    'workspace.unblock.usual.row.shield.two': "Включена двойная защита",
+    'workspace.unblock.usual.row.shield.tor': "Включена защита через Tor",
+    'workspace.unblock.usual.row.chain': "Двойная защита идёт через два выбранных вами сервера",
+    'workspace.unblock.usual.row.kill': "Без VPN интернет закрыт",
+    'workspace.unblock.usual.row.checked': "Только серверы с проверенной подлинностью",
     'workspace.unblock.repair.title': "Вернуть интернет после VPN",
     'workspace.unblock.repair.lead': "Выключили VPN, а сайты не открываются? Осмотр проверит настройки этого компьютера. Он ничего не меняет и не открывает сайты. Названия программ дают подсказку, причина может быть другой.",
     'workspace.unblock.repair.code': "Код ошибки VPN в Windows",
@@ -32493,6 +32629,101 @@ function createOpenKit(kit) {
 // Pause, the server from before and the icon next to the clock. `kit` is described in `unblock.js`, where the cards are made.
 function createDeskControls(kit) {
   return {render() {}};
+}
+// What differs from the usual settings of the page "Internet", and the way back, one by one or together.
+// The service (unblock/service/usual.py) names the rows and the ordinary requests that take a choice back or bring it again.
+function createUsual(kit) {
+  const {el, node, button, act, task, work, notice, copy, list, countryName, part} = kit;
+  const label = (key, values) => kit.label('usual.' + key, values);
+  const own = part('usual');
+  if (!own) return {render() {}};
+  const sheet = el('usual');
+  let rows = null, asked = false, undo = [];
+  document.querySelector('.ob-tiles [data-ob-open="repair"]')?.after(el('usual-tile'));
+  el('helps').append(el('help-usual'));
+  el('panel-body').append(sheet);
+
+  const countries = codes => list(codes).slice(0, 6).map(countryName).join(', ') + (list(codes).length > 6 ? '…' : '');
+  const variant = row => ({mode: row.value, programs: row.value, shield: row.value}[row.name]);
+  function name(row) {
+    const key = 'row.' + row.name + (variant(row) ? '.' + variant(row) : '');
+    return label(key, {count: row.count ?? 0, country: row.name === 'country' ? countryName(row.value) : '', countries: countries(row.countries),
+      way: row.name === 'strategy' ? kit.label('strategy.' + row.value) : ''});
+  }
+  /** Connected, a new setting needs a new start, and the page knows how. Otherwise it is only saved. */
+  function request({action, ...fields}) {
+    if (action === 'save_options') return act(kit.running() ? 'start' : action, fields);
+    return action === 'ads.block' ? task(action, fields) : act(action, fields);
+  }
+  async function read() {
+    asked = true;
+    rows = list((await act('usual')).rows);
+    draw();
+  }
+  function change(chosen) {
+    return work('usual', async () => {
+      notice('usual', null);
+      for (const row of chosen) await request(row.back);
+      undo = chosen;
+      await read();
+      notice('usual', {key: 'usual.done', tone: 'good', buttons: [['usual.undo', again]]});
+    });
+  }
+  function again() {
+    return work('usual', async () => {
+      for (const row of undo) await request(row.now);
+      undo = [];
+      notice('usual', null);
+      await read();
+    });
+  }
+
+  function line(row) {
+    const item = node('li'), words = node('div'), actions = node('div', 'ob-usual-acts');
+    words.append(node('b', '', name(row)), node('small', '', row.promise ? '' : label('was.' + row.name)));
+    if (row.alone) words.append(node('small', 'ob-usual-care', label('care.' + row.name)));
+    if (row.back) actions.append(button('usual.back', () => change([row]), 'button light compact'));
+    const show = button('usual.show', null, 'ob-quiet ob-usual-show');
+    show.dataset.obOpen = row.open;
+    actions.append(show);
+    for (const press of actions.children) press.setAttribute('aria-label', press.textContent + ': ' + name(row));
+    item.append(words, actions);
+    return item;
+  }
+  const together = () => list(rows).filter(row => row.back && !row.alone);
+  function draw() {
+    const all = list(rows), kept = all.filter(row => row.promise), free = all.filter(row => !row.promise);
+    el('usual-lead').textContent = label(all.length ? 'lead' : rows ? 'none' : 'reading');
+    el('usual-list').replaceChildren(...free.map(line));
+    el('usual-promises').replaceChildren(...kept.map(line));
+    el('usual-kept').hidden = !kept.length;
+    el('usual-all').hidden = together().length < 2;
+    el('usual-copy').hidden = el('usual-stays').hidden = !all.length;
+    drawHelp();
+  }
+  function drawHelp() {
+    const count = list(rows).length;
+    el('help-usual').hidden = !count;
+    el('help-usual-count').textContent = count ? label('count', {count}) : '';
+  }
+
+  el('usual-all').onclick = () => change(together());
+  el('usual-copy').onclick = () => copy('usual', list(rows).map(row => '– ' + name(row)).join('\n'));
+  sheet.addEventListener('toggle', () => {
+    if (!sheet.open) return;
+    notice('usual', null);
+    undo = [];
+    work('usual', read);
+  });
+  return {
+    // "Not yet" is the moment when a forgotten setting matters. It is looked up once for every time these words appear.
+    render() {
+      const trouble = !el('helps').hidden;
+      if (!trouble && !sheet.open) asked = false;
+      else if (trouble && !asked) { asked = true; act('usual').then(reply => { rows = list(reply.rows); drawHelp(); }, () => {}); }
+    },
+    language() { if (rows) draw(); },
+  };
 }
 
 // "How safe is it?": who sees what with every kind of server, what protects the person, what nobody can promise, and

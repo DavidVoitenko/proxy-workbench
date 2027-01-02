@@ -2533,6 +2533,31 @@
     <div hidden data-ob-part="open-kit"></div>
     <!-- Pause, the server from before and the icon next to the clock. The script of the same name puts it into its place on the page "Internet". -->
     <div hidden data-ob-part="desk-controls"></div>
+    <!-- What differs from the usual settings of the page "Internet". usual.js puts the tile and the line into their places. -->
+    <div hidden data-ob-part="usual">
+      <button type="button" id="ob-usual-tile" data-ob-open="usual">
+        <span class="ob-chip ob-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4.5v4.6h4.6"/><path d="m9 12.2 2.2 2.2 4-4.4"/></svg></span>
+        <span data-i18n="workspace.unblock.usual.title">What you have changed</span>
+      </button>
+      <button type="button" class="ob-glass ob-place" id="ob-help-usual" data-ob-open="usual" hidden>
+        <span class="ob-chip ob-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4.5v4.6h4.6"/><path d="m9 12.2 2.2 2.2 4-4.4"/></svg></span>
+        <span class="ob-place-text"><b data-i18n="workspace.unblock.usual.title">What you have changed</b><small id="ob-help-usual-count"></small></span>
+      </button>
+      <details class="card ob-group" id="ob-usual" data-ob-sheet hidden>
+        <summary><span><b data-i18n="workspace.unblock.usual.title">What you have changed</b></span></summary>
+        <p class="ob-lead" id="ob-usual-lead" role="status" data-i18n="workspace.unblock.usual.lead">Only what differs from the usual settings of the Internet tab.</p>
+        <ul class="ob-programs ob-usual-list" id="ob-usual-list"></ul>
+        <div id="ob-usual-kept" hidden>
+          <h3 data-i18n="workspace.unblock.usual.promises">Protection</h3>
+          <p class="hint" data-i18n="workspace.unblock.usual.promisesHint">It is switched off only where it was switched on.</p>
+          <ul class="ob-programs ob-usual-list" id="ob-usual-promises"></ul>
+        </div>
+        <div id="ob-usual-message" role="status"></div>
+        <button type="button" class="ob-go" id="ob-usual-all" hidden data-i18n="workspace.unblock.usual.all">Back to the usual settings</button>
+        <p class="hint" id="ob-usual-stays" data-i18n="workspace.unblock.usual.stays">Your servers, keys and permissions stay as they are.</p>
+        <button type="button" class="ob-quiet" id="ob-usual-copy" hidden data-i18n="workspace.unblock.usual.copy">Copy the list for help</button>
+      </details>
+    </div>
 
     <!-- Page: Scan Dashboard (Dense 1-Screen Dashboard) -->
     <section class="page active" id="page-scan">
