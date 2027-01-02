@@ -491,9 +491,16 @@ class SelfUpdate:
             self._save(failed=dict(version=ready['version'], code=code, at=int(self.clock())),
                        ready=ready if file.is_file() else None)
             return False
-        self._save(ready=None, failed=None, version='', notes='', code='', installed=dict(
-            version=ready['version'], before=self.current, backup=backup, at=int(self.clock()), confirmed=False, starts=0,
-            token=secrets.token_hex(16), old=install.myself()))
+        earlier = dict(self._state)
+        if not self._save(ready=None, failed=None, version='', notes='', code='', installed=dict(
+                version=ready['version'], before=self.current, backup=backup, at=int(self.clock()), confirmed=False, starts=0,
+                token=secrets.token_hex(16), old=install.myself())):
+            # Without this record nobody would give the old version back when the new one does not start.
+            exchange.undo()
+            install.list_version(self.place, self.current)
+            self._state = earlier
+            self._save(failed=dict(version=ready['version'], code='in_use', at=int(self.clock())))
+            return False
         self._clear()
         return True
 

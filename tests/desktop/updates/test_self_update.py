@@ -387,6 +387,24 @@ finish([], None)
         self.assertEqual(self.version(), NEW)
         self.assertFalse(list((self.cache / self_update.FOLDER).glob('proxy*')))
 
+    def test_an_update_that_cannot_be_written_down_is_taken_back(self):
+        write = desktop._write_json
+
+        def held(path, payload):
+            if payload.get('installed'):
+                raise PermissionError(13, 'held')
+            return write(path, payload)
+
+        updater = self.updater()
+        updater.look()
+        with patch.object(desktop, '_write_json', side_effect=held):
+            self.quit(updater)
+        self.assertEqual((self.version(), self.left()), (OLD, [self.program.name]))
+        again = self.updater()
+        self.assertEqual((again.status()['code'], again._state['installed'], again.wanted()), ('in_use', None, False))
+        self.now += self_update.DAY + 1
+        self.assertTrue(again.wanted())
+
     def test_a_wrong_checksum_is_thrown_away(self):
         self.github.sums[self.name] = '0' * 64
         self.refused('wrong_checksum')
