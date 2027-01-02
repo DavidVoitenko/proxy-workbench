@@ -385,6 +385,12 @@ public final class Updates {
 
     /** Same as download(), also returning the mirror that supplied the verified APK. */
     public static Taken downloadFrom(Found found, Apk own, File target, Source source, Inspector inspector) {
+        return downloadFrom(found, own, target, source, inspector, null);
+    }
+
+    /** Same as downloadFrom(), notifying `observed` of any newly seen withdrawals or spare_made floor even on failure. */
+    public static Taken downloadFrom(Found found, Apk own, File target, Source source, Inspector inspector,
+            java.util.function.BiConsumer<Set<String>, Long> observed) {
         boolean strange = false, withdrawnVersion = false;
         File part = new File(target.getParentFile(), target.getName() + ".part");
         List<SpareNote> notes = found.notes.isEmpty() ? null : found.notes;
@@ -410,6 +416,9 @@ public final class Updates {
                                     break;
                                 }
                             }
+                        }
+                        if (observed != null && (!withdrawn.isEmpty() || floor > found.spareMade)) {
+                            observed.accept(Collections.unmodifiableSet(new LinkedHashSet<>(withdrawn)), floor);
                         }
                     }
                     if (withdrawn.contains(found.version)) {

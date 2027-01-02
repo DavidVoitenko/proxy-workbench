@@ -132,15 +132,11 @@ public final class OtherDeviceTest {
     }
 
     private static String spareNote(KeyPair pair, String version, String fileName, String content, String withdrawn, String places, boolean validSig) throws Exception {
-        return spareNote(pair, version, 1L, fileName, content, withdrawn, places, validSig);
-    }
-
-    private static String spareNote(KeyPair pair, String version, long made, String fileName, String content, String withdrawn, String places, boolean validSig) throws Exception {
         byte[] raw = content.getBytes(StandardCharsets.UTF_8);
         String digest = sum(content);
         String files = version.isEmpty() ? "" : "\"" + fileName + "\":{\"size\":" + raw.length + ",\"sha256\":\"" + digest
             + "\",\"pieces\":[[" + raw.length + ",\"" + digest + "\"]]}";
-        String body = "{\"version\":\"" + version + "\",\"made\":" + made + ",\"later\":{},\"withdrawn\":[" + withdrawn + "],\"places\":{" + places + "},\"files\":{" + files + "}}";
+        String body = "{\"version\":\"" + version + "\",\"made\":1,\"later\":{},\"withdrawn\":[" + withdrawn + "],\"places\":{" + places + "},\"files\":{" + files + "}}";
         Signature signer = Signature.getInstance("Ed25519");
         signer.initSign(pair.getPrivate());
         signer.update(("proxy-workbench/spare/v1\0" + body).getBytes(StandardCharsets.UTF_8));
@@ -202,37 +198,49 @@ public final class OtherDeviceTest {
             web.pages.put(rawUrl, stranger);
             expect(refused(folder, web, places).equals("unverified"), "Stranger APK on spare place");
 
-            // 6. Withdrawn version must abort immediately and must not fall back to a later custom mirror.
+            // 6. Anti-replay: previously observed spare_made floor blocks older notes, and saved withdrawn blocks download.
+            web = new Web();
+            web.pages.put(Updates.GITHUB_RAW.catalog(), spareNote(pair, VERSION, name, good, "", place, true));
+            web.pages.put(rawUrl, good);
+            try {
+                OtherDevice.take(folder, VERSION, OtherDevice.Kind.BOX, own, places, web, web,
+                    Collections.emptySet(), 10L, null);
+                throw new AssertionError("Accepted replayed note below saved floor");
+            } catch (OpenNodes.Failure failure) {
+                expect(failure.code.equals("mirrors_failed"), "Replayed note: " + failure.code);
+            }
+            expect(!web.asked.contains(rawUrl), "Replayed APK must not be downloaded");
+            web.asked.clear();
+            try {
+                OtherDevice.take(folder, VERSION, OtherDevice.Kind.BOX, own, places, web, web,
+                    Collections.singleton(VERSION), 0L, null);
+                throw new AssertionError("Accepted previously withdrawn version");
+            } catch (OpenNodes.Failure failure) {
+                expect(failure.code.equals("mirrors_failed"), "Withdrawn version: " + failure.code);
+            }
+            expect(web.asked.isEmpty(), "Previously withdrawn version must not touch network");
+
+            // 7. Withdrawn version aborts immediately, notifies observer, and does not fall back to a later custom mirror.
             Updates.Mirror custom = Updates.own("https://files.example/app");
             List<Updates.Mirror> withCustom = Arrays.asList(Updates.GITHUB, Updates.GITHUB_RAW, custom);
             web = new Web();
             web.pages.put(Updates.GITHUB_RAW.catalog(), spareNote(pair, "", name, good, "\"" + VERSION + "\"", "", true));
             web.pages.put(custom.file(VERSION, "", name), good);
-            expect(refused(folder, web, withCustom).equals("mirrors_failed"), "Withdrawn version must not fall back to custom mirror");
+            List<String> seenWithdrawn = new ArrayList<>();
+            long[] seenFloor = {0L};
+            try {
+                OtherDevice.take(folder, VERSION, OtherDevice.Kind.BOX, own, withCustom, web, web,
+                    Collections.emptySet(), 0L, (w, f) -> {
+                        seenWithdrawn.addAll(w);
+                        seenFloor[0] = f;
+                    });
+                throw new AssertionError("Withdrawn version fell back to custom mirror");
+            } catch (OpenNodes.Failure failure) {
+                expect(failure.code.equals("mirrors_failed"), "Withdrawn version must not fall back to custom mirror");
+            }
             expect(!web.asked.contains(custom.file(VERSION, "", name)), "Custom mirror must not be queried for withdrawn version");
-
-            // 7. Previously withdrawn version is refused before contacting any mirror.
-            web = new Web();
-            web.pages.put(Updates.GITHUB.file(VERSION, "", name), good);
-            web.pages.put(Updates.GITHUB.sums(VERSION), sum(good) + "  " + name + "\n");
-            try {
-                OtherDevice.take(folder, VERSION, OtherDevice.Kind.BOX, own, Collections.singletonList(Updates.GITHUB), web, web,
-                    Collections.singleton(VERSION), 0L);
-                throw new AssertionError("Previously withdrawn version taken");
-            } catch (OpenNodes.Failure failure) {
-                expect(failure.code.equals("mirrors_failed") && web.asked.isEmpty(), "Saved withdrawal must block download before network");
-            }
-
-            // 8. Replayed spare note older than lastMade is rejected.
-            web = new Web();
-            web.pages.put(Updates.GITHUB_RAW.catalog(), spareNote(pair, VERSION, 100L, name, good, "", place, true));
-            web.pages.put(rawUrl, good);
-            try {
-                OtherDevice.take(folder, VERSION, OtherDevice.Kind.BOX, own, places, web, web, Collections.emptySet(), 200L);
-                throw new AssertionError("Replayed spare note taken");
-            } catch (OpenNodes.Failure failure) {
-                expect(failure.code.equals("mirrors_failed") && !web.asked.contains(rawUrl), "Replayed spare note must not download APK");
-            }
+            expect(seenWithdrawn.equals(Collections.singletonList(VERSION)) && seenFloor[0] == 1L,
+                "Observer must receive withdrawn version and floor");
         } finally {
             SpareNote.keys = savedKeys;
         }

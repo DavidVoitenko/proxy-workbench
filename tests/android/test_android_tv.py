@@ -160,8 +160,9 @@ class OtherDevice(unittest.TestCase):
 
     def test_fetch_passes_withdrawn_and_replay_floor(self):
         fetch = method(self.files, 'public File fetch(')
-        self.assertIn('AutoUpdate.withdrawn(context)', fetch)
-        self.assertIn('AutoUpdate.spareMade(context)', fetch)
+        self.assertIn('AutoUpdate.savedWithdrawn(context)', fetch)
+        self.assertIn('AutoUpdate.savedSpareMade(context)', fetch)
+        self.assertIn('AutoUpdate.rememberSpare(context,', fetch)
 
     def test_share_files_rejects_unrecognized_app_names(self):
         find = method(read('src/ShareFiles.java'), 'private File find(')

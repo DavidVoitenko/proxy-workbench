@@ -120,6 +120,24 @@ def lost(now, before):
     return found
 
 
+def missing(now, before):
+    """Entries present in the last table and absent from this run."""
+    found = []
+    for profile, kinds in before.get('kinds', {}).items():
+        seen = now['kinds'].get(profile, {})
+        for label in kinds:
+            if label not in seen:
+                found.append(f'{profile}: a server {label}: missing from this run')
+    for profile, apps in before.get('presses', {}).items():
+        seen_apps = now['presses'].get(profile, {})
+        for app, scenarios in apps.items():
+            seen_scenarios = seen_apps.get(app, {})
+            for scenario in scenarios:
+                if scenario not in seen_scenarios:
+                    found.append(f'{profile}: {APPS.get(app, app)}, {scenario}: missing from this run')
+    return found
+
+
 def gained(now, before):
     """The other direction, for whoever puts the new table in the place of the last one."""
     return [f'{place}: was "{earlier}" and is "{present}"' for place, earlier, present, _ in _changes(now, before)
@@ -171,26 +189,26 @@ def tables(results):
     return lines
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.partition('\n')[0])
     parser.add_argument('folders', nargs='+')
     parser.add_argument('--last', type=Path, default=LAST)
     parser.add_argument('--write', type=Path, help='the new table, for docs/_data/closed_networks.json')
     parser.add_argument('--strict', action='store_true')
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     results = read(args.folders)
     if not results:
         raise SystemExit('no results')
     now, before = summary(results), last(args.last)
     print('\n'.join(tables(results)))
-    if args.write:
+    worse, absent = lost(now, before), missing(now, before)
+    if args.write and not (args.strict and absent):
         args.write.write_text(json.dumps(dict(schema=1, date=time.strftime('%Y-%m-%d'), **now), indent=1, ensure_ascii=False) + '\n', 'utf-8')
-    worse = lost(now, before)
-    for title, rows in (('Passes no longer', worse), ('Passes better than the last time', gained(now, before))):
+    for title, rows in (('Passes no longer', worse), ('Missing from this run', absent), ('Passes better than the last time', gained(now, before))):
         if rows:
             print(f'\n**{title}**\n\n' + '\n'.join(f'- {row}' for row in rows))
-    if worse and args.strict:
-        for row in worse:
+    if (worse or absent) and args.strict:
+        for row in worse + absent:
             print(f'::error title=Closed networks::{row}', file=sys.stderr)
         raise SystemExit(1)
 

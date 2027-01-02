@@ -239,9 +239,11 @@ def import_clash(document, *, normalize=None, limits=None):
         endpoints.append(ImportedEndpoint(endpoint=canonical,
                                           declared=_declared_meta(item, label, supports_https),
                                           label=label))
+    outcome = 'ok'
     if len(entries) > limits.max_entries:
         rejected.append(('E_LIMIT_BODY', f'{limits.max_entries} / {len(entries)}'))
-    return _finish('ok', endpoints, rejected, ignored, counters, limits)
+        outcome = 'partial' if endpoints else 'limit_exceeded'
+    return _finish(outcome, endpoints, rejected, ignored, counters, limits)
 
 
 def import_singbox(document, *, normalize=None, limits=None):
@@ -319,9 +321,11 @@ def import_singbox(document, *, normalize=None, limits=None):
         endpoints.append(ImportedEndpoint(endpoint=canonical,
                                           declared=_declared_meta(item, label, supports_https),
                                           label=label))
+    outcome = 'ok'
     if len(outbounds) > limits.max_entries:
         rejected.append(('E_LIMIT_BODY', f'{limits.max_entries} / {len(outbounds)}'))
-    return _finish('ok', endpoints, rejected, ignored, counters, limits)
+        outcome = 'partial' if endpoints else 'limit_exceeded'
+    return _finish(outcome, endpoints, rejected, ignored, counters, limits)
 
 
 _IMPORTERS = {'clash': import_clash, 'singbox': import_singbox}
@@ -341,6 +345,27 @@ def import_subscription(document, source_format, *, normalize=None, limits=None)
 
 _NUMBER_RE = re.compile(r"\A[-+]?(\d+(?:\.\d*)?|\.\d+)([eE][-+]?\d+)?\Z")
 _UNSUPPORTED_YAML_RE = re.compile(r"^\s*(?:&\S|\*\S|!\S|\||>|\?|:)\s|<<:")
+
+
+def _check_json_limits(value, limits, counters, start_depth=0):
+    stack = [(value, start_depth)]
+    while stack:
+        item, depth = stack.pop()
+        if depth > limits.max_depth:
+            raise SourceDeskError('E_LIMIT_BODY', 'Документ слишком глубоко вложен.')
+        counters['nodes'] += 1
+        if counters['nodes'] > limits.max_nodes:
+            raise SourceDeskError('E_LIMIT_BODY', 'Документ превышает предел узлов.')
+        if isinstance(item, str) and len(item) > limits.max_string:
+            raise SourceDeskError('E_LIMIT_BODY', 'Слишком длинное значение в документе.')
+        if isinstance(item, dict):
+            for key, child in item.items():
+                if isinstance(key, str) and len(key) > limits.max_string:
+                    raise SourceDeskError('E_LIMIT_BODY', 'Слишком длинное значение в документе.')
+                stack.append((child, depth + 1))
+        elif isinstance(item, list):
+            for child in item:
+                stack.append((child, depth + 1))
 
 
 def _scalar(text, limits, counters):
@@ -367,9 +392,11 @@ def _scalar(text, limits, counters):
         # part of the supported subset rather than a special case.
         try:
             value = json.loads(raw)
-        except (ValueError, RecursionError):
+        except RecursionError:
+            raise SourceDeskError('E_LIMIT_BODY', 'Документ слишком глубоко вложен.') from None
+        except ValueError:
             raise SourceDeskError('E_IMPORT_FORMAT', 'Неподдерживаемая конструкция YAML.') from None
-        counters['nodes'] += 1
+        _check_json_limits(value, limits, counters, 0)
         return value
     return raw
 
@@ -521,9 +548,14 @@ def parse_document(document, *, limits=None, counters=None):
     stripped = text.lstrip()
     if stripped[:1] in ('{', '['):
         try:
-            return json.loads(text)
-        except (ValueError, RecursionError):
+            value = json.loads(text)
+        except RecursionError:
+            raise SourceDeskError('E_LIMIT_BODY', 'Документ слишком глубоко вложен.') from None
+        except ValueError:
             pass
+        else:
+            _check_json_limits(value, limits, counters, 0)
+            return value
     lines = _tokenize(text, limits)
     if not lines:
         return {}

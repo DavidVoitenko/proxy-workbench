@@ -358,7 +358,7 @@ function failureDescription(code, action=false) {
 
 // What an adapter of a list says is long and exact. For a person these are a few cases, and each has its next step.
 const sourceKeys = [
-  [/^SOURCE_ROBOTS_/, 'error.sourceRules'], [/^SOURCE_(?:QUARANTINED|BACKOFF)$/, 'error.sourcePause'], [/^SOURCE_REDIRECT_/, 'error.sourceMoved'],
+  [/^SOURCE_ROBOTS_DISALLOWED$/, 'error.sourceRules'], [/^SOURCE_(?:QUARANTINED|BACKOFF)$/, 'error.sourcePause'], [/^SOURCE_REDIRECT_/, 'error.sourceMoved'],
   [/^SOURCE_(?:\w+_BUDGET|\w+_LIMIT|\w+_DEPTH|STRING_TOO_LARGE)$/, 'error.limit'], [/^SOURCE_(?:DEADLINE|TIMEOUT)$/, 'error.sourceSlow'],
   [/^SOURCE_(?:UNAVAILABLE|HTTP_ERROR|DNS_ERROR|TLS_ERROR|RATE_LIMITED|URL_INVALID|TRUNCATED|NEVER_FETCHED)$/, ''], [/^SOURCE_/, 'error.sourceFormat']
 ];
@@ -366,6 +366,7 @@ const sourceKeys = [
 function serverCodeText(code) {
   if (typeof code !== 'string' || code.length > 64) return '';
   if (code === 'E_SCOPE_DENYLIST') code = 'SCOPE_DENYLIST';
+  if (code === 'SOURCE_ROBOTS_UNAVAILABLE') code = 'SOURCE_UNAVAILABLE';
   if (Object.hasOwn(serverErrorKeys, code)) return t(serverErrorKeys[code]);
   const advice = (reason, tip = reason) => t('targetHealth.' + reason) + ' · ' + t('targetHealth.tip.' + tip);
   if (/^HTTP_[345]\d\d$/.test(code)) {

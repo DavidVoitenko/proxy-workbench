@@ -454,13 +454,17 @@ func (t *fetchTask) client(dial dialing) *http.Client {
 			if len(via) > 0 {
 				origHost := strings.ToLower(via[0].URL.Hostname())
 				nextHost := strings.ToLower(next.URL.Hostname())
-				if (origHost == "raw.githubusercontent.com" || origHost == "cdn.jsdelivr.net") && nextHost != origHost {
+				if (origHost == "raw.githubusercontent.com" || origHost == "cdn.jsdelivr.net") && (nextHost != origHost || next.URL.Port() != via[0].URL.Port()) {
 					return errRequest
 				}
 			}
-			if ip, err := netip.ParseAddr(next.URL.Hostname()); err == nil {
+			host := strings.TrimSuffix(strings.ToLower(next.URL.Hostname()), ".")
+			if host == "localhost" || strings.HasSuffix(host, ".localhost") || host == "ip6-localhost" || strings.HasSuffix(host, ".local") {
+				return errRequest
+			}
+			if ip, err := netip.ParseAddr(host); err == nil {
 				unmapped := ip.Unmap()
-				if !unmapped.IsGlobalUnicast() || unmapped.IsPrivate() {
+				if unmapped.Is4() && !public(unmapped) || unmapped.Is6() && (!unmapped.IsGlobalUnicast() || unmapped.IsPrivate()) {
 					return errRequest
 				}
 			}

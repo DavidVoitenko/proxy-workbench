@@ -517,5 +517,54 @@ for (const action of ['iphone', 'country:DE', 'android', 'desktop']) {
   assert.equal(menus.get(id).web_app.url, rootUrl + '?lang=de');
 }
 
+// Regression checks for spaced commands, invalid app origin, corrupt cache, and introduce retry.
+{
+  const spacedHelp = await send('/help ', 'en');
+  assert.ok(spacedHelp.caption.includes(DIALOG.en.askNet), '/help with trailing space');
+  const spacedFast = await send('> /fast ', 'ru');
+  assert.ok(spacedFast.caption.includes(DIALOG.ru.fastHint), '/fast with surrounding spaces');
+  const spacedLangId = ++counter;
+  const spacedLang = await send('/language  de ', 'ru', spacedLangId);
+  assert.ok(spacedLang.caption.includes(DIALOG.de.intro), '/language with extra spaces');
+  assert.equal(menus.get(spacedLangId).web_app.url, rootUrl + '?lang=de');
+  calls.length = 0;
+  await message({...payload('en', ++counter), text: '/success '});
+  assert.equal(calls.length, 0, '/success with trailing space must remain blocked');
+
+  // Non-tgcloud kv.get('app') value must not replace an existing personal tgcloud menu origin.
+  const badOriginId = ++counter, origGet = sdk.kv.get;
+  await send('language:DE', 'ru', badOriginId);
+  sdk.kv.get = async () => 'https://untrusted.example/';
+  try {
+    await send('/start', 'ru', badOriginId);
+    await send('language:FR', 'ru', badOriginId);
+  } finally {
+    sdk.kv.get = origGet;
+  }
+  assert.equal(menus.get(badOriginId).web_app.url, rootUrl + '?lang=fr');
+
+  // Corrupt cached list entries must not short-circuit list() before fetching fresh data.
+  await sdk.cache.set('fresh.json', {broken: true});
+  await sdk.cache.set('proxies/telegram.json', {schema: 99});
+  const recoveredCountries = await send('country', 'en');
+  assert.ok(recoveredCountries.caption.includes(DIALOG.en.countryHint), 'corrupt fresh cache should refetch');
+  const recoveredProxy = await send('proxy', 'en');
+  assert.ok(buttons(recoveredProxy)[0].url.startsWith('https://t.me/socks?'), 'corrupt proxy cache should refetch');
+  sdk.cache.clear();
+
+  // tasks/introduce must preserve url when retrying at=0 after 429, and omit url for at=1.
+  queue.length = 0;
+  failures.set('setMyName', {parameters: {retry_after: 5}});
+  await introduce({url: rootUrl});
+  const retryTask = queue.shift();
+  assert.equal(retryTask.at, 0);
+  assert.equal(retryTask.url, rootUrl, 'retry of at=0 must keep url');
+  queue.length = 0;
+  await introduce({url: rootUrl});
+  const nextTask = queue.shift();
+  assert.equal(nextTask.at, 1);
+  assert.equal(nextTask.url, undefined, 'enqueue of at=1 must not carry url');
+}
+
 assert(slowest < 3000);
 console.log('24 locales, SDK handlers, QR, errors, profile, sharing OK. Slowest mocked call:', Math.ceil(slowest), 'ms');

@@ -10,8 +10,10 @@ import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import org.proxyworkbench.vpn.servers.OpenLinks;
 import org.proxyworkbench.vpn.servers.OpenNodes;
 
@@ -107,19 +109,17 @@ public final class OtherDevice {
      */
     public static File take(File folder, String version, Kind kind, Updates.Apk own, List<Updates.Mirror> mirrors, Updates.Source source,
             Updates.Inspector inspector) throws IOException {
-        return take(folder, version, kind, own, mirrors, source, inspector, Collections.emptySet(), 0L);
+        return take(folder, version, kind, own, mirrors, source, inspector, Collections.emptySet(), 0L, null);
     }
 
-    /**
-     * Fetches the file from the first place that has a genuine one. Any other file is deleted. Throws Failure: unverified when some
-     * place gave a file of a stranger, else mirrors_failed.
-     */
+    /** Same as take(), enforcing saved withdrawals and spare_made floor and reporting newly seen note state. */
     public static File take(File folder, String version, Kind kind, Updates.Apk own, List<Updates.Mirror> mirrors, Updates.Source source,
-            Updates.Inspector inspector, Set<String> gone, long lastMade) throws IOException {
-        if (gone != null && gone.contains(version)) throw new OpenNodes.Failure("mirrors_failed");
+            Updates.Inspector inspector, Set<String> gone, long lastMade, BiConsumer<Set<String>, Long> observed) throws IOException {
+        Set<String> withdrawn = gone == null ? new LinkedHashSet<>() : new LinkedHashSet<>(gone);
+        if (withdrawn.contains(version)) throw new OpenNodes.Failure("mirrors_failed");
         if (!folder.isDirectory() && !folder.mkdirs()) throw new IOException();
         File target = file(folder, version, kind), part = new File(folder, target.getName() + ".part");
-        boolean strange = false, withdrawn = false;
+        boolean strange = false, withdrawnVersion = false;
         List<SpareNote> notes = null;
         long floor = Math.max(0L, lastMade);
         for (Updates.Mirror mirror : mirrors) {
@@ -135,19 +135,23 @@ public final class OtherDevice {
                             SpareNote word = Updates.spareNote(other, source);
                             if (word != null) {
                                 notes.add(word);
+                                withdrawn.addAll(word.withdrawn);
                                 if (word.made > floor) floor = word.made;
-                                if (word.withdrawn.contains(version)) {
-                                    withdrawn = true;
+                                if (withdrawn.contains(version)) {
+                                    withdrawnVersion = true;
                                     break;
                                 }
                             }
                         }
+                        if (observed != null && (!withdrawn.isEmpty() || floor > lastMade)) {
+                            observed.accept(Collections.unmodifiableSet(new LinkedHashSet<>(withdrawn)), floor);
+                        }
+                    }
+                    if (withdrawn.contains(version)) {
+                        withdrawnVersion = true;
+                        break;
                     }
                     for (SpareNote each : notes) {
-                        if (each.withdrawn.contains(version)) {
-                            withdrawn = true;
-                            break;
-                        }
                         SpareNote.File candidate = each.made >= floor && each.version.equals(version) && Updates.hasCommit(each, mirror)
                             ? each.file(target.getName()) : null;
                         if (candidate != null) {
@@ -155,7 +159,6 @@ public final class OtherDevice {
                             noteFile = candidate;
                         }
                     }
-                    if (withdrawn) break;
                     if (note == null) continue;
                 }
                 String sum = noteFile != null ? noteFile.sha256 : expected(mirror, version, kind, source);
@@ -187,7 +190,7 @@ public final class OtherDevice {
                 if (!kept) part.delete();
             }
         }
-        if (withdrawn) throw new OpenNodes.Failure("mirrors_failed");
+        if (withdrawnVersion) throw new OpenNodes.Failure("mirrors_failed");
         throw new OpenNodes.Failure(strange ? "unverified" : "mirrors_failed");
     }
 }

@@ -193,6 +193,12 @@ public final class SpareNoteTest {
             SpareNote.keys = new String[]{"UNSET_SPARE_KEY_PRIMARY", "UNSET_SPARE_KEY_BACKUP"};
             expect(!SpareNote.configured(), "Placeholders are not configured");
             refuse("unverified", () -> SpareNote.read(utf8(envelope(body, sign(sparePair, utf8(PURPOSE + body))))));
+            // Partial placeholder must also fail closed even when the second slot holds a real hex key.
+            SpareNote.keys = new String[]{"UNSET_SPARE_KEY_PRIMARY", hex(raw(sparePair))};
+            expect(!SpareNote.configured(), "Partial placeholder is not configured");
+            refuse("unverified", () -> SpareNote.read(utf8(envelope(body, sign(sparePair, utf8(PURPOSE + body))))));
+            // Oversized raw note is rejected before parsing JSON.
+            refuse("invalid_json", () -> SpareNote.read(new byte[SpareNote.MAX_NOTE + 1]));
         } finally {
             Signed.keys = savedList;
             SpareNote.keys = savedSpare;
@@ -290,6 +296,15 @@ public final class SpareNoteTest {
         web.pages.put(Updates.GITHUB_RAW.catalog(), note("", "", "\"3.4.0\"", ""));
         refuse("mirrors_failed", () -> Updates.downloadFrom(answered, installed, target, web, web));
         expect(!target.exists(), "Taken back in the meantime");
+        // downloadFrom must report newly discovered withdrawal and spareMade floor even when it throws.
+        web.pages.put(Updates.GITHUB_RAW.catalog(), note("", 50L, "", "\"3.4.0\"", ""));
+        List<String> seenWithdrawn = new ArrayList<>();
+        long[] seenMade = {0L};
+        refuse("mirrors_failed", () -> Updates.downloadFrom(answered, installed, target, web, web, (w, m) -> {
+            seenWithdrawn.addAll(w);
+            seenMade[0] = m;
+        }));
+        same(seenWithdrawn + " " + seenMade[0], "[3.4.0] 50");
         // Even if an earlier mirror served a stranger APK, a withdrawal notice stops the download as mirrors_failed without querying later mirrors.
         web.pages.put(Updates.GITHUB.file("3.4.0"), theirs);
         web.pages.put(Updates.GITHUB.sums("3.4.0"), sha(theirs) + "  " + Updates.fileName("3.4.0") + "\n");

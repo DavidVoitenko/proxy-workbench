@@ -233,8 +233,8 @@ class Lab:
 
     def start(self, name, command, log, **options):
         self.stop(name)
-        out = open(self.work / log, 'wb')
-        self.processes[name] = subprocess.Popen(list(map(str, command)), stdout=out, stderr=subprocess.STDOUT, **options)
+        with open(self.work / log, 'wb') as out:
+            self.processes[name] = subprocess.Popen(list(map(str, command)), stdout=out, stderr=subprocess.STDOUT, **options)
         return self.processes[name]
 
     def stop(self, name):
@@ -421,6 +421,11 @@ class Lab:
                 os.killpg(process.pid, signal.SIGTERM)
             time.sleep(1)
             subprocess.run(['bash', '-c', 'ip netns pids person | xargs -r kill -9'], capture_output=True)
+            with suppress(subprocess.TimeoutExpired):
+                process.wait(timeout=10)
+            if browser is not None:
+                with suppress(subprocess.TimeoutExpired):
+                    browser.wait(timeout=10)
         time.sleep(.5)
         result = dict(app=app, profile=profile, scenario=scenario, hide=hide)
         try:

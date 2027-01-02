@@ -245,5 +245,92 @@ class AddressColumnTests(unittest.TestCase):
                                  ['http://[2001:4860:4860::8888]:8080', 'http://[2001:4860:4860::8888]:8081'])
 
 
+class ImportRegressionTests(unittest.TestCase):
+    def setUp(self):
+        self.schema = Schema()
+        self.addCleanup(self.schema.close)
+        self.db = self.schema.conn
+        self.collection = imp.create_collection(self.db, 'Regression')
+
+    def test_csv_and_json_store_credentials_preserve_user_and_password(self):
+        from unittest import mock
+        from proxy_workbench.base import secrets
+
+        policy = imp.EndpointPolicy(public_only=False, credentials='store')
+        cases = (
+            ('csv', 'host,port,username,password\n'
+                    '198.51.100.1,8080,alice,secret123\n'
+                    '198.51.100.2,8080,,\n'),
+            ('json', json.dumps([
+                {'host': '198.51.100.3', 'port': 8080, 'username': 'alice', 'password': 'secret123'},
+                {'host': '198.51.100.4', 'port': 8080, 'username': '', 'password': ''},
+            ])),
+        )
+        vault = secrets.SessionVault()
+        for fmt, text in cases:
+            with self.subTest(fmt=fmt):
+                src = imp.ImportSource.from_text(text, name=f'creds.{fmt}')
+                plan = imp.preview(self.db, src, collection_id=self.collection, fmt=fmt, policy=policy)
+                self.assertEqual(plan.rows[0].credentials, ('alice', 'secret123'))
+                self.assertIsNone(plan.rows[1].credentials)
+                self.assertNotIn('has_credentials', plan.rows[1].to_dict())
+                self.assertNotIn('secret123', json.dumps(plan.to_dict(), ensure_ascii=False))
+                self.assertNotIn('secret123', plan.rows[0].sample)
+                with mock.patch.object(secrets, 'vault_for_database', return_value=vault):
+                    report = imp.commit(self.db, plan)
+                    self.assertEqual(report.counts.get('credentials_stored'), 1)
+                    self.assertNotIn('secret123', report.to_json())
+                    store = secrets.AccessStore(self.db, vault)
+                    access = store.list_for_endpoint(plan.rows[0].endpoint_id)[0]
+                    stored = vault.get(access.secret_ref)
+                    self.assertEqual((stored.username, stored.password), ('alice', 'secret123'))
+                    self.assertEqual(store.list_for_endpoint(plan.rows[1].endpoint_id), [])
+
+        # Unstoreable credential column (token) must be rejected, never dropped silently.
+        token_src = imp.ImportSource.from_text(
+            'host,port,token\n198.51.100.5,8080,tok-secret\n', name='tok.csv')
+        token_plan = imp.preview(self.db, token_src, collection_id=self.collection, policy=policy)
+        self.assertEqual([(row.state, row.reason) for row in token_plan.rows],
+                         [(imp.REJECTED, imp.ROW_CREDENTIALS)])
+        self.assertNotIn('tok-secret', json.dumps(token_plan.to_dict(), ensure_ascii=False))
+
+    def test_from_path_refuses_oversized_file_without_full_read_and_refuses_non_regular(self):
+        import os
+        import signal
+        import tempfile
+        import tracemalloc
+
+        with tempfile.TemporaryDirectory() as folder:
+            big = Path(folder) / 'big.txt'
+            with open(big, 'wb') as handle:
+                handle.truncate(imp.MAX_IMPORT_BYTES + 4096)
+            tracemalloc.start()
+            try:
+                with self.assertRaises(imp.ImportTooLarge):
+                    imp.ImportSource.from_path(big)
+                _, peak = tracemalloc.get_traced_memory()
+            finally:
+                tracemalloc.stop()
+            self.assertLess(peak, 2 * 1024 * 1024)
+
+            if os.name == 'posix':
+                with self.assertRaises(imp.ImportFormatError):
+                    imp.ImportSource.from_path(Path('/dev/null'))
+                fifo = Path(folder) / 'pipe.txt'
+                os.mkfifo(fifo)
+
+                def _timeout(signum, frame):
+                    raise TimeoutError('from_path blocked on FIFO')
+
+                old = signal.signal(signal.SIGALRM, _timeout)
+                signal.alarm(2)
+                try:
+                    with self.assertRaises(imp.ImportFormatError):
+                        imp.ImportSource.from_path(fifo)
+                finally:
+                    signal.alarm(0)
+                    signal.signal(signal.SIGALRM, old)
+
+
 if __name__ == '__main__':
     unittest.main()

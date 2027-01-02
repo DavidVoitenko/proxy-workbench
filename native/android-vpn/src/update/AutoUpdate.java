@@ -170,10 +170,27 @@ public final class AutoUpdate {
     }
 
     /** Versions that a signed note of the project has taken back. A place that has stayed behind must not bring them again. */
-    static Set<String> withdrawn(Context context) { return memory(context).getStringSet("withdrawn", Collections.emptySet()); }
+    private static Set<String> withdrawn(Context context) { return memory(context).getStringSet("withdrawn", Collections.emptySet()); }
 
-    /** Highest `made` timestamp previously accepted from a signed note. */
-    static long spareMade(Context context) { return memory(context).getLong("spare_made", 0L); }
+    static Set<String> savedWithdrawn(Context context) { return new HashSet<>(withdrawn(context)); }
+
+    static long savedSpareMade(Context context) { return memory(context).getLong("spare_made", 0L); }
+
+    static void rememberSpare(Context context, Set<String> newlyWithdrawn, long spareMade) {
+        SharedPreferences prefs = memory(context);
+        Set<String> merged = new HashSet<>(withdrawn(context));
+        boolean changed = merged.addAll(newlyWithdrawn);
+        long savedMade = prefs.getLong("spare_made", 0L);
+        if (!changed && spareMade <= savedMade) return;
+        SharedPreferences.Editor edit = prefs.edit();
+        if (changed) edit.putStringSet("withdrawn", merged);
+        if (spareMade > savedMade) edit.putLong("spare_made", spareMade);
+        edit.apply();
+        String ready = prefs.getString("ready", null);
+        if (ready != null && merged.contains(ready)) clean(context);
+        String version = prefs.getString("version", null);
+        if (version != null && merged.contains(version)) prefs.edit().remove("version").apply();
+    }
 
     /** Whether a signed note has taken this version back. A file from a USB stick may still have it. */
     public static boolean gone(Context context, String version) { return withdrawn(context).contains(version); }
@@ -288,7 +305,8 @@ public final class AutoUpdate {
         ApkFiles files = new ApkFiles(context);
         Updates.Taken taken;
         try {
-            taken = Updates.downloadFrom(found, files.own(), target, network, files);
+            taken = Updates.downloadFrom(found, files.own(), target, network, files,
+                (newlyWithdrawn, floor) -> rememberSpare(context, newlyWithdrawn, floor));
         } catch (OpenNodes.Failure failure) {
             // The next day would bring the same file of a stranger, 18 MB each time.
             if (failure.code.equals("unverified")) memory(context).edit().putString("refused", found.version).apply();

@@ -61,6 +61,32 @@ named(u.share, top.header)[0].onclick();
 shared(null, {id: 'card'});
 assert.equal(opened[1], 'card');
 
+// Empty id, throwing shareMessage, and throwing Serverless.call all fall back cleanly.
+named(u.share, top.header)[0].onclick();
+shared(null, {id: ''});
+assert.match(opened[2], /^https:\/\/t\.me\/share\/url\?/);
+const origShareMessage = app.shareMessage;
+app.shareMessage = () => { throw Error('shareMessage failed'); };
+try {
+  named(u.share, top.header)[0].onclick();
+  shared(null, {id: 'boom'});
+} finally {
+  app.shareMessage = origShareMessage;
+}
+assert.match(opened[3], /^https:\/\/t\.me\/share\/url\?/);
+const origCall = app.Serverless.call;
+app.Serverless.call = () => { throw Error('call failed'); };
+try {
+  named(u.share, top.header)[0].onclick();
+} finally {
+  app.Serverless.call = origCall;
+}
+assert.match(opened[4], /^https:\/\/t\.me\/share\/url\?/);
+// sharePending must have been cleared after the synchronous throw.
+named(u.share, top.header)[0].onclick();
+shared(null, {id: 'after-throw'});
+assert.equal(opened[5], 'after-throw');
+
 // The address with a VPN first, then the one without it: both stay, and the page compares them.
 tab(u.test);
 answers.push('ip=8.8.4.4\nloc=DE\n', 'ip=1.1.1.1\nloc=NL\n', 'ip=9.9.9.9\nloc=FR\n');

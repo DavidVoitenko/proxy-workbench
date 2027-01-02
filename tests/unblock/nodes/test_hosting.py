@@ -65,6 +65,21 @@ class Rules(unittest.TestCase):
         shown = known.split('static final class Shown {', 1)[1].split('\n    }\n', 1)[0]
         end_body = shown.split('void end() {', 1)[1].split('\n        }\n', 1)[0]
         self.assertIn('hosts(', end_body)
+        self.assertIn('ended', end_body)
+        hosts_body = shown.split('private void hosts(', 1)[1].split('Where.hosts(context, network,', 1)[0]
+        self.assertIn('network.equals(Where.here(context))', hosts_body)
+
+    def test_android_check_flushes_shown_before_every_take(self):
+        root = Path(__file__).resolve().parents[3] / 'native/android-vpn/src/search'
+        autorun = (root / 'AutoRun.java').read_text('utf-8')
+        check_body = autorun.split('Known.Shown shown = strange ? new Known.Shown(context, list).whole()', 1)[1].split(
+            '\n    private void take(', 1)[0]
+        lines = check_body.splitlines()
+        take_indices = [idx for idx, line in enumerate(lines) if 'take(list,' in line]
+        self.assertGreaterEqual(len(take_indices), 7)
+        for idx in take_indices:
+            window = '\n'.join(lines[max(0, idx - 6):idx + 1])
+            self.assertIn('shown.end();', window, f'Missing shown.end() before: {lines[idx].strip()}')
 
 
 class Memory(unittest.TestCase):
@@ -192,6 +207,17 @@ class List(unittest.TestCase):
         for body in (iphone_profiles.build_singbox_profile(nodes).body, iphone_profiles.build_clash_profile(nodes).body):
             self.assertNotIn(b'AS24940', body)
             self.assertNotIn(b'AS13335', body)
+
+    def test_as_only_title_keeps_non_empty_display_and_profile_names(self):
+        from proxy_workbench.unblock.sharing import iphone_profiles
+        node = Node.build(dict(type='trojan', server='5.9.10.1', port=443, password='x', sni='a.example'), ' · AS24940', 'public')
+        self.assertTrue(node.public()['name'].strip())
+        selected = iphone_profiles.select_profile_nodes([node])
+        self.assertTrue(selected[0].name.strip())
+        sb = iphone_profiles.build_singbox_profile([node])
+        self.assertTrue(all(item.get('tag', '').strip() for item in sb.config['outbounds']))
+        cl = iphone_profiles.build_clash_profile([node])
+        self.assertTrue(all(item.get('name', '').strip() for item in cl.config['proxies']))
 
     def test_numbers_come_from_the_database_or_not_at_all(self):
         import gzip

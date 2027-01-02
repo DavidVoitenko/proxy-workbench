@@ -183,7 +183,8 @@ def select_profile_nodes(
         seen_keys.add(normalized.key)
         seen_endpoints.add(eid)
         # The number of the network behind a title helps the search of our own applications, and nobody reads it on an iPhone.
-        chosen.append(Node(hosting.shown(normalized.name), normalized.options, normalized.source))
+        shown_name = hosting.shown(normalized.name).strip() or f'{normalized.kind.upper()} {len(chosen) + 1}'
+        chosen.append(Node(shown_name, normalized.options, normalized.source))
         if len(chosen) >= cap:
             break
     return chosen

@@ -525,11 +525,23 @@ class Opened:
 
 
 def _load(data):
-    try:
-        with io.BytesIO(data) if isinstance(data, (bytes, bytearray, memoryview)) else open(data, 'rb') as stream:
-            raw = stream.read(MAX_BUNDLE + 1)
-    except (OSError, ValueError):
-        raise UnblockError('file_unreadable') from None
+    if isinstance(data, (bytes, bytearray, memoryview)):
+        raw = bytes(data[:MAX_BUNDLE + 1])
+    else:
+        flags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NONBLOCK', 0)
+        try:
+            fd = os.open(data, flags)
+            with os.fdopen(fd, 'rb') as stream:
+                info = os.fstat(stream.fileno())
+                if not stat.S_ISREG(info.st_mode):
+                    raise UnblockError('file_unreadable')
+                if info.st_size > MAX_BUNDLE:
+                    raise UnblockError('bundle_too_large')
+                raw = stream.read(MAX_BUNDLE + 1)
+        except UnblockError:
+            raise
+        except (OSError, ValueError):
+            raise UnblockError('file_unreadable') from None
     if len(raw) > MAX_BUNDLE:
         raise UnblockError('bundle_too_large')
     return raw

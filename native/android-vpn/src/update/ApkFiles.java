@@ -71,7 +71,8 @@ public final class ApkFiles implements Updates.Inspector {
         OtherDevice.clean(others(), version());
         return OtherDevice.take(others(), version(), kind, own(),
             AutoUpdate.mirrors(AutoUpdate.mirror(context), AutoUpdate.fallbackOn(context)), network, this,
-            AutoUpdate.withdrawn(context), AutoUpdate.spareMade(context));
+            AutoUpdate.savedWithdrawn(context), AutoUpdate.savedSpareMade(context),
+            (newlyWithdrawn, floor) -> AutoUpdate.rememberSpare(context, newlyWithdrawn, floor));
     }
 
     /** After an update of this app the fetched packages are old. */

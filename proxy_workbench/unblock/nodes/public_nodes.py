@@ -290,10 +290,26 @@ async def _read(response, limit, body):
         decoder = zlib.decompressobj(zlib.MAX_WBITS | 32)
     elif encoding not in ('', 'identity'):
         raise UnblockError('source_invalid')
+    tried_raw_deflate = encoding != 'deflate'
+    first_chunk = True
     # Unpacked here and not by httpx, which has no limit: a reply of 1 KB can hold gigabytes.
     async for chunk in response.aiter_raw():
         ear.at = time.monotonic()
-        body += decoder.decompress(chunk, limit + 1 - len(body)) if decoder else chunk
+        if decoder:
+            if not chunk:
+                continue
+            try:
+                body += decoder.decompress(chunk, limit + 1 - len(body))
+            except zlib.error:
+                if first_chunk and not tried_raw_deflate:
+                    tried_raw_deflate = True
+                    decoder = zlib.decompressobj(-zlib.MAX_WBITS)
+                    body += decoder.decompress(chunk, limit + 1 - len(body))
+                else:
+                    raise
+            first_chunk = False
+        else:
+            body += chunk
         if len(body) > limit:
             raise UnblockError('source_too_large')
         if decoder and decoder.eof:         # Anything after the end would only pile up in memory.

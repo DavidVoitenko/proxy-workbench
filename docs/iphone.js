@@ -1094,8 +1094,9 @@
       countrySelect.replaceChildren(selectedCountry());
       countrySelect.value = state.country;
       countrySelect.disabled = true;
-      countrySelect.hidden = true;
-      if (countryLabelEl) countryLabelEl.hidden = true;
+      const hideCountry = state.country === 'ALL';
+      countrySelect.hidden = hideCountry;
+      if (countryLabelEl) countryLabelEl.hidden = hideCountry;
       loadBtn.disabled = loadBtn.hidden = false;
       loadBtn.textContent = T.country_load;
       render();
@@ -1106,6 +1107,8 @@
     if (countrySelect && state.country !== 'ALL') {
       countrySelect.replaceChildren(selectedCountry());
       countrySelect.value = state.country;
+      countrySelect.hidden = false;
+      if (countryLabelEl) countryLabelEl.hidden = false;
     }
     loadBtn.hidden = false;
     loadBtn.addEventListener('click', loadList);
