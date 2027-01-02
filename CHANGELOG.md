@@ -4,6 +4,9 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- **Исправления на страницах прокси и в Docker.** Кнопка «Открыть в Telegram» передаёт и пароль шлюза, поэтому Telegram теперь подключается. Ближайший запуск расписания и срок ключа показаны верно. Экспорт берёт тот список, который открыт в таблице. Шлюз из Docker понимает логин `session-ИМЯ`, а контейнер VPN называет настоящую причину отказа: чужая папка данных, неподходящий пароль, адрес IPv6 вместо IPv4.
+- **Fixes on the proxy pages and in Docker.** Use in Telegram hands over the password of the gateway too, so Telegram now connects. The next run of a schedule and the last day of a key are shown right. An export takes the list that is open in the table. The gateway of Docker knows the username `session-NAME`, and the VPN container names the real reason of a refusal: a data folder of somebody else, an unusable password, an IPv6 address in the place of IPv4.
+
 ## [4.7.0] — 2026-12-30
 
 **Домашний интернет в поездке, набор в дорогу, помощь за три вопроса и приложение для Android 8. Новые функции выключены или ждут, пока вы сами их выберете.**
