@@ -193,6 +193,12 @@ class Phone(remote.Device):
         there = [words for node in self.nodes() if (words := remote.words_of(node))]
         sys.exit(f"{wanted!r} cannot be pressed. The page says: {there[:60]}")
 
+    def tab(self, name):
+        """One of the three tabs at the bottom, which are on no other page."""
+        place = self.sees(self.text(name), whole=True)
+        self.shell("input", "tap", str(place[0]), str(place[1]))
+        time.sleep(1.5)
+
     def home(self):
         """Back to the main page, whatever is open."""
         for _ in range(6):
@@ -207,7 +213,7 @@ class Phone(remote.Device):
 
     def more(self, name):
         self.home()
-        self.tap(self.text("more"))
+        self.tab("more")
         self.tap(self.text(name))
 
     def get(self, path="", hold=3, seconds=14):
@@ -274,7 +280,7 @@ NAMES = {"DE": "Германия", "PL": "Польша", "US": "Соединен
 def leave_out(phone, *codes):
     """The switches of the page "Do not connect through…". The same press allows a country again."""
     phone.home()
-    phone.tap(phone.text("face_countries"))
+    phone.tab("face_countries")
     phone.tap(phone.text("daily_away_title"))
     for code in codes:
         field = phone.sees(phone.text("face_find"))
@@ -290,7 +296,7 @@ def leave_out(phone, *codes):
 def by_hand(phone, name):
     """"Only this server" on the page of one's own server."""
     phone.home()
-    phone.tap(phone.text("face_countries"))
+    phone.tab("face_countries")
     phone.tap(name, whole=False)
     phone.tap(phone.text("key_use"))
 
