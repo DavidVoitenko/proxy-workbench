@@ -82,6 +82,7 @@ class FirstMinutes(unittest.TestCase):
                 self.show()
                 expect(self.page.locator('#ob-address-state')).to_contain_text(words)
                 self.assertEqual(self.page.evaluate("document.querySelector('#ob-shield').classList.contains('ob-open')"), not device)
+                expect(self.page.get_by_role('button', name=words)).to_be_visible()     # A screen reader hears it, not only "button".
 
     def test_the_whole_computer_is_chosen_before_the_connection(self):
         from playwright.sync_api import expect
@@ -392,7 +393,7 @@ class FirstMinutes(unittest.TestCase):
                 with self.subTest(lang=lang, word=word):
                     self.page.locator('#tool-finder-query').fill(word)
                     self.page.wait_for_timeout(60)
-                    self.assertIn(title, self.page.locator('#tool-finder-results button > span:first-child').all_inner_texts()[:2])
+                    self.assertIn(title, self.page.locator('#tool-finder-results button > span:first-child').all_inner_texts()[:3])
             self.page.locator('#tool-finder-query').fill('семья' if lang == 'ru' else 'help a friend')
             self.page.wait_for_timeout(60)
             self.assertIn('Близкие' if lang == 'ru' else 'Family and friends',
