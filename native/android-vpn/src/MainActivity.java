@@ -50,6 +50,7 @@ import org.proxyworkbench.vpn.screens.WelcomeScreen;
 import org.proxyworkbench.vpn.screens.keys.FamilyScreen;
 import org.proxyworkbench.vpn.screens.keys.LoadScreen;
 import org.proxyworkbench.vpn.screens.keys.MovedScreen;
+import org.proxyworkbench.vpn.screens.keys.OvpnScreen;
 import org.proxyworkbench.vpn.screens.keys.PasswordScreen;
 import org.proxyworkbench.vpn.screens.keys.ReceiveScreen;
 import org.proxyworkbench.vpn.screens.keys.ReviewScreen;
@@ -63,6 +64,7 @@ import org.proxyworkbench.vpn.servers.Handoff;
 import org.proxyworkbench.vpn.servers.Incoming;
 import org.proxyworkbench.vpn.servers.OpenLinks;
 import org.proxyworkbench.vpn.servers.OpenNodes;
+import org.proxyworkbench.vpn.servers.OvpnFile;
 import org.proxyworkbench.vpn.servers.OpenStore;
 import org.proxyworkbench.vpn.servers.Pool;
 import org.proxyworkbench.vpn.servers.PoolFile;
@@ -939,6 +941,8 @@ public final class MainActivity extends Activity {
         for (OpenNodes.Node node : current.nodes)
             if (current.personal(node.key)) saved.add(node);
         top().run(() -> {
+            Object vpn = OvpnFile.take(raw);
+            if (vpn != null) return vpn;
             Incoming kind = Incoming.of(raw);
             if (kind == Incoming.UNKNOWN) kind = Incoming.of(clean[0] = Incoming.inside(raw)); // a message around a link
             if (kind == Incoming.ADDRESS) {
@@ -952,6 +956,7 @@ public final class MainActivity extends Activity {
                 String text = clean[0];
                 if (found instanceof OpenNodes.Import) go(new ReviewScreen((OpenNodes.Import) found, null));
                 else if (found instanceof FamilyAddress) go(new MovedScreen((FamilyAddress) found));
+                else if (found instanceof OvpnFile) go(new OvpnScreen((OvpnFile) found));
                 else if (found == Incoming.FINDS) go(new FamilyScreen(text));
                 else if (found == Incoming.TASK) go(new EntryScreen(text));
                 else if (found == Incoming.SERIES) go(new ScanScreen(text));

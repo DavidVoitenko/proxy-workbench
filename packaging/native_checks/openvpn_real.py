@@ -141,6 +141,11 @@ class Web(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def do_HEAD(self):                  # This is what the core asks when it measures a server.
+        self.asked.append(self.client_address[0])
+        self.send_response(204)
+        self.end_headers()
+
     def do_POST(self):
         left = size = int(self.headers['Content-Length'])
         while left and (part := self.rfile.read(min(left, 65536))):
@@ -289,7 +294,7 @@ class Lab:
             for kind, handler, number_ in ((Http, Web, WEB), (Udp, Echo, ECHO), (Udp, Names, 53)):
                 listener = waiting(lambda k=kind, h=handler, n=number_: k((inside, n), h), 30)
                 threading.Thread(target=listener.serve_forever, daemon=True).start()
-                stop += [listener.shutdown, listener.server_close]
+                stop.append(lambda this=listener: (this.shutdown(), this.server_close()))
             return self.ask(case, nodes, inside)
         except BaseException:
             print('\n'.join(log.read_text(errors='replace').split('\n')[-45:]), flush=True)

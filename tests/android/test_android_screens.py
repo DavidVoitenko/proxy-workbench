@@ -99,8 +99,10 @@ class Manifest(unittest.TestCase):
             schemes |= found
             if any(row.get(NS + 'name', '').endswith('.BROWSABLE') for row in item.findall('category')):
                 browsable |= found
-        self.assertEqual(browsable, {'pwb-entry', 'vless', 'vmess', 'trojan', 'ss', 'hysteria2', 'hy2', 'tuic', 'anytls'})
+        self.assertEqual(browsable, {'pwb-entry', 'vless', 'vmess', 'trojan', 'ss', 'hysteria2', 'hy2', 'tuic', 'anytls', 'tt'})
         self.assertEqual(schemes - browsable, {'content'})     # no file:// and no https:// address
+        rows = [{row.get(NS + 'mimeType') or row.get(NS + 'pathPattern') for row in item.findall('data')} for item in filters]
+        self.assertTrue(any('application/x-openvpn-profile' in row for row in rows) and any('.*\\\\.ovpn' in row for row in rows))
 
     def test_the_window_stays_out_of_screenshots(self):
         source = (PHONE / 'src/MainActivity.java').read_text(encoding='utf-8')

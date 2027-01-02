@@ -74,6 +74,7 @@
                 <data android:scheme="hy2"/>
                 <data android:scheme="tuic"/>
                 <data android:scheme="anytls"/>
+                <data android:scheme="tt"/>
             </intent-filter>
             <!-- .pwopen and .pwb files. Most apps give such a file no type of its own, and many give no name. -->
             <intent-filter>
@@ -90,12 +91,26 @@
                 <data android:pathPattern=".*\\.pwb"/>
                 <data android:pathPattern=".*\\..*\\.pwb"/>
             </intent-filter>
+            <!-- .ovpn files. A mail or a browser names their kind, a file manager often only the file. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:scheme="content" android:mimeType="application/x-openvpn-profile"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:scheme="content" android:host="*" android:mimeType="*/*"/>
+                <data android:pathPattern=".*\\.ovpn"/>
+                <data android:pathPattern=".*\\..*\\.ovpn"/>
+            </intent-filter>
             <!-- "Share" in another app: the text of a key, or one of these files. -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <data android:mimeType="text/plain"/>
                 <data android:mimeType="application/octet-stream"/>
+                <data android:mimeType="application/x-openvpn-profile"/>
             </intent-filter>
         </activity>
         <!-- Pinned shortcuts are launched as the publishing app. No public connection intent. -->
