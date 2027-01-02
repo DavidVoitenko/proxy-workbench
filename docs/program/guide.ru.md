@@ -677,7 +677,7 @@ for (const item of (await r.json()).items) console.log(item.proxy);
 | `GET /clash` | конфиг Clash / Mihomo с группой автоматического выбора |
 | `GET /status` | сколько доступно, когда собран экспорт, на каких сервисах проверено |
 
-Фильтры для `/random` и `/proxies`: `protocol=http\|https\|socks4\|socks5`, `country=DE,NL`, `max_latency=800` (мс), `anonymity=anonymous\|elite`, `limit=N`, `format=json\|txt\|hostport`.
+Фильтры для `/random` и `/proxies`: `protocol=http\|https\|socks4\|socks5`, `country=DE,NL`, `max_latency=800` (мс), `anonymity=anonymous\|elite`, `limit=N`, `format=json\|txt\|hostport` или [ключ программы](../proxies/export-formats.ru.md#командная-строка-и-api), например `format=squid`.
 
 ```sh
 curl "http://127.0.0.1:8765/random?protocol=socks5&country=DE&format=txt"

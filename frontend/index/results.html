@@ -335,6 +335,18 @@
               <span data-i18n="tb.copyPage">Copy page</span>
             </button>
           </div>
+          <div id="program-export">
+            <div class="button-row">
+              <label>
+                <span data-i18n="programExport.label">For another program</span>
+                <select class="compact-select" id="program-export-select" aria-describedby="program-export-note" disabled>
+                  <option value="" data-i18n="programExport.choose">Choose a program…</option>
+                </select>
+              </label>
+              <button type="button" class="button light" id="program-export-download" aria-describedby="program-export-note" data-i18n="programExport.download" disabled>Save the file</button>
+            </div>
+            <p class="hint" id="program-export-note" role="status" dir="auto" hidden></p>
+          </div>
         </section>
       </div>
 
@@ -400,6 +412,7 @@
 
       <div id="result-notes">
       <p class="hint" id="archive-warning" role="status" hidden></p>
+      <p class="hint text-muted-warn" id="open-network-results" role="status" dir="auto" hidden></p>
       <div id="fresh-file" hidden>
         <div class="button-row">
           <label>

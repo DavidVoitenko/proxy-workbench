@@ -106,7 +106,7 @@ const marker = '<img src=x onerror="globalThis.canary=true">';
 const nodes = {};
 const document = {getElementById: id => nodes[id] ??= {value:'test',addEventListener(_,fn){this.click=fn;}}};
 const api = async path => ({rows:[{source_id:marker,family_id:marker,status:marker,
-  measured:marker,notes:[marker]}],warnings:[marker]});
+  measured:marker,notes:[marker]}],warnings:[marker],biases:[{code:marker,detail:marker,sources:[marker]}]});
 """ + script + """
 nodes['source-compare-run'].click();
 setImmediate(() => {

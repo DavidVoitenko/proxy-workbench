@@ -259,6 +259,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     move($('phase'), $('shell-phase'));
     move($('stop'), $('shell-submit'));
     move($('quick-status'), $('shell-feedback'));
+    move($('open-network-scan'), $('shell-network'));
     move($('quick-output'), $('shell-feedback'));
     move($('pic-found'), $('shell-feedback'));
     move($('quick-form'), options);
@@ -287,6 +288,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     for (const file of ['proxies.txt', 'ranked.csv', 'ranked.json']) {
       move(document.querySelector('.results-tb-downloads [data-download="' + file + '"]'), $('shell-downloads'));
     }
+    move($('program-export'), $('shell-programs'));
     move($('result-pagination'), $('shell-pages'));
     move($('row-recheck-queue'), $('shell-pages'));
     move($('result-read-warning'), $('shell-pages'));

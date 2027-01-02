@@ -3,6 +3,7 @@ import asyncio
 import heapq
 import json
 from pathlib import Path
+import sys
 import tempfile
 import time
 import unittest
@@ -83,7 +84,8 @@ class QuickCheckTests(unittest.IsolatedAsyncioTestCase):
                 db.commit()
                 with mock.patch.object(p, 'reachable', router.reach if router else p.reachable):
                     await p.scan(db, config(), rate=0, probe=probe or answer, progress=False,
-                                 **dict(dict(prefilter_timeout=1, min_success=1), **options))
+                                 # The three test addresses before a check have tests of their own.
+                                 **dict(dict(prefilter_timeout=1, min_success=1, canary_min_candidates=sys.maxsize), **options))
                 rows = {proxy: json.loads(payload) for proxy, payload
                         in db.execute('SELECT proxy, payload FROM results')}
             finally:

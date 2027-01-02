@@ -268,7 +268,7 @@ class ServiceCatalogTests(InterfaceCase):
     def test_search_and_the_category_filter_narrow_the_list(self):
         every = self.client.get('/api/service-catalog').json()
         self.assertEqual(self.client.get('/api/service-catalog?q=telegram').json()['total'], 1)
-        self.assertEqual(self.client.get('/api/service-catalog?category=messengers').json()['total'], 3)
+        self.assertEqual(self.client.get('/api/service-catalog?category=messengers').json()['total'], 4)
         self.assertEqual(self.client.get('/api/service-catalog?capability=status_endpoint').json()['total'], 3)
         both = self.client.get('/api/service-catalog?category=messengers&q=signal').json()
         self.assertEqual([preset['id'] for preset in both['presets']], ['signal-home'])
@@ -297,12 +297,12 @@ class ServiceCatalogTests(InterfaceCase):
         settings = body['settings']
         urls = [target['url'] for target in settings['targets']]
         self.assertEqual(urls, ['https://telegram.org/', 'https://discord.com/api/v10/gateway',
-                                'https://signal.org/'])
+                                'https://signal.org/', 'https://www.whatsapp.com/'])
         self.assertEqual(settings['protocol'], 'socks5', 'the set owns the protocol field')
         self.assertTrue(body['report']['set'], 'applying a set must report what it changed')
         self.assertIn('workers', body['report']['carried_over'],
                       'a user field is carried over and reported, never set by a set')
-        self.assertEqual(body['cost']['presets'], 3)
+        self.assertEqual(body['cost']['presets'], 4)
         # The set fills the form; the next check measures exactly those targets.
         saved = self.client.post('/api/settings', json=settings)
         self.assertEqual(saved.status_code, 200, saved.text)

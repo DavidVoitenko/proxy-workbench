@@ -26,7 +26,7 @@ from proxy_workbench.proxies.history import (
 from proxy_workbench.proxies.jobs import store as jobs
 from proxy_workbench.proxies.checks import engine as proxytool
 from proxy_workbench.base import secrets
-from proxy_workbench.proxies.sources import catalog as source_catalog
+from proxy_workbench.proxies.sources import abandoned, catalog as source_catalog
 from tests.support.offline_guard import offline_network
 
 DAY = orphans.DAY
@@ -388,36 +388,38 @@ class _SyntheticWorkload:
     def _write_feed_snapshot(self, conn: sqlite3.Connection, stamp: int, values: list[str]) -> None:
         self.run_seq += 1
         previous = proxytool._source_state_row(conn, self.plan.source_id) or {}
-        proxytool._write_source_provenance(
-            conn,
-            f'feed-run-{self.run_seq:05d}',
-            self.plan,
-            self.plan.url,
-            started_at=stamp - 2,
-            clock=lambda: stamp,
-            http_state='http_2xx_nonempty',
-            parse_state='complete',
-            outcome='delivered',
-            status=200,
-            attempts=1,
-            pages=1,
-            nbytes=max(64, len(values) * 24),
-            received=len(values),
-            recognized=len(values),
-            accepted=len(values),
-            rejected=0,
-            duplicate=0,
-            blocked=0,
-            new_endpoints=0,
-            partial=False,
-            error=None,
-            body_sha256=None,
-            delivered=True,
-            values=values,
-            previous=previous,
-            final_url=self.plan.url,
-            not_modified=False,
-        )
+        # This year measures the database. The small memory of the lists beside it has tests of its own.
+        with patch.object(abandoned, 'record_change', new=lambda *args, **kwargs: None):
+            proxytool._write_source_provenance(
+                conn,
+                f'feed-run-{self.run_seq:05d}',
+                self.plan,
+                self.plan.url,
+                started_at=stamp - 2,
+                clock=lambda: stamp,
+                http_state='http_2xx_nonempty',
+                parse_state='complete',
+                outcome='delivered',
+                status=200,
+                attempts=1,
+                pages=1,
+                nbytes=max(64, len(values) * 24),
+                received=len(values),
+                recognized=len(values),
+                accepted=len(values),
+                rejected=0,
+                duplicate=0,
+                blocked=0,
+                new_endpoints=0,
+                partial=False,
+                error=None,
+                body_sha256=None,
+                delivered=True,
+                values=values,
+                previous=previous,
+                final_url=self.plan.url,
+                not_modified=False,
+            )
 
     def _run_tracked_scan(self, conn: sqlite3.Connection, stamp: int, targets: list[tuple[str, bool]]) -> None:
         """Execute a tracked JobStore scan producing job, job_item, job_event, observations, and results."""

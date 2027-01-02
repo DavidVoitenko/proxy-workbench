@@ -6,11 +6,13 @@ overrides at the original import paths still apply.
 from __future__ import annotations
 
 import json
+from pathlib import Path
 import sqlite3
 import time
 
 from proxy_workbench.base.storage import db as schema
 from proxy_workbench.base import http_outcomes
+from . import abandoned
 
 
 def _source_state_row(db, source_id, endpoint_id=''):
@@ -341,5 +343,19 @@ def _write_source_provenance(db, run_id, plan, url, *, started_at, clock, http_s
                             final_url=final_url, success=delivered, error=error, previous=previous,
                             generation=generation, not_modified=not_modified, retry_after=retry_after,
                             limited=error in SOURCE_LIMIT_ERRORS, feed_digest=feed_digest)
+    try:
+        for row in db.execute('PRAGMA database_list'):
+            name, filename = (row['name'], row['file']) if isinstance(row, dict) else (row[1], row[2])
+            if name == 'main' and filename and filename != ':memory:':
+                folder = Path(filename).parent
+                known = plan.source_id in abandoned.load_local_state(folder)
+                before = None if known else abandoned.db_change_fallback(db, [plan.source_id]).get(plan.source_id)
+                abandoned.record_change(folder, plan.source_id, values=values if delivered else None,
+                                        body_sha256=body_sha256, delivered=delivered, not_modified=not_modified,
+                                        before=before, now=ended)
+                break
+    except Exception:
+        # Optional freshness metadata must never prevent collection.
+        pass
     return {'observation_id': observation_id, 'generation_id': generation,
             'cache_state': cache_state, 'outcome': outcome}

@@ -217,12 +217,12 @@ async function saveAsFallback(blob, name) {
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
-async function downloadFile(name, node) {
+async function downloadFile(name, node, filename = name) {
   // The activation is consumed here, synchronously, before the first await.
   let picker = null;
   if (window.showSaveFilePicker) {
     try {
-      picker = window.showSaveFilePicker({suggestedName: name});
+      picker = window.showSaveFilePicker({suggestedName: filename});
     } catch (error) {
       if (isPickerCancel(error)) return;
       picker = null;
@@ -266,7 +266,7 @@ async function downloadFile(name, node) {
         }
       }
     }
-    await saveAsFallback(await response.blob(), name);
+    await saveAsFallback(await response.blob(), filename);
   } catch (error) {
     if (isPickerCancel(error)) return;
     toast(error.message, true);

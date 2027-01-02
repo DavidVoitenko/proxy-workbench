@@ -3264,6 +3264,7 @@
               </div>
               <span id="phase" role="status" class="phase" data-phase="ready">Ready to start</span>
             </div>
+            <p class="hint text-muted-warn" id="open-network-scan" role="status" dir="auto" hidden></p>
 
             <!-- Radial Speedometer Gauge -->
             <div class="radial-gauge-container">
@@ -3734,6 +3735,18 @@
               <span data-i18n="tb.copyPage">Copy page</span>
             </button>
           </div>
+          <div id="program-export">
+            <div class="button-row">
+              <label>
+                <span data-i18n="programExport.label">For another program</span>
+                <select class="compact-select" id="program-export-select" aria-describedby="program-export-note" disabled>
+                  <option value="" data-i18n="programExport.choose">Choose a program…</option>
+                </select>
+              </label>
+              <button type="button" class="button light" id="program-export-download" aria-describedby="program-export-note" data-i18n="programExport.download" disabled>Save the file</button>
+            </div>
+            <p class="hint" id="program-export-note" role="status" dir="auto" hidden></p>
+          </div>
         </section>
       </div>
 
@@ -3799,6 +3812,7 @@
 
       <div id="result-notes">
       <p class="hint" id="archive-warning" role="status" hidden></p>
+      <p class="hint text-muted-warn" id="open-network-results" role="status" dir="auto" hidden></p>
       <div id="fresh-file" hidden>
         <div class="button-row">
           <label>
@@ -5875,6 +5889,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
         <div id="shell-phase"></div>
       </div>
       <div id="shell-feedback"></div>
+      <div id="shell-network"></div>
       <details class="shell-fold" id="shell-check-options">
         <summary><span data-i18n="shell.moreSettings">More settings</span></summary>
       </details>
@@ -5942,6 +5957,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
         </div>
         <div id="shell-common"></div>
         <div id="shell-downloads"></div>
+        <div id="shell-programs"></div>
         <div id="shell-secondary"></div>
         <details class="shell-fold">
           <summary><span data-i18n="workspace.unblock.group.more">More</span></summary>

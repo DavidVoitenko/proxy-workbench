@@ -111,6 +111,8 @@ const messages = {
 // @include guard.js
 // @include a11y.js
 // @include ux-audit.js
+// @include program-export.js
+// @include open-network.js
 
 // ---------------------------------------------------------------------------
 // The background layer

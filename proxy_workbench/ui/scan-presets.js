@@ -49,19 +49,19 @@ function togglePresetTarget(preset) {
   if (existingNode) {
     const container = $('targets');
     if (container && container.children.length <= 1) {
-      toast(t('error.needTarget') || (lang === 'ru' ? 'Нужен хотя бы один сервис' : 'At least one service is required'), true);
+      toast(t('error.needTarget'), true);
       return;
     }
     existingNode.classList.add('removing');
     setTimeout(() => {
       if (existingNode.parentNode) existingNode.remove();
       syncQuickServiceChips();
-      toast(lang === 'ru' ? `Отключен сервис: ${preset.name}` : `Disabled service: ${preset.name}`);
+      toast(t('scanPresets.disabled', {name: preset.name}));
     }, 150);
   } else {
     addTarget({...preset, headers:{}, method:'GET'});
     syncQuickServiceChips();
-    toast(lang === 'ru' ? `Включен сервис: ${preset.name}` : `Enabled service: ${preset.name}`);
+    toast(t('scanPresets.enabled', {name: preset.name}));
   }
 }
 

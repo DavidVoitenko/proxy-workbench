@@ -59,6 +59,7 @@ function catalogRowHtml(row) {
       <span class="badge status-badge ${stateClass}" title="${esc(accessNote || '')}">${esc(stateLabel)}</span>
       <div>${supportBadge(row)}</div>
       <div class="text-muted">${esc(t('cat.age'))}: ${esc(age === null || age === undefined ? t('cat.ageNone') : relativeAge(age))}</div>
+      ${Number.isInteger(row.unchanged_days) && row.unchanged_days > 0 ? `<div class="${row.abandoned ? 'text-muted-warn' : 'text-muted'}">${esc(t('cat.unchangedDays', {days: fmt(row.unchanged_days)}))}</div>` : ''}
       ${!row.collectable ? `<div class="text-muted-warn">${esc(unreadable || closed)}</div>` : ''}
     </div>
     <div class="catalog-cell catalog-cell-data">${runtimeCell(runtime)}<div class="text-muted">${transportCell(runtime)}</div></div>
@@ -77,6 +78,35 @@ function catalogRowHtml(row) {
   </div>`;
 }
 
+function renderAbandonedSummary(view) {
+  const filters = document.querySelector('#catalog .catalog-filters');
+  if (!filters || !filters.parentElement) return;
+  let bar = $('catalog-abandoned-bar');
+  const summary = view && view.abandoned_summary;
+  const ids = Array.isArray(summary?.ids) ? summary.ids : [];
+  if (!ids.length) {
+    if (bar) bar.hidden = true;
+    return;
+  }
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'catalog-abandoned-bar';
+    bar.className = 'button-row';
+    filters.before(bar);
+  }
+  bar.hidden = false;
+  bar.innerHTML = `<span class="hint" role="status" dir="auto">${esc(t('cat.abandonedSummary', {
+    count: fmt(ids.length), days: fmt(summary.threshold_days || 30)
+  }))}</span>` +
+    `<button type="button" class="button light chip" id="catalog-show-abandoned">${esc(t('cat.showAbandoned'))}</button>` +
+    `<button type="button" class="button light chip" id="catalog-disable-abandoned">${esc(t('cat.disableAbandoned'))}</button>`;
+  $('catalog-show-abandoned').onclick = () => {
+    $('catalog-state').value = 'abandoned';
+    $('catalog-state').dispatchEvent(new Event('change'));
+  };
+  $('catalog-disable-abandoned').onclick = () => catalogAction('/api/sources/toggle', {ids, disabled: true}, null, 'toast.cat.abandonedDisabled');
+}
+
 function renderCatalog(view) {
   catalogData = view;
   const rev = $('catalog-revision');
@@ -84,6 +114,7 @@ function renderCatalog(view) {
   renderCatalogFacets(view);
   renderCatalogSets(view);
   renderCatalogGroups(view);
+  renderAbandonedSummary(view);
   const rows = view.sources || [];
   const list = $('catalog-list');
   if (list) {
@@ -147,7 +178,7 @@ async function catalogAction(path, body, message, toastKey) {
       updateSourceCount();
       updateCodeEditors();
     }
-    if (toastKey) toast(t(toastKey, {count: fmt((value && (value.members || [1]).length) || 1)}));
+    if (toastKey) toast(t(toastKey, {count: fmt((value && (value.members || value.ids || [1]).length) || 1)}));
     else if (message) toast(message(value));
     await reloadCatalog();
   } catch (error) {
@@ -189,6 +220,10 @@ function setupCatalogListeners() {
   if (addSubmit) {
     addSubmit.onclick = submitNewSource;
   }
+
+  document.addEventListener?.('pwb:language', () => {
+    if (catalogData) renderCatalog(catalogData);
+  });
 }
 
 // Collections: the scope of a check and of the results view.

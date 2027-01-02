@@ -424,6 +424,12 @@ def legacy_handler(data, host, token, service, exports, control):
                 selected = random.sample(selected, min(len(selected), query['limit'] or 1))
             elif query['limit']:
                 selected = selected[:query['limit']]
+            from proxy_workbench.proxies.export import programs
+            if query['format'] in programs.PROGRAM_FORMAT_KEYS:
+                res = programs.render_program(query['format'], selected)
+                return self.send(200, res.content, res.content_type,
+                                 (*notice, ('X-Export-Included', str(res.included)),
+                                  ('X-Export-Skipped', str(res.skipped))))
             if url.path == '/random' and not selected:
                 return self.send_json(404, {'error': 'no proxy matches these filters', 'available': len(rows)})
             if query['format'] == 'txt':

@@ -12526,6 +12526,135 @@ const messages = {
     'workspace.siteDoctor.error.ruled': "You have already chosen a server or a country for {site}. Take that back first.",
     'workspace.siteDoctor.error.manual': "You have chosen the server yourself. To let the app look for another one, switch the automatic choice on again.",
     'workspace.siteDoctor.error.local': "This server is really a program on your computer. Only a real server can be pinned to a site.",
+    'programExport.label': "For another program",
+    'programExport.choose': "Choose a program…",
+    'programExport.download': "Save the file",
+    'programExport.counts': "{included} of {total} proxies are in the file.",
+    'programExport.empty': "None of your proxies fits {program}, so there is no file to save.",
+    'programExport.left': "Left out: {reasons}.",
+    'programExport.skipProtocol': "kinds the program does not take, {kinds}",
+    'programExport.skipLogin': "with a password, {count}",
+    'programExport.skipName': "with a name instead of an IP address, {count}",
+    'programExport.skipInvalid': "with a damaged address, {count}",
+    'programExport.skipDuplicate': "repeated, {count}",
+    'programExport.skipLimit': "over the limit of this file, {count}",
+    'programExport.listens': "Start {program} with this file, then enter {address} as the proxy where you need it.",
+    'programExport.zeroomega': "Restoring this copy replaces the profiles you have in ZeroOmega, so save them first.",
+    'programExport.formOnly': "The form of this file is checked, {program} itself was not started for the check.",
+    'cat.unchangedDays': "Has not changed for {days} days",
+    'cat.abandonedSummary': "Lists in use that have not changed for {days} days or more: {count}.",
+    'cat.showAbandoned': "Show them",
+    'cat.disableAbandoned': "Switch off the ones that stopped",
+    'cat.state.abandoned': "Not changed for a long time",
+    'toast.cat.abandonedDisabled': "Switched off: {count}. Each one can be switched on again in its row.",
+    'openNetwork.warning': "This network answers even for addresses that do not exist ({opened} of {tested} test connections opened). The quick check beforehand cannot be trusted here and is off this time, so the check takes longer.",
+    'openNetwork.advice': "What may help: sign in on the page of the Wi-Fi network, switch off a VPN or an antivirus that stands between the program and the network, or use another network.",
+    'scanPresets.disabled': "Disabled service: {name}",
+    'scanPresets.enabled': "Enabled service: {name}",
+    'proxyCompare.compare': "Compare",
+    'proxyCompare.title': "Compare proxies",
+    'proxyCompare.range': "Select 2–5 proxies to compare.",
+    'proxyCompare.baseline': "Reference proxy",
+    'proxyCompare.none': "No reference",
+    'proxyCompare.differences': "Differences only",
+    'proxyCompare.direction': "Differences are each value minus the reference. Rates use percentage points (pp).",
+    'proxyCompare.equal': "No differences in the saved measurements.",
+    'proxyCompare.points': "pp",
+    'proxyCompare.passed': "Passed",
+    'proxyCompare.total': "Total",
+    'proxyCompare.loading': "Reading saved results…",
+    'proxyCompare.failed': "Could not load all saved results. Refresh the table and try again.",
+    'proxyCompare.changed': "The selection or measurements changed. Refresh the table and select the proxies again.",
+    'proxyCompare.scope': "These results do not share a verified profile, collection, network and access configuration.",
+    'proxyCompare.hint': "Saved results only. Bold marks the highest success rate or lowest time in each row. A dash means no data.",
+    'proxyCompare.latest': "Last check",
+    'proxyCompare.requests': "Successful requests",
+    'proxyCompare.weakest': "Lowest service success rate",
+    'proxyCompare.history': "Successful checks · all",
+    'proxyCompare.median': "Recent median latency on success",
+    'proxyCompare.services': "Services · successful requests and median latency on success",
+    'proxyCompare.stopped': "Stopped early",
+    'proxyCompare.best': "Best measured value",
+    'sourceCompare.title': "Compare sources",
+    'sourceCompare.statusEmpty': "No measurements",
+    'sourceCompare.statusMeasured': "Measured sources: {measured} of {total}",
+    'sourceCompare.statusNone': "No measurements in this window",
+    'sourceCompare.statusFailed': "Refused",
+    'sourceCompare.hint': "Compares what is already measured: pass rate, overlap, unique contribution and cost per usable address. The network is not touched. Two sources with the same addresses are one publisher counted twice.",
+    'sourceCompare.sourcesLabel': "Source IDs",
+    'sourceCompare.minLabel': "Acceptance threshold",
+    'sourceCompare.windowsLabel': "Survival windows",
+    'sourceCompare.run': "Compare",
+    'sourceCompare.col.source': "Source",
+    'sourceCompare.col.state': "State",
+    'sourceCompare.col.offered': "Offered",
+    'sourceCompare.col.measured': "Measured",
+    'sourceCompare.col.passed': "Passed",
+    'sourceCompare.col.unknown': "Unknown",
+    'sourceCompare.col.admitted': "Usable",
+    'sourceCompare.col.rate': "Rate",
+    'sourceCompare.col.ci': "Confidence interval",
+    'sourceCompare.col.unique': "Unique addresses",
+    'sourceCompare.col.family': "Family",
+    'sourceCompare.emptyPrompt': "Enter sources and press Compare.",
+    'sourceCompare.smallSample': "small sample",
+    'sourceCompare.usableCount': "{count} usable",
+    'sourceCompare.nothingToCompare': "Nothing to compare.",
+    'sourceCompare.notesHeading': "What to know before reading the numbers",
+    'sourceCompare.overlapHeading': "Set overlap",
+    'sourceCompare.colShared': "Shared",
+    'sourceCompare.colOnlyA': "Only in A",
+    'sourceCompare.colOnlyB': "Only in B",
+    'sourceCompare.colVerdict': "Verdict",
+    'sourceCompare.overlapIdentical': "identical sets — the second adds no unique addresses",
+    'sourceCompare.overlapPartial': "partial overlap",
+    'sourceCompare.overlapEmpty': "No shared addresses in this comparison.",
+    'sourceCompare.familiesHeading': "Families and unique contribution",
+    'sourceCompare.colMembers': "Members",
+    'sourceCompare.colEndpoints': "Addresses",
+    'sourceCompare.colOwn': "Unique",
+    'sourceCompare.colIdentical': "Identical sets",
+    'sourceCompare.yes': "yes",
+    'sourceCompare.no': "no",
+    'sourceCompare.familiesEmpty': "No source shares its address set with another.",
+    'sourceCompare.costHeading': "Cost per usable address",
+    'sourceCompare.colSeconds': "Seconds",
+    'sourceCompare.colBytes': "Bytes",
+    'sourceCompare.colAttempts': "Attempts",
+    'sourceCompare.colNoCostReason': "Why there is no cost",
+    'sourceCompare.survivalHeading': "Survival by window",
+    'sourceCompare.colWindow': "Window",
+    'sourceCompare.colStart': "Start",
+    'sourceCompare.colEnd': "End",
+    'sourceCompare.colEntered': "Entered",
+    'sourceCompare.colAlive': "Survived",
+    'sourceCompare.colDead': "Died",
+    'sourceCompare.colCensored': "Not checked",
+    'sourceCompare.biasesHeading': "Biases that skew the numbers",
+    'sourceCompare.suppliersHeading': "Two suppliers on equal terms",
+    'sourceCompare.equalTerms': "Equal terms",
+    'sourceCompare.status.measured': "measured",
+    'sourceCompare.status.no_data': "read, not measured",
+    'sourceCompare.status.not_collected': "not read yet",
+    'sourceCompare.warnNothingRead': "None of these lists has been read yet, so there is nothing to compare. Update the list of addresses first.",
+    'sourceCompare.warnNothingMeasured': "No address of these lists has been checked yet. The pass rate is unknown, it is not zero.",
+    'sourceCompare.noteNotRead': "not read yet, the program has no address from it",
+    'sourceCompare.noteNotMeasured': "there are addresses, but none of them has been checked",
+    'sourceCompare.noteUnknown': "checks without an answer, {count}. They do not count in the pass rate",
+    'sourceCompare.noCost': "no usable address",
+    'sourceCompare.unequalTerms': "The two lists were not measured alike, or too few of their addresses were. The difference says little about the suppliers.",
+    'sourceCompare.bias.find_n': "The check stopped after the wanted number of proxies, so only the beginning of the list was measured.",
+    'sourceCompare.bias.filters': "The check ran with filters. The rate belongs to the filtered part, not to the whole list.",
+    'sourceCompare.bias.geography': "The lists cover different countries, so their rates are hard to compare.",
+    'sourceCompare.bias.order': "These lists share addresses. Who is credited with a shared address depends on the order, so look at the unique ones.",
+    'sourceCompare.bias.sample_size': "Few addresses of these lists were checked. It is too early to speak of a difference.",
+    'sourceCompare.bias.publisher_geography': "Some countries come from the list itself, they were not measured here.",
+    'sourceCompare.bias.shared_cost': "These lists give the same addresses. This is one publisher counted twice.",
+    'sourceCompare.bias.unknown_measurements': "Some checks ended without an answer. They are neither failures nor successes.",
+    'sourceCompare.bias.scope': "The lists were not read under the same conditions.",
+    'sourceCompare.needSource': "Enter at least one source.",
+    'sourceCompare.loading': "Comparing…",
+    'sourceCompare.failed': "Comparison failed: {error}",
   },
   ru: {
     // The page with all tools
@@ -25034,6 +25163,135 @@ const messages = {
     'workspace.siteDoctor.error.ruled': "Для {site} вы уже выбрали сервер или страну. Сначала уберите этот выбор.",
     'workspace.siteDoctor.error.manual': "Вы сами выбрали сервер. Чтобы программа искала другой, верните автоматический выбор.",
     'workspace.siteDoctor.error.local': "Этот сервер на самом деле программа на вашем компьютере. За сайтом можно закрепить только настоящий сервер.",
+    'programExport.label': "Для другой программы",
+    'programExport.choose': "Выберите программу…",
+    'programExport.download': "Сохранить файл",
+    'programExport.counts': "В файл вошло {included} из {total} прокси.",
+    'programExport.empty': "Ни один из найденных прокси не подходит для {program}, поэтому сохранять нечего.",
+    'programExport.left': "Не вошли: {reasons}.",
+    'programExport.skipProtocol': "виды, которые программа не принимает, {kinds}",
+    'programExport.skipLogin': "с паролем, {count}",
+    'programExport.skipName': "с именем вместо IP-адреса, {count}",
+    'programExport.skipInvalid': "с повреждённым адресом, {count}",
+    'programExport.skipDuplicate': "повторы, {count}",
+    'programExport.skipLimit': "сверх предела этого файла, {count}",
+    'programExport.listens': "Запустите {program} с этим файлом и укажите {address} как прокси там, где он нужен.",
+    'programExport.zeroomega': "Восстановление этой копии заменит профили, которые уже есть в ZeroOmega, поэтому сначала сохраните их.",
+    'programExport.formOnly': "У этого файла проверена форма, сама программа {program} для проверки не запускалась.",
+    'cat.unchangedDays': "Не менялся {days} дн.",
+    'cat.abandonedSummary': "Включённых списков, которые не менялись {days} дней и дольше: {count}.",
+    'cat.showAbandoned': "Показать их",
+    'cat.disableAbandoned': "Выключить остановившиеся",
+    'cat.state.abandoned': "Давно не менялись",
+    'toast.cat.abandonedDisabled': "Выключено: {count}. Каждый можно снова включить в его строке.",
+    'openNetwork.warning': "Эта сеть отвечает даже за несуществующие адреса (открылось {opened} из {tested} пробных подключений). Быстрой предпроверке здесь верить нельзя, в этот раз она выключена, поэтому проверка идёт дольше.",
+    'openNetwork.advice': "Что может помочь: войти на странице этой сети Wi-Fi, выключить VPN или антивирус, который встаёт между программой и сетью, или сменить сеть.",
+    'scanPresets.disabled': "Отключён сервис: {name}",
+    'scanPresets.enabled': "Включён сервис: {name}",
+    'proxyCompare.compare': "Сравнить",
+    'proxyCompare.title': "Сравнение прокси",
+    'proxyCompare.range': "Выберите от 2 до 5 прокси для сравнения.",
+    'proxyCompare.baseline': "Опорный прокси",
+    'proxyCompare.none': "Без опорного прокси",
+    'proxyCompare.differences': "Только различия",
+    'proxyCompare.direction': "Из каждого значения вычитается опорное. Разница долей указана в процентных пунктах (п. п.).",
+    'proxyCompare.equal': "В сохранённых измерениях нет различий.",
+    'proxyCompare.points': "п. п.",
+    'proxyCompare.passed': "Успешных",
+    'proxyCompare.total': "Всего",
+    'proxyCompare.loading': "Читаем сохранённые результаты…",
+    'proxyCompare.failed': "Не удалось загрузить все результаты. Обновите таблицу и повторите попытку.",
+    'proxyCompare.changed': "Выбор или измерения изменились. Обновите таблицу и выберите прокси заново.",
+    'proxyCompare.scope': "Не удалось подтвердить, что профиль, коллекция, сеть и параметры доступа совпадают.",
+    'proxyCompare.hint': "Только сохранённые результаты. Жирным выделены наибольшая доля успехов или наименьшее время в строке. Прочерк означает, что данных нет.",
+    'proxyCompare.latest': "Последняя проверка",
+    'proxyCompare.requests': "Успешные запросы",
+    'proxyCompare.weakest': "Худшая доля успехов по сервисам",
+    'proxyCompare.history': "Успешные проверки за всё время",
+    'proxyCompare.median': "Медиана задержки при успехе за последние проверки",
+    'proxyCompare.services': "Сервисы · успешные запросы и медиана задержки при успехе",
+    'proxyCompare.stopped': "Остановлено досрочно",
+    'proxyCompare.best': "Лучшее измеренное значение",
+    'sourceCompare.title': "Сравнение источников",
+    'sourceCompare.statusEmpty': "Нет измерений",
+    'sourceCompare.statusMeasured': "Измерено источников: {measured} из {total}",
+    'sourceCompare.statusNone': "Измерений в окне нет",
+    'sourceCompare.statusFailed': "Отказ",
+    'sourceCompare.hint': "Сравнение идёт по тому, что уже измерено: доля прошедших, пересечение наборов, уникальный вклад и цена одного пригодного адреса. Сеть при этом не трогается. Два источника с одинаковым набором адресов — это один издатель, посчитанный дважды.",
+    'sourceCompare.sourcesLabel': "Идентификаторы источников",
+    'sourceCompare.minLabel': "Порог приёмки",
+    'sourceCompare.windowsLabel': "Окон для выживания",
+    'sourceCompare.run': "Сравнить",
+    'sourceCompare.col.source': "Источник",
+    'sourceCompare.col.state': "Состояние",
+    'sourceCompare.col.offered': "Отдал",
+    'sourceCompare.col.measured': "Измерено",
+    'sourceCompare.col.passed': "Прошло",
+    'sourceCompare.col.unknown': "Неизвестно",
+    'sourceCompare.col.admitted': "Пригодно",
+    'sourceCompare.col.rate': "Доля",
+    'sourceCompare.col.ci': "Доверительный интервал",
+    'sourceCompare.col.unique': "Своих адресов",
+    'sourceCompare.col.family': "Семейство",
+    'sourceCompare.emptyPrompt': "Укажите источники и нажмите «Сравнить».",
+    'sourceCompare.smallSample': "выборка мала",
+    'sourceCompare.usableCount': "{count} пригодных",
+    'sourceCompare.nothingToCompare': "Сравнивать нечего.",
+    'sourceCompare.notesHeading': "Что нужно знать до чтения числа",
+    'sourceCompare.overlapHeading': "Пересечение наборов",
+    'sourceCompare.colShared': "Общих",
+    'sourceCompare.colOnlyA': "Только в A",
+    'sourceCompare.colOnlyB': "Только в B",
+    'sourceCompare.colVerdict': "Вердикт",
+    'sourceCompare.overlapIdentical': "одинаковые наборы — уникальный вклад второго равен нулю",
+    'sourceCompare.overlapPartial': "частичное совпадение",
+    'sourceCompare.overlapEmpty': "Общих адресов в этом сравнении нет.",
+    'sourceCompare.familiesHeading': "Семейства и уникальный вклад",
+    'sourceCompare.colMembers': "Участники",
+    'sourceCompare.colEndpoints': "Адресов",
+    'sourceCompare.colOwn': "Своих",
+    'sourceCompare.colIdentical': "Наборы идентичны",
+    'sourceCompare.yes': "да",
+    'sourceCompare.no': "нет",
+    'sourceCompare.familiesEmpty': "Ни один источник не делит набор адресов с другим.",
+    'sourceCompare.costHeading': "Цена одного пригодного адреса",
+    'sourceCompare.colSeconds': "Секунд",
+    'sourceCompare.colBytes': "Байт",
+    'sourceCompare.colAttempts': "Попыток",
+    'sourceCompare.colNoCostReason': "Почему нет цены",
+    'sourceCompare.survivalHeading': "Выживание по окнам",
+    'sourceCompare.colWindow': "Окно",
+    'sourceCompare.colStart': "Начало",
+    'sourceCompare.colEnd': "Конец",
+    'sourceCompare.colEntered': "Вошло",
+    'sourceCompare.colAlive': "Выжило",
+    'sourceCompare.colDead': "Умерло",
+    'sourceCompare.colCensored': "Не проверено",
+    'sourceCompare.biasesHeading': "Смещения, из-за которых число не вся правда",
+    'sourceCompare.suppliersHeading': "Два поставщика на одинаковых условиях",
+    'sourceCompare.equalTerms': "Одинаковые условия",
+    'sourceCompare.status.measured': "измерен",
+    'sourceCompare.status.no_data': "прочитан, не измерен",
+    'sourceCompare.status.not_collected': "ещё не читался",
+    'sourceCompare.warnNothingRead': "Ни один из этих списков ещё не читался, сравнивать нечего. Сначала обновите базу адресов.",
+    'sourceCompare.warnNothingMeasured': "Ни один адрес этих списков ещё не проверялся. Доля прошедших неизвестна, это не ноль.",
+    'sourceCompare.noteNotRead': "ещё не читался, адресов из него нет",
+    'sourceCompare.noteNotMeasured': "адреса есть, но ни один не проверялся",
+    'sourceCompare.noteUnknown': "проверок без ответа, {count}. В долю прошедших они не входят",
+    'sourceCompare.noCost': "нет пригодных адресов",
+    'sourceCompare.unequalTerms': "Два списка измерены по-разному, или проверено слишком мало их адресов. Разница мало говорит о поставщиках.",
+    'sourceCompare.bias.find_n': "Проверка остановилась на нужном числе прокси, поэтому измерено только начало списка.",
+    'sourceCompare.bias.filters': "Проверка шла с фильтрами. Доля относится к отобранной части, а не ко всему списку.",
+    'sourceCompare.bias.geography': "Списки охватывают разные страны, поэтому их доли трудно сравнивать.",
+    'sourceCompare.bias.order': "У этих списков есть общие адреса. Кому засчитан общий адрес, зависит от порядка, поэтому смотрите на свои адреса списка.",
+    'sourceCompare.bias.sample_size': "У этих списков проверено мало адресов. Говорить о разнице рано.",
+    'sourceCompare.bias.publisher_geography': "Часть стран взята из самого списка, здесь они не измерялись.",
+    'sourceCompare.bias.shared_cost': "Эти списки отдают одинаковые адреса. Это один издатель, посчитанный дважды.",
+    'sourceCompare.bias.unknown_measurements': "Часть проверок закончилась без ответа. Это не провалы и не успехи.",
+    'sourceCompare.bias.scope': "Списки читались в разных условиях.",
+    'sourceCompare.needSource': "Укажите хотя бы один источник.",
+    'sourceCompare.loading': "Считаю…",
+    'sourceCompare.failed': "Сравнение не выполнено: {error}",
   }
 };
 
@@ -25417,6 +25675,7 @@ function serverText(text, context = {}) {
     return t('results.exportRunning');
   }
   if (/^(?:Источник:|Source:|Не удалось скачать базу|Could not download the)/.test(trimmed)) return t('error.sourceRead');
+  if (trimmed.startsWith('no measurement exists for ')) return t('sourceCompare.warnNothingMeasured');
   if (Object.hasOwn(serverMessagesEn, trimmed)) {
     if (lang === 'en') return serverMessagesEn[trimmed];
     if (lang === 'ru') return trimmed;
@@ -40351,12 +40610,12 @@ async function saveAsFallback(blob, name) {
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
-async function downloadFile(name, node) {
+async function downloadFile(name, node, filename = name) {
   // The activation is consumed here, synchronously, before the first await.
   let picker = null;
   if (window.showSaveFilePicker) {
     try {
-      picker = window.showSaveFilePicker({suggestedName: name});
+      picker = window.showSaveFilePicker({suggestedName: filename});
     } catch (error) {
       if (isPickerCancel(error)) return;
       picker = null;
@@ -40400,7 +40659,7 @@ async function downloadFile(name, node) {
         }
       }
     }
-    await saveAsFallback(await response.blob(), name);
+    await saveAsFallback(await response.blob(), filename);
   } catch (error) {
     if (isPickerCancel(error)) return;
     toast(error.message, true);
@@ -42889,6 +43148,7 @@ function catalogRowHtml(row) {
       <span class="badge status-badge ${stateClass}" title="${esc(accessNote || '')}">${esc(stateLabel)}</span>
       <div>${supportBadge(row)}</div>
       <div class="text-muted">${esc(t('cat.age'))}: ${esc(age === null || age === undefined ? t('cat.ageNone') : relativeAge(age))}</div>
+      ${Number.isInteger(row.unchanged_days) && row.unchanged_days > 0 ? `<div class="${row.abandoned ? 'text-muted-warn' : 'text-muted'}">${esc(t('cat.unchangedDays', {days: fmt(row.unchanged_days)}))}</div>` : ''}
       ${!row.collectable ? `<div class="text-muted-warn">${esc(unreadable || closed)}</div>` : ''}
     </div>
     <div class="catalog-cell catalog-cell-data">${runtimeCell(runtime)}<div class="text-muted">${transportCell(runtime)}</div></div>
@@ -42907,6 +43167,35 @@ function catalogRowHtml(row) {
   </div>`;
 }
 
+function renderAbandonedSummary(view) {
+  const filters = document.querySelector('#catalog .catalog-filters');
+  if (!filters || !filters.parentElement) return;
+  let bar = $('catalog-abandoned-bar');
+  const summary = view && view.abandoned_summary;
+  const ids = Array.isArray(summary?.ids) ? summary.ids : [];
+  if (!ids.length) {
+    if (bar) bar.hidden = true;
+    return;
+  }
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'catalog-abandoned-bar';
+    bar.className = 'button-row';
+    filters.before(bar);
+  }
+  bar.hidden = false;
+  bar.innerHTML = `<span class="hint" role="status" dir="auto">${esc(t('cat.abandonedSummary', {
+    count: fmt(ids.length), days: fmt(summary.threshold_days || 30)
+  }))}</span>` +
+    `<button type="button" class="button light chip" id="catalog-show-abandoned">${esc(t('cat.showAbandoned'))}</button>` +
+    `<button type="button" class="button light chip" id="catalog-disable-abandoned">${esc(t('cat.disableAbandoned'))}</button>`;
+  $('catalog-show-abandoned').onclick = () => {
+    $('catalog-state').value = 'abandoned';
+    $('catalog-state').dispatchEvent(new Event('change'));
+  };
+  $('catalog-disable-abandoned').onclick = () => catalogAction('/api/sources/toggle', {ids, disabled: true}, null, 'toast.cat.abandonedDisabled');
+}
+
 function renderCatalog(view) {
   catalogData = view;
   const rev = $('catalog-revision');
@@ -42914,6 +43203,7 @@ function renderCatalog(view) {
   renderCatalogFacets(view);
   renderCatalogSets(view);
   renderCatalogGroups(view);
+  renderAbandonedSummary(view);
   const rows = view.sources || [];
   const list = $('catalog-list');
   if (list) {
@@ -42977,7 +43267,7 @@ async function catalogAction(path, body, message, toastKey) {
       updateSourceCount();
       updateCodeEditors();
     }
-    if (toastKey) toast(t(toastKey, {count: fmt((value && (value.members || [1]).length) || 1)}));
+    if (toastKey) toast(t(toastKey, {count: fmt((value && (value.members || value.ids || [1]).length) || 1)}));
     else if (message) toast(message(value));
     await reloadCatalog();
   } catch (error) {
@@ -43019,6 +43309,10 @@ function setupCatalogListeners() {
   if (addSubmit) {
     addSubmit.onclick = submitNewSource;
   }
+
+  document.addEventListener?.('pwb:language', () => {
+    if (catalogData) renderCatalog(catalogData);
+  });
 }
 
 // Collections: the scope of a check and of the results view.
@@ -46047,6 +46341,121 @@ function setupDiagnosticsListeners() {
   setupBootstrapNoticeTranslation();
   setupCountryEmptyNotice();
 })();
+// The found proxies as a ready file for another program. The server chooses what fits and says why the rest does not,
+// this block only shows its answer. Commands that run after an export are set outside the window on purpose (#17).
+(() => {
+  const select = $('program-export-select');
+  const button = $('program-export-download');
+  const note = $('program-export-note');
+  if (!select || !button || !note) return;
+  let programs = [];
+  let report = null;       // The answer for the chosen program and for this generation of the results.
+  let problem = '';
+  let shown = '';
+  let asked = 0;
+  let loading = false;
+
+  const generation = () => String(state?.export?.generation || state?.export?.published_at || '');
+
+  function ready() {
+    const now = state?.export;
+    if (!now?.published || now.state === 'error' || (state.running && state.progress?.phase === 'exporting')) return false;
+    return !now.stale || (now.empty_export === true && Number(now.exported) === 0);
+  }
+
+  function words() {
+    if (!select.value) return '';
+    if (problem) return problem;
+    if (!report) return t('activity.loading');
+    const program = report.title;
+    const kinds = Object.entries(report.skipped_by_protocol || {}).sort()
+      .map(([kind, count]) => `${kind.toUpperCase()} × ${fmt(count)}`).join(', ');
+    const left = [['unsupported_protocol', 'programExport.skipProtocol'], ['needs_login', 'programExport.skipLogin'],
+      ['host_name', 'programExport.skipName'], ['invalid_address', 'programExport.skipInvalid'],
+      ['duplicate', 'programExport.skipDuplicate'], ['limit', 'programExport.skipLimit']]
+      .filter(([reason]) => report.skipped_reasons?.[reason])
+      .map(([reason, key]) => t(key, {count: fmt(report.skipped_reasons[reason]), kinds}));
+    const lines = [report.included ? t('programExport.counts', {included: fmt(report.included), total: fmt(report.total)})
+      : t('programExport.empty', {program})];
+    if (left.length) lines.push(t('programExport.left', {reasons: left.join('; ')}));
+    if (report.included) {
+      if (report.listen?.length) lines.push(t('programExport.listens', {program, address: report.listen.join(', ')}));
+      if (report.format === 'zeroomega') lines.push(t('programExport.zeroomega'));
+      if (report.verification === 'form_only') lines.push(t('programExport.formOnly', {program}));
+    }
+    return lines.join(' ');
+  }
+
+  function render() {
+    select.disabled = !ready();
+    button.disabled = !ready() || !report?.included || Boolean(button.dataset.downloadBusy);
+    note.textContent = words();
+    note.hidden = !note.textContent;
+  }
+
+  async function look() {
+    const key = select.value;
+    const request = ++asked;
+    report = null;
+    problem = '';
+    shown = generation();
+    render();
+    if (!key || !ready()) return;
+    try {
+      const answer = await api('/api/export-program?format=' + encodeURIComponent(key));
+      if (request === asked) report = answer;
+    } catch (error) {
+      if (request === asked) problem = error.message || t('error.fileNotReady');
+    }
+    if (request === asked) render();
+  }
+
+  async function load() {
+    if (loading || programs.length) return;
+    loading = true;
+    try {
+      programs = (await api('/api/export-program')).formats || [];
+      for (const item of programs) select.append(new Option(item.title, item.key));
+    } catch {
+      // The next state of the program asks again.
+    } finally {
+      loading = false;
+    }
+  }
+
+  select.onchange = look;
+  button.onclick = async () => {
+    const item = programs.find(one => one.key === select.value);
+    if (!item || button.disabled) return;
+    await downloadFile('program/' + item.key, button, item.filename);
+    render();
+  };
+  document.addEventListener?.('pwb:state', () => {
+    if (ready()) load();
+    if (select.value && shown !== generation()) look();
+    else render();
+  });
+  document.addEventListener?.('pwb:language', render);
+})();
+// A network that answers for every address (#33): a page of a Wi-Fi network, a VPN program or an antivirus in the way.
+// The check leaves its quick filter out by itself. These lines say why it takes longer and what may help.
+(() => {
+  function render() {
+    const during = state?.progress?.open_network;
+    const before = state?.export?.open_network;
+    for (const [id, info] of [['open-network-scan', during], ['open-network-results', during?.detected ? during : before]]) {
+      const line = $(id);
+      if (!line) continue;
+      const text = info?.detected ? t('openNetwork.warning', {opened: fmt(info.opened || 0), tested: fmt(info.tested || 0)}) +
+        ' ' + t('openNetwork.advice') : '';
+      // The same words again would make a screen reader repeat them with every state.
+      if (line.textContent !== text) line.textContent = text;
+      line.hidden = !text;
+    }
+  }
+  document.addEventListener?.('pwb:state', render);
+  document.addEventListener?.('pwb:language', render);
+})();
 
 // ---------------------------------------------------------------------------
 // The background layer
@@ -46432,6 +46841,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     move($('phase'), $('shell-phase'));
     move($('stop'), $('shell-submit'));
     move($('quick-status'), $('shell-feedback'));
+    move($('open-network-scan'), $('shell-network'));
     move($('quick-output'), $('shell-feedback'));
     move($('pic-found'), $('shell-feedback'));
     move($('quick-form'), options);
@@ -46460,6 +46870,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     for (const file of ['proxies.txt', 'ranked.csv', 'ranked.json']) {
       move(document.querySelector('.results-tb-downloads [data-download="' + file + '"]'), $('shell-downloads'));
     }
+    move($('program-export'), $('shell-programs'));
     move($('result-pagination'), $('shell-pages'));
     move($('row-recheck-queue'), $('shell-pages'));
     move($('result-read-warning'), $('shell-pages'));

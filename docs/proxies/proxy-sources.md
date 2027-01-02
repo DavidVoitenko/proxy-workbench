@@ -35,6 +35,18 @@ To get such a list back, find it in **Source catalog** and press **Add to the se
 
 There are 93 lists now. Five of them are new, and their authors allow the use of the lists: three have the MIT licence, and the two exports of [free-proxy-list.net](https://github.com/didsoft-ltd/free-proxy-list) have CC BY 4.0.
 
+### Lists that stopped
+
+The program remembers when each list last changed. For that it keeps a fingerprint of the list and a day, the addresses themselves are not in this memory. Only the days up to the last reading count: if the computer was off for a month, that month says nothing about the list.
+
+1. Open **Sources → Source catalog**. A list that stands still has the line **Has not changed for N days**.
+2. If lists in use have not changed for 30 days or more, their number stands above the filters. **Show them** leaves only these lists in the catalog.
+3. **Switch off the ones that stopped** ends reading them. Each one can be switched on again in its row.
+
+The program switches nothing off by itself, and the button does not touch lists you have added yourself.
+
+A new computer does not know the past of the lists. So once a day, after reading lists from GitHub, the program takes the table `proxy-lists.json` of our project with the days of the last changes from there as well. If you read no lists from GitHub, or have given the collection limits of your own, there is no such request.
+
 ## Try a list by URL before adding it
 
 1. On **Sources**, find **Source catalog**.
