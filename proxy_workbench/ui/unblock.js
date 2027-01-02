@@ -4002,7 +4002,7 @@
   /** The address has to stay hidden: a browser alone is not enough for that. */
   const hidesAddress = () => options().hide_address === true || (view?.shield?.level || 'one') !== 'one';
   /** Any wish to stay closed. `may_be_open` of the service (promise.py) has the same rule. */
-  const staysClosed = () => hidesAddress() || options().kill_switch === true;
+  const staysClosed = () => hidesAddress() || view?.options?.kill_switch === true;        // `options()` leaves this one out.
   const clockTime = stamp => new Date(stamp * 1000).toLocaleTimeString(lang, {hour: '2-digit', minute: '2-digit'});
   const pauseEnd = () => ({time: clockTime(view?.pause?.until || Date.now() / 1000)});
   const clockNow = () => ({now: new Intl.DateTimeFormat(lang, {dateStyle: 'long', timeStyle: 'short'}).format(new Date())});
