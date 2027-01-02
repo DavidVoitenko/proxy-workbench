@@ -13,7 +13,7 @@ With one server its owner knows two things at once: your address and the sites t
 
 ## Switch it on
 
-1. On the computer open Proxy Workbench, choose **Internet** on the left, press **All ways and settings** and choose **Protection: usual, sealed or double**. On an Android phone open the app and tap **More**, then **Protection**.
+1. On the computer open Proxy Workbench, choose **Internet** on the left, press **All ways and settings** and choose **Protection: usual, sealed, double or Tor**. On an Android phone open the app and tap **More**, then **Protection**.
 2. Choose **Double**. The choice stays until you change it.
 3. Press **Connect**. If you are connected already, the application finds the pair first and then changes over.
 
@@ -48,7 +48,7 @@ Either way the free server knows your address and sees how much data goes, but n
 
 ### How to switch it on
 
-1. On the computer open Proxy Workbench, choose **Internet** on the left, press **All ways and settings** and choose **Protection: usual, sealed or double**. On an Android phone open the app and tap **More**, then **Protection**.
+1. On the computer open Proxy Workbench, choose **Internet** on the left, press **All ways and settings** and choose **Protection: usual, sealed, double or Tor**. On an Android phone open the app and tap **More**, then **Protection**.
 2. Choose **Sealed**. The choices stand together, with a drawing of the route.
 3. If you have not accepted the terms of Cloudflare WARP yet, choosing **Sealed** opens the page with them on both the phone and the computer. If you return to the Protection page on the computer without accepting, it also shows the button **Open Cloudflare terms**. Terms are never ticked automatically.
 4. Press **Connect**. If you are connected already, choosing **Sealed** starts searching for a sealed route automatically, as with **Double**. The app verifies the route before saying that you are connected.

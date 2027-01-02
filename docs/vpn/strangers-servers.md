@@ -4,7 +4,7 @@
 
 Free servers belong to people you do not know. The app does not take their word: it checks them while you are connected.
 
-Open **Internet → All ways and settings → Protection: usual, sealed or double**. The block **What is protected now** shows what was checked in this connection and when. If a check has not finished, the page says so. Detailed controls (such as opening a blocked page without encryption or switching automatic replacement off) are under **What else protects you** on the same page.
+Open **Internet → All ways and settings → Protection: usual, sealed, double or Tor**. The block **What is protected now** shows what was checked in this connection and when. If a check has not finished, the page says so. Detailed controls (such as opening a blocked page without encryption or switching automatic replacement off) are under **What else protects you** on the same page.
 
 ## Pages without encryption
 
