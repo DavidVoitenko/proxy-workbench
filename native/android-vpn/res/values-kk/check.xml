@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="check_title">Жылдамдық пен мекенжай</string>
-    <string name="check_first">Алдымен қосылыңыз. Сосын бір түрту жылдамдықты, сайттар мекенжайыңызды қалай көретінін және VPN-нен тыс дерек өтіп жатқанын көрсетеді.</string>
+    <string name="check_first">Алдымен қосылыңыз. Сосын бір түрту жылдамдықты, сайттар мекенжайыңызды қалай көретінін және VPN-нен тыс бірдеңе өтіп жатпағанын көрсетеді.</string>
     <string name="check_start">Тексеру</string>
     <string name="check_stop">Тоқтату</string>
     <string name="check_other">Басқа сервер</string>
@@ -58,10 +58,10 @@
     <string name="check_country_two">%1$s, бірақ бір қызмет %2$s дейді</string>
     <string name="check_provider">Провайдер</string>
     <string name="check_place">Мекенжай түрі</string>
-    <string name="check_place_home">үйдікі</string>
+    <string name="check_place_home">үйдегі</string>
     <string name="check_place_mobile">мобильді</string>
-    <string name="check_place_office">компанияныкі</string>
-    <string name="check_place_center">деректер орталығынікі</string>
+    <string name="check_place_office">компания</string>
+    <string name="check_place_center">деректер орталығы</string>
     <string name="check_known">VPN не прокси ретінде белгілі</string>
     <string name="check_known_yes">иә</string>
     <string name="check_known_some">екі қызметтің біреуі солай дейді</string>

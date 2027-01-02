@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="polish_checking">Verificando</string>
-    <string name="polish_opens_summary">%1$s de %2$s abertos</string>
+    <string name="polish_opens_summary">%1$s de %2$s abrem</string>
     <string name="polish_was_place_vol">Você esteve em %1$s por %2$s, %3$s</string>
     <string name="polish_was_place">Você esteve em %1$s por %2$s</string>
     <string name="polish_was_vol">Conectado por %1$s, %2$s</string>

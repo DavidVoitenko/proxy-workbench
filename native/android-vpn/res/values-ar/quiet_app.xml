@@ -8,12 +8,12 @@
     <string name="discreet_app_notes">الملاحظات</string>
     <string name="discreet_app_weather">الطقس</string>
     <string name="discreet_app_clock">الساعة</string>
-    <string name="discreet_limits_short">يظل أندرويد يعرض الاسم الحقيقي في إعداداته، وتظهر علامة الشبكة الافتراضية الخاصة عند الاتصال.</string>
+    <string name="discreet_limits_short">يظل Android يعرض الاسم الحقيقي في إعداداته، ورمز VPN أثناء الاتصال.</string>
     <string name="discreet_limits_note">يُبقي Android بعض الأمور كما هي: الاسم الحقيقي في إعدادات Android، ورمز VPN في شريط الحالة أثناء الاتصال، وإشعار النظام المطلوب.</string>
     <string name="discreet_tile_widget_note">مع رمز آخر، يكون الإشعار محايدًا ومخفيًا على شاشة القفل. ويبقى زر الإعدادات السريعة وزر الشاشة الرئيسية محايدين أيضًا، أو يمكنك إزالتهما من الشاشة.</string>
     <string name="discreet_switch_failed">تعذّر تغيير الرمز على الشاشة الرئيسية الآن.</string>
     <string name="discreet_lock_section">قفل التطبيق</string>
-    <string name="discreet_lock_title">اطلب قفل الهاتف لفتح التطبيق</string>
+    <string name="discreet_lock_title">طلب قفل الهاتف لفتح التطبيق</string>
     <string name="discreet_lock_hint">بصمة الإصبع أو الوجه أو PIN أو النمط</string>
     <string name="discreet_lock_short">مقفل</string>
     <string name="discreet_no_screen_lock">اضبط PIN أو نمطًا أو كلمة مرور في إعدادات Android أولًا.</string>
@@ -30,7 +30,7 @@
     <string name="discreet_erase_section">مسح البيانات</string>
     <string name="discreet_erase_hint">احذف كل الاتصالات والإعدادات والقوائم والتقارير المحفوظة من هذا الهاتف، ثم أغلق التطبيق كما بعد تثبيته.</string>
     <string name="discreet_erase_button">مسح الكل</string>
-    <string name="discreet_erase_ask">حذف كل الاتصالات والإعدادات والقوائم والتقارير المحفوظة من هذا الهاتف وإغلاق التطبيق؟ لا يمكن التراجع عن ذلك.</string>
+    <string name="discreet_erase_ask">هل تريد حذف كل الاتصالات والإعدادات والقوائم والتقارير المحفوظة من هذا الهاتف وإغلاق التطبيق؟ لا يمكن التراجع عن ذلك.</string>
     <string name="discreet_erase_yes">مسح</string>
     <string name="discreet_channel">خدمة تعمل في الخلفية</string>
     <string name="discreet_note_on">نشط</string>

@@ -9,7 +9,7 @@
     <string name="past_phone_off">Telefonning o‘z xabarlari va qo‘ng‘iroqlari VPN orqali o‘tadi. Ba’zilari yetib bormasligi mumkin.</string>
     <string name="past_sites">Banklar, to‘lovlar va sotuvchi hisoblari</string>
     <string name="past_sites_on">Ular begona serverlardan o‘tmaydi va odatdagi manzilingizni ko‘radi, shuning uchun hisob yangi mamlakat sababli bloklanmaydi. O‘z serveringiz orqali avvalgidek o‘tadi.</string>
-    <string name="past_sites_off">Hozir ular begona serverlardan ham o‘tadi. PayPal, eBay va boshqalar har safar yangi mamlakatdan ochiladigan hisobni bloklashi mumkin. Buni yoqing, shunda ular odatdagi manzilingizni ko‘radi.</string>
+    <string name="past_sites_off">Hozir ular ham begona serverlar orqali o‘tadi. PayPal, eBay va boshqalar har safar yangi mamlakatdan ochiladigan hisobni bloklashi mumkin. Buni yoqing, shunda ular odatdagi manzilingizni ko‘radi.</string>
     <string name="past_sites_hide">“Manzilimni doim yashirish” yoqilgan, shuning uchun bu saytlar ham server orqali o‘tadi.</string>
     <string name="past_strict">Siz VPN’dan tashqariga hech narsa chiqmasligini tanlagansiz.</string>
     <string name="past_ask">Siz VPN’dan tashqariga hech narsa chiqmasligini tanlagansiz. Istisno qilinsinmi? Bu xizmatlar odatdagi manzilingizni ko‘radi.</string>

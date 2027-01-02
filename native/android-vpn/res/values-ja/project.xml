@@ -11,7 +11,7 @@
     <string name="project_code">ソースコード</string>
     <string name="project_star">スターを付ける</string>
     <string name="project_star_hint">ほかの人がアプリを見つけやすくなります</string>
-    <string name="project_vote">ディスカッション</string>
+    <string name="project_vote">アイデアと投票</string>
     <string name="project_vote_hint">アイデアを投稿したり、ほかの人の案を応援したりできます</string>
     <string name="project_words">翻訳を改善</string>
     <string name="project_words_hint">一文だけでも大丈夫です</string>

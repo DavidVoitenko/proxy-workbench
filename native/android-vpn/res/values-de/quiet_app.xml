@@ -23,7 +23,7 @@
     <string name="discreet_delay_now">Sofort</string>
     <string name="discreet_delay_1m">Nach 1 Minute</string>
     <string name="discreet_delay_5m">Nach 5 Minuten</string>
-    <string name="discreet_lock_note">Die Verbindung, die Schaltfläche in den Schnelleinstellungen und die Hinweisschaltflächen funktionieren auch bei gesperrter App. Seiten erscheinen nie in der Liste der zuletzt verwendeten Apps.</string>
+    <string name="discreet_lock_note">Die Verbindung, die Schaltfläche in den Schnelleinstellungen und die Schaltflächen im Hinweis funktionieren auch bei gesperrter App. Seiten erscheinen nie in der Liste der zuletzt verwendeten Apps.</string>
     <string name="discreet_locked_title">Gesperrt</string>
     <string name="discreet_locked_hint">Bestätigen Sie mit der Gerätesperre, um fortzufahren.</string>
     <string name="discreet_unlock">Entsperren</string>
@@ -38,7 +38,7 @@
     <string name="discreet_note_check">Status prüfen</string>
     <string name="discreet_note_off">Angehalten</string>
     <string name="discreet_state_off">Aus</string>
-    <string name="discreet_state_on">An</string>
+    <string name="discreet_state_on">Ein</string>
     <string name="discreet_state_paused">Pausiert</string>
     <string name="discreet_act_start">Starten</string>
     <string name="discreet_act_stop">Anhalten</string>

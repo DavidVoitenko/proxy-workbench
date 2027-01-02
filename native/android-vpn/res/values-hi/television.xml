@@ -3,7 +3,7 @@
 <resources>
     <string name="tv_phone">फ़ोन से टाइप करें</string>
     <string name="tv_phone_hint">रिमोट से अक्षर चुनने की ज़रूरत नहीं</string>
-    <string name="tv_phone_wifi">फ़ोन को उसी Wi-Fi से जोड़ें जिससे यह टीवी जुड़ा है</string>
+    <string name="tv_phone_wifi">फ़ोन को इस टीवी वाले Wi-Fi से कनेक्ट करें</string>
     <string name="tv_phone_paste">पेज पर अपना सर्वर पेस्ट करें और भेजें</string>
     <string name="tv_phone_safe">टेक्स्ट Wi-Fi पर बिना एन्क्रिप्शन के जाता है। ऐसा केवल अपने घर के नेटवर्क में करें।</string>
     <string name="tv_phone_send">टीवी पर भेजें</string>

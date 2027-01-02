@@ -8,7 +8,7 @@
     <string name="family_offer">1回だけ共有</string>
     <string name="family_receive">1回だけ受け取って確認</string>
     <string name="family_code">もう1台の端末に表示されたコード</string>
-    <string name="family_left">%1$s 台のサーバーを共有中です。残り %2$s 秒。このパネルを閉じると転送が終了します。</string>
+    <string name="family_left">%1$s 台のサーバーを共有中です。残り %2$s 秒。この画面を閉じると転送が終了します。</string>
     <string name="family_undo">追加を取り消す</string>
     <string name="family_undone">追加を取り消しました。</string>
     <string name="family_none">過去24時間以内にチェックに合格した公開サーバーのうち、条件に合うものはありません。</string>

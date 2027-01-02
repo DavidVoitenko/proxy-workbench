@@ -3,7 +3,7 @@
 <resources>
     <string name="links_title">Nuestras páginas</string>
     <string name="links_site">Sitio web</string>
-    <string name="links_site_hint">Descargas e instrucciones</string>
+    <string name="links_site_hint">Descargas y guías</string>
     <string name="links_bot">Configurar con el bot</string>
     <string name="links_bot_hint">Bot de Telegram: VPN paso a paso y proxy para Telegram</string>
     <string name="links_channel">Novedades en el canal</string>
@@ -18,7 +18,7 @@
     <string name="links_iphone">Para iPhone</string>
     <string name="links_iphone_page">Página para iPhone</string>
     <string name="links_iphone_page_hint">Configuración sin ordenador</string>
-    <string name="links_closed">Ninguna aplicación de aquí puede abrir este enlace. Copia la dirección y ábrela en otro sitio.</string>
-    <string name="links_closed_tv">Ninguna aplicación de aquí puede abrir este enlace. Escanea el código con el móvil o escribe la dirección.</string>
-    <string name="links_copy">Toca para copiar la dirección</string>
+    <string name="links_closed">Ninguna aplicación de aquí puede abrir este enlace. Copie la dirección y ábrala en otro sitio.</string>
+    <string name="links_closed_tv">Ninguna aplicación de aquí puede abrir este enlace. Escanee el código con el teléfono o escriba la dirección.</string>
+    <string name="links_copy">Toque para copiar la dirección</string>
 </resources>

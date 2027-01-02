@@ -28,9 +28,9 @@
     <string name="discreet_locked_hint">ဆက်လုပ်ရန် ဖုန်းလော့ခ်ဖြင့် အတည်ပြုပါ။</string>
     <string name="discreet_unlock">လော့ခ်ဖွင့်ရန်</string>
     <string name="discreet_erase_section">အချက်အလက်ဖျက်ရန်</string>
-    <string name="discreet_erase_hint">ဒီဖုန်းမှ သိမ်းထားသော ချိတ်ဆက်မှုများ၊ ဆက်တင်များ၊ စာရင်းများနှင့် မှတ်တမ်းများအားလုံးကို ဖျက်ပြီးနောက် အက်ပ်ကို တပ်ဆင်ပြီးစအတိုင်း ပြန်ထားမည်။</string>
+    <string name="discreet_erase_hint">ဤဖုန်းမှ သိမ်းထားသော ချိတ်ဆက်မှုများ၊ ဆက်တင်များ၊ စာရင်းများနှင့် မှတ်တမ်းများအားလုံးကို ဖျက်ပြီးနောက် အက်ပ်ကို တပ်ဆင်ပြီးစအတိုင်း ပိတ်မည်။</string>
     <string name="discreet_erase_button">အားလုံးဖျက်ရန်</string>
-    <string name="discreet_erase_ask">ဒီဖုန်းမှ သိမ်းထားသော ချိတ်ဆက်မှုများ၊ ဆက်တင်များ၊ စာရင်းများနှင့် မှတ်တမ်းများအားလုံးကို ဖျက်ပြီး အက်ပ်ကို ပိတ်မလား။ ပြန်ပြင်၍မရပါ။</string>
+    <string name="discreet_erase_ask">ဤဖုန်းမှ သိမ်းထားသော ချိတ်ဆက်မှုများ၊ ဆက်တင်များ၊ စာရင်းများနှင့် မှတ်တမ်းများအားလုံးကို ဖျက်ပြီး အက်ပ်ကို ပိတ်မလား။ ပြန်ပြင်၍မရပါ။</string>
     <string name="discreet_erase_yes">ဖျက်ရန်</string>
     <string name="discreet_channel">နောက်ခံဝန်ဆောင်မှု</string>
     <string name="discreet_note_on">အသုံးပြုနေသည်</string>
@@ -44,5 +44,5 @@
     <string name="discreet_act_stop">ရပ်ရန်</string>
     <string name="discreet_act_next">ပြောင်းရန်</string>
     <string name="discreet_update_title">အပ်ဒိတ် ရနိုင်သည်</string>
-    <string name="discreet_update_note">အပ်ဒိတ်ကို ကြည့်ရန် အက်ပ်ဖွင့်ပါ။</string>
+    <string name="discreet_update_note">အပ်ဒိတ်ကို ကြည့်ရန် အက်ပ်ကို ဖွင့်ပါ။</string>
 </resources>

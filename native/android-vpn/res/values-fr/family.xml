@@ -6,7 +6,7 @@
     <string name="family_local">Utilisez uniquement votre propre réseau Wi-Fi. Les serveurs publics doivent être autorisés sur les deux appareils. Le transfert passe directement par le Wi-Fi, hors VPN. Aucun serveur privé n’est transmis.</string>
     <string name="family_how">Vous partagez pendant 5 minutes jusqu’à 8 serveurs publics qui ont réussi le test au cours des dernières 24 heures. Saisissez le code à usage unique uniquement sur votre autre appareil.</string>
     <string name="family_offer">Partager une fois</string>
-    <string name="family_receive">Recevoir une fois et afficher la liste</string>
+    <string name="family_receive">Recevoir une fois et vérifier</string>
     <string name="family_code">Code de votre autre appareil</string>
     <string name="family_left">Serveurs partagés : %1$s. Temps restant : %2$s s. Fermer ce panneau arrête le transfert.</string>
     <string name="family_undo">Annuler l’ajout</string>

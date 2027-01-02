@@ -3,7 +3,7 @@
 <resources>
     <string name="family_title">亲友</string>
     <string name="family_share">通过家庭 Wi-Fi 分享找到的服务器</string>
-    <string name="family_local">仅限您自己的 Wi-Fi。两台设备都须允许使用公共服务器。数据通过 Wi-Fi 直接传输，不经过 VPN。不会发送私人服务器信息。</string>
+    <string name="family_local">仅限您自己的 Wi-Fi。两台设备都须允许使用公共服务器。数据通过 Wi-Fi 直接传输，不经过 VPN。不会发送您自己的服务器。</string>
     <string name="family_how">共享列表将在 5 分钟内有效，最多包含 8 台过去 24 小时内通过检查的公共服务器。请只在您自己的另一台设备上输入一次性配对码。</string>
     <string name="family_offer">分享一次</string>
     <string name="family_receive">接收一次并查看</string>

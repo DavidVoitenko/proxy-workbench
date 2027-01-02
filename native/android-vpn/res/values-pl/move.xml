@@ -8,7 +8,7 @@
     <string name="move_new">Przenieś na ten telefon</string>
     <string name="move_new_hint">Zeskanuj kod lub otwórz plik</string>
     <string name="move_old_lead">Gotowe do przeniesienia:</string>
-    <string name="move_stays">Publiczne listy, wyniki sprawdzania, logi i rejestracje urządzenia zostaną na tym telefonie.</string>
+    <string name="move_stays">Publiczne listy, wyniki sprawdzania, raporty i rejestracje urządzenia zostaną na tym telefonie.</string>
     <string name="move_way_qr">Kod na ekranie</string>
     <string name="move_way_qr_hint">Gdy oba telefony są obok siebie</string>
     <string name="move_way_file">Plik</string>
@@ -35,7 +35,7 @@
     <string name="move_replace_ask">Własne serwery, ulubione i ustawienia zapisane na tym telefonie zostaną zastąpione.</string>
     <string name="move_add">Dodaj do obecnych</string>
     <string name="move_no_autoconnect">Po przeniesieniu nic nie połączy się samo.</string>
-    <string name="move_applying">Wprowadzanie ustawień…</string>
+    <string name="move_applying">Zapisywanie ustawień…</string>
     <string name="move_done">Ustawienia przeniesione. Nic nie połączyło się samo.</string>
     <string name="move_warp_note">Aby użyć szczelnej ochrony, najpierw zaakceptuj warunki Cloudflare na tym telefonie. Ustawiono jeden serwer.</string>
     <string name="move_count_servers">własne serwery: %1$s</string>

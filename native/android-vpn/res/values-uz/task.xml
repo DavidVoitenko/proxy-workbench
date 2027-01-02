@@ -20,6 +20,6 @@
     <string name="task_for_ai">Sun’iy intellekt uchun</string>
     <string name="task_fallback">Mos server topilmadi, odatdagidek ulanildi</string>
     <string name="task_searching">Bu vazifa uchun server qidirilmoqda</string>
-    <string name="task_ai_pick">Qaysi sun’iy intellekt xizmatlari ochilishini tanlang</string>
+    <string name="task_ai_pick">Qaysi sun’iy intellekt xizmatlari ochilishini tanlash</string>
     <string name="task_metered_note">Mobil internetda tezlik faqat bosganingizda tekshiriladi.</string>
 </resources>

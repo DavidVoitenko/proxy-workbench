@@ -2,9 +2,9 @@
 <!-- Made by packaging/family_words.py from the texts of the computer: edit those. -->
 <resources>
     <string name="family_title">Aile ve arkadaşlar</string>
-    <string name="family_share">Bulunan sunucuları evdeki Wi-Fi ağı üzerinden paylaş</string>
+    <string name="family_share">Evdeki Wi-Fi’da sunucu paylaş</string>
     <string name="family_local">Yalnızca kendi Wi-Fi ağınızda kullanın. Her iki cihazda da herkese açık sunuculara izin verilmelidir. Aktarım VPN dışında, doğrudan Wi-Fi üzerinden yapılır. Özel sunucular gönderilmez.</string>
-    <string name="family_how">Son 24 saatte testi geçen, herkese açık en fazla 8 sunucu 5 dakikalığına paylaşılır. Tek kullanımlık kodu yalnızca diğer cihazınızda girin.</string>
+    <string name="family_how">Son 24 saatte testi geçen, herkese açık en fazla 8 sunucu 5 dakikalığına paylaşılır. Tek kullanımlık kodu yalnızca diğer cihazınıza girin.</string>
     <string name="family_offer">Bir kez paylaş</string>
     <string name="family_receive">Bir kez al ve listeyi görüntüle</string>
     <string name="family_code">Diğer cihazınızdaki kod</string>
@@ -18,9 +18,9 @@
     <string name="family_known">Ekleyecek bir şey yok. Liste değişmedi.</string>
     <string name="family_move">Sunucunuzun sahibi yeni bir adresi imzaladı: %1$s. Erişim, sınırlar ve koruma aynı kalır.</string>
     <string name="family_move_apply">Adresi değiştir</string>
-    <string name="family_move_saved">Adres değişti. Eskisini 10 dakika içinde geri getirebilirsiniz.</string>
-    <string name="family_move_undo">Eski adresi geri getir</string>
-    <string name="family_move_undone">Eski adres geri geldi.</string>
+    <string name="family_move_saved">Adres değişti. Eskisini 10 dakika içinde geri alabilirsiniz.</string>
+    <string name="family_move_undo">Eski adresi geri al</string>
+    <string name="family_move_undone">Eski adres geri yüklendi.</string>
     <string name="family_move_old">Bu mesaj güncel değil. Sizde zaten daha yeni bir adres var.</string>
     <string name="family_move_foreign">Bu mesaj sizin sunucularınızla ilgili değil veya erişiminiz sona erdi. Sahibinden yeni bir davet isteyin.</string>
     <string name="family_need_public">Sonuçları paylaşmak için her iki cihazda da herkese açık sunuculara izin verin.</string>

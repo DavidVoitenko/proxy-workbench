@@ -37,7 +37,7 @@
     <string name="closed_prepare_none">確認したサーバーから応答がありません。時間をおくか、別のネットワークでお試しください。</string>
     <string name="closed_help_section">ほかにできること</string>
     <string name="closed_help_entry">制限されたネットワーク用の自分のサーバー</string>
-    <string name="closed_help_entry_hint">ネットワークで使える自分のサーバーを確認</string>
+    <string name="closed_help_entry_hint">自分のサーバー向けにネットワークを確認</string>
     <string name="closed_help_give">インターネットなしでアプリを渡す</string>
     <string name="closed_help_give_hint">ファイルで送るか、Wi-Fi で共有</string>
 </resources>

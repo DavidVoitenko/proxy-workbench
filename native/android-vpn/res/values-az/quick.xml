@@ -6,17 +6,17 @@
     <string name="quick_pause_5">5 dəqiqə</string>
     <string name="quick_pause_15">15 dəqiqə</string>
     <string name="quick_pause_60">1 saat</string>
-    <string name="quick_paused_until">%1$s-dək fasilədə</string>
+    <string name="quick_paused_until">%1$s vaxtınadək fasilədə</string>
     <string name="quick_resume_now">İndi yandır</string>
     <string name="quick_pause_hide_ask">Fasilə zamanı saytlar bu telefonun ünvanını görəcək. VPN-ə fasilə verilsin?</string>
     <string name="quick_off_hour">Bir saata söndür</string>
-    <string name="quick_off_at">%1$s-da sönəcək</string>
+    <string name="quick_off_at">%1$s vaxtında sönəcək</string>
     <string name="quick_off_cancel">Avtomatik söndürməni ləğv et</string>
-    <string name="quick_widget_off">Sönüb</string>
+    <string name="quick_widget_off">Sönülü</string>
     <string name="quick_widget_desc">Workbench VPN-i əsas ekrandan yandırıb söndürün</string>
     <string name="quick_widget_pin">Əsas ekrana düymə qoyun</string>
     <string name="quick_widget_manual">Əsas ekranda boş yerə basıb saxlayın, Vidcetləri açın və Workbench VPN-i əlavə edin.</string>
     <string name="quick_remove">Sil</string>
-    <string name="quick_recent_hide_ask">Son ölkələr əsas səhifədən silinsin?</string>
-    <string name="quick_recent_connect">%1$s-ə qoşul</string>
+    <string name="quick_recent_hide_ask">Son ölkələr əsas səhifədən gizlədilsin?</string>
+    <string name="quick_recent_connect">Qoşul: %1$s</string>
 </resources>

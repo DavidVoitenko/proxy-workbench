@@ -4,10 +4,10 @@
     <string name="links_title">আমাদের পেজ</string>
     <string name="links_site">ওয়েবসাইট</string>
     <string name="links_site_hint">ডাউনলোড ও নির্দেশিকা</string>
-    <string name="links_bot">বটের মাধ্যমে সেট আপ</string>
-    <string name="links_bot_hint">টেলিগ্রাম বট: ধাপে ধাপে VPN, টেলিগ্রামের জন্য প্রক্সি</string>
+    <string name="links_bot">বটের মাধ্যমে সেটআপ</string>
+    <string name="links_bot_hint">Telegram বট: ধাপে ধাপে VPN, Telegram-এর জন্য প্রক্সি</string>
     <string name="links_channel">চ্যানেলের খবর</string>
-    <string name="links_channel_hint">টেলিগ্রাম চ্যানেল: নতুন সংস্করণ ও খবর</string>
+    <string name="links_channel_hint">Telegram চ্যানেল: নতুন সংস্করণ ও খবর</string>
     <string name="links_youtube">YouTube</string>
     <string name="links_tiktok">TikTok</string>
     <string name="links_instagram">Instagram</string>
@@ -17,7 +17,7 @@
     <string name="links_github_hint">কোড ও প্রশ্ন</string>
     <string name="links_iphone">iPhone-এর জন্য</string>
     <string name="links_iphone_page">iPhone-এর পেজ</string>
-    <string name="links_iphone_page_hint">কম্পিউটার ছাড়াই সেট আপ</string>
+    <string name="links_iphone_page_hint">কম্পিউটার ছাড়াই সেটআপ</string>
     <string name="links_closed">এখানে এমন কোনো অ্যাপ নেই যা এই লিংক খুলতে পারে। ঠিকানা কপি করে অন্য কোথাও খুলুন।</string>
     <string name="links_closed_tv">এখানে এমন কোনো অ্যাপ নেই যা এই লিংক খুলতে পারে। ফোন দিয়ে কোডটি স্ক্যান করুন বা ঠিকানা টাইপ করুন।</string>
     <string name="links_copy">ঠিকানা কপি করতে ট্যাপ করুন</string>

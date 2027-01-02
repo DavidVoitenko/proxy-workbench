@@ -19,11 +19,11 @@
     <string name="autonet_now_none">अभी: Wi-Fi नहीं है</string>
     <string name="autonet_mark_home">यह घर है</string>
     <string name="autonet_forget_this">यह नेटवर्क भूलें</string>
-    <string name="autonet_router_note">नेटवर्क की पहचान राउटर के पतों से होती है, जगह की अनुमति या Wi-Fi नामों से नहीं। राउटर की वही सेटिंग वाला कैफ़े घर जैसा दिख सकता है। बिना किसी अपवाद के VPN चालू रखने के लिए नीचे हमेशा चालू रहने वाला VPN इस्तेमाल करें। राउटर बदलें, तो फिर से «यह घर है» दबाएँ।</string>
+    <string name="autonet_router_note">नेटवर्क की पहचान राउटर के पतों से होती है, जगह की अनुमति या Wi-Fi नामों से नहीं। राउटर की वही सेटिंग वाला कैफ़े घर जैसा दिख सकता है। बिना किसी अपवाद के VPN चालू रखने के लिए नीचे हमेशा चालू रहने वाला VPN इस्तेमाल करें। राउटर बदलें, तो फिर से “यह घर है” दबाएँ।</string>
     <string name="autonet_home_section">घर के नेटवर्क पर</string>
     <string name="autonet_home_nothing">कुछ न करें</string>
     <string name="autonet_home_turn_off">अपने आप चालू हुआ हो, तो बंद करें</string>
-    <string name="autonet_home_note">हाथ से चालू किया VPN चालू रहता है। हाथ से बंद किया VPN नेटवर्क बदलने तक बंद रहता है।</string>
+    <string name="autonet_home_note">हाथ से चालू किया गया VPN चालू रहता है। हाथ से बंद किया गया VPN नेटवर्क बदलने तक बंद रहता है।</string>
     <string name="autonet_homes_section">याद रखे गए घर के नेटवर्क</string>
     <string name="autonet_homes_empty">अभी घर का कोई नेटवर्क सेव नहीं है।</string>
     <string name="autonet_home_item">घर का नेटवर्क %1$s</string>
@@ -34,14 +34,14 @@
     <string name="autonet_always_on_active">Android में हमेशा चालू रहने वाला VPN चालू है, इसलिए Android हर नेटवर्क पर VPN चालू रखता है।</string>
     <string name="autonet_always_on">Android में हमेशा चालू रहने वाला VPN</string>
     <string name="autonet_always_on_hint">हर नेटवर्क पर VPN चालू रखना हो, तो यह ज़्यादा भरोसेमंद है</string>
-    <string name="autonet_battery">बैटरी इस्तेमाल को ऑप्टिमाइज़ न करें</string>
-    <string name="autonet_battery_hint">Android 12 और नए वर्शन में बैकग्राउंड से VPN चालू करने देता है</string>
-    <string name="autonet_silent">सूचनाएं पाने दें</string>
+    <string name="autonet_battery">बैटरी की पाबंदी हटाएँ</string>
+    <string name="autonet_battery_hint">इससे Android 12 और नए वर्शन में VPN बैकग्राउंड में चालू हो सकता है।</string>
+    <string name="autonet_silent">सूचनाएँ आने दें</string>
     <string name="autonet_silent_hint">Android बैकग्राउंड से चालू होने से रोके, तो कनेक्ट करें बटन के लिए ज़रूरी</string>
-    <string name="autonet_bg_note">Android बैकग्राउंड से चालू होने से रोके, तो कनेक्ट करें बटन वाली सूचना दिखती है। साइन इन पेज वाले Wi-Fi पर, साइन इन करने तक इंतज़ार होता है।</string>
+    <string name="autonet_bg_note">Android बैकग्राउंड में VPN चालू होने से रोके, तो सूचना में “कनेक्ट करें” बटन दिखेगा। साइन इन पेज वाले Wi-Fi पर, साइन इन करने के बाद VPN चालू होगा।</string>
     <string name="autonet_channel">नेटवर्क पर अपने आप VPN</string>
     <string name="autonet_note_title_wifi">अनजान Wi-Fi नेटवर्क</string>
     <string name="autonet_note_title_mobile">मोबाइल नेटवर्क</string>
-    <string name="autonet_note_blocked">Android ने बैकग्राउंड से VPN चालू होने से रोका। इसे चालू करने के लिए कनेक्ट करें दबाएँ।</string>
-    <string name="autonet_note_open">इस नेटवर्क पर VPN चालू करने के लिए कनेक्ट करें दबाएँ।</string>
+    <string name="autonet_note_blocked">Android ने बैकग्राउंड में VPN चालू होने से रोका। इसे चालू करने के लिए “कनेक्ट करें” दबाएँ।</string>
+    <string name="autonet_note_open">इस नेटवर्क पर VPN चालू करने के लिए “कनेक्ट करें” दबाएँ।</string>
 </resources>

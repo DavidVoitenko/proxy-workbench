@@ -19,12 +19,12 @@
     <string name="autonet_now_none">ابھی: Wi-Fi نہیں ہے</string>
     <string name="autonet_mark_home">یہ گھر ہے</string>
     <string name="autonet_forget_this">یہ نیٹ ورک بھول جائیں</string>
-    <string name="autonet_router_note">نیٹ ورکس کو روٹر کے پتوں سے پہچانا جاتا ہے، مقام کی اجازت یا Wi-Fi کے نام سے نہیں۔ اسی روٹر کی ترتیبات والا کیفے گھر جیسا لگ سکتا ہے۔ کسی بھی نیٹ ورک کو چھوڑے بغیر VPN چلانے کے لیے نیچے مستقل VPN چالو کریں۔ روٹر بدلیں تو دوبارہ «یہ گھر ہے» دبائیں۔</string>
+    <string name="autonet_router_note">نیٹ ورکس کو روٹر کے پتوں سے پہچانا جاتا ہے، مقام کی اجازت یا Wi-Fi کے نام سے نہیں۔ اسی روٹر کی ترتیبات والا کیفے گھر جیسا لگ سکتا ہے۔ کسی بھی نیٹ ورک کو چھوڑے بغیر VPN چلانے کے لیے نیچے ہمیشہ چالو VPN آن کریں۔ روٹر بدلیں تو دوبارہ “یہ گھر ہے” دبائیں۔</string>
     <string name="autonet_home_section">گھر کے نیٹ ورک میں</string>
     <string name="autonet_home_nothing">کچھ نہ کریں</string>
     <string name="autonet_home_turn_off">اگر خود چالو ہوا ہو تو بند کریں</string>
     <string name="autonet_home_note">ہاتھ سے چالو کیا ہوا VPN چالو رہتا ہے۔ ہاتھ سے بند کیا ہوا VPN نیٹ ورک بدلنے تک بند رہتا ہے۔</string>
-    <string name="autonet_homes_section">یاد رکھے گئے گھر کے نیٹ ورکس</string>
+    <string name="autonet_homes_section">گھر کے یاد رکھے گئے نیٹ ورکس</string>
     <string name="autonet_homes_empty">ابھی گھر کا کوئی نیٹ ورک محفوظ نہیں ہے۔</string>
     <string name="autonet_home_item">گھر کا نیٹ ورک %1$s</string>
     <string name="autonet_home_added">محفوظ: %1$s</string>

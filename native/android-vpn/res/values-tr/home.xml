@@ -20,7 +20,7 @@
     <string name="face_upload">Yükleme</string>
     <string name="face_exit">Siteler için bulunduğunuz ülke: %1$s</string>
     <string name="face_home_weak">Bağlantı zayıf, yeniden bağlanılıyor</string>
-    <string name="face_home_stopped">Henüz bağlanamadık</string>
+    <string name="face_home_stopped">Henüz bağlanılamadı</string>
     <string name="face_home_own">Sunucularım</string>
     <string name="face_cut">Ağ uzun indirmeleri kesiyor.</string>
     <string name="face_find">Ülke ara</string>
@@ -49,7 +49,7 @@
     <string name="face_star">Önce bunu dene</string>
     <string name="face_unstar">Artık önce bunu deneme</string>
     <string name="face_updating">Listeler güncelleniyor, yeni ülkeler eklenecek. Şu an: %1$s</string>
-    <string name="face_updated">Listeler %1$s tarihinde güncellendi · ülkeler: %2$s</string>
+    <string name="face_updated">Listeler güncellendi: %1$s · ülke sayısı: %2$s</string>
     <string name="face_counts">çalışan %1$s · listelerde %2$s</string>
     <string name="face_order_speed">Önce en hızlı</string>
     <string name="face_order_name">Ada göre</string>
@@ -84,7 +84,7 @@
     <string name="face_how_from_text">Kendi sunucularımız yok. İnsanlar ücretsiz sunucuları internetteki açık listelerde paylaşır, uygulama da bu listeleri okur.</string>
     <string name="face_how_grow">Ülke sayısı neden artıyor</string>
     <string name="face_how_grow_text">Bazı sunucular uygulamayla birlikte gelir. Büyük listeler ilk açılıştan sonra, ardından da yaklaşık günde bir indirilir. Böylece zamanla yeni ülkeler eklenir.</string>
-    <string name="face_how_check">Denetim nedir</string>
+    <string name="face_how_check">Kontrol nasıl yapılır</string>
     <string name="face_how_check_text">Uygulama sunucu üzerinden bir sayfa açar ve sitelerin hangi ülkeyi gördüğüne bakar. Yanıt vermeyen veya başka yerde görünen sunucular listeye alınmaz.</string>
     <string name="face_how_numbers">Sayılar ne anlama geliyor</string>
     <string name="face_how_numbers_text">Önce uygulama, ülke belirten sunucuları dener. Hiçbiri çalışmazsa ülke belirtmeyen diğer sunucuları bir seferde en fazla 200 tane dener. Bu yüzden sayı, o ülkedeki sunucu sayısı değildir.</string>

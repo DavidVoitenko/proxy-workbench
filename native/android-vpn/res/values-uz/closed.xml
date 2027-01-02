@@ -39,5 +39,5 @@
     <string name="closed_help_entry">Yopiq tarmoqlar uchun o‘z serveringiz</string>
     <string name="closed_help_entry_hint">Tarmog‘ingizda shaxsiy serverni tekshirish</string>
     <string name="closed_help_give">Ilovani internetsiz ulashish</string>
-    <string name="closed_help_give_hint">Fayl qilib yuboring yoki Wi-Fi orqali ulashing</string>
+    <string name="closed_help_give_hint">Fayl qilib yuborish yoki Wi-Fi orqali ulashish</string>
 </resources>

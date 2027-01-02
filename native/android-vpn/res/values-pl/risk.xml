@@ -5,15 +5,15 @@
     <string name="risk_lead">Cudzy serwer nadaje się do stron i filmów. Nie używaj go do haseł, banku, pracy ani dokumentów.</string>
     <string name="risk_who">Kto widzi, jakie strony otwierasz</string>
     <string name="risk_free">Darmowy serwer</string>
-    <string name="risk_free_sees">Właściciel serwera, nieznajoma osoba, widzi też Twój adres. Gdy serwer nie szyfruje połączenia, widzi go również Twój dostawca internetu. Aplikacja sama znajduje tylko serwery szyfrujące połączenie, ale serwer z czatu może go nie szyfrować.</string>
+    <string name="risk_free_sees">Właściciel serwera, nieznajoma osoba — widzi też Twój adres. Gdy serwer nie szyfruje połączenia, odwiedzane strony widzi również Twój dostawca internetu. Aplikacja sama znajduje tylko serwery szyfrujące połączenie, ale serwer z czatu może go nie szyfrować.</string>
     <string name="risk_free_good">Strony i filmy bez logowania</string>
     <string name="risk_free_never">Hasła, bank, praca, dokumenty, torrenty</string>
     <string name="risk_proxy">Darmowe proxy</string>
-    <string name="risk_proxy_sees">Właściciel proxy, nieznajoma osoba, widzi też Twój adres. Twój dostawca internetu również widzi odwiedzane strony, bo połączenie z proxy zwykle nie jest szyfrowane.</string>
+    <string name="risk_proxy_sees">Właściciel proxy, nieznajoma osoba — widzi też Twój adres. Twój dostawca internetu również widzi odwiedzane strony, bo połączenie z proxy zwykle nie jest szyfrowane.</string>
     <string name="risk_proxy_good">Publiczne strony i sprawdzanie, jak strona wygląda z innego kraju</string>
     <string name="risk_paid">Płatne proxy lub VPN</string>
     <string name="risk_paid_sees">Sprzedawca widzi Twój adres i zwykle wie, kto zapłacił. Jeśli proxy nie szyfruje połączenia, Twój dostawca internetu również widzi odwiedzane strony.</string>
-    <string name="risk_paid_good">Wszystko, czemu ufasz sprzedawcy</string>
+    <string name="risk_paid_good">Wszystko, co możesz powierzyć sprzedawcy</string>
     <string name="risk_paid_never">Bank i dokumenty, jeśli nie masz pewności co do sprzedawcy</string>
     <string name="risk_own">Własny serwer</string>
     <string name="risk_own_sees">Firma hostingowa widzi, dokąd trafia ruch z serwera, i zwykle wie, kto za niego płaci. Nie ma tam nieznajomych.</string>
@@ -33,7 +33,7 @@
     <string name="risk_forged_text">Przed połączeniem aplikacja otwiera przez serwer prawdziwą stronę i sprawdza jej certyfikat. Podczas korzystania z serwera nieznajomej osoby co 5–10 minut ponownie sprawdza sześć znanych stron i rozłącza się z serwerem, który pokazuje fałszywe certyfikaty.</string>
     <string name="risk_limits">Czego aplikacja nie może</string>
     <string name="risk_limits_owner">Ustalić, kto prowadzi darmowy serwer i co zapisuje. Sprawdzenie pokazuje, że serwer działa, a nie że można mu ufać.</string>
-    <string name="risk_limits_sites">Sprawdzać każdej strony. Serwer może podmienić tę, która nie została sprawdzona, a wtedy ostrzeże Cię tylko przeglądarka.</string>
+    <string name="risk_limits_sites">Sprawdzić każdej strony. Serwer może podmienić tę, która nie została sprawdzona, a wtedy ostrzeże Cię tylko przeglądarka.</string>
     <string name="risk_limits_account">Ukryć Cię przed stroną, na której logujesz się na konto.</string>
     <string name="risk_limits_files">Chronić Cię przed wirusem w pliku ani przed fałszywą stroną.</string>
     <string name="risk_limits_vpn">Ukryć przed Twoim dostawcą internetu, że używasz VPN.</string>

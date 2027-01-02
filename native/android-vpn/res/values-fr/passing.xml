@@ -16,11 +16,11 @@
     <string name="past_allow">Laisser hors du VPN</string>
     <string name="past_keep">Non, garder dans le VPN</string>
     <string name="past_row">Cette application fait partie de « %1$s », en haut de la page. Changez le réglage à cet endroit.</string>
-    <string name="past_offer">Avec un VPN, cela ne marche souvent pas</string>
+    <string name="past_offer">Avec un VPN, cela pose souvent problème</string>
     <string name="past_offer_more">Laisser cela hors du VPN ? Ces services verront alors votre adresse habituelle. Vous pourrez changer d’avis dans « Plus ».</string>
-    <string name="apps_system">Afficher les applis système</string>
+    <string name="apps_system">Afficher les applications système</string>
     <string name="apps_system_hint">Parties du téléphone sans icône propre</string>
-    <string name="apps_none_more">Les applis d’un profil professionnel ou d’un second espace ont leur propre réglage VPN. Elles ne sont donc pas dans cette liste.</string>
-    <string name="home_share">Partager le VPN avec une télé</string>
+    <string name="apps_none_more">Les applications d’un profil professionnel ou d’un second espace ont leur propre réglage VPN. Elles ne sont donc pas dans cette liste.</string>
+    <string name="home_share">Partager le VPN avec un téléviseur</string>
     <string name="home_share_on">Le VPN est partagé</string>
 </resources>

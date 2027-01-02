@@ -2,10 +2,10 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="quick_pause">روکیں</string>
-    <string name="quick_pause_hint">ایسے بینک یا دکان کے لیے جو VPN قبول نہ کرے</string>
-    <string name="quick_pause_5">۵ منٹ</string>
-    <string name="quick_pause_15">۱۵ منٹ</string>
-    <string name="quick_pause_60">۱ گھنٹہ</string>
+    <string name="quick_pause_hint">ایسے بینک یا آن لائن اسٹور کے لیے جو VPN قبول نہ کرے</string>
+    <string name="quick_pause_5">5 منٹ</string>
+    <string name="quick_pause_15">15 منٹ</string>
+    <string name="quick_pause_60">1 گھنٹہ</string>
     <string name="quick_paused_until">%1$s تک رکا ہوا</string>
     <string name="quick_resume_now">ابھی چالو کریں</string>
     <string name="quick_pause_hide_ask">وقفے کے دوران ویب سائٹس اس فون کا پتہ دیکھیں گی۔ VPN روک دیں؟</string>

@@ -8,7 +8,7 @@
     <string name="ui_traffic_quiet">Sakin</string>
     <string name="ui_traffic_idle">Sayfalar yüklenince hız görünür</string>
     <string name="ui_size_gb">%1$s GB</string>
-    <string name="ui_other_ways">Başka yollar</string>
+    <string name="ui_other_ways">Diğer yollar</string>
     <string name="ui_other_ways_hide">Diğer yolları gizle</string>
-    <string name="ui_more_purpose">Amacınıza göre seçin</string>
+    <string name="ui_more_purpose">Amaca göre seç</string>
 </resources>

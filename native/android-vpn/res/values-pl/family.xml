@@ -14,7 +14,7 @@
     <string name="family_none">Żaden odpowiedni serwer publiczny nie przeszedł testu w ciągu ostatnich 24 godzin.</string>
     <string name="family_bad_code">Sprawdź sieć i kod. Jeśli kod wygasł lub został już użyty, poproś o nowy.</string>
     <string name="family_wifi">Używaj tej samej domowej sieci Wi-Fi na obu urządzeniach.</string>
-    <string name="family_protected">Obecne ustawienia ochrony nie pozwalają na ten transfer.</string>
+    <string name="family_protected">Przy obecnej ochronie to przesyłanie jest niedostępne.</string>
     <string name="family_known">Nic do dodania. Lista nie zmieniła się.</string>
     <string name="family_move">Właściciel Twojego serwera podpisał nowy adres: %1$s. Dostęp, limity i ochrona pozostaną bez zmian.</string>
     <string name="family_move_apply">Zmień adres</string>

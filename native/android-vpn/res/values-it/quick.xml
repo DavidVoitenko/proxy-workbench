@@ -17,6 +17,6 @@
     <string name="quick_widget_pin">Aggiungi un pulsante alla schermata principale</string>
     <string name="quick_widget_manual">Tieni premuto uno spazio vuoto nella schermata principale, apri i widget e aggiungi Workbench VPN.</string>
     <string name="quick_remove">Rimuovi</string>
-    <string name="quick_recent_hide_ask">Nascondere i Paesi recenti dalla schermata principale?</string>
+    <string name="quick_recent_hide_ask">Nascondere i paesi recenti dalla schermata principale?</string>
     <string name="quick_recent_connect">Connetti a %1$s</string>
 </resources>

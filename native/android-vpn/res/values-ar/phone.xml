@@ -22,6 +22,6 @@
     <string name="phone_tasker">السماح لـ Tasker بالتحكم في VPN</string>
     <string name="phone_tasker_hint">لـ Tasker على هذا الهاتف فقط. اتصل في التطبيق أولًا لمنح إذن Android. لا يمكن لـ Tasker إيقاف اتصال محمي.</string>
     <string name="phone_tasker_missing">ثبّت Tasker أو فعّله أولًا.</string>
-    <string name="phone_tasker_use">في Tasker استخدم Java Function وContentResolver.call مع %1$s. استخدم on أو off كأسلوب، وnull كوسيط، وBundle يحتوي على الحقل النصي %2$s. أدخل الرمز الظاهر أعلاه. يختفي عند المغادرة. أوقف هذا الخيار وشغّله للحصول على رمز جديد.</string>
+    <string name="phone_tasker_use">في Tasker استخدم Java Function وContentResolver.call مع %1$s. استخدم on أو off كدالة، وnull كوسيط، وBundle يحتوي على الحقل النصي %2$s. أدخل الرمز الظاهر أعلاه. يختفي عند المغادرة. أوقف هذا الخيار وشغّله للحصول على رمز جديد.</string>
     <string name="phone_share_wait">بانتظار VPN والشبكة المحلية لاستئناف المشاركة</string>
 </resources>

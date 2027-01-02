@@ -7,7 +7,7 @@
     <string name="phone_network">Ingat server untuk tiap jaringan</string>
     <string name="phone_network_hint">Coba server terakhir yang berhasil terlebih dahulu. Ponsel ini mengingat hingga 24 jaringan selama 30 hari. Matikan untuk melupakan server.</string>
     <string name="phone_road">Di perjalanan</string>
-    <string name="phone_road_hint">Aplikasi ini bisa lewat di luar VPN dan melihat alamat Anda, meski dipasang nanti. Pilihan lain Anda tetap sama.\n%1$s</string>
+    <string name="phone_road_hint">Aplikasi ini bisa berjalan di luar VPN dan melihat alamat Anda, meski baru dipasang nanti. Pilihan lain Anda tetap sama.\n%1$s</string>
     <string name="phone_road_direct">Peta dan musik di luar VPN</string>
     <string name="phone_road_guard">Hanya dengan VPN untuk semua situs. Dijeda saat VPN dibatasi ke aplikasi terpilih, Anda selalu menyembunyikan alamat, memakai dua server atau Tor, atau Android memblokir koneksi lain.</string>
     <string name="phone_road_none">Saat ini setelan ini tidak menambah pengecualian.</string>

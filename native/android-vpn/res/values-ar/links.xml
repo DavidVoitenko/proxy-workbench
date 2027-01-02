@@ -5,9 +5,9 @@
     <string name="links_site">الموقع</string>
     <string name="links_site_hint">التنزيل والشروحات</string>
     <string name="links_bot">الإعداد عبر البوت</string>
-    <string name="links_bot_hint">بوت تيليجرام: إعداد VPN خطوة بخطوة، ووكيل لتيليجرام</string>
+    <string name="links_bot_hint">بوت Telegram: إعداد VPN خطوة بخطوة، وبروكسي لـ Telegram</string>
     <string name="links_channel">الأخبار في القناة</string>
-    <string name="links_channel_hint">قناة تيليجرام: الإصدارات الجديدة والأخبار</string>
+    <string name="links_channel_hint">قناة Telegram: الإصدارات الجديدة والأخبار</string>
     <string name="links_youtube">YouTube</string>
     <string name="links_tiktok">TikTok</string>
     <string name="links_instagram">Instagram</string>

@@ -11,7 +11,7 @@
     <string name="games_udp_calls">مناسب تماس · %1$s میلی‌ثانیه</string>
     <string name="games_udp_slow">تأخیر محسوس است · %1$s میلی‌ثانیه</string>
     <string name="games_udp_none">ممکن است تماس و بازی اینجا کار نکنند</string>
-    <string name="games_find">سرور بازی</string>
+    <string name="games_find">پیدا کردن سرور بازی</string>
     <string name="games_searching">در حال مقایسهٔ زمان پاسخ سرورها…</string>
     <string name="games_searching_count">%1$s از %2$s سرور مقایسه شد…</string>
     <string name="games_none_better">سرور بهتری پیدا نشد</string>

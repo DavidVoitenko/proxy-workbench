@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="risk_title">Est-ce sûr ?</string>
-    <string name="risk_lead">Un serveur inconnu convient pour consulter des sites et regarder des vidéos. Ne l’utilisez pas pour vos mots de passe, votre banque, votre travail ou vos documents.</string>
+    <string name="risk_lead">Le serveur d’un inconnu convient pour consulter des sites et regarder des vidéos. Ne l’utilisez pas pour vos mots de passe, votre banque, votre travail ou vos documents.</string>
     <string name="risk_who">Qui voit les sites que vous ouvrez</string>
     <string name="risk_free">Serveur gratuit</string>
     <string name="risk_free_sees">Son propriétaire, un inconnu, qui voit aussi votre adresse. Votre fournisseur d’accès aussi si le serveur ne chiffre pas la connexion. L’application ne trouve que des serveurs qui chiffrent la connexion, mais un serveur partagé dans un chat peut ne pas le faire.</string>
@@ -44,7 +44,7 @@
     <string name="risk_after_3">Activez la connexion en deux étapes : un mot de passe et un code.</string>
     <string name="risk_after_4">Dans les paramètres du compte, déconnectez tous les autres appareils.</string>
     <string name="risk_after_5">Vous avez saisi les données de votre carte ? Appelez votre banque au numéro indiqué sur la carte.</string>
-    <string name="risk_after_note">Si l’adresse du site était correcte et que le navigateur ne l’a pas signalé comme « Non sécurisée » ni ne vous a averti, il est probable que personne n’ait vu le mot de passe. Il vaut tout de même mieux le changer.</string>
+    <string name="risk_after_note">Si l’adresse du site était correcte et que le navigateur ne l’a pas signalé comme « Non sécurisé » ni ne vous a averti, il est probable que personne n’ait vu le mot de passe. Il vaut tout de même mieux le changer.</string>
     <string name="risk_rules">Ce qui dépend de vous</string>
     <string name="risk_rules_law">Les lois sur les VPN et les proxys varient selon les pays. Renseignez-vous sur celles de votre pays : vous êtes responsable de l’utilisation de l’application.</string>
     <string name="risk_rules_fair">Pas d’attaques, de spam, d’intrusions ni de téléchargements massifs via les serveurs d’autres personnes. D’autres les utilisent aussi.</string>

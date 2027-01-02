@@ -9,11 +9,11 @@
     <string name="closed_net_unknown">Ta sieć nie została jeszcze sprawdzona</string>
     <string name="closed_short_approved">Tylko dozwolone strony</string>
     <string name="closed_short_offline">Brak internetu</string>
-    <string name="closed_short_ordinary_ready">Zwykła, serwery gotowe</string>
-    <string name="closed_short_ordinary_empty">Zwykła, brak serwerów</string>
-    <string name="closed_short_ready">Serwery gotowe</string>
-    <string name="closed_short_empty">Brak serwerów</string>
-    <string name="closed_short_preparing">Przygotowywanie serwerów</string>
+    <string name="closed_short_ordinary_ready">Zwykła, zapas gotowy</string>
+    <string name="closed_short_ordinary_empty">Zwykła, brak zapasu</string>
+    <string name="closed_short_ready">Zapas gotowy</string>
+    <string name="closed_short_empty">Brak zapasu</string>
+    <string name="closed_short_preparing">Przygotowywanie zapasu</string>
     <string name="closed_net_section">Ta sieć</string>
     <string name="closed_check_now">Sprawdź</string>
     <string name="closed_reserve_section">Zapas serwerów</string>
@@ -32,12 +32,12 @@
     <string name="closed_progress_lists">Pobieranie list serwerów…</string>
     <string name="closed_progress_starting">Sprawdzanie serwerów…</string>
     <string name="closed_progress_testing">Sprawdzanie serwerów: %1$s z %2$s</string>
-    <string name="closed_two_servers">Niedostępne, gdy dwa serwery z rzędu są włączone.</string>
+    <string name="closed_two_servers">Niedostępne, gdy włączone są dwa serwery z rzędu.</string>
     <string name="closed_prepare_empty">Nie udało się pobrać list serwerów w tej sieci. Spróbuj w zwykłej sieci.</string>
     <string name="closed_prepare_none">Żaden ze sprawdzonych serwerów teraz nie odpowiada. Spróbuj później lub w innej sieci.</string>
     <string name="closed_help_section">Co jeszcze może pomóc</string>
     <string name="closed_help_entry">Własny serwer do sieci z ograniczeniami</string>
-    <string name="closed_help_entry_hint">Sprawdź, czy w twojej sieci działa własny serwer</string>
+    <string name="closed_help_entry_hint">Sprawdź, czy w Twojej sieci zadziała własny serwer</string>
     <string name="closed_help_give">Przekaż aplikację bez internetu</string>
     <string name="closed_help_give_hint">Wyślij plik lub udostępnij przez Wi-Fi</string>
 </resources>

@@ -2,17 +2,17 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="add">Ekle</string>
-    <string name="add_file">Dosyayı açın</string>
+    <string name="add_file">Dosyayı aç</string>
     <string name="add_key">Sunucu ekle</string>
     <string name="add_scan">QR kodu tara</string>
     <string name="advice_cdn_front">Sunucunun adresi engellenmiş, ama başka bir adres aynı sunucuya götürebilir.</string>
     <string name="advice_chain">Doğrudan yol kapalıysa aradaki bir sunucu yardımcı olur.</string>
-    <string name="advice_change_exit_ip">Site, geldiğiniz adresi beğenmiyor. Başka bir adres kullanın.</string>
+    <string name="advice_change_exit_ip">Site geldiğiniz adresi kabul etmiyor. Başka bir adres kullanın.</string>
     <string name="advice_desync">Böyle siteler çoğu zaman hiç sunucu olmadan açılır.</string>
     <string name="advice_dns_tunnel">Burada neredeyse hiçbir şey geçmiyor. Sunucuyu veren kişiden “DNS tüneli” türünü isteyin. Yavaştır ama işe yarayabilir.</string>
     <string name="advice_encrypted_dns">Uygulama sitenin gerçek adresini korumalı bir kanaldan bulur.</string>
     <string name="advice_turn_relay">Aramalar burada hâlâ geçiyor olabilir. Sunucuyu veren kişiden arama sunucusu (TURN) üzerinden çalışan bir tür isteyin.</string>
-    <string name="advice_use_node">Yurt dışındaki bir sunucu sizi engelin çevresinden geçirir.</string>
+    <string name="advice_use_node">Yurt dışındaki bir sunucu engeli aşmanızı sağlar.</string>
     <string name="advice_use_reality">Ağa sıradan bir site gibi görünen bir sunucu uygundur.</string>
     <string name="advice_use_tcp_node">Bu ağ bazı sunucu türlerini engelliyor. Başka türden bir sunucu uygundur.</string>
     <string name="advice_wait_retry_after">Site beklemenizi istedi. Daha sonra yeniden deneyin.</string>
@@ -36,7 +36,7 @@
     <string name="apps_reconnect">Kaydedildi. Geçerli olması için bağlantıyı kesip yeniden bağlanın.</string>
     <string name="apps_refused">Bu uygulama VPN dışında kalamaz: %1$s.</string>
     <string name="apps_search">Uygulama ara</string>
-    <string name="auto_lead">VPN, yeniden başlatmadan sonra bile kendiliğinden açılır.</string>
+    <string name="auto_lead">VPN’in her ağda açık kalması için Android’de “Her zaman açık VPN” seçeneğini açabilirsiniz.</string>
     <string name="auto_open">Android ayarlarını aç</string>
     <string name="auto_step_gear">Workbench VPN’in yanındaki dişliye dokunun</string>
     <string name="auto_step_switch">“Her zaman açık VPN” seçeneğini açın</string>
@@ -88,9 +88,9 @@
     <string name="error_nothing_to_report">Henüz anlatılacak bir şey yok. Önce bir denetim yapın.</string>
     <string name="error_nothing_to_share">Ne paylaşacağınızı seçin: sunucular mı, uygulama mı?</string>
     <string name="error_other_app">Bu dosya başka bir programa ait. Normal bir bağlantı isteyin.</string>
-    <string name="error_password">Parola uymuyor. Denetleyip yeniden deneyin.</string>
+    <string name="error_password">Parola yanlış. Kontrol edip yeniden deneyin.</string>
     <string name="error_site">Bir site adresi girin, örneğin example.org.</string>
-    <string name="error_storage">Kaydedilemedi. Telefonda boş yer olduğunu denetleyin.</string>
+    <string name="error_storage">Kaydedilemedi. Telefonda boş alan olup olmadığını kontrol edin.</string>
     <string name="error_subscription">Sunucu listesi yüklenmedi. Önceki sunucular duruyor. Adresi kontrol edin veya başka bir ağ deneyin.</string>
     <string name="error_task">Bu bir görev değil veya bozulmuş. Bağlantının tamamını yeniden kopyalayın.</string>
     <string name="error_too_many">Bir seferde çok fazla sunucu. Parça parça ekleyin veya bazılarını silin.</string>
@@ -134,7 +134,7 @@
     <string name="health_starting">Sitelerin açıldığı denetleniyor…</string>
     <string name="health_stopped">VPN durdu</string>
     <string name="health_stopped_more">Yeniden bağlanın.</string>
-    <string name="health_stranger">Bir yabancının sunucusu: parola veya kart bilgisi girmeyin</string>
+    <string name="health_stranger">Başkasının sunucusu: parola veya kart bilgisi girmeyin</string>
     <string name="health_unclear">Bağlantı doğrulanmadı</string>
     <string name="home_no_keys">Dokunun, uygulama bağlanmanın yolunu bulsun</string>
     <string name="interrupted">Uygulamadan çıktığınız için işlem durdu. Yeniden başlatın.</string>
@@ -164,7 +164,7 @@
     <string name="keys_unreadable_more">Silip yeniden ekleyin.</string>
     <string name="language">Dil</string>
     <string name="language_code">tr</string>
-    <string name="menu_public_hint">Ücretsiz, yabancılar açmış</string>
+    <string name="menu_public_hint">Ücretsiz, başkalarının açtığı</string>
     <string name="more_apps">VPN kullanan uygulamalar</string>
     <string name="own_all">Tüm sunucular</string>
     <string name="own_check">Denetle ve bağlan</string>
@@ -191,7 +191,7 @@
     <string name="share_servers">Sunucuları gönder</string>
     <string name="share_step_scan">Kamerasını bu koda tutun</string>
     <string name="share_step_wifi">Telefonunu Wi-Fi ağınıza veya erişim noktanıza bağlayın</string>
-    <string name="share_title">Uygulamayı paylaşın</string>
+    <string name="share_title">Uygulamayı paylaş</string>
     <string name="share_what">Ne paylaşılsın?</string>
     <string name="share_wifi_hint">İnternet gerekmez</string>
     <string name="site_another">Başka bir siteyi kontrol et</string>
@@ -199,7 +199,7 @@
     <string name="site_blocked_more">Bağlantı üzerinden genellikle açılır</string>
     <string name="site_change">Başka bir ülke seçip yeniden bağlanın.</string>
     <string name="site_few">Burada her site açılmıyor</string>
-    <string name="site_few_more">Ağ yalnızca kendi listesindeki sitelere izin veriyor. Bağlanmayı veya başka bir Wi-Fi deneyin.</string>
+    <string name="site_few_more">Ağ yalnızca kendi listesindeki sitelere izin veriyor. Bağlanmayı veya başka bir Wi-Fi ağına geçmeyi deneyin.</string>
     <string name="site_offline">İnternet yok</string>
     <string name="site_offline_more">Wi-Fi’yi veya mobil veriyi kontrol edin</string>
     <string name="site_opens">Site açılıyor</string>
@@ -217,7 +217,7 @@
     <string name="trouble_no_network">Ağ yok. Wi-Fi’yi veya mobil veriyi açın.</string>
     <string name="trouble_no_internet">Ağ var ama internet yanıt vermiyor.</string>
     <string name="trouble_sign_in">Bu ağ önce kendi sayfasında oturum açmanızı istiyor. Ardından arama kendiliğinden başlar.</string>
-    <string name="trouble_only_approved">Bu ağda şu an yalnızca izin verilen siteler açılıyor.</string>
+    <string name="trouble_only_approved">Bu ağda şu an yalnızca izin verilen siteler açılıyor. Mobil veride uçak modunu bir kez açıp kapatmak işe yarayabilir.</string>
     <string name="trouble_country_silent">Bu ülkedeki hiçbir sunucu şu an yanıt vermiyor.</string>
     <string name="trouble_servers_silent">Şu an hiçbir sunucu yanıt vermiyor.</string>
     <string name="trouble_blocked">İnternet çalışıyor ama bu ağ denediğimiz her şeyi engelliyor.</string>
@@ -227,8 +227,8 @@
     <string name="trouble_no_space">Kaydedilemedi. Boş alanı kontrol edin.</string>
     <string name="trouble_damaged">Kayıtlı sunucular okunamıyor.</string>
     <string name="trouble_unknown">Bağlanılamadı.</string>
-    <string name="help_retry">Yeniden deneyin</string>
-    <string name="help_sign_in">Oturum açın</string>
+    <string name="help_retry">Yeniden dene</string>
+    <string name="help_sign_in">Oturum aç</string>
     <string name="help_other_network">Başka ağ seç</string>
     <string name="help_fastest">En hızlı ülkeyi kullan</string>
     <string name="help_ask_friend">Bir yakınınızdan paylaşmasını isteyin</string>
@@ -303,7 +303,7 @@
     <string name="pool_backup">DNS denetimi başarısız olursa bu havuzun diğer sunucularını sırayla dene</string>
     <string name="pool_cancel_switch">Geçişi iptal et</string>
     <string name="pool_change">Havuzu düzenle</string>
-    <string name="pool_change_note">VPN kapalı kalır. Yedeği, ağ kipini ve uygulamaları yeniden seçeceksiniz.</string>
+    <string name="pool_change_note">VPN kapalı kalır. Yedeği, ağ modunu ve uygulamaları yeniden seçeceksiniz.</string>
     <string name="pool_check">Havuzu VPN olmadan denetle</string>
     <string name="pool_check_about">Havuzdaki sunucu: %1$s. Her birinden %2$s adresine TCP ile bir DNS isteği gider. Aynı anda en çok iki sunucu denetlenir.</string>
     <string name="pool_check_all">Hepsini denetle</string>
@@ -321,7 +321,7 @@
     <string name="pool_checking">Denetleniyor…</string>
     <string name="pool_choice_stale">Seçim güncel değil. Sunucuyu ve uygulamaları yeniden denetleyin.</string>
     <string name="pool_choose">Seç</string>
-    <string name="pool_choose_number">No. %1$s seçin</string>
+    <string name="pool_choose_number">No. %1$s seç</string>
     <string name="pool_confirm">Onaylıyorum</string>
     <string name="pool_connection">Sunucu ve bağlantı</string>
     <string name="pool_delete">Havuzu sil</string>
@@ -341,7 +341,7 @@
     <string name="pool_hint">En çok sekiz kendi Trojan sunucunuz</string>
     <string name="pool_import">Havuz içe aktar</string>
     <string name="pool_import_help">Bilgisayardaki Proxy Workbench’te şifreli bir .pwb dosyası kaydedip telefona aktarın. “Dosya aç” düğmesine dokunun, ifadeyi girin, sunucuları denetleyin ve genel IPv4 DNS adresinizi yazın. İçe aktarma internetsiz çalışır.</string>
-    <string name="pool_limits">Bir PWB veya TXT dosyası size ait 1–8 Trojan/TLS sunucusu içerir. Havuzu, ağ kipini veya yedeği değiştirmeden önce bağlantıyı kesin.</string>
+    <string name="pool_limits">Bir PWB veya TXT dosyası size ait 1–8 Trojan/TLS sunucusu içerir. Havuzu, ağ modunu veya yedeği değiştirmeden önce bağlantıyı kesin.</string>
     <string name="pool_loaded">Havuzdaki sunucu: %1$s. Birini seçin, isterseniz havuzu VPN olmadan denetleyin ve “Bağlan” düğmesine dokunun.</string>
     <string name="pool_mobile_only">Bağlantıyı kesene kadar yalnızca mobil veri. Wi-Fi ve diğer ağlarda VPN kapsamındaki uygulamalar engellenir, asla doğrudan çıkmaz. Mobil veri ana ağ olunca VPN DNS’i denetleyip devam eder. Ücret yansıyabilir.</string>
     <string name="pool_mode_any">Telefonun ana ağı.</string>
@@ -372,7 +372,7 @@
     <string name="pool_reconnect">Yeniden bağlan ve denetle</string>
     <string name="pool_remove">Sunucuyu çıkar</string>
     <string name="pool_replace">Havuzu değiştir</string>
-    <string name="pool_retry_number">No. %1$s için yeniden deneyin</string>
+    <string name="pool_retry_number">No. %1$s için yeniden dene</string>
     <string name="pool_review">Sunucuları denetleyin</string>
     <string name="pool_saved">Sunucu havuzu</string>
     <string name="pool_saved_first">Havuz kaydedildi. İlk sunucu seçildi</string>
@@ -387,7 +387,7 @@
     <string name="pool_switch">Sunucu değiştir</string>
     <string name="pool_switch_from">Şu an: No. %1$s</string>
     <string name="pool_switch_note">Geçerli bağlantılar kapanır. DNS denetlenene kadar trafik engelli kalır. Hata veya iptalden sonra yeniden siz seçersiniz, otomatik deneme olmaz.</string>
-    <string name="pool_switch_number">No. %1$s numaralı sunucuya geçin</string>
+    <string name="pool_switch_number">No. %1$s numaralı sunucuya geç</string>
     <string name="pool_switch_title">Bağlantıyı kesmeden sunucu denetle</string>
     <string name="pool_switch_to">Seçilen: No. %1$s</string>
     <string name="pool_title">Kendi sunucu havuzunuz</string>
@@ -396,7 +396,7 @@
     <string name="pool_unlocked">Korumalı dosyanın kilidi açıldı.</string>
     <string name="pool_unreadable">Kayıtlı havuz okunamıyor. “Havuzu sil” düğmesine dokunup dosyayı yeniden açın.</string>
     <string name="public_risk">Bu sunucuları tanımadığınız kişiler işletir. Sahibi hangi siteleri açtığınızı görür ve korumasız sayfaları okuyabilir. Bunlar üzerinden parola girmeyin ve bankanızı açmayın.</string>
-    <string name="quic">Videolar daha erken başlayabilir ama sunucusuz siteler daha zor açılır</string>
+    <string name="quic">Videolar daha çabuk başlayabilir ama sunucu olmadan siteler daha zor açılır</string>
     <string name="receive_add">Sunuculara bak ve ekle</string>
     <string name="receive_check">Dosyayı denetle</string>
     <string name="receive_checking">Dosya denetleniyor…</string>
@@ -440,7 +440,7 @@
     <string name="report_hint">Adres ve ad içermeyen kısa bir metin başkalarına yardım eder. Siz istemeden gönderilmez.</string>
     <string name="report_home">Ev</string>
     <string name="report_mobile">Mobil</string>
-    <string name="report_narrow">Bölge belirtilirse yazan daha az kişi olabilir.</string>
+    <string name="report_narrow">Bölge belirtilirse bunu yazabilecek kişi sayısı azalır.</string>
     <string name="report_need_operator">Önce operatörü seçin.</string>
     <string name="report_network">İnternet türü</string>
     <string name="report_no_region">Belirtme</string>
@@ -450,15 +450,15 @@
     <string name="report_other">Başka operatör</string>
     <string name="report_region">Belirtmek isterseniz bölge</string>
     <string name="report_show">Metni göster</string>
-    <string name="review_added">Eklenen sunucular: %1$s.</string>
+    <string name="review_added">Eklenen sunucu sayısı: %1$s.</string>
     <string name="review_known">Bu zaten sizde var.</string>
     <string name="review_more">Ve %1$s tane daha</string>
     <string name="review_one">Sunucu bulundu</string>
     <string name="review_owner">Sunucunun sahibi hangi siteleri açtığınızı görür. Güvendiğiniz kişilerin sunucularını kullanın.</string>
     <string name="review_skipped">Tanınmayan veya desteklenmeyen: %1$s.</string>
     <string name="review_subscription">%1$s sunucuları önceki listenin yerini alır. Sizin ekledikleriniz kalır.</string>
-    <string name="review_title">Bulunan sunucular: %1$s</string>
-    <string name="review_unverified">Kime ait olduğunu kanıtlamayan sunucular: %1$s. Bir yabancı onların yerine geçebilir.</string>
+    <string name="review_title">Bulunan sunucu sayısı: %1$s</string>
+    <string name="review_unverified">Kime ait olduğunu kanıtlamayan sunucular: %1$s. Başka biri onların yerine geçebilir.</string>
     <string name="route_server">%1$s üzerinden</string>
     <string name="routes_all">Tüm siteler</string>
     <string name="routes_all_hint">Siteler sizi değil, sunucuyu görür</string>
@@ -489,7 +489,7 @@
     <string name="size_mb">%1$s MB</string>
     <string name="stay">Bitene kadar uygulamadan çıkmayın.</string>
     <string name="subscription_ask">Sunucu listesi %1$s adresinden yüklensin mi? O site IP adresinizi görür.</string>
-    <string name="subscription_done">Liste güncel. Sunucular: %1$s.</string>
+    <string name="subscription_done">Liste güncel. Sunucu sayısı: %1$s.</string>
     <string name="subscription_load">Yükle</string>
     <string name="subscription_loading">Sunucular yükleniyor: %1$s…</string>
     <string name="subscription_refresh">Aboneliği yenile</string>
@@ -535,7 +535,7 @@
     <string name="usb_check_server">Mobil veriyi ve sunucuyu denetleyin.</string>
     <string name="usb_confirm">Onayla ve başlat</string>
     <string name="usb_confirm_again">Yeni oturumu onayla</string>
-    <string name="usb_cost">Operatör daha fazla trafik sayıp ücret alabilir. Uygulamadan çıkınca veya ağ kopunca vekil durur.</string>
+    <string name="usb_cost">Operatör daha fazla trafik sayıp ücret alabilir. Uygulamadan çıkınca veya ağ kopunca proxy durur.</string>
     <string name="usb_domain">https:// olmadan alan adı</string>
     <string name="usb_expired">Süre doldu</string>
     <string name="usb_forward">Elle yönlendirme için SERIAL yerine USB seri numarasını yazın</string>
@@ -553,13 +553,13 @@
     <string name="usb_owner">Bunun benim telefonum ve benim HTTPS hizmetim olduğunu onaylıyorum</string>
     <string name="usb_password">Bu oturumun parolası</string>
     <string name="usb_phone_port">Bilgisayarda denetim için telefonun bağlantı noktası</string>
-    <string name="usb_proxy">Bilgisayardaki HTTP vekili. PORT’u ADB verir</string>
+    <string name="usb_proxy">Bilgisayardaki HTTP proxy. PORT’u ADB verir</string>
     <string name="usb_reminder">Bilgisayardaki elle yapılan ADB yönlendirmesini kaldırın. Mobil veri dönünce yeni oturumu onaylayın. Parola değişir.</string>
     <string name="usb_review">Hedefi denetleyin</string>
     <string name="usb_stop">Durdur</string>
     <string name="usb_stopped">Proxy durdu</string>
     <string name="usb_time">Süre, sn (1–300)</string>
-    <string name="usb_title">USB üzerinden mobil vekil</string>
+    <string name="usb_title">USB üzerinden mobil proxy</string>
     <string name="usb_traffic_end">Proxy trafik sınırına ulaştığında durdu</string>
     <string name="usb_usage">Gönderilen %1$s bayt\nAlınan %2$s bayt\nKalan %3$s bayt · %4$s sn</string>
     <string name="usb_waiting">Android’in mobil veriyi doğrulaması bekleniyor…</string>
@@ -601,7 +601,7 @@
     <string name="address_hidden">Adresiniz gizli</string>
     <string name="address_visible">Siteler adresinizi görüyor</string>
     <string name="without_server">Sunucusuz</string>
-    <string name="best_auto">En iyi kullanılabilir sunucu</string>
+    <string name="best_auto">En uygun sunucu</string>
     <string name="way_risk">Parola girmeyin ve banka uygulamasını açmayın</string>
     <string name="settings">Ayarlar</string>
     <string name="menu_sites">VPN kullanan siteler</string>
@@ -614,7 +614,7 @@
     <string name="home_weak_more">Yeniden bağlanıyor</string>
     <string name="home_reserve">Yedek sunucular kontrol ediliyor</string>
     <string name="home_reserve_progress">Yedek sunucular kontrol ediliyor, %1$s / %2$s</string>
-    <string name="home_turn_off">VPN’i kapatın</string>
+    <string name="home_turn_off">VPN’i kapat</string>
     <string name="speed_fast">hızlı</string>
     <string name="speed_normal">normal</string>
     <string name="speed_slow">yavaş</string>
@@ -663,7 +663,7 @@
     <string name="tor_bridges">Kendi köprülerim</string>
     <string name="error_bridges">Burada köprü satırı yok.</string>
     <string name="home_tor">Tor üzerinden, %1$s</string>
-    <string name="home_tor_offer">Tor’u da deneyin mi?</string>
+    <string name="home_tor_offer">Tor’u da deneyelim mi?</string>
     <string name="warp_hint">Cloudflare’ın ücretsiz hizmeti, gizlenmiş bağlantıyla</string>
     <string name="warp_ask">Cloudflare’ın ücretsiz hizmetidir. Uygulama bu telefonu ad veya e-posta adresi olmadan oraya kaydeder, bağlantıyı gizler ve siteleri açan bir adres bulur.</string>
     <string name="warp_ask_more">Cloudflare adresinizi ve hangi siteleri açtığınızı görür; ayrıca adresinizi hizmet verdiği sitelere bildirebilir. Bu nedenle WARP, sizi gizleyen bir sunucunun yerini tutmaz. Bu uygulamanın geliştiricilerinin o şirketle ilgisi yoktur.</string>
@@ -685,7 +685,7 @@
     <string name="safe_now">Şu an neler korunuyor</string>
     <string name="safe_now_off">Bağlanın. Bu bağlantıda nelerin denetlendiğini burada görebilirsiniz.</string>
     <string name="safe_now_none">Şu an çalışan bir bağlantı yok, bu yüzden hiçbir şey denetlenmedi.</string>
-    <string name="safe_at">%1$s tarihinde denetlendi</string>
+    <string name="safe_at">Denetlendi: %1$s</string>
     <string name="safe_address">VPN üzerinden denetim sitesi farklı bir IP adresi gördü</string>
     <string name="safe_address_some">Sunucuyu yalnızca engellenen siteler kullanıyor. Denetimde farklı bir IP adresi görüldü</string>
     <string name="safe_address_bad">Siteler kendi adresinizi görüyor</string>
@@ -715,12 +715,12 @@
     <string name="safe_left_more">Sunucudan ayrıldık. Bu adresteki sunucular bir daha kullanılmayacak.</string>
     <string name="safe_left_doubt">Bir sunucu gerçek olmayan siteler gösterdi</string>
     <string name="safe_left_mute">Bir sunucu siteleri denetlememize izin vermedi</string>
-    <string name="safe_own">Başkasının sunucusuna geçmeden önce sorun</string>
-    <string name="safe_own_hint">Sunucunuz yanıt vermeyi keserse uygulama, bir yabancının sunucusunu kullanmadan önce izninizi bekler.</string>
+    <string name="safe_own">Başkasının sunucusuna geçmeden önce sor</string>
+    <string name="safe_own_hint">Sunucunuz yanıt vermeyi keserse uygulama, başkasının sunucusunu kullanmadan önce izninizi bekler.</string>
     <string name="safe_own_silent">Sunucunuz yanıt vermiyor</string>
-    <string name="safe_own_silent_more">VPN sunucunuzu bekliyor. Uygulamada bir yabancının işlettiği ücretsiz sunucuya izin verebilirsiniz.</string>
-    <string name="safe_ask">Sunucunuz yanıt vermiyor. Yabancıların işlettiği ücretsiz bir sunucuya bağlanılsın mı? Sahibi hangi siteleri açtığınızı görür. Parola girmeyin, bankanızın sitesini açmayın.</string>
-    <string name="safe_own_only">Yabancıların sunucuları olmadan</string>
+    <string name="safe_own_silent_more">VPN sunucunuzu bekliyor. Uygulamada başkalarının işlettiği ücretsiz bir sunucuya izin verebilirsiniz.</string>
+    <string name="safe_ask">Sunucunuz yanıt vermiyor. Başkalarının işlettiği ücretsiz bir sunucuya bağlanılsın mı? Sahibi hangi siteleri açtığınızı görür. Parola girmeyin, bankanızı açmayın.</string>
+    <string name="safe_own_only">Başkalarının sunucuları olmadan</string>
     <string name="safe_closing">Android uygulamayı kapatırsa</string>
     <string name="safe_unlocked">Siteler koruma olmadan açılır</string>
     <string name="safe_unlocked_hint">Android’de “VPN olmadan bağlantıları engelle” seçeneğini açın. VPN dışında bıraktığınız uygulamalar internete bağlanamaz.</string>

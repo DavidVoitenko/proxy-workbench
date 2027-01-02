@@ -34,6 +34,6 @@
     <string name="seal_checked_only_hint">Moins de serveurs</string>
     <string name="seal_page">Protection</string>
     <string name="seal_page_hint">Qui voit quels sites vous consultez</string>
-    <string name="seal_risk">Masquer les sites au propriétaire du serveur</string>
-    <string name="seal_risk_hint">La protection «Cloisonnée» passe par Cloudflare derrière le serveur</string>
+    <string name="seal_risk">Cacher les sites au propriétaire du serveur</string>
+    <string name="seal_risk_hint">La protection « Cloisonnée » passe par Cloudflare derrière le serveur</string>
 </resources>

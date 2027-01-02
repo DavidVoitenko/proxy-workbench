@@ -11,5 +11,5 @@
     <string name="ai_free">Các dịch vụ này thường chặn địa chỉ miễn phí. Proxy riêng đáng tin cậy hơn.</string>
     <string name="ai_account">Địa chỉ ở quốc gia được hỗ trợ không thay đổi điều khoản dịch vụ; tài khoản của bạn vẫn có thể bị hạn chế.</string>
     <string name="ai_means">“Hoạt động” nghĩa là dịch vụ cho phép địa chỉ này truy cập. Ứng dụng không đăng nhập vào tài khoản của bạn.</string>
-    <string name="ai_asking">Đang hỏi các dịch vụ…</string>
+    <string name="ai_asking">Đang kiểm tra các dịch vụ…</string>
 </resources>

@@ -20,6 +20,6 @@
     <string name="task_for_ai">Pour l’IA</string>
     <string name="task_fallback">Aucun serveur adapté, connexion comme d’habitude</string>
     <string name="task_searching">Recherche d’un serveur adapté</string>
-    <string name="task_ai_pick">Choisissez les services d’IA à ouvrir</string>
+    <string name="task_ai_pick">Choisir les services d’IA qui doivent s’ouvrir</string>
     <string name="task_metered_note">En données mobiles, le test de débit ne se lance que si vous appuyez.</string>
 </resources>

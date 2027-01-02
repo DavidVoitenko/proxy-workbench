@@ -4,7 +4,7 @@
     <string name="ui_step_server">Mencari server</string>
     <string name="ui_step_site">Membuka situs</string>
     <string name="ui_step_ready">Siap</string>
-    <string name="ui_today">Kini</string>
+    <string name="ui_today">Hari ini</string>
     <string name="ui_traffic_quiet">Tenang</string>
     <string name="ui_traffic_idle">Kecepatan muncul saat halaman dimuat</string>
     <string name="ui_size_gb">%1$s GB</string>

@@ -3,8 +3,8 @@
 <resources>
     <string name="polish_checking">جانچ ہو رہی ہے</string>
     <string name="polish_opens_summary">%2$s میں سے %1$s کھلتی ہیں</string>
-    <string name="polish_was_place_vol">آپ تھے: %1$s، %2$s، %3$s</string>
-    <string name="polish_was_place">آپ تھے: %1$s، %2$s</string>
+    <string name="polish_was_place_vol">آپ %1$s میں %2$s رہے، %3$s</string>
+    <string name="polish_was_place">آپ %1$s میں %2$s رہے</string>
     <string name="polish_was_vol">کنکشن کا دورانیہ: %1$s، %2$s</string>
     <string name="polish_was">کنکشن کا دورانیہ: %1$s</string>
     <string name="polish_under_min">ایک منٹ سے کم</string>

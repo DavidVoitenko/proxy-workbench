@@ -11,7 +11,7 @@
     <string name="tile_step_drag">Workbench VPN nach oben ziehen</string>
     <string name="routes_direct">Ohne VPN, direkt</string>
     <string name="routes_direct_hint">Für Websites, die Besucher aus dem Ausland ablehnen, zum Beispiel Ihre Bank. Sie sehen Ihre Adresse.</string>
-    <string name="routes_direct_waits">Diese Liste wartet: „Meine Adresse immer verbergen“ ist eingeschaltet.</string>
+    <string name="routes_direct_waits">Diese Liste ist pausiert: „Meine Adresse immer verbergen“ ist eingeschaltet.</string>
     <string name="exit_but">Websites sehen %1$s statt Ihrer Adresse, außer den von Ihnen ausgewählten</string>
     <string name="address_hidden_but">Ihre Adresse ist verborgen, außer vor den von Ihnen ausgewählten Websites</string>
     <string name="site_past">Ohne VPN öffnen</string>
@@ -24,11 +24,11 @@
     <string name="calls_none">Anrufe und Spiele funktionieren hier möglicherweise nicht</string>
     <string name="calls_vain">Keiner der geprüften Server ist geeignet.</string>
     <string name="calls_find">Server für Anrufe suchen</string>
-    <string name="must_title">Diese Websites müssen sich öffnen</string>
+    <string name="must_title">Websites, die sich öffnen müssen</string>
     <string name="must_lead">Bis zu 4 Websites. Wir verbinden nur über einen Server, der alle öffnet.</string>
     <string name="must_find">Server suchen, der sie öffnet</string>
     <string name="must_many">Höchstens 4 Websites</string>
-    <string name="must_opens">Geprüft, wird geöffnet: %1$s</string>
-    <string name="must_closed">Wird gerade nicht geöffnet: %1$s</string>
+    <string name="must_opens">Geprüft, öffnet sich: %1$s</string>
+    <string name="must_closed">Öffnet sich gerade nicht: %1$s</string>
     <string name="must_none">Kein Server gefunden, der %1$s öffnet</string>
 </resources>

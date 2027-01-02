@@ -18,7 +18,7 @@
     <string name="links_iphone">Pour iPhone</string>
     <string name="links_iphone_page">Page pour iPhone</string>
     <string name="links_iphone_page_hint">Configuration sans ordinateur</string>
-    <string name="links_closed">Aucune appli ici ne peut ouvrir ce lien. Copiez l’adresse et ouvrez-la ailleurs.</string>
-    <string name="links_closed_tv">Aucune appli ici ne peut ouvrir ce lien. Scannez le code avec votre téléphone ou saisissez l’adresse.</string>
-    <string name="links_copy">Touchez pour copier l’adresse</string>
+    <string name="links_closed">Aucune application ici ne peut ouvrir ce lien. Copiez l’adresse et ouvrez-la ailleurs.</string>
+    <string name="links_closed_tv">Aucune application ici ne peut ouvrir ce lien. Scannez le code avec votre téléphone ou saisissez l’adresse.</string>
+    <string name="links_copy">Appuyez pour copier l’adresse</string>
 </resources>
