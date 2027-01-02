@@ -111,6 +111,18 @@ class Turns(unittest.TestCase):
         chosen = [row.node.server.split('.')[0] for row in fresh.choose_for_country(rows)]
         self.assertEqual(Counter(chosen[:12]), {'45': 6, '46': 6})
 
+    def test_a_server_that_missed_one_check_does_not_pass_one_that_missed_none(self):
+        rows = one_owner(12) + [measured(node('trojan', f'46.{i}.1.1', f'p{i}'), delay=20, good=7, exit_ip=f'94.184.{i}.1') for i in range(6)]
+        chosen = [row.node.server.split('.')[0] for row in fresh.choose_for_country(rows)]
+        self.assertEqual((chosen[:12], chosen[12:18]), (['45'] * 12, ['46'] * 6))
+        # The short list takes the one without a miss first, and then others before the share of the owner is used up.
+        rows = [replace(row, country=f'{"DE" if number % 2 else "NL"}') for number, row in enumerate(rows)]
+        rows += [measured(node('trojan', f'47.{i}.1.1', f'r{i}'), 'FR', 900, exit_ip=f'95.184.{i}.1') for i in range(3)]
+        short = quality.select_reliable(rows, rank_fn=fresh.rank_key, limit=10)
+        self.assertGreaterEqual([row.node.server.split('.')[0] for row in short].index('46'), 5)
+        self.assertEqual(sum(row.node.server.startswith('47.') for row in short), 3)
+        self.assertLessEqual(sum(row.node.server.startswith('45.') for row in short), 5)
+
     def test_a_server_that_has_just_appeared_waits_where_there_are_enough_others(self):
         def chosen(steady):
             rows = one_owner(steady)

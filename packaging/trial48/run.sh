@@ -26,4 +26,7 @@ mkdir "$T/branch"
 python packaging/fresh_readme.py --new-dir "$T/new" --prev-dir "$P" --out-dir "$T/branch"
 du -sb "$T/branch"; head -30 "$T/branch/README.md" | cut -c1-300; sed -n '/## Where the servers/,/## How to use/p' "$T/branch/README.md"
 rm -rf "$T/new"
+gh run download 53252826505 --repo "$GITHUB_REPOSITORY" --name trial --dir "$RUNNER_TEMP/then"
+gh run download 53252826505 --repo "$GITHUB_REPOSITORY" --name before --dir "$RUNNER_TEMP/before"
+python packaging/trial48/compare.py "$RUNNER_TEMP/engine" "$T" old="$RUNNER_TEMP/before" new="$RUNNER_TEMP/then/list" final="$T/list"
 python packaging/keep_fresh.py --prev-dir "$P" --engine "$RUNNER_TEMP/engine" --dry-run || true

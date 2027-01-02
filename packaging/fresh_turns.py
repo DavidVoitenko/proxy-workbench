@@ -119,7 +119,8 @@ def doors(rows, rank_fn, per_machine: int = PER_MACHINE) -> tuple[list, list]:
 def arrange(rows, rank_fn, *, near, owner_of=None, per_subnet: int = 3, per_machine: int = PER_MACHINE, steady: int = 2) -> list:
     """The order of one list: steady machines, second doors to steady ones, the others, and crowded subnets last.
 
-    `rank_fn(row)[0]` is the class of steadiness, lower is better. Owners take turns only within one class.
+    `rank_fn(row)[0]` is the class of steadiness, lower is better, and the second number the share of checks that were
+    missed. Owners take turns only where both are equal: for variety nobody gets a server that fails more often.
     """
     shares, crowd, late = Shares(owners(rows) if owner_of is None else owner_of), Counter(), []
     first, more = doors(rows, rank_fn, per_machine)
@@ -127,8 +128,8 @@ def arrange(rows, rank_fn, *, near, owner_of=None, per_subnet: int = 3, per_mach
     for part, good in ((first, True), (more, True), (first, False), (more, False)):
         classes = defaultdict(list)
         for row in part:
-            grade = rank_fn(row)[0]
-            if (grade <= (steady if part is first else steady - 1)) is good:
+            grade = rank_fn(row)[:2]
+            if (grade[0] <= (steady if part is first else steady - 1)) is good:
                 classes[grade].append(row)
         for grade in sorted(classes):
             fitting = []

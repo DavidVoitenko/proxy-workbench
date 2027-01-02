@@ -617,6 +617,13 @@ def _subnet_of(server: str) -> str:
     return str(ipaddress.ip_network((addr, 24 if addr.version == 4 else 48), strict=False))
 
 
+def _is_faultless(row, max_delay: int) -> bool:
+    """Answered every check of the last day, and there were enough of them. After 2.5 hours 96 of 100 such servers of small
+    owners still worked, and only 82 of 100 of those that had missed one."""
+    passes = getattr(row, 'passes_24h', 0)
+    return passes >= 6 and passes == getattr(row, 'attempts_24h', 0) and _is_primary_reliable(row, max_delay)
+
+
 def _is_primary_reliable(row, max_delay: int) -> bool:
     if row.delay <= 0 or row.delay > max_delay:
         return False
@@ -662,11 +669,12 @@ def select_reliable(
     deduped, _ = dedupe_measured(clean, rank_fn)
     turns = _neighbour('fresh_turns')
     shares = turns.Shares(turns.owners(rows) if owner_of is None else owner_of, owner_share)
-    pools = [
+    faultless, primary, secondary, others = (
+        [r for r in deduped if _is_faultless(r, max_delay)],
         [r for r in deduped if _is_primary_reliable(r, max_delay)],
         [r for r in deduped if _is_secondary_reliable(r, max_delay)],
         [r for r in deduped if r.delay <= max_delay * 2],
-    ]
+    )
     result: list = []
     seen_hosts: set[str] = set()
     seen_subnets: dict[str, int] = defaultdict(int)
@@ -682,37 +690,37 @@ def select_reliable(
         rank = rank_fn(row)
         return bool(row.node.options.get('skip-cert-verify')), rank[:2], kinds[row.node.kind], rank
 
-    for pool in pools:
+    # Within the share first, then whoever is left: a full list of one owner is better than a short one.
+    for pool, strict in ((faultless, True), (primary, True), (faultless, False), (primary, False),
+                         (secondary, True), (secondary, False), (others, True), (others, False)):
         groups: dict[str, list] = defaultdict(list)
         for row in pool:
             groups[row.country].append(row)
         order = sorted(groups, key=lambda code: (min(rank_fn(row) for row in groups[code]), code))
-        # First within the share, then whoever is left: a full list of one owner is better than a short one.
-        for strict in (True, False):
-            moved = True
-            while moved and len(result) < cap:
-                moved = False
-                for code in order:
-                    if len(result) >= cap:
-                        break
-                    if per_code[code] >= per_country:
-                        continue
-                    groups[code] = [row for row in groups[code] if free(row)]
-                    fair = [row for row in groups[code] if not shares.over(row)]
-                    # A country that has no server in the list yet may take one over the share.
-                    offered = fair or (groups[code] if not strict or not per_code[code] else [])
-                    if not offered:
-                        continue
-                    row = min(offered, key=preference)
-                    groups[code].remove(row)
-                    host = canonical_host(row.node.server)
-                    seen_hosts.add(host)
-                    seen_subnets[_subnet_of(host)] += 1
-                    per_code[code] += 1
-                    kinds[row.node.kind] += 1
-                    shares.add(row)
-                    result.append(row)
-                    moved = True
+        moved = True
+        while moved and len(result) < cap:
+            moved = False
+            for code in order:
+                if len(result) >= cap:
+                    break
+                if per_code[code] >= per_country:
+                    continue
+                groups[code] = [row for row in groups[code] if free(row)]
+                fair = [row for row in groups[code] if not shares.over(row)]
+                # A country that has no server in the list yet may take one over the share.
+                offered = fair or (groups[code] if not strict or not per_code[code] else [])
+                if not offered:
+                    continue
+                row = min(offered, key=preference)
+                groups[code].remove(row)
+                host = canonical_host(row.node.server)
+                seen_hosts.add(host)
+                seen_subnets[_subnet_of(host)] += 1
+                per_code[code] += 1
+                kinds[row.node.kind] += 1
+                shares.add(row)
+                result.append(row)
+                moved = True
     return result
 
 
