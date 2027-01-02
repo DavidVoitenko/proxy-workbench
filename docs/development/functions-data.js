@@ -1605,7 +1605,7 @@ const guidePages = {
  "usb-modems.md": "usb-modems.html",
  "privacy.ru.md": "privacy.ru.html",
  "about-page.ru.md": "about-page.ru.html",
- "accessibility.md": "!program/accessibility.md",
+ "accessibility.ru.md": "!program/accessibility.ru.md",
  "all-tools.ru.md": "all-tools.ru.html",
  "auto-update.ru.md": "auto-update.ru.html",
  "doctor.md": "doctor.html",
