@@ -60,6 +60,10 @@ class Manifest(unittest.TestCase):
         self.assertEqual(self.app.get(NS + 'allowBackup'), 'false')
         # Only for the sign-in page of a cafe. No other class opens an address with Android or Java.
         self.assertEqual(self.app.get(NS + 'usesCleartextTraffic'), 'true')
+        # A later Android reads only the file. It opens nothing else: no certificates of the person, no exceptions for a site.
+        self.assertEqual(self.app.get(NS + 'networkSecurityConfig'), '@xml/network')
+        network = ET.parse(PHONE / 'res/xml/network.xml').getroot()
+        self.assertEqual([(row.tag, row.attrib, len(row)) for row in network], [('base-config', {'cleartextTrafficPermitted': 'true'}, 0)])
         used = {path.name for path in (PHONE / 'src').rglob('*.java')
                 if re.search(r'WebView|URLConnection|openStream\(|DownloadManager|MediaPlayer|\.http\.', path.read_text(encoding='utf-8'))}
         self.assertEqual(used, {'SignInScreen.java'})

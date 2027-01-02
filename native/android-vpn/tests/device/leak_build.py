@@ -11,7 +11,7 @@ from accept import APP, require, sign_pair
 
 
 #: The instrumentation of each test: its manifest and its classes.
-TESTS = {"leak": ("LeakCheck", "LeakStream"), "life": ("LifeSetup", "LifeProbe"), "second": ("OtherCheck",)}
+TESTS = {"leak": ("LeakCheck", "LeakStream"), "life": ("LifeSetup", "LifeProbe"), "second": ("OtherCheck",), "voice": ("Voice",)}
 
 
 def build(source, work, test="leak"):

@@ -219,7 +219,7 @@ goes into the APK unchanged, `Services` takes the rules out of it, and `engine/s
 
 Before a sign-in no server can be reached, and a browser is inside the VPN. The app is outside of its own VPN, so
 `SignInScreen` opens the page in a `WebView` of its own: only http and https, no files, no location, and nothing is kept
-afterwards. That page is the only reason for `usesCleartextTraffic`, and `test_android_screens.py` lets no other class use the
+afterwards. That page is the only reason for `usesCleartextTraffic` and `res/xml/network.xml`, and `test_android_screens.py` lets no other class use the
 network classes of Android. After every loaded page the app asks Android to look at the network again
 (`reportNetworkConnectivity`), because by itself Android does so only after minutes. A new network gets six seconds to show such
 a page before a search starts by itself. The app never waits for the word "validated" alone: where the test address of Android is

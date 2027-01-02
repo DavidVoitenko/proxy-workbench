@@ -45,5 +45,24 @@ class Picture(unittest.TestCase):
         self.assertNotIn('if (now != null) app.place(', self.card)
 
 
+class HomeNetwork(unittest.TestCase):
+    def test_every_page_that_talks_to_the_same_wifi_says_when_android_17_closes_it(self):
+        helper = read('screens/HomeNetwork')
+        self.assertIn('Build.VERSION.SDK_INT >= SINCE && context.checkSelfPermission(PERMISSION) != PackageManager.PERMISSION_GRANTED', helper)
+        for page in ('keys/GiveScreen', 'keys/TypeScreen', 'keys/FamilyScreen', 'MoveScreen', 'ShareVpnScreen', 'SignInScreen'):
+            self.assertIn('HomeNetwork.warn(p);', read('screens/' + page), page)
+        # Whoever opens a page of its own for a neighbour has to be among them.
+        for path in (PHONE / 'src').rglob('*.java'):
+            source = path.read_text(encoding='utf-8')
+            if 'new LocalPage(' in source:
+                self.assertIn('HomeNetwork.warn(p);', source, path.name)
+
+    def test_the_permission_is_not_asked_for_before_the_app_aims_at_android_17(self):
+        """Google: "For these lower target SDKs, do not add ACCESS_LOCAL_NETWORK to your manifest or request it at runtime"."""
+        manifest = (PHONE / 'AndroidManifest.xml').read_text(encoding='utf-8')
+        self.assertIn('android:targetSdkVersion="35"', manifest)
+        self.assertNotIn('ACCESS_LOCAL_NETWORK', manifest)
+
+
 if __name__ == '__main__':
     unittest.main()
