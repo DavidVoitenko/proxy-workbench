@@ -72,7 +72,7 @@ function setupFirstWay(refresh) {
     el('forget').hidden = !items.length;
     el('forget').disabled = busy;
     el('forget').parentElement.hidden = !items.length;
-    const list = el('list'), signature = JSON.stringify([lang, busy, kept, items.map(item => [item.site, item.way, item.direct, item.vpn])]);
+    const list = el('list'), signature = JSON.stringify([wordsNow(), busy, kept, items.map(item => [item.site, item.way, item.direct, item.vpn])]);
     if (list.dataset.signature === signature) return;
     list.dataset.signature = signature;
     list.hidden = !items.length && !kept.length;

@@ -33,7 +33,7 @@ function renderActionHistory(items) {
   const last = $('history-undo-last');
   if (!list || !last) return;
   recentActions = (items || []).filter(item => item && item.id).slice(0, 10);
-  const signature = JSON.stringify([lang, historyBusy, recentActions]);
+  const signature = JSON.stringify([wordsNow(), historyBusy, recentActions]);
   if (list._historySignature === signature) return;
   list._historySignature = signature;
   const latest = recentActions.find(item => item.recoverable && !item.undone);

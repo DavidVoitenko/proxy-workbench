@@ -90,6 +90,13 @@ AUDIT = r"""(() => {
     if (Number(css.webkitLineClamp) && box.scrollHeight > box.clientHeight + 2) tell('cut after some lines', box, box.textContent, box.scrollHeight - box.clientHeight);
   }
 
+  // A movement that never runs must not keep its words invisible: many people have switched the movements off.
+  if (!sheets.length) for (const box of document.querySelectorAll('.page.active *')) {
+    if (Number(style(box).opacity) < .05 && box.textContent.trim().length > 2 && box.getBoundingClientRect().height > 8 && box.checkVisibility({checkVisibilityCSS: true}) && !box.closest('[aria-hidden="true"], [inert]')) {
+      tell('invisible words', box, box.textContent, box.getBoundingClientRect().height);
+    }
+  }
+
   // Fields: the chosen line of a list and the example in an empty field.
   const pen = document.createElement('canvas').getContext('2d');
   const wide = (field, words) => {
@@ -220,12 +227,10 @@ class Walk:
         self.page.wait_for_timeout(400)
 
     def first_run(self):
-        self.stub.state['auto']['asked'] = False
-        self.page.goto(self.url)
-        self.until(f"document.documentElement.lang === '{self.lang}'")
-        if self.page.evaluate("!document.querySelector('#first-run').hidden"):
-            self.stop('first-run')
-        self.stub.state['auto']['asked'] = True
+        """The question of the first start. This person has results already, so the page would not ask by itself."""
+        self.start(False)
+        self.page.evaluate("document.querySelector('#first-run').hidden = false")
+        self.stop('first-run')
 
     def tabs(self, names, prefix, unfold=False):
         for name in names:
@@ -281,8 +286,10 @@ class EveryPageFits(unittest.TestCase):
 
         def picture(walk, name, full):
             walk.page.screenshot(path=str(Path(folder) / f'{lang}_{width}_{"all" if advanced else "simple"}_{name}.png'), full_page=full)
+        if not advanced:
+            self.enterContext(web_support.folded())         # The simple pages as they open.
         walk = Walk(self, lang, width, picture=picture if folder else None)
-        if advanced:
+        if advanced:                                        # Every folded part stands open here.
             walk.start(True)
             walk.tabs(PAGES, 'page-', unfold=True)
             walk.dialogs()

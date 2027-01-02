@@ -775,7 +775,11 @@ function setupImportListeners() {
       }
       const corrections = importState.corrections;
       invalidateImportPreview();
-      if (id === 'import-mode') importState.corrections = corrections;
+      if (id === 'import-mode') {
+        importState.corrections = corrections;
+        const note = $('import-mode-note');
+        if (note) note.textContent = t(note.dataset.i18n = node.value === 'replace' ? 'imp.modeReplace' : 'imp.modeMerge');
+      }
       if (currentImportSource()) return runImportPreview();
     };
   }

@@ -1,3 +1,12 @@
+// The program makes these two lists itself, and their names lie in the database in one language.
+const OWN_COLLECTIONS = {'public-base': ['Публичная база', 'col.publicBase'], 'legacy-collected': ['Ранее собранные', 'col.collectedBefore']};
+function withCollectionNames(items) {
+  return (items || []).map(item => {
+    const [name, key] = OWN_COLLECTIONS[item.id] || [];
+    return key && item.name === name ? {...item, name: t(key)} : item;
+  });
+}
+
 function updateCollectionNote() {
   const note = $('collection-note');
   if (!note) return;
@@ -12,7 +21,7 @@ function renderCollectionScope(selection) {
 }
 
 function renderCollections(view, memberId = collectionsState.detailId) {
-  collectionsState.items = view.collections || [];
+  collectionsState.items = withCollectionNames(view.collections);
   collectionsState.selected = view.selected || '';
   renderCollectionScope();
   fillCollectionSelect('result-collection', collectionsState.items);
@@ -75,7 +84,7 @@ async function loadCollections(memberId) {
     // user's own list without leaving the page.
     if (typeof fillSelect === 'function') {
       const importSelect = $('import-collection');
-      fillSelect(importSelect, view.collections || [], {
+      fillSelect(importSelect, collectionsState.items, {
         value: (importSelect || {}).value || view.selected || '',
         label: item => `${item.name} (${item.kind === 'public' ? t('col.public') : t('col.private')})`
       });

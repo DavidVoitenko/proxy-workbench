@@ -13406,8 +13406,8 @@ aside.sidebar nav button.nav.active {
 
 .card-stagger > .card,
 .card-stagger > .scenario-card {
-  opacity: 0;
-  animation: pw-fadeUp 300ms var(--ease-spring, cubic-bezier(0.16,1,0.3,1)) forwards;
+  /* `both` hides a card until its turn. Without the movement, for people who do not want any, the cards simply stand there. */
+  animation: pw-fadeUp 300ms var(--ease-spring, cubic-bezier(0.16,1,0.3,1)) both;
 }
 
 .card-stagger > .card:nth-child(1),
@@ -27361,7 +27361,7 @@ html[data-theme="light"] #page-unblock .pw-health-mark { color: color-mix(in srg
   #page-unblock #ob-wifi-door { max-width: none; margin-bottom: 12px; justify-self: stretch; }
   #page-unblock #ob-helps { margin-bottom: 12px; }         /* The last card touched the choice of the country. */
 }
-.pw-health-way { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; justify-content: space-between; }
+.page .pw-health-way { display: flex !important; flex-flow: row wrap !important; gap: 14px 24px; align-items: center; justify-content: space-between; }
 .pw-health-way > div { flex: 1 1 280px; min-width: 0; }
 .pw-health-way :is(h2, p) { margin-bottom: 4px; }
 /* A TV or a console goes online through this computer */
@@ -29436,14 +29436,14 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   .sidebar nav button.nav > span { color: inherit !important; }
 
   /* Unified focus ring (matches kit-micro emerald ring) */
-  :is(button, input, select, summary, textarea, a, [tabindex]):focus-visible {
+  :is(button, input, select, summary, textarea, a, [tabindex]:not(h1, h2, h3)):focus-visible {
     outline: 2px solid var(--shell-accent) !important;
     outline-offset: 2px !important;
   }
   .pw-focus-managed :not(dialog[open] *):focus-visible {
     outline: none !important;
   }
-  dialog[open] :is(button, input, select, summary, textarea, a, [tabindex]):focus-visible {
+  dialog[open] :is(button, input, select, summary, textarea, a, [tabindex]:not(h1, h2, h3)):focus-visible {
     outline: 2px solid var(--shell-accent) !important;
     outline-offset: 2px !important;
   }
@@ -31644,6 +31644,8 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   .page:not(#page-unblock) :is(.field-grid, .permissions-box .field-grid), dialog:not(.ob-panel) .field-grid {
     display: grid !important; grid-template-columns: repeat(auto-fit, minmax(min(100%, 236px), 1fr)) !important; gap: 18px 16px !important; align-items: end;
   }
+  /* Longer choices than elsewhere: two fields in a row instead of three. */
+  .page:not(#page-unblock) :is(#import-card, #ipv6-prefix, #exit-rotation) .field-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)) !important; }
   .page:not(#page-unblock) :is(label, legend):not(.check-label, .file-drop, :has(> input:is([type="checkbox"], [type="radio"]))) { font: 550 14.5px/1.35 var(--font) !important; color: var(--ink-secondary) !important; letter-spacing: normal !important; text-transform: none !important; }
   .page:not(#page-unblock) label > span:first-child:not(.pw-ico) { font: inherit !important; color: inherit !important; letter-spacing: normal !important; text-transform: none !important; }
   .page:not(#page-unblock) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], .country-typeahead-input), select, .country-input-box) {
@@ -31651,6 +31653,8 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
     background-color: var(--bg-input) !important; color: var(--ink) !important; font: 500 var(--tool-text)/1.4 var(--font) !important; letter-spacing: normal !important; text-align: start !important; box-shadow: none !important;
   }
   .page:not(#page-unblock) select:not(#_) { appearance: none !important; -webkit-appearance: none !important; padding-inline-end: 42px !important; text-overflow: ellipsis; background-image: var(--shell-chevron) !important; background-repeat: no-repeat !important; background-position: right 13px center !important; background-size: 20px !important; }
+  /* A list beside buttons is as wide as its longest choice, so no choice is cut. */
+  .page:not(#page-unblock) :is(#results-scope-select, #program-export-select, .button-row > label > select) { width: auto !important; max-width: 100% !important; }
   .page:not(#page-unblock) .country-typeahead-input { min-height: 0 !important; height: auto !important; font: 500 var(--tool-text)/1.4 var(--font) !important; color: var(--ink) !important; border: 0 !important; background: none !important; }
   .page:not(#page-unblock) :is(input, select, textarea, .country-input-box):is(:focus, :focus-within) { border-color: var(--shell-accent) !important; box-shadow: 0 0 0 3px var(--teal-pale) !important; outline: none; }
   .page:not(#page-unblock) :is(input, textarea)::placeholder { color: var(--shell-sub) !important; opacity: .85 !important; }
@@ -31664,6 +31668,7 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   .page:not(#page-unblock) textarea.code-editor-input { white-space: pre !important; overflow: auto !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; }
   /* A tick becomes a switch: on or off is seen from afar. Lists where rows are marked keep a square. */
   .page:not(#page-unblock) .check-label, .page:not(#page-unblock) label:has(> input[type="checkbox"]) { display: flex !important; align-items: center !important; gap: 13px !important; min-height: 40px !important; font: 500 var(--tool-text)/1.4 var(--font) !important; color: var(--ink) !important; cursor: pointer; }
+  .page:not(#page-unblock) .check-label > span { font: inherit !important; color: inherit !important; letter-spacing: normal !important; text-transform: none !important; }
   .page:not(#page-unblock) label > input[type="checkbox"] {
     appearance: none !important; -webkit-appearance: none !important; flex: none !important; width: 46px !important; min-width: 46px !important; height: 27px !important; min-height: 27px !important; margin: 0 !important; border: 0 !important; border-radius: 99px !important; cursor: pointer;
     background: radial-gradient(circle at 13.5px 50%, #f8fafc 0 9.6px, transparent 10.2px), var(--pw-switch-off) !important; transition: background-color 220ms var(--shell-out);
@@ -31683,8 +31688,9 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   .page:not(#page-unblock) .file-drop-icon { color: var(--shell-accent) !important; width: 30px; height: 30px; }
   .page:not(#page-unblock) .file-drop-title { font: 650 16px/1.3 var(--font) !important; color: var(--ink) !important; }
   .page:not(#page-unblock) .file-drop input[type="file"] { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; opacity: 0 !important; cursor: pointer; }
-  .page:not(#page-unblock) input[type="file"]:not(.file-drop input) { max-width: 100%; font: 500 14.5px/1.4 var(--font) !important; color: var(--ink-secondary); }
+  .page:not(#page-unblock) input[type="file"]:not(.file-drop input) { box-sizing: border-box; min-height: var(--tool-field); padding-block: 3px; max-width: 100%; font: 500 14.5px/1.4 var(--font) !important; color: var(--ink-secondary); }
   .page:not(#page-unblock) input[type="file"]::file-selector-button { margin-inline-end: 14px; padding: 11px 18px; border: 1px solid var(--shell-edge-strong); border-radius: 13px; background: var(--teal-pale); color: var(--shell-accent); font: 600 14.5px/1.2 var(--font); cursor: pointer; }
+  .page:not(#page-unblock) :is(fieldset, .button-row > label) { min-width: 0; max-width: 100%; }
   .page:not(#page-unblock) .permissions-box { margin-inline: 0; padding: 18px !important; border: 1px solid var(--shell-edge) !important; border-radius: 18px !important; }
   .page:not(#page-unblock) .permissions-box > legend { padding: 0 8px; font: 660 16px/1.3 var(--font) !important; color: var(--ink) !important; }
 
@@ -31692,6 +31698,7 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   .page:not(#page-unblock) .button-row, .page:not(#page-unblock) :is(.hstack-8, .client-actions-row, .view-tools, .result-actions-end, .results-tb-downloads, .button-group) {
     display: flex !important; flex-flow: row wrap !important; align-items: center !important; justify-content: flex-start; gap: 10px !important; height: auto !important; max-height: none !important; margin-inline: 0 !important; padding: 0 !important; border: 0 !important; overflow: visible !important;
   }
+  .page:not(#page-unblock) .button-row:has(> label > :is(select, input:not([type="checkbox"], [type="radio"]))) { align-items: flex-end !important; }
   .page:not(#page-unblock) .button-row > :is(.button, a, select) { flex: 0 1 auto !important; width: auto !important; max-width: 100% !important; }
   .page:not(#page-unblock) .button:not(.nav, .copy-code-btn, td .button), .page:not(#page-unblock) .gw-tab-btn {
     display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 8px !important; width: auto; min-height: 46px !important; height: auto !important; max-height: none !important; padding: 10px 19px !important;
@@ -31718,6 +31725,9 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   .page:not(#page-unblock) details:not(.shell-fold)[open] > summary::after { transform: rotate(225deg) !important; margin-bottom: -4px; }
   .page:not(#page-unblock) details:not(.shell-fold)[open] > summary { margin-bottom: 18px !important; }
   .page:not(#page-unblock) .card details:not(.shell-fold) { padding: 18px 0 0 !important; border: 0 !important; border-top: 1px solid var(--shell-edge) !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; }
+  /* The pieces of a folded part, and of a form that has no distances of its own */
+  .page:not(#page-unblock) details:not(.shell-fold) > :not(summary) ~ :not([hidden], .hidden, :empty),
+  :is(#quick-form, #workspace-panel > section, #device-bundle-review fieldset, #antidetect-dialog, #merge-views > div) > :not(.button) + :is(.hint, .check-label, .button, .button-row, label, p):not([hidden], .hidden, :empty) { margin-top: 12px !important; }
   .page:not(#page-unblock) .accordion-content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 0 !important; border: 0 !important; }
   .page:not(#page-unblock) :is(#quality-dashboard, #publication-expiry):empty { display: none !important; }
 
@@ -31768,7 +31778,7 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   .page:not(#page-unblock) .results-card .proxy-cell { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 7px 8px !important; min-width: 256px; max-width: 290px; }
   .page:not(#page-unblock) .results-card .details-icon { display: none !important; }
   .page:not(#page-unblock) .results-card .proxy-text { flex: 1 1 calc(100% - 92px); font: 650 15px/1.3 var(--font) !important; font-variant-numeric: tabular-nums; color: var(--ink) !important; }
-  .page:not(#page-unblock) .results-card td select { min-height: 34px !important; padding-block: 5px !important; padding-inline: 11px 34px !important; border-radius: 10px !important; font-size: 13.5px !important; max-width: 112px !important; width: 112px !important; }
+  .page:not(#page-unblock) .results-card td select { min-height: 34px !important; padding-block: 5px !important; padding-inline: 11px 34px !important; border-radius: 10px !important; font-size: 13.5px !important; max-width: 100% !important; width: 100% !important; }
   .page:not(#page-unblock) .results-card td[data-col="col-score"] > * { display: flex !important; width: fit-content; }
   .page:not(#page-unblock) .results-card td[data-col="col-score"] > * + * { margin: 6px 0 0 !important; }
   .page:not(#page-unblock) .results-card :is(.td-num, td, td.country, .lat-val, td span) { font-family: var(--font) !important; font-size: 14px !important; font-variant-numeric: tabular-nums; }
@@ -31802,8 +31812,17 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   .page:not(#page-unblock) .gateway-address-line:not(.hidden) { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 10px 14px !important; padding: 16px 0 0 !important; border: 0 !important; border-top: 1px solid var(--shell-edge) !important; background: none !important; font: 500 15px/1.4 var(--font) !important; }
   .page:not(#page-unblock) .gateway-stats { font: 500 14px/1.4 var(--font) !important; color: var(--ink-secondary) !important; }
   .page:not(#page-unblock) #connect-lan { display: none !important; }
-  .page:not(#page-unblock) .connect-steps { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr)) !important; gap: 14px !important; padding: 0 !important; list-style: none; }
+  .page:not(#page-unblock) .connect-steps { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 14px !important; padding: 0 !important; list-style: none; }
   .page:not(#page-unblock) .connect-step { display: flex !important; flex-direction: column !important; justify-content: flex-start !important; align-items: flex-start !important; gap: 10px !important; min-height: 0 !important; height: auto !important; padding: 18px !important; border: 1px solid var(--shell-edge) !important; border-radius: 18px !important; background: color-mix(in srgb, var(--bg-surface) 50%, transparent) !important; box-shadow: none !important; }
+  /* Four steps stand in one row, and the fifth with its button goes under them in the whole width. */
+  .page:not(#page-unblock) .connect-step:last-child { grid-column: 1 / -1; flex-flow: row wrap !important; align-items: center !important; gap: 10px 20px !important; }
+  .page:not(#page-unblock) .connect-step:last-child > .connect-step-title { flex: 1 0 100%; }
+  .page:not(#page-unblock) .connect-step:last-child > .connect-step-value { flex: 1 1 300px; }
+  .page:not(#page-unblock) .connect-step:has(> .button[data-glossary]) { flex-flow: row wrap !important; align-content: flex-start; }
+  .page:not(#page-unblock) .connect-step > .connect-step-title:has(+ .button[data-glossary]) { flex: 1 1 0; width: auto !important; min-width: 0; }
+  .page:not(#page-unblock) .connect-step > .button[data-glossary] ~ * { flex: 1 0 100%; }
+  @media (width < 1180px) { .page:not(#page-unblock) .connect-steps { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+  @media (width < 560px) { .page:not(#page-unblock) .connect-steps { grid-template-columns: minmax(0, 1fr) !important; } }
   .page:not(#page-unblock) .connect-step::before, .page:not(#page-unblock) .connect-step::after { display: none !important; }
   .page:not(#page-unblock) .connect-step-title { width: 100% !important; height: auto !important; max-height: none !important; white-space: normal !important; overflow: visible !important; padding: 0 !important; justify-content: flex-start !important; text-align: start !important; font: 680 16px/1.3 var(--font) !important; color: var(--shell-accent) !important; text-transform: none !important; letter-spacing: normal !important; }
   .page:not(#page-unblock) .connect-step-title::before { display: none !important; }
@@ -31841,13 +31860,18 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   #page-scan .compact-block-title h2 { display: flex !important; align-items: center !important; gap: 12px !important; flex: 1 1 200px; }
   #page-scan .block-step-badge { flex: none; width: 32px !important; min-width: 32px !important; max-width: none !important; height: 32px !important; min-height: 32px !important; max-height: none !important; border-radius: 50% !important; font: 700 16px/32px var(--font) !important; text-align: center; background: var(--shell-fill) !important; color: var(--shell-fill-ink) !important; box-shadow: none !important; }
   #page-scan .targets-header-actions { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 10px !important; width: auto !important; }
-  #page-scan .targets-header-actions select { width: 200px !important; }
+  #page-scan .targets-header-actions select { width: auto !important; min-width: 200px; max-width: 100%; }
 
   #page-scan .scenarios-container { display: flex !important; flex-direction: column !important; gap: 14px !important; padding: 0 !important; border: 0 !important; background: none !important; }
   #page-scan .scenarios-header { display: flex !important; flex-wrap: wrap !important; align-items: baseline !important; gap: 4px 14px !important; }
   #page-scan .scenarios-title { font: 720 22px/1.25 var(--font) !important; letter-spacing: -.022em !important; color: var(--ink) !important; text-transform: none !important; }
   #page-scan .scenarios-sub { font: 400 15px/1.45 var(--font) !important; color: var(--ink-secondary) !important; }
-  #page-scan .scenarios-grid { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)) !important; gap: 14px !important; }
+  #page-scan .scenarios-grid { display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 14px !important; }
+  @media (768px <= width < 1180px) {       /* Three and two. One card alone in a row looks forgotten. */
+    #page-scan .scenarios-grid { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; }
+    #page-scan .scenario-card { grid-column: span 2; }
+    #page-scan .scenario-card:nth-child(n + 4) { grid-column: span 3; }
+  }
   #page-scan .scenario-card { display: flex !important; flex-direction: column !important; align-items: flex-start !important; gap: 12px !important; min-height: 0 !important; height: auto !important; padding: 18px !important; border: 1px solid var(--shell-edge) !important; border-radius: 20px !important; background: var(--shell-glass) !important; box-shadow: none !important; }
   #page-scan .scenario-card.active { border-color: var(--shell-accent) !important; box-shadow: 0 0 0 1px var(--shell-accent), var(--shell-shade) !important; }
   #page-scan .scenario-card strong, #page-scan .scenario-meta > * { font: 650 16px/1.3 var(--font) !important; letter-spacing: -.01em !important; color: var(--ink) !important; white-space: normal !important; }
@@ -31884,9 +31908,10 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   #page-scan :is(.clean-field-grid, .scan-timeouts) { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(min(100%, 236px), 1fr)) !important; align-items: end !important; gap: 18px 16px !important; }
   #page-scan :is(.clean-field-grid, .scan-timeouts) label { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; justify-items: stretch !important; gap: 8px !important; width: 100% !important; }
   /* A long caption takes two lines. The fields stay in one row, because the grid aligns them at the bottom. */
-  #page-scan :is(.clean-field-grid, .scan-timeouts) label > span { height: auto !important; max-height: none !important; }
+  #page-scan :is(.clean-field-grid, .scan-timeouts, #region-options) label > span { height: auto !important; max-height: none !important; white-space: normal !important; }
   #page-scan .clean-field-grid > .button[data-glossary] { align-self: end; margin-bottom: 8px; }
   #page-scan .clean-field-grid .smart-country-combobox { width: 100% !important; }
+  #page-scan .scan-sort-note { grid-column: 1 / -1; margin-top: -6px !important; }
   #page-scan :is(.input-unit-wrap, .select-unit-wrap) { position: relative !important; display: block !important; width: 100% !important; height: auto !important; border: 0 !important; background: none !important; }
   #page-scan :is(.input-unit-wrap, .select-unit-wrap) > :is(input, select) { width: 100% !important; }
   #page-scan .input-unit-wrap > input { padding-inline-end: 96px !important; }
@@ -31947,6 +31972,10 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   #page-scan :is(.ticker-idle-badge, .live-feed-source) { height: auto !important; padding: 0 !important; border: 0 !important; background: none !important; font: 500 14px/1.45 var(--font) !important; letter-spacing: normal !important; text-transform: none !important; color: var(--ink-secondary) !important; }
   #page-scan .ticker-empty { padding: 16px !important; border: 1px dashed var(--shell-edge-strong) !important; border-radius: 16px !important; font: 400 14px/1.5 var(--font) !important; }
   #page-scan .live-ticker-stream { max-width: 100%; overflow-x: auto; }
+  /* The address, its time and its share go on in a second line. In one line half of them was cut off. */
+  #page-scan .ticker-item { height: auto !important; min-height: 0 !important; max-height: none !important; }
+  #page-scan .ticker-text { min-width: 0; overflow: visible !important; white-space: normal !important; overflow-wrap: anywhere; font-size: 13.5px !important; line-height: 1.5 !important; }
+  #page-scan .ticker-code { flex: none !important; max-width: 45%; font-size: 13px !important; }
 
   /* ---------- Rows of schedules, pools, keys, jobs and sources ---------- */
   .page:not(#page-unblock) .catalog-list { gap: 0 !important; max-height: none !important; overflow: visible !important; }
@@ -32072,6 +32101,17 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   .page:not(#page-unblock) :is([hidden], .hidden):not(#_#_#_) { display: none !important; }
   /* The simple view takes the filters into its own sheet. An empty panel would stay behind. */
   .page:not(#page-unblock) .tool-panel:not(#_#_#_, :has(label, .tool-chips, .results-tb-downloads)) { display: none !important; }
+  /* ---------- Windows over the page: the buttons, fields and titles of the pages ---------- */
+  dialog:not(#ob-panel, #ob-find, .shell-sheet, .gh-dialog, .gone) :is(.dialog-heading, .card-title) h2 { font: 700 19px/1.3 var(--font) !important; letter-spacing: -.014em !important; }
+  dialog:not(#ob-panel, #ob-find, .shell-sheet, .gh-dialog, .gone) .button:not(td .button) {
+    width: auto; min-height: 40px !important; height: auto !important; max-height: none !important; padding: 8px 16px !important; border-radius: 12px !important;
+    font: 600 14.5px/1.25 var(--font) !important; letter-spacing: normal !important; text-transform: none !important; white-space: normal !important;
+  }
+  dialog:not(#ob-panel, #ob-find, .shell-sheet, .gh-dialog, .gone) .button.primary { background: var(--shell-fill) !important; color: var(--shell-fill-ink) !important; border-color: transparent !important; }
+  @media (width < 768px) {
+    dialog:not(#ob-panel, #ob-find, .shell-sheet, .gh-dialog, .gone) :is(.button:not(td .button), select, input:not([type="checkbox"], [type="radio"]), summary) { min-height: 44px !important; }
+    dialog:not(#ob-panel, #ob-find, .shell-sheet, .gh-dialog, .gone) label:has(> :is([type="checkbox"], [type="radio"])) { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+  }
   /* A link to the page about safety is read, not searched for: the same size on every page and width. */
   .pw-safe-link { min-height: 44px !important; font-size: 15px !important; }
 }
@@ -32623,6 +32663,11 @@ dialog.gone:not([open]) { display: none; }
 dialog[open] :focus-visible {
   outline: 2px solid var(--pw-ring, #10b981);
   outline-offset: 2px;
+}
+
+/* A title gets the focus only to be read aloud. Nobody can press it, so it has no frame. */
+dialog[open] :is(h1, h2, h3)[tabindex="-1"]:focus-visible {
+  outline: none;
 }
 
 @media (forced-colors: active) {

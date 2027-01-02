@@ -4153,7 +4153,7 @@
     else worksFor = '';
     // Two are enough here, the whole list is one press away.
     const works = failedThere ? list(places?.countries).filter(item => item.working && item.country !== failedThere).slice(0, 2) : [];
-    const offered = JSON.stringify([lang, works.map(item => [item.country, item.latency_ms])]);
+    const offered = JSON.stringify([wordsNow(), works.map(item => [item.country, item.latency_ms])]);
     if (el('help-countries').dataset.signature !== offered) {
       el('help-countries').dataset.signature = offered;
       el('help-countries').replaceChildren(...works.map(item => placeRow({code: item.country, title: countryName(item.country), small: label('countries.works', {speed: speedWord(item.latency_ms)}), ms: item.latency_ms, run: () => chooseCountry(item.country, item.own > 0)})));
@@ -5095,8 +5095,9 @@
     // Opening is not the same as hiding. Somebody who wanted another address must learn that it is the old one.
     // The text about the way without a server says so already.
     if (on && addressHidden() === false && (!bare || nothingClosed)) notes.connected.push(label('auto.ownAddress'));
+    const point = {zh: '。', ja: '。', hi: '। ', bn: '। ', ur: '۔ ', my: '။ '}[lang] || '. ';
     const fullNote = [...notes[phase], refused, appsOnly && label('note.appsOnly', {address})].filter(Boolean)
-      .map(text => text.replace(/\.$/, '')).join('. ') + (notes[phase].filter(Boolean).length > 1 || refused ? '.' : '');
+      .map(text => text.replace(/[.。।۔။]$/, '')).join(point) + (notes[phase].filter(Boolean).length > 1 || refused ? point.trim() : '');
     if (!homeReady) write(el('note'), fullNote);
     // The same small sign everywhere: whose server this is. A way without a server has none.
     const kind = !on ? '' : session().way === 'sealed' || view?.shield?.now === 'sealed' ? 'sealed' : ['chain', 'double'].includes(session().way) || view?.shield?.now === 'two' ? 'double' : stranger ? 'free' : session().way === 'key' ? 'own' : '';
@@ -5461,7 +5462,7 @@
     box.hidden = !show;
     if (!show) return;
     box.setAttribute('aria-label', label('places.order.label'));
-    const signature = lang + ':' + countryOrder;
+    const signature = wordsNow() + ':' + countryOrder;
     if (box.dataset.signature === signature) return;
     box.dataset.signature = signature;
     box.replaceChildren(...COUNTRY_ORDERS.map(order => {
@@ -5566,7 +5567,7 @@
         el('country-find').focus({preventScroll: true});
       }, 'button light'));
     }
-    const hintBox = el('country-hint'), hintSig = JSON.stringify([lang, readingLists, Boolean(places), allowPublic, Boolean(places?.read_asks)]);
+    const hintBox = el('country-hint'), hintSig = JSON.stringify([wordsNow(), readingLists, Boolean(places), allowPublic, Boolean(places?.read_asks)]);
     if (hintBox.dataset.signature !== hintSig) {
       hintBox.dataset.signature = hintSig;
       if (readingLists) write(hintBox, label('countries.reading'));
@@ -5589,12 +5590,12 @@
     }
     const howBtn = button('places.how.title', () => goTo('how'), 'ob-quiet');
     footChildren.push(howBtn);
-    const footSig = JSON.stringify([lang, bannedCount]);
+    const footSig = JSON.stringify([wordsNow(), bannedCount]);
     if (el('countries-foot').dataset.signature !== footSig) {
       el('countries-foot').dataset.signature = footSig;
       el('countries-foot').replaceChildren(...footChildren);
     }
-    const signature = JSON.stringify([lang, view?.recent, typed, wanted, busy, countryOrder, allHere, places, servers, own.map(item => [item.id, item.last, item.name]), view?.session?.selected, session().current?.id, session().phase, options().strategy, moreJobId, morePending, jobs().some(item => item.action === 'countries.more' && item.state === 'running')]);
+    const signature = JSON.stringify([wordsNow(), view?.recent, typed, wanted, busy, countryOrder, allHere, places, servers, own.map(item => [item.id, item.last, item.name]), view?.session?.selected, session().current?.id, session().phase, options().strategy, moreJobId, morePending, jobs().some(item => item.action === 'countries.more' && item.state === 'running')]);
     if (el('country-lists').dataset.signature === signature) return;
     el('country-lists').dataset.signature = signature;
     el('country-lists').replaceChildren(...groups);
@@ -5607,7 +5608,7 @@
     const summary = list(places?.countries).find(item => item.country === activeCountry);
     const data = countryServers?.country === activeCountry ? countryServers : null;
     // The page is asked for again every two seconds. It is built anew only when something in it has changed, or the button under a finger would go.
-    const now = [lang, activeCountry, summary, data, session().phase, session().current, moreJobId, moreCountry, morePending, [...working],
+    const now = [wordsNow(), activeCountry, summary, data, session().phase, session().current, moreJobId, moreCountry, morePending, [...working],
       jobs().find(item => item.action === 'countries.more' && item.state === 'running')?.id, Math.floor(Date.now() / 60000)];
     const signature = JSON.stringify(now), place = el('country-servers');
     if (place.dataset.signature === signature) return;
@@ -5721,7 +5722,7 @@
     const opensServices = opensData?.services && typeof opensData.services === 'object' ? opensData.services : {};
     const country = wantedCountry();
     const avoid = list(options().avoid_countries).map(code => String(code || '').toUpperCase()).filter(Boolean);
-    const signature = JSON.stringify([lang, rows.length, [...aiChosen], aiResult, opensData?.checked_at || '', country, avoid]);
+    const signature = JSON.stringify([wordsNow(), rows.length, [...aiChosen], aiResult, opensData?.checked_at || '', country, avoid]);
     write(el('ai-size'), downloadSize() ? label('plusDownload', {size: downloadSize()}) : '');
     write(el('ai-check'), label(session().phase === 'connected' ? 'ai.checkThrough' : 'ai.check'));
     el('ai-run').disabled = !aiChosen.size || working.has('ai');
@@ -6144,7 +6145,7 @@
     for (const item of [el('ads'), el('ads-switch')]) item.setAttribute('aria-checked', String(on));
     el('ads').setAttribute('aria-busy', String(busy));
     write(el('ads-hint'), label(busy && on ? 'ads.loading' : 'ads.hint'));
-    const signature = JSON.stringify([lang, listed]), box = el('programs-list');
+    const signature = JSON.stringify([wordsNow(), listed]), box = el('programs-list');
     if (box.dataset.signature !== signature) {
       box.dataset.signature = signature;
       box.hidden = !listed.length;
@@ -6197,7 +6198,7 @@
     write(waitEl, waitKey ? label(waitKey) : '');
     const items = list(now.site_countries);
     const listEl = el('site-countries-list');
-    const signature = JSON.stringify([lang, items, working.has('site-countries')]);
+    const signature = JSON.stringify([wordsNow(), items, working.has('site-countries')]);
     if (listEl.dataset.signature === signature) return;
     listEl.dataset.signature = signature;
     listEl.hidden = !items.length;
@@ -6323,7 +6324,7 @@
     write(el('networks-here'), here ? label(here) : '');
     el('networks-mine').hidden = now.here !== 'strange';
     el('networks-mine').disabled = working.has('networks');
-    const signature = JSON.stringify([lang, rows]), box = el('networks-list');
+    const signature = JSON.stringify([wordsNow(), rows]), box = el('networks-list');
     if (box.dataset.signature === signature) return;
     box.dataset.signature = signature;
     box.hidden = !rows.length;
@@ -6365,7 +6366,7 @@
     if (sheet !== 'avoid') return;
     avoiding ??= new Set(avoided());
     const typed = el('avoid-find').value.trim().toLocaleLowerCase(lang), box = el('avoid-list');
-    const signature = JSON.stringify([lang, typed, [...avoiding]]);
+    const signature = JSON.stringify([wordsNow(), typed, [...avoiding]]);
     if (box.dataset.signature === signature) return;
     box.dataset.signature = signature;
     const codes = [...new Set([...COUNTRIES_LIST.map(item => item.code), ...list(places?.countries).map(item => item.country), ...avoiding])];
@@ -6511,13 +6512,13 @@
     write(body.reason, failed ? label(errorKeys.get(code) || 'err.keyFailed') : '');
     facts(body.list, [['kind', item.kind], ['server', item.server && item.server + ':' + item.port], ['transport', item.transport],
       ['security', protection(item)], ['sni', item.sni], ['checked', item.last?.at && moment(item.last.at)],
-      ['code', failed && codeText(item.last.code)]]);
+      ['code', failed ? codeText(item.last.code) : '']]);
     write(body.toggle, label(item.enabled === false ? 'turnOn' : 'turnOff'));
     body.route.hidden = !routable(item);
   }
   function updateRow(row, item) {
     const current = item.id === session().current?.id && running();
-    const signature = JSON.stringify([lang, item, current]);
+    const signature = JSON.stringify([wordsNow(), item, current]);
     row.item = item;
     if (row.signature === signature) return;
     row.signature = signature;

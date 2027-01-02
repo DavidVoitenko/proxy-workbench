@@ -130,7 +130,7 @@ function createShieldPage({el, label, state, options, act, work, notice, strange
     const rows = (places || []).filter(row => row.country !== taken && (!behind || row.behind > 0)).map(row => [row.country, name(row.country)]);
     if (chosen && !rows.some(row => row[0] === chosen)) rows.push([chosen, name(chosen)]);
     rows.sort((a, b) => a[1].localeCompare(b[1], lang));
-    const signature = JSON.stringify([lang, rows]);
+    const signature = JSON.stringify([wordsNow(), rows]);
     if (select.dataset.signature !== signature) {
       select.dataset.signature = signature;
       select.replaceChildren(new Option(label('shield.any'), ''), ...rows.map(([code, text]) => new Option(text, code)));

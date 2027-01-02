@@ -1140,6 +1140,34 @@ const messages = {
     'monitor.liveStreamIdle': 'Checked proxies appear here in real time with ping and status.',
     'monitor.liveStreamSource': 'Real measurement events, one per finished check',
     'monitor.job': 'Job',
+    'feed.code.ok': 'measured',
+    'feed.code.measurementFailed': 'measurement failed',
+    'feed.code.noObservation': 'no measurement',
+    'feed.code.ttlExpired': 'measurement too old',
+    'feed.code.unknown': 'check time unknown',
+    'feed.code.future': 'check time in the future',
+    'feed.code.unreachable': 'unreachable',
+    'feed.code.dnsTimeout': 'DNS timeout',
+    'feed.code.dnsError': 'DNS error',
+    'feed.code.http3xx': 'redirect',
+    'feed.code.http4xx': '4xx answer',
+    'feed.code.http5xx': '5xx answer',
+    'feed.code.contentMismatch': 'unexpected content',
+    'feed.code.checkFailed': 'check failed',
+    'expiry.over': 'Snapshot expired · {count} of {total}',
+    'expiry.current': 'Current measurements in the full snapshot · {count} of {total}',
+    'expiry.none': 'No current measurements in the snapshot · {count} of {total}',
+    'expiry.still': 'Still current',
+    'expiry.after': 'In {minutes} min — {count}',
+    'expiry.dates': 'Next expiry — {next} · Last expiry — {last}',
+    'expiry.note': 'Local time. The forecast covers the entire published snapshot, regardless of table filters. It assumes no new checks and cannot guarantee network availability.',
+    'col.publicBase': 'Public lists',
+    'col.collectedBefore': 'Collected before',
+    'col.nameExample': 'My lists',
+    'unit.perSecond': 'per sec',
+    'unit.zeroAll': '0 = all',
+    'scenario.tagFull': 'All settings',
+    'terminal.live': 'Live',
     'code.title': 'Code',
     'view.label': 'View',
     'view.fresh': 'Fresh',
@@ -14286,6 +14314,34 @@ const messages = {
     'monitor.liveStreamIdle': 'Проверяемые адреса отображаются здесь с пингом и статусом.',
     'monitor.liveStreamSource': 'Реальные события измерений: одно на завершённую проверку',
     'monitor.job': 'Задание',
+    'feed.code.ok': 'измерено',
+    'feed.code.measurementFailed': 'замер не удался',
+    'feed.code.noObservation': 'нет замера',
+    'feed.code.ttlExpired': 'замер устарел',
+    'feed.code.unknown': 'время проверки неизвестно',
+    'feed.code.future': 'время проверки из будущего',
+    'feed.code.unreachable': 'недоступен',
+    'feed.code.dnsTimeout': 'таймаут DNS',
+    'feed.code.dnsError': 'ошибка DNS',
+    'feed.code.http3xx': 'перенаправление',
+    'feed.code.http4xx': 'ответ 4xx',
+    'feed.code.http5xx': 'ответ 5xx',
+    'feed.code.contentMismatch': 'неожиданное содержимое',
+    'feed.code.checkFailed': 'проверка не пройдена',
+    'expiry.over': 'Срок действия снимка истёк · {count} из {total}',
+    'expiry.current': 'Актуальные замеры во всём снимке · {count} из {total}',
+    'expiry.none': 'В снимке нет актуальных замеров · {count} из {total}',
+    'expiry.still': 'Останутся актуальными',
+    'expiry.after': 'Через {minutes} мин — {count}',
+    'expiry.dates': 'Первый замер устареет — {next} · Последний — {last}',
+    'expiry.note': 'Время местное. Прогноз охватывает весь опубликованный снимок независимо от фильтров таблицы. Он рассчитан без новых проверок и не гарантирует доступность сети.',
+    'col.publicBase': 'Публичная база',
+    'col.collectedBefore': 'Ранее собранные',
+    'col.nameExample': 'Мои списки',
+    'unit.perSecond': 'в сек',
+    'unit.zeroAll': '0 = все',
+    'scenario.tagFull': 'Все настройки',
+    'terminal.live': 'Сейчас',
     'code.title': 'Код',
     'view.label': 'Представление',
     'view.fresh': 'Свежие',
@@ -26347,6 +26403,11 @@ function langDict(code) {
   return messages[code] || (window.__PW_LANGS && window.__PW_LANGS[code]) || null;
 }
 
+/** For a signature of something drawn: a pack of words comes later than the name of its language. What was drawn before that is drawn again. */
+function wordsNow() {
+  return lang + (langDict(lang) ? '' : ' waits');
+}
+
 function initialLang() {
   let saved = null;
   try { saved = localStorage.getItem(LANG_KEY); } catch {}
@@ -30227,7 +30288,7 @@ function createShieldPage({el, label, state, options, act, work, notice, strange
     const rows = (places || []).filter(row => row.country !== taken && (!behind || row.behind > 0)).map(row => [row.country, name(row.country)]);
     if (chosen && !rows.some(row => row[0] === chosen)) rows.push([chosen, name(chosen)]);
     rows.sort((a, b) => a[1].localeCompare(b[1], lang));
-    const signature = JSON.stringify([lang, rows]);
+    const signature = JSON.stringify([wordsNow(), rows]);
     if (select.dataset.signature !== signature) {
       select.dataset.signature = signature;
       select.replaceChildren(new Option(label('shield.any'), ''), ...rows.map(([code, text]) => new Option(text, code)));
@@ -30559,7 +30620,7 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
   function renderHomes() {
     const rows = nodes().filter(row => homes.includes(row.id)).map(row => [row.id, nameOf(row)]);
     part('homes').hidden = !rows.length;
-    const signature = JSON.stringify([lang, rows]), select = part('home'), current = select.value;
+    const signature = JSON.stringify([wordsNow(), rows]), select = part('home'), current = select.value;
     if (signature === homesDrawn) return;
     homesDrawn = signature;
     select.replaceChildren(...rows.map(([id, name]) => new Option(name, id)));
@@ -30705,7 +30766,7 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
       ...nodes().filter(row => row.enabled && row.source === 'personal' &&
         ['ss', 'vless', 'trojan', 'hysteria2', 'tuic', 'vmess'].includes(row.kind))
         .map(row => [row.id, nameOf(row)])];
-    const signature = JSON.stringify([lang, items]);
+    const signature = JSON.stringify([wordsNow(), items]);
     if (signature !== choices) {
       const current = source.value;
       choices = signature;
@@ -31646,7 +31707,7 @@ function createHomePcPage({el, label, node, button, picture, tools, task, work, 
     if (lastPreviewAnswer && previewConfirm && lastPreviewLang !== lang) {
       renderPreview(lastPreviewAnswer);
     }
-    const sig = JSON.stringify([lang, livePeers]);
+    const sig = JSON.stringify([wordsNow(), livePeers]);
     if (sig !== listSignature) {
       listSignature = sig;
       part('list').replaceChildren(...livePeers.map(peerRow));
@@ -32442,7 +32503,7 @@ function setupFirstWay(refresh) {
     el('forget').hidden = !items.length;
     el('forget').disabled = busy;
     el('forget').parentElement.hidden = !items.length;
-    const list = el('list'), signature = JSON.stringify([lang, busy, kept, items.map(item => [item.site, item.way, item.direct, item.vpn])]);
+    const list = el('list'), signature = JSON.stringify([wordsNow(), busy, kept, items.map(item => [item.site, item.way, item.direct, item.vpn])]);
     if (list.dataset.signature === signature) return;
     list.dataset.signature = signature;
     list.hidden = !items.length && !kept.length;
@@ -33958,7 +34019,7 @@ function setupGameUi(refresh) {
         if (list(createdInvite.ports).length) rows.push([label('invite.factPort'), formatPortList(createdInvite.ports)]);
         rows.push([label('invite.factScope'), label('invite.scopeValue')]);
         rows.push([label('invite.factNat'), inviteNatLabel(createdInvite.nat), createdInvite.nat?.mode === 'direct' ? 'good' : 'warn']);
-        const nextFactsSig = JSON.stringify([lang, rows]);
+        const nextFactsSig = JSON.stringify([wordsNow(), rows]);
         if (nextFactsSig !== factsSig) {
           addFactsRows(facts, rows);
           factsSig = nextFactsSig;
@@ -34988,13 +35049,13 @@ function createSiteDoctor(kit) {
   }
   /** Lists are built again only when something in them has changed: a button must not vanish under the finger. */
   function fill(target, signature, rows) {
-    const mark = JSON.stringify([lang, busy, about, ...signature]);
+    const mark = JSON.stringify([wordsNow(), busy, about, ...signature]);
     if (target.dataset.signature === mark) return;
     target.dataset.signature = mark;
     target.replaceChildren(...rows());
   }
   function pick(target, choices, first) {
-    const mark = JSON.stringify([lang, choices, first]);
+    const mark = JSON.stringify([wordsNow(), choices, first]);
     if (target.dataset.signature === mark) return;
     target.dataset.signature = mark;
     const before = target.value;
@@ -38562,27 +38623,26 @@ const LIVE_FEED_LIMIT = 40;
 const liveFeed = {cursor: '', items: [], busy: false, lastKey: ''};
 
 const CODE_TEXT = {
-  'OK': {en: 'measured', ru: 'измерено'},
-  'E_STATE_MEASUREMENT_FAILED': {en: 'measurement failed', ru: 'измерение неуспешно'},
-  'E_STATE_NO_OBSERVATION': {en: 'no measurement', ru: 'нет измерения'},
-  'E_TIME_TTL_EXPIRED': {en: 'evidence expired', ru: 'доказательство истекло'},
-  'E_TIME_UNKNOWN': {en: 'check time unknown', ru: 'время проверки неизвестно'},
-  'E_TIME_FUTURE': {en: 'check time in the future', ru: 'время проверки из будущего'},
-  'UNREACHABLE': {en: 'unreachable', ru: 'недоступен'},
-  'DNS_TIMEOUT': {en: 'DNS timeout', ru: 'таймаут DNS'},
-  'DNS_ERROR': {en: 'DNS error', ru: 'ошибка DNS'},
-  'HTTP_3XX': {en: 'redirect', ru: 'перенаправление'},
-  'HTTP_4XX': {en: '4xx answer', ru: 'ответ 4xx'},
-  'HTTP_5XX': {en: '5xx answer', ru: 'ответ 5xx'},
-  'CONTENT_MISMATCH': {en: 'unexpected content', ru: 'неожиданное содержимое'},
-  'CHECK_FAILED': {en: 'check failed', ru: 'проверка не пройдена'}
+  'OK': 'feed.code.ok',
+  'E_STATE_MEASUREMENT_FAILED': 'feed.code.measurementFailed',
+  'E_STATE_NO_OBSERVATION': 'feed.code.noObservation',
+  'E_TIME_TTL_EXPIRED': 'feed.code.ttlExpired',
+  'E_TIME_UNKNOWN': 'feed.code.unknown',
+  'E_TIME_FUTURE': 'feed.code.future',
+  'UNREACHABLE': 'feed.code.unreachable',
+  'DNS_TIMEOUT': 'feed.code.dnsTimeout',
+  'DNS_ERROR': 'feed.code.dnsError',
+  'HTTP_3XX': 'feed.code.http3xx',
+  'HTTP_4XX': 'feed.code.http4xx',
+  'HTTP_5XX': 'feed.code.http5xx',
+  'CONTENT_MISMATCH': 'feed.code.contentMismatch',
+  'CHECK_FAILED': 'feed.code.checkFailed'
 };
 
 function codeLabel(code) {
-  const entry = CODE_TEXT[String(code || '')];
-  // The machine code stays visible next to the text: a missing translation
-  // must never hide the code itself.
-  return entry ? (lang === 'ru' ? entry.ru : entry.en) : String(code || '\u2014');
+  const key = CODE_TEXT[String(code || '')];
+  // The machine code stays visible where there is no word for it: it must never be hidden.
+  return key ? t(key) : String(code || '\u2014');
 }
 
 function eventTone(event) {
@@ -38964,10 +39024,10 @@ function renderPublicationExpiry(report) {
     return;
   }
   if (root.hidden) root.hidden = false;
-  const locale = lang === 'ru' || lang === 'uk' ? lang : 'en';
   const expired = !f.current && (report.state_detail === 'all_expired' ||
     (report.state === 'stale' && !report.state_detail));
-  const signature = [locale, expired, ...counts, f.next_expiry, f.last_expiry].join('|');
+  const title = t(expired ? 'expiry.over' : f.current ? 'expiry.current' : 'expiry.none', {count: fmt(f.current), total: fmt(total)});
+  const signature = [lang, title, expired, ...counts, f.next_expiry, f.last_expiry].join('|');
   if (root.dataset.expiryView === signature) return;
 
   // Preserve the native disclosure's open state and keyboard focus across polls.
@@ -38981,34 +39041,19 @@ function renderPublicationExpiry(report) {
       </div>
     </details>`;
   }
-  const text = (en, ru, uk) => locale === 'ru' ? ru : locale === 'uk' ? uk : en;
-  const heading = expired
-    ? text('Snapshot expired', 'Срок действия снимка истёк', 'Строк дії знімка минув')
-    : f.current
-      ? text('Current measurements in the full snapshot', 'Актуальные замеры во всём снимке', 'Актуальні вимірювання в усьому знімку')
-      : text('No current measurements in the snapshot', 'В снимке нет актуальных замеров', 'У знімку немає актуальних вимірювань');
-  const of = text('of', 'из', 'із');
-  root.querySelector('summary').textContent = `${heading} · ${fmt(f.current)} ${of} ${fmt(total)}`;
-  const forecast = [[5, f.after_5m], [15, f.after_15m], [60, f.after_60m]].map(([minutes, n]) =>
-    text(`In ${minutes} min`, `Через ${minutes} мин`, `Через ${minutes} хв`) + ' — ' + fmt(n));
-  root.querySelector('.expiry-forecast').textContent =
-    text('Still current', 'Останутся актуальными', 'Залишаться актуальними') + ' · ' + forecast.join(' · ');
+  root.querySelector('summary').textContent = title;
+  const forecast = [[5, f.after_5m], [15, f.after_15m], [60, f.after_60m]].map(([minutes, count]) => t('expiry.after', {minutes, count: fmt(count)}));
+  root.querySelector('.expiry-forecast').textContent = [t('expiry.still'), ...forecast].join(' · ');
 
   const dates = root.querySelector('.expiry-dates');
   dates.hidden = f.current === 0;
   if (f.current) {
-    const time = new Intl.DateTimeFormat(locale, {dateStyle: 'medium', timeStyle: 'medium'});
-    const next = text('Next expiry', 'Первый замер устареет', 'Перше вимірювання застаріє');
-    const last = text('Last expiry', 'Последний', 'Останнє');
-    dates.textContent = `${next} — ${time.format(f.next_expiry * 1000)} · ${last} — ${time.format(f.last_expiry * 1000)}`;
+    const time = new Intl.DateTimeFormat(lang, {dateStyle: 'medium', timeStyle: 'medium'}), at = seconds => time.format(seconds * 1000);
+    dates.textContent = t('expiry.dates', {next: at(f.next_expiry), last: at(f.last_expiry)});
   } else {
     dates.textContent = '';
   }
-  root.querySelector('.expiry-scope').textContent = text(
-    'Local time. The forecast covers the entire published snapshot, regardless of table filters. It assumes no new checks and cannot guarantee network availability.',
-    'Время местное. Прогноз охватывает весь опубликованный снимок независимо от фильтров таблицы. Он рассчитан без новых проверок и не гарантирует доступность сети.',
-    'Час місцевий. Прогноз охоплює весь опублікований знімок незалежно від фільтрів таблиці. Він розрахований без нових перевірок і не гарантує доступності мережі.'
-  );
+  root.querySelector('.expiry-scope').textContent = t('expiry.note');
   root.dataset.expiryView = signature;
 }
 
@@ -43604,7 +43649,7 @@ function renderActionHistory(items) {
   const last = $('history-undo-last');
   if (!list || !last) return;
   recentActions = (items || []).filter(item => item && item.id).slice(0, 10);
-  const signature = JSON.stringify([lang, historyBusy, recentActions]);
+  const signature = JSON.stringify([wordsNow(), historyBusy, recentActions]);
   if (list._historySignature === signature) return;
   list._historySignature = signature;
   const latest = recentActions.find(item => item.recoverable && !item.undone);
@@ -46022,6 +46067,15 @@ function fillCollectionSelect(selectId, items, selection) {
   node.value = current;
 }
 
+// The program makes these two lists itself, and their names lie in the database in one language.
+const OWN_COLLECTIONS = {'public-base': ['Публичная база', 'col.publicBase'], 'legacy-collected': ['Ранее собранные', 'col.collectedBefore']};
+function withCollectionNames(items) {
+  return (items || []).map(item => {
+    const [name, key] = OWN_COLLECTIONS[item.id] || [];
+    return key && item.name === name ? {...item, name: t(key)} : item;
+  });
+}
+
 function updateCollectionNote() {
   const note = $('collection-note');
   if (!note) return;
@@ -46036,7 +46090,7 @@ function renderCollectionScope(selection) {
 }
 
 function renderCollections(view, memberId = collectionsState.detailId) {
-  collectionsState.items = view.collections || [];
+  collectionsState.items = withCollectionNames(view.collections);
   collectionsState.selected = view.selected || '';
   renderCollectionScope();
   fillCollectionSelect('result-collection', collectionsState.items);
@@ -46099,7 +46153,7 @@ async function loadCollections(memberId) {
     // user's own list without leaving the page.
     if (typeof fillSelect === 'function') {
       const importSelect = $('import-collection');
-      fillSelect(importSelect, view.collections || [], {
+      fillSelect(importSelect, collectionsState.items, {
         value: (importSelect || {}).value || view.selected || '',
         label: item => `${item.name} (${item.kind === 'public' ? t('col.public') : t('col.private')})`
       });
@@ -47242,7 +47296,11 @@ function setupImportListeners() {
       }
       const corrections = importState.corrections;
       invalidateImportPreview();
-      if (id === 'import-mode') importState.corrections = corrections;
+      if (id === 'import-mode') {
+        importState.corrections = corrections;
+        const note = $('import-mode-note');
+        if (note) note.textContent = t(note.dataset.i18n = node.value === 'replace' ? 'imp.modeReplace' : 'imp.modeMerge');
+      }
       if (currentImportSource()) return runImportPreview();
     };
   }
@@ -48602,7 +48660,7 @@ function setupDiagnosticsListeners() {
     if (!state) return;
     const {session = {}, options = {}, guard, capabilities} = state;
     // Only a change is drawn. A poll must not take the focus or speak to a screen reader again.
-    const key = JSON.stringify([lang, busy, failed, dismissed, guard, capabilities, session.phase, session.code, session.way, session.device,
+    const key = JSON.stringify([wordsNow(), busy, failed, dismissed, guard, capabilities, session.phase, session.code, session.way, session.device,
       session.sites, session.running, session.current?.identity, options.device, options.kill_switch, options.checked_only, boxes.size, Math.floor(Date.now() / 60000)]);
     if (key === drawn) return;
     drawn = key;
