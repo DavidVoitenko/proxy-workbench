@@ -263,6 +263,17 @@ class RestartTests(Desk):
         self.service.open()
         self.phase('connected')
 
+    def test_the_core_has_ended_before_the_restart(self):
+        self.connect('One')
+        self.rest(60)
+        self.sessions[-1].phase = 'off'
+        until(lambda: self.service.connection.session is None)
+        self.assertIsNone(self.service.private.get('resume'))
+        self.again()
+        self.phase('paused')
+        self.now += 3601
+        self.phase('connected')
+
     def test_a_press_after_the_restart_wins(self):
         self.connect('One')
         self.rest(60)

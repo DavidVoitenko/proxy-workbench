@@ -197,10 +197,11 @@ class Pause:
         service.exits.moved()
         service.event('pause_over')
         self._look()
-        if connection.session is None and not (connection.starting or service.auto.running or self._waited):
-            with suppress(UnblockError):
+        if connection.session is None and not (connection.starting or service.auto.running):
+            with suppress(UnblockError):        # Its core may have ended during the pause, and nobody keeps the way then.
                 service.private.set(resume=way or dict(action='start'))
-            service.loop.submit(service._come_back())
+            if not self._waited:
+                service.loop.submit(service._come_back())
 
     def _look(self):
         self._service.connection.look()

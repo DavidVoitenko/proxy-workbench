@@ -284,7 +284,8 @@ class Service:
 
     def _left_connected(self):
         """Whether the application ended while connected."""
-        return self.application is not None and (bool(self.private.get('resume')) or not self.promise.back())
+        return self.application is not None and (
+            bool(self.private.get('resume')) or self.pause.kind == 'pause' or not self.promise.back())
 
     async def _come_back(self):
         """Connect again after a restart of the application or of the computer, as the person left it.
