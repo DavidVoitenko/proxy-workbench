@@ -81,6 +81,30 @@ class Page(unittest.TestCase):
         self.assertEqual(self.page.evaluate("[previewOver({status: 409, code: 'busy'}), previewOver({status: 409, code: 'preview_expired'}), previewOver({status: 400})]"),
                          [False, True, False])
 
+    def test_a_small_computer_is_offered_the_calm_way_and_nothing_is_switched_over(self):
+        from playwright.sync_api import expect
+        small = dict(recommended_workers=8, fd_slots=None, on_battery=True)
+        with mock.patch('proxy_workbench.proxies.jobs.eco.recommendation', return_value=small):
+            self.page.add_init_script("localStorage.setItem('proxy-workbench-start-tab-v1', 'scan'); localStorage.setItem('proxy-workbench-advanced-v1', 'no')")
+            self.open('scan')
+            offer = self.page.locator('#eco-offer')
+            expect(offer).to_contain_text('не больше 8 адресов')
+            self.assertFalse(getattr(self.server.app, 'eco_enabled', False))
+            self.shot('eco-offer')
+            offer.get_by_role('button', name='Включить экономный режим').click()
+            expect(offer).to_contain_text('Экономный режим включён')
+            self.assertTrue(self.server.app.eco_enabled)
+            offer.get_by_role('button', name='Выключить').click()
+            expect(offer.get_by_role('button', name='Включить экономный режим')).to_be_visible()
+
+    def test_a_strong_computer_sees_no_offer(self):
+        from playwright.sync_api import expect
+        with mock.patch('proxy_workbench.proxies.jobs.eco.recommendation', return_value=dict(recommended_workers=32, fd_slots=None, on_battery=False)):
+            self.page.add_init_script("localStorage.setItem('proxy-workbench-start-tab-v1', 'scan'); localStorage.setItem('proxy-workbench-advanced-v1', 'no')")
+            self.open('scan')
+            expect(self.page.locator('#eco-advice')).to_contain_text('32')
+            expect(self.page.locator('#eco-offer')).to_be_hidden()
+
 
 if __name__ == '__main__':
     unittest.main()

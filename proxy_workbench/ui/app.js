@@ -316,6 +316,7 @@ const messages = {
     'nav.results': 'Results',
     'nav.sources': 'Sources',
     'nav.help': 'How it works',
+    'start.opening': "Opening…",
     'sidebar.local': 'Runs on your device',
     'sidebar.data': 'Data and results are stored<br>in the local data folder.',
     'common.saveSettings': 'Save settings',
@@ -12160,7 +12161,8 @@ const messages = {
     'workspace.unblock.check.speed.web': "Slow",
     'workspace.unblock.check.speed.webHint': "Enough for sites and music. Video may stop now and then.",
     'workspace.unblock.check.speed.slow': "Very slow",
-    'workspace.unblock.check.speed.slowHint': "Even sites will open slowly.",
+    'workspace.unblock.check.speed.slowHint': "Even sites will open slowly. The cause is the server or your own internet: with the VPN off the check shows which.",
+    'workspace.unblock.check.speed.slowOwn': "Even sites open slowly. That is your internet itself, a VPN cannot make it faster.",
     'workspace.unblock.check.ip': "Address",
     'workspace.unblock.check.country': "Country",
     'workspace.unblock.check.provider': "Provider",
@@ -12232,7 +12234,7 @@ const messages = {
     'workspace.unblock.check.moved': "The connection has changed since then. Check again.",
     'workspace.unblock.check.nextFailed': "The app could not move to another server. Try again.",
     'workspace.unblock.check.real': "You are not connected, and your settings keep your address hidden. This check would show your real address to the services below. Connect first, or press the button if that is all right.",
-    'workspace.unblock.check.cost': "One check loads up to 25 MB.",
+    'workspace.unblock.check.cost': "One check loads up to 25 MB. On a slow connection that takes a few minutes.",
     'workspace.unblock.check.who': "Who is asked",
     'workspace.unblock.check.whoText': "Speed: Cloudflare. Address and lists: Cloudflare, Team Cymru, proxycheck.io, DroneBL, SpamCop, blocklist.de and the Tor Project. Address in the browser: Cloudflare (STUN). Names of sites: bash.ws. They see the address that is checked. They do not learn which sites you open.",
     'shell.checkRun': "Check speed and cleanliness",
@@ -12474,6 +12476,10 @@ const messages = {
     'quickStart.openSources': "Check sources",
     'eco.title': "Eco mode",
     'eco.advice': "Suggested limit on this device: {n} parallel checks. Applies to new checks until you quit.",
+    'eco.turnOff': "Turn it off",
+    'eco.on': "Eco mode is on: at most {n} addresses at once, until you quit the app.",
+    'eco.turnOn': "Turn on eco mode",
+    'eco.offer': "On this computer a check runs more calmly with at most {n} addresses at once.",
     'quality.live': "Auto-refresh",
     'quality.updated': "Updated",
     'quality.changed': "New data available",
@@ -13497,6 +13503,7 @@ const messages = {
     'nav.results': 'Результаты',
     'nav.sources': 'Источники',
     'nav.help': 'Как это работает',
+    'start.opening': "Открываем…",
     'sidebar.local': 'Работает на вашем устройстве',
     'sidebar.data': 'Данные и результаты хранятся<br>в локальной папке data.',
     'common.saveSettings': 'Сохранить настройки',
@@ -25341,7 +25348,8 @@ const messages = {
     'workspace.unblock.check.speed.web': "Медленно",
     'workspace.unblock.check.speed.webHint': "Хватит для сайтов и музыки. Видео может останавливаться.",
     'workspace.unblock.check.speed.slow': "Очень медленно",
-    'workspace.unblock.check.speed.slowHint': "Даже сайты будут открываться долго.",
+    'workspace.unblock.check.speed.slowHint': "Даже сайты будут открываться долго. Дело в сервере или в самом интернете: проверка с выключенным VPN покажет, в чём.",
+    'workspace.unblock.check.speed.slowOwn': "Даже сайты открываются долго. Так работает сам ваш интернет, VPN его не ускорит.",
     'workspace.unblock.check.ip': "Адрес",
     'workspace.unblock.check.country': "Страна",
     'workspace.unblock.check.provider': "Провайдер",
@@ -25413,7 +25421,7 @@ const messages = {
     'workspace.unblock.check.moved': "С тех пор подключение изменилось. Проверьте ещё раз.",
     'workspace.unblock.check.nextFailed': "Перейти на другой сервер не получилось. Попробуйте ещё раз.",
     'workspace.unblock.check.real': "Вы не подключены, а в настройках выбрано скрывать ваш адрес. Эта проверка покажет ваш настоящий адрес сервисам, которые названы ниже. Сначала подключитесь или нажмите кнопку, если вас это устраивает.",
-    'workspace.unblock.check.cost': "Одна проверка загружает до 25 МБ.",
+    'workspace.unblock.check.cost': "Одна проверка загружает до 25 МБ. На медленном интернете это займёт несколько минут.",
     'workspace.unblock.check.who': "Кого мы спрашиваем",
     'workspace.unblock.check.whoText': "Скорость: Cloudflare. Адрес и списки: Cloudflare, Team Cymru, proxycheck.io, DroneBL, SpamCop, blocklist.de и Tor Project. Адрес в браузере: Cloudflare (STUN). Имена сайтов: bash.ws. Они видят адрес, который проверяется. Какие сайты вы открываете, они не узнают.",
     'shell.checkRun': "Проверить скорость и чистоту",
@@ -25655,6 +25663,10 @@ const messages = {
     'quickStart.openSources': "Проверить источники",
     'eco.title': "Экономный режим",
     'eco.advice': "На этом устройстве рекомендуем до {n} параллельных проверок. Режим действует для новых проверок до выхода из программы.",
+    'eco.turnOff': "Выключить",
+    'eco.on': "Экономный режим включён: не больше {n} адресов сразу, пока вы не выйдете из программы.",
+    'eco.turnOn': "Включить экономный режим",
+    'eco.offer': "На этом компьютере проверка пойдёт спокойнее, если брать не больше {n} адресов сразу.",
     'quality.live': "Автообновление",
     'quality.updated': "Обновлено",
     'quality.changed': "Есть новые данные",
@@ -31885,8 +31897,17 @@ function chooseStartTab(name) {
   try { localStorage.setItem(START_TAB_KEY, name); } catch {}
   const field = $('start-tab');
   if (field) field.value = name;
+  askFirst(false);
+}
+
+// The question lies over the whole page. What is below it must not take the focus either.
+function askFirst(open) {
   const question = $('first-run');
-  if (question) question.hidden = true;
+  if (!question) return;
+  question.hidden = !open;
+  for (const node of [$('skip-to-main'), document.querySelector('.sidebar'), ...question.parentElement.children]) {
+    if (node && node !== question && !['toast', 'pw-toaster'].includes(node.id)) node.inert = open;
+  }
 }
 
 // Settings that were saved once belong to somebody who has worked already. The browser cannot
@@ -31932,9 +31953,11 @@ function setupStartChoice() {
   root.classList.add('start-pending');
   const timeout = setTimeout(() => root.classList.remove('start-pending'), 4000);
   // On a slow computer the answers come later than that. The question is still right, unless the person has begun.
+  // Until the page is there nobody can begin: a press on the empty window is only impatience. A word says that it is alive.
+  document.body.dataset.starting = t('start.opening');
   let begun = false;
-  const begin = () => { begun = true; };
-  for (const kind of ['pointerdown', 'keydown']) document.addEventListener(kind, begin, {once: true, capture: true});
+  const begin = () => { begun ||= !root.classList.contains('start-pending'); };
+  for (const kind of ['pointerdown', 'keydown']) document.addEventListener(kind, begin, {capture: true});
   document.addEventListener('pwb:mode', async () => {
     try {
       if (state.running || state.job?.id || state.export?.profile ||
@@ -31945,11 +31968,12 @@ function setupStartChoice() {
         if (plans.pools?.length || plans.schedules?.length || keys.bootstrapped || keys.keys?.length) return;
       } else if ($('workspace-mode').getAttribute('aria-pressed') === 'true') return;
       if (await hasOwnSettings() || savedStartTab() || window.location.hash || begun) return;
-      question.hidden = false;
+      askFirst(true);
     } catch { /* Keep existing tools available if the local service is unavailable. */ }
     finally {
       clearTimeout(timeout);
       root.classList.remove('start-pending');
+      for (const kind of ['pointerdown', 'keydown']) document.removeEventListener(kind, begin, {capture: true});
       if (!question.hidden) question.querySelector('h1').focus({preventScroll: true});
     }
   }, {once: true});
@@ -31960,7 +31984,6 @@ function setupSimpleView(page, toggle) {
   const key = 'proxy-workbench-simple-view-v1';
   function show(simple) {
     page.classList.toggle('ob-simple', simple);
-    toggle.setAttribute('aria-pressed', String(simple));
     toggle.dataset.i18n = simple ? 'workspace.simpleView.full' : 'workspace.simpleView.simple';
     toggle.textContent = t(toggle.dataset.i18n);
     toggle.hidden = false;
@@ -48842,36 +48865,11 @@ function setupDiagnosticsListeners() {
     });
   }
 
-  function setupThemeToggleState() {
-    const btn = $('theme-toggle');
-    if (!btn) return;
-    const sync = () => {
-      const isDark = document.documentElement.dataset.theme === 'dark';
-      btn.setAttribute('aria-pressed', String(isDark));
-    };
-    sync();
-    new MutationObserver(sync).observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['data-theme'],
-    });
-  }
-
+  // The names of these buttons say what a press does: "Disconnect", "Light theme". A pressed state on top of that says
+  // the opposite to a reader: "Disconnect, pressed". So they have no aria-pressed.
   function setupConnectButtonState() {
-    const hero = $('ob-hero');
-    const btn = $('ob-connect');
-    if (!hero || !btn) return;
-    const sync = () => {
-      // Keep the button description attached even before unblock.js finishes loading.
-      if (btn.getAttribute('aria-describedby') !== 'ob-state ob-note') {
-        btn.setAttribute('aria-describedby', 'ob-state ob-note');
-      }
-      btn.setAttribute('aria-pressed', String(hero.dataset.phase === 'connected'));
-    };
-    sync();
-    new MutationObserver(sync).observe(hero, {
-      attributes: true,
-      attributeFilter: ['data-phase'],
-    });
+    // Keep the button description attached even before unblock.js finishes loading.
+    $('ob-connect')?.setAttribute('aria-describedby', 'ob-state ob-note');
   }
 
   function setupDialogFocusReturn() {
@@ -48910,7 +48908,6 @@ function setupDiagnosticsListeners() {
   }
 
   setupSkipLink();
-  setupThemeToggleState();
   setupConnectButtonState();
   setupDialogFocusReturn();
 })();

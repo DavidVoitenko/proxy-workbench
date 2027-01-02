@@ -158,6 +158,71 @@ class Words(unittest.TestCase):
             self.page.locator('#ob-own-else > summary').click()
             expect(self.page.locator('#ob-own-else')).to_contain_text(kind)
 
+    def named(self, selector):
+        """Role and name as Chrome hands them to a screen reader."""
+        cdp = self.context.new_cdp_session(self.page)
+        node = cdp.send('DOM.querySelector', dict(nodeId=cdp.send('DOM.getDocument')['root']['nodeId'], selector=selector))['nodeId']
+        found = cdp.send('Accessibility.getPartialAXTree', dict(nodeId=node, fetchRelatives=False))['nodes'][0]
+        return found['role']['value'], found.get('name', {}).get('value', '')
+
+    def test_a_reader_hears_the_names_that_others_see(self):
+        from playwright.sync_api import expect
+        self.stub.state['nodes'] = [ui.node(1, last=ui.passed(20), country='NL')]
+        self.stub.connected()
+        self.stub.state['session'].update(address_hidden=True, sites='connection')
+        self.home('ru', truth=dict(calls=None, address=None, other_vpn=False, partly=False, sealed=False))
+        expect(self.page.locator('#ob-headline')).to_contain_text('Вы подключены')
+        self.assertEqual(self.named('#ob-hero h2'), ('heading', 'Вы подключены'))
+        expect(self.page.locator('#ob-shield')).to_be_visible()
+        role, name = self.named('#ob-shield')
+        self.assertEqual((role, name), ('button', self.page.locator('#ob-address-state').inner_text()))
+        self.assertTrue(name)
+        # "Disconnect, pressed" says that it is done already.
+        for button in ('connect', 'simple'):
+            self.assertIsNone(self.page.locator('#ob-' + button).get_attribute('aria-pressed'))
+        self.assertIsNone(self.page.locator('#ob-tip').get_attribute('role'))          # Buttons do not belong into an announcement.
+        self.assertEqual(self.page.locator('#lang-menu').get_attribute('aria-label'), 'Язык')
+        self.page.locator('#page-unblock h1').evaluate('title => { title.tabIndex = -1; title.focus(); }')
+        self.page.keyboard.press('Shift')
+        self.assertEqual(self.page.locator('#page-unblock h1').evaluate('title => getComputedStyle(title).outlineStyle'), 'none')
+
+    def test_an_empty_window_says_that_it_is_opening_and_a_press_on_it_costs_nothing(self):
+        from playwright.sync_api import expect
+        self.context.add_init_script("""localStorage.setItem('proxy-workbench-lang', 'ru'); const real = window.fetch;
+            window.fetch = (...ask) => String(ask[0]).includes('/api/defaults') ? new Promise(done => setTimeout(() => done(real(...ask)), 2500)) : real(...ask);""")
+        self.page.goto(self.url)
+        self.until("document.documentElement.classList.contains('start-pending')")
+        self.page.mouse.click(700, 400)                 # Impatience is no work: the question still comes.
+        self.page.wait_for_timeout(700)
+        self.assertEqual(self.page.evaluate("getComputedStyle(document.body, '::after').content"), '"Открываем…"')
+        if folder := os.environ.get('SHOTS'):
+            self.page.screenshot(path=folder + '/opening.png')
+        expect(self.page.locator('#first-run h1')).to_be_focused(timeout=15000)
+
+    def test_a_small_laptop_sees_the_whole_first_page(self):
+        for width, height, whole in ((1366, 650, False), (1366, 768, True), (1280, 720, True)):
+            with self.subTest(height=height):
+                self.page.set_viewport_size(dict(width=width, height=height))
+                self.home('ru', nodes=[ui.node(1, last=ui.passed(20), country='NL')])
+                self.until("document.querySelector('#ob-hero').dataset.phase === 'stopped'")
+                self.assertLess(self.page.locator('#ob-home-ways').evaluate('link => link.getBoundingClientRect().bottom'), height)
+                if whole:
+                    self.assertLessEqual(self.page.evaluate('document.documentElement.scrollHeight'), height)
+
+    def test_the_simple_view_costs_an_old_computer_no_blur(self):
+        self.stub.connected()
+        for theme in ('dark', 'light'):
+            with self.subTest(theme=theme):
+                self.page.add_init_script(f"localStorage.setItem('proxy-workbench-simple-view-v1', 'yes'); localStorage.setItem('proxy-workbench-theme', '{theme}')")
+                self.home('ru', nodes=[ui.node(1, last=ui.passed(20), country='NL')])
+                self.page.reload()
+                self.until("document.querySelector('#page-unblock').classList.contains('ob-simple')")
+                blurred = self.page.evaluate("""[...document.querySelectorAll('#page-unblock *')].filter(node => node.checkVisibility() &&
+                    getComputedStyle(node).backdropFilter !== 'none').map(node => node.id || node.className)""")
+                self.assertEqual(blurred, [])
+                if folder := os.environ.get('SHOTS'):
+                    self.page.screenshot(path=f'{folder}/simple-{theme}.png')
+
 
 if __name__ == '__main__':
     unittest.main()

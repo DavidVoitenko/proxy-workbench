@@ -28,36 +28,11 @@
     });
   }
 
-  function setupThemeToggleState() {
-    const btn = $('theme-toggle');
-    if (!btn) return;
-    const sync = () => {
-      const isDark = document.documentElement.dataset.theme === 'dark';
-      btn.setAttribute('aria-pressed', String(isDark));
-    };
-    sync();
-    new MutationObserver(sync).observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['data-theme'],
-    });
-  }
-
+  // The names of these buttons say what a press does: "Disconnect", "Light theme". A pressed state on top of that says
+  // the opposite to a reader: "Disconnect, pressed". So they have no aria-pressed.
   function setupConnectButtonState() {
-    const hero = $('ob-hero');
-    const btn = $('ob-connect');
-    if (!hero || !btn) return;
-    const sync = () => {
-      // Keep the button description attached even before unblock.js finishes loading.
-      if (btn.getAttribute('aria-describedby') !== 'ob-state ob-note') {
-        btn.setAttribute('aria-describedby', 'ob-state ob-note');
-      }
-      btn.setAttribute('aria-pressed', String(hero.dataset.phase === 'connected'));
-    };
-    sync();
-    new MutationObserver(sync).observe(hero, {
-      attributes: true,
-      attributeFilter: ['data-phase'],
-    });
+    // Keep the button description attached even before unblock.js finishes loading.
+    $('ob-connect')?.setAttribute('aria-describedby', 'ob-state ob-note');
   }
 
   function setupDialogFocusReturn() {
@@ -96,7 +71,6 @@
   }
 
   setupSkipLink();
-  setupThemeToggleState();
   setupConnectButtonState();
   setupDialogFocusReturn();
 })();

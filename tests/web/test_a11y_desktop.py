@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from html.parser import HTMLParser
+import json
 import os
 from pathlib import Path
 import re
@@ -195,10 +196,10 @@ class DesktopA11yBrowserTests(unittest.TestCase):
                 page.wait_for_selector('#first-run:not([hidden])')
                 self._check_ax_tree_named(page)
 
-                # Skip link focuses primary visible heading.
-                page.locator('#skip-to-main').focus()
-                page.keyboard.press('Enter')
-                self.assertEqual(page.evaluate('() => document.activeElement?.id'), 'first-run-title')
+                # The question covers the page, so Tab stays inside it. The link to the content below it is no way out.
+                for _ in range(8):
+                    page.keyboard.press('Tab')
+                    self.assertTrue(page.evaluate("() => document.activeElement === document.body || Boolean(document.activeElement.closest('#first-run'))"))
 
                 # First launch choice via keyboard -> Internet (unblock).
                 page.locator('#first-run-unblock').press('Enter')
@@ -206,18 +207,18 @@ class DesktopA11yBrowserTests(unittest.TestCase):
                 self._until(page, "() => document.querySelector('#ob-hero')?.dataset.phase !== 'loading'")
                 self._check_ax_tree_named(page)
 
-                # Theme toggle reports aria-pressed once first-run overlay closes.
+                # The name of the button says what a press does. "Light theme, pressed" would say the opposite.
                 toggle = page.locator('#theme-toggle')
-                initial_pressed = toggle.get_attribute('aria-pressed')
-                self.assertEqual(initial_pressed, 'true' if theme == 'dark' else 'false')
+                name = toggle.get_attribute('aria-label')
                 toggle.press('Enter')
-                self._until(page, f"() => document.getElementById('theme-toggle')?.getAttribute('aria-pressed') === '{'false' if theme == 'dark' else 'true'}'")
+                self._until(page, f"() => document.getElementById('theme-toggle').getAttribute('aria-label') !== {json.dumps(name)}")
+                self.assertIsNone(toggle.get_attribute('aria-pressed'))
                 toggle.press('Enter')
-                self._until(page, f"() => document.getElementById('theme-toggle')?.getAttribute('aria-pressed') === '{initial_pressed}'")
+                self._until(page, f"() => document.getElementById('theme-toggle').getAttribute('aria-label') === {json.dumps(name)}")
 
-                # Connect button exposes description & aria-pressed without clicking Connect.
+                # Connect button exposes its description, and no state that contradicts its name.
                 self.assertEqual(page.locator('#ob-connect').get_attribute('aria-describedby'), 'ob-state ob-note')
-                self.assertEqual(page.locator('#ob-connect').get_attribute('aria-pressed'), 'false')
+                self.assertIsNone(page.locator('#ob-connect').get_attribute('aria-pressed'))
 
                 # Open country dialog via keyboard, Tab inside, Escape restores focus.
                 page.locator('#ob-tile-country').press('Enter')
@@ -228,7 +229,7 @@ class DesktopA11yBrowserTests(unittest.TestCase):
                 page.wait_for_selector('#ob-panel:not([open])', state='attached')
                 self.assertEqual(page.evaluate('() => document.activeElement?.id'), 'ob-tile-country')
 
-                # Simulated connected state updates aria-pressed (no real VPN started).
+                # Simulated connected state (no real VPN started).
                 self.stub.state['session'] = dict(
                     self.stub.state['session'], running=True, phase='connected', way='key',
                     sites='connection', address_hidden=True, system_proxy=True, system_proxy_wanted=True,
@@ -237,7 +238,7 @@ class DesktopA11yBrowserTests(unittest.TestCase):
                                  tool=None, source='personal', country='DE'))
                 page.evaluate("() => document.dispatchEvent(new Event('visibilitychange'))")
                 self._until(page, "() => document.querySelector('#ob-hero')?.dataset.phase === 'connected'")
-                self.assertEqual(page.locator('#ob-connect').get_attribute('aria-pressed'), 'true')
+                self.assertIsNone(page.locator('#ob-connect').get_attribute('aria-pressed'))
 
                 # Simulated error state without clicking Connect.
                 self.stub.state['session'] = dict(
@@ -247,7 +248,7 @@ class DesktopA11yBrowserTests(unittest.TestCase):
                 self.stub.state['truth'] = dict(self.stub.state['truth'], sealed=True, goes_on=True)
                 page.evaluate("() => document.dispatchEvent(new Event('visibilitychange'))")
                 self._until(page, "() => document.querySelector('#ob-hero')?.dataset.phase === 'blocked'")
-                self.assertEqual(page.locator('#ob-connect').get_attribute('aria-pressed'), 'false')
+                self.assertIsNone(page.locator('#ob-connect').get_attribute('aria-pressed'))
                 self._check_ax_tree_named(page)
 
                 # Viewports: 1440, 200% zoom (720x450 and root 200% font), 390x844 + settings sheet reduced motion.

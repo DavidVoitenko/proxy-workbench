@@ -3418,8 +3418,11 @@
     el('next').hidden = false;
     el('connect').setAttribute('aria-describedby', 'ob-state ob-note');
     el('note').setAttribute('aria-live', 'polite');
+    // A reader hears the same heading that stands there. What changes is told beside it: a live region inside a heading leaves it without a name.
     el('state').classList.add('ob-sr');
     el('headline').hidden = false;
+    el('headline').removeAttribute('aria-hidden');
+    el('headline').closest('h2').after(el('state'));
 
     const body = el('panel-body'), connection = el('connection');
     sheets.set('connection', {title: () => label('home.connection')});
@@ -4815,7 +4818,8 @@
           if (error.code === 'cancelled') throw error;
           el('core-file').hidden = false;
           report('main', error);
-          return void notice('main', {...notices.get('main'), buttons: [connectButton(changes)]});
+          // The big button below says the same already.
+          return void notice('main', {...notices.get('main'), ...(!homeReady && {buttons: [connectButton(changes)]})});
         }
       }
       if (mine.stopped) return;
