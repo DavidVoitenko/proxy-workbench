@@ -201,6 +201,9 @@ class Recipes(unittest.TestCase):
         self.assertEqual((done.stdout, done.stderr), (right + '\n', ''))
         text = recipe.read_text(encoding='utf-8')
         self.assertIn('install=proxy-workbench.install', text)
+        # The first release with a .deb is 4.8.0. From then on the recipe names the version of the program.
+        if tuple(map(int, packages.PRODUCT_VERSION.split('.'))) >= (4, 8, 0):
+            self.assertIn(f'\npkgver={packages.PRODUCT_VERSION}\n', text)
         self.assertEqual(subprocess.run(['bash', '-c', f'. {SCRIPT}; type pre_remove post_remove post_upgrade post_install >/dev/null']).returncode, 0)
 
 
