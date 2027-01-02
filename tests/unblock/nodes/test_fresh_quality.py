@@ -134,10 +134,15 @@ class DeduplicationTests(unittest.TestCase):
             fresh_servers.Measured(_node('trojan', '45.10.2.9'), 'DE', 110, exit_ip='93.184.216.34'),
             fresh_servers.Measured(_node('trojan', '45.10.3.9'), 'DE', 150, exit_ip='93.184.216.34'),
         ]
+        # Only the fastest entry of one endpoint stays (v3, 40 ms). The second door to the machine behind 93.184.216.34
+        # stays too, but after all machines have had their first place.
+        rows.append(fresh_servers.Measured(_node('trojan', '45.10.4.9'), 'DE', 900))
         chosen = fresh_servers.choose_for_country(rows, limit=10, per_subnet=3)
-        self.assertEqual(len(chosen), 2)
-        # Fastest of the duplicate endpoint (v3, 40ms) and fastest of the duplicate exit IP (45.10.2.9, 110ms).
-        self.assertEqual({r.node.server for r in chosen}, {'45.10.2.1', '45.10.2.9'})
+        self.assertEqual([(r.node.server, r.delay) for r in chosen],
+                         [('45.10.2.1', 40), ('45.10.2.9', 110), ('45.10.4.9', 900), ('45.10.3.9', 150)])
+        # The short list and the iPhone profiles have room for one door only.
+        single, lost = fresh_quality.dedupe_measured(rows, fresh_servers.rank_key)
+        self.assertEqual(({r.node.server for r in single}, lost), ({'45.10.2.1', '45.10.2.9', '45.10.4.9'}, 3))
 
 
 class DoubleCheckTests(unittest.TestCase):

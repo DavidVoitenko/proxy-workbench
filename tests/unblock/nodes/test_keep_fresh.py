@@ -56,6 +56,7 @@ class ShortRenewal(unittest.TestCase):
         self.enterContext(mock.patch.object(keep.signed_list, 'KEYS', (self.key.public_key().public_bytes_raw().hex(),)))
         self.pauses = []
         self.calls = []
+        self.liars = set()
         self.log = io.StringIO()
 
     def sign(self, path, *options, key=True):
@@ -76,10 +77,17 @@ class ShortRenewal(unittest.TestCase):
             (self.before / name).write_text(body, encoding='utf-8')
         self.assertEqual(self.sign(self.before, '--time', '2026-12-25T10:00:00Z'), 0)
 
+    def pages(self, *, input, env, **kwargs):
+        self.assertLessEqual(int(env['SEEDTOOL_HONEST_BUDGET']), keep.HONEST_SECONDS)
+        rows = [{'at': i, 'plain': 3, 'other': 0, 'forged': node['server'] in self.liars} for i, node in enumerate(json.loads(input))]
+        return types.SimpleNamespace(stdout=json.dumps(rows))
+
     def cli(self, runner, *options):
+        def either(command, **kwargs):
+            return self.pages(**kwargs) if command[1:] == ['--honest'] else runner(command, **kwargs)
         with contextlib.redirect_stdout(self.log), contextlib.redirect_stderr(self.log):
             return keep.main(['--engine', 'fake', '--prev-dir', str(self.before), '--out-dir', str(self.out), *options],
-                             runner=runner, sleeper=self.pauses.append)
+                             runner=either, sleeper=self.pauses.append)
 
     def engine(self, command, *, input, timeout, **kwargs):
         self.assertEqual(command, ['fake', '--placed'])
@@ -160,6 +168,24 @@ class ShortRenewal(unittest.TestCase):
             nodes = keep.profiles.parse_public_links((self.out / path).read_text(encoding='utf-8'))
             self.assertTrue(nodes)
             self.assertLessEqual({node.server for node in nodes}, wanted)
+
+    def test_a_server_with_false_pages_leaves_the_short_lists_at_once(self):
+        self.snapshot(26)
+        self.liars = {host(3), host(4)}
+        self.assertEqual(self.cli(self.engine), 0, self.log.getvalue())
+        self.assertIn('verified=24', self.log.getvalue())
+        for path, data in contents(self.out).items():
+            for liar in self.liars:
+                self.assertNotIn(liar.encode(), data, path)
+
+    def test_the_owner_with_most_servers_does_not_fill_the_whole_sample(self):
+        self.snapshot(400)
+        others = [f'trojan://own{i}@46.{i}.1.1:443?sni=ok.example#Other' for i in range(160)]
+        with (self.before / 'fresh.txt').open('a', encoding='utf-8') as stream:
+            stream.write('\n'.join(others))
+        hosts = [row.node.server for row in keep.candidates(self.before, 1_800_000_000)]
+        self.assertEqual(len(hosts), 300)
+        self.assertEqual(sum(name.startswith('46.') for name in hosts), 150)
 
     def test_nineteen_distinct_exits_leave_everything_untouched(self):
         self.snapshot(20)
