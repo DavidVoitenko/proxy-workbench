@@ -95,19 +95,6 @@ def _title_from_link(line: str) -> str:
     return unquote(fragment)
 
 
-def life_tier_from_hours(hours: int) -> int:
-    """Coarse survival tier from title hours mark: lower is better."""
-    if hours >= 48:
-        return 0
-    if hours >= 24:
-        return 1
-    if hours >= 12:
-        return 2
-    if hours >= 1:
-        return 3
-    return 4
-
-
 def parse_server_marks(line: str) -> tuple[str | None, int | None, int, int]:
     """Extract (ISO alpha-2 country code, delay_ms, life_hours, kbps) from one share link line."""
     if not isinstance(line, str) or len(line) > fresh_iphone.iphone_profiles.MAX_INPUT_LINE_BYTES:
@@ -151,35 +138,26 @@ def parse_server_entry(line: str) -> tuple[str | None, int | None]:
 
 
 def split_servers_by_country(fresh_text: str) -> tuple[dict[str, list[str]], dict[str, int]]:
-    """Group share links by validated country code, ordered by life, speed, and delay."""
-    grouped: dict[str, list[tuple[tuple[int, int, int, int, int, int], str]]] = defaultdict(list)
+    """Group share links by validated country code, each country in the order of the list.
+
+    The collector has put them in that order, and it knows more than a title says: how steady a server was in the last
+    day, which machine is behind it and whose it is.
+    """
+    by_country: dict[str, list[str]] = defaultdict(list)
     best_ms: dict[str, int] = {}
     if not isinstance(fresh_text, str):
         return {}, {}
-    for index, raw in enumerate(fresh_text.splitlines()):
+    for raw in fresh_text.splitlines():
         line = raw.strip()
         if not line:
             continue
-        code, delay, life_hours, kbps = parse_server_marks(line)
+        code, delay = parse_server_entry(line)
         if code is None:
             continue
-        sort_delay = delay if delay is not None else 10**9
-        key = (
-            life_tier_from_hours(life_hours),
-            fresh_servers.speed_class(kbps),
-            sort_delay,
-            -life_hours,
-            -kbps,
-            index,
-        )
-        grouped[code].append((key, line))
+        by_country[code].append(line)
         if delay is not None and (code not in best_ms or delay < best_ms[code]):
             best_ms[code] = delay
-    by_country: dict[str, list[str]] = {}
-    for code in sorted(grouped):
-        rows = sorted(grouped[code], key=lambda item: item[0])
-        by_country[code] = [item[1] for item in rows]
-    return by_country, {code: best_ms[code] for code in sorted(best_ms)}
+    return {code: by_country[code] for code in sorted(by_country)}, {code: best_ms[code] for code in sorted(best_ms)}
 
 
 def split_proxies_by_kind(proxies_text: str) -> dict[str, list[str]]:
@@ -349,6 +327,40 @@ def _read_country_files(source_dir: Path | None, limit: int) -> tuple[dict[str, 
     return by_country, best_ms
 
 
+def _count_machines(summary: dict | None) -> int:
+    places = summary.get('machines') if isinstance(summary, dict) else None
+    if not isinstance(places, dict):
+        return 0
+    return sum(n for code, n in places.items() if fresh_servers.valid_country(code) and type(n) is int and n > 0)
+
+
+def _source_table(summary: dict | None) -> list[str]:
+    """The open lists with what each of them gave, the best first. Nothing when the summary does not have it."""
+    table = summary.get('sources') if isinstance(summary, dict) else None
+    if not isinstance(table, dict):
+        return []
+    rows = []
+    for source in fresh_servers.public_nodes.catalog():
+        row = table.get(source.id)
+        cells = [row.get(name) for name in ('named', 'asked', 'answered')] if isinstance(row, dict) else []
+        if len(cells) != 3 or any(type(cell) is not int or cell < 0 for cell in cells) or cells[2] > cells[0]:
+            continue
+        rows.append((-cells[2], source.id, source.homepage.removeprefix('https://github.com/'), source.homepage, *cells))
+    if not rows:
+        return []
+    return [
+        '## Where the servers come from',
+        '',
+        'The authors of these lists publish them openly. Many servers stand in several lists.',
+        '',
+        '| List | Servers named | Asked | Answered |',
+        '| --- | ---: | ---: | ---: |',
+        *(f'| [{title}]({home}) | {named or "did not arrive"} | {asked} | {answered} |'
+          for _, _, title, home, named, asked, answered in sorted(rows)),
+        '',
+    ]
+
+
 def render_readme(
     fresh_summary: dict | None,
     proxies_summary: dict | None,
@@ -439,6 +451,12 @@ def render_readme(
                 '',
                 f"Recent rechecks by age: {', '.join(parts)}.",
             ])
+    if machines := _count_machines(fresh_summary):
+        lines.extend([
+            '',
+            f'Behind them are {_plural(machines, "different machine", "different machines")}. Some have several doors, '
+            'and a list names every machine once before it comes to the second ones.',
+        ])
     lines.extend([
         '',
         'Each VPN server opened a page and showed its real exit country without WARP. '
@@ -506,6 +524,7 @@ def render_readme(
         lines.append('No server counts are available in this snapshot.')
     lines.append('')
 
+    lines.extend(_source_table(fresh_summary))
     lines.extend([
         '## How to use',
         '',
