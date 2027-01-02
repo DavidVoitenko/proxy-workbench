@@ -13164,6 +13164,11 @@
     'unit.zeroAll': "0 = tümü",
     'scenario.tagFull': "Tüm ayarlar",
     'terminal.live': "Canlı",
+    'workspace.guidesInside.title': "İnternetsiz rehberler",
+    'workspace.guidesInside.lead': "Temel rehberler programın içindedir ve sitelere ulaşılamadığında bile açılır.",
+    'workspace.guidesInside.open': "Rehberleri aç",
+    'workspace.guidesInside.openText': "İnternet olmadan arama, büyük yazı ve yazdırma",
+    'workspace.appProof.seen': "{day} tarihli kendi testimiz: {app} {version}, bu anahtarlarla kendi sunucumuz üzerinden bir sayfa açtı: {keys}. Sürümünüz veya ağınız farklı olabilir.",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).tr = dict;
 })();

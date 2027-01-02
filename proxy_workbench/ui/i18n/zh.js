@@ -13164,6 +13164,11 @@
     'unit.zeroAll': "0 = 全部",
     'scenario.tagFull': "全部设置",
     'terminal.live': "实时",
+    'workspace.guidesInside.title': "离线指南",
+    'workspace.guidesInside.lead': "核心指南已内置于程序中，即使网站无法访问也可打开。",
+    'workspace.guidesInside.open': "打开指南",
+    'workspace.guidesInside.openText': "离线搜索、大字号和打印",
+    'workspace.appProof.seen': "我们在 {day} 的测试：{app} {version} 使用这些密钥通过自建服务器打开了页面：{keys}。您的版本或网络可能有所不同。",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).zh = dict;
 })();

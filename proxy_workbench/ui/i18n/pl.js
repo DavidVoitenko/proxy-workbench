@@ -13164,6 +13164,11 @@
     'unit.zeroAll': "0 = wszystkie",
     'scenario.tagFull': "Wszystkie ustawienia",
     'terminal.live': "Na żywo",
+    'workspace.guidesInside.title': "Poradniki bez internetu",
+    'workspace.guidesInside.lead': "Najważniejsze poradniki są wbudowane w program i otwierają się nawet wtedy, gdy strony są niedostępne.",
+    'workspace.guidesInside.open': "Otwórz poradniki",
+    'workspace.guidesInside.openText': "Wyszukiwanie, duża czcionka i drukowanie bez internetu",
+    'workspace.appProof.seen': "Nasze sprawdzenie z {day}: {app} {version} otworzył stronę przez własny serwer z tymi kluczami: {keys}. Twoja wersja lub sieć mogą się różnić.",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).pl = dict;
 })();

@@ -13164,6 +13164,11 @@
     'unit.zeroAll': "0 = усі",
     'scenario.tagFull': "Усі налаштування",
     'terminal.live': "Зараз",
+    'workspace.guidesInside.title': "Інструкції без інтернету",
+    'workspace.guidesInside.lead': "Головні інструкції містяться всередині програми й відкриваються, навіть коли сайти недоступні.",
+    'workspace.guidesInside.open': "Відкрити інструкції",
+    'workspace.guidesInside.openText': "Пошук, великий шрифт і друк без інтернету",
+    'workspace.appProof.seen': "Наша перевірка {day}: {app} {version} відкрив сторінку через власний сервер із такими ключами: {keys}. Ваша версія або мережа можуть відрізнятися.",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).uk = dict;
 })();

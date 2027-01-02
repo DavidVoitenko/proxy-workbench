@@ -13164,6 +13164,11 @@
     'unit.zeroAll': "0 = すべて",
     'scenario.tagFull': "すべての設定",
     'terminal.live': "ライブ",
+    'workspace.guidesInside.title': "オフラインのガイド",
+    'workspace.guidesInside.lead': "主なガイドはアプリ内にあり、サイトに接続できなくても開けます。",
+    'workspace.guidesInside.open': "ガイドを開く",
+    'workspace.guidesInside.openText': "オフラインで検索・大きな文字・印刷",
+    'workspace.appProof.seen': "{day} の独自検証：{app} {version} は次の鍵で自分のサーバー経由のページを開きました：{keys}。ご利用のバージョンやネットワークによって異なる場合があります。",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).ja = dict;
 })();

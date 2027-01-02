@@ -13164,6 +13164,11 @@
     'unit.zeroAll': "0 = alle",
     'scenario.tagFull': "Alle Einstellungen",
     'terminal.live': "Live",
+    'workspace.guidesInside.title': "Anleitungen ohne Internet",
+    'workspace.guidesInside.lead': "Die wichtigsten Anleitungen sind im Programm enthalten und öffnen sich auch, wenn Websites nicht erreichbar sind.",
+    'workspace.guidesInside.open': "Anleitungen öffnen",
+    'workspace.guidesInside.openText': "Suche, große Schrift und Drucken ohne Internet",
+    'workspace.appProof.seen': "Unsere eigene Prüfung am {day}: {app} {version} hat eine Seite über einen eigenen Server mit diesen Schlüsseln geöffnet: {keys}. Ihre Version oder Ihr Netz kann abweichen.",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).de = dict;
 })();

@@ -13164,6 +13164,11 @@
     'unit.zeroAll': "0 = tous",
     'scenario.tagFull': "Tous les réglages",
     'terminal.live': "En direct",
+    'workspace.guidesInside.title': "Guides sans internet",
+    'workspace.guidesInside.lead': "Les guides essentiels sont inclus dans le programme et s’ouvrent même quand les sites sont inaccessibles.",
+    'workspace.guidesInside.open': "Ouvrir les guides",
+    'workspace.guidesInside.openText': "Recherche, grands caractères et impression sans internet",
+    'workspace.appProof.seen': "Notre propre test du {day} : {app} {version} a ouvert une page via un serveur personnel avec ces clés : {keys}. Votre version ou votre réseau peuvent différer.",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).fr = dict;
 })();

@@ -13164,6 +13164,11 @@
     'unit.zeroAll': "0 = todos",
     'scenario.tagFull': "Todas as configurações",
     'terminal.live': "Ao vivo",
+    'workspace.guidesInside.title': "Guias sem internet",
+    'workspace.guidesInside.lead': "Os guias principais ficam dentro do programa e abrem mesmo quando os sites não respondem.",
+    'workspace.guidesInside.open': "Abrir os guias",
+    'workspace.guidesInside.openText': "Busca, letra grande e impressão sem internet",
+    'workspace.appProof.seen': "Nosso próprio teste em {day}: {app} {version} abriu uma página por um servidor próprio com estas chaves: {keys}. Sua versão ou sua rede podem ser diferentes.",
   };
   (window.__PW_LANGS = window.__PW_LANGS || {}).pt = dict;
 })();
