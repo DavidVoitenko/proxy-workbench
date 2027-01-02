@@ -166,14 +166,16 @@ def meant(guide, part, line, pages):
             labels = [translations.get(label, label) for label in labels]
         return [title, *labels]
     if guide.startswith(('extension', 'free-vpn-browser')):
-        return extension('ru' if guide.endswith('.ru.md') else 'en')
+        # The password of the gateway stands in the program.
+        return [*extension('ru' if guide.endswith('.ru.md') else 'en'), pages['gateway.access']]
     if guide.startswith('iphone-telegram'):
         from proxy_workbench.integrations import telegram_bot
         code = 'ru' if guide.endswith('.ru.md') else 'en'
         words = json.loads((ROOT / 'packaging/telegram-bot/dialog.json').read_text(encoding='utf-8'))[code]
         newer = json.loads((ROOT / 'packaging/telegram-bot/copy.json').read_text(encoding='utf-8'))[code]
+        update = loads_own_texts((DOCS / '_data/my.yml').read_bytes())[code]['refresh_again']
         external = ('Открыть в Safari', 'Добавить профиль') if code == 'ru' else ('Open in Safari', 'Add Profile')
-        return [telegram_bot.WORDS[code].iphone, '1. ' + words['install'], '2. ' + words['add'], *external, *newer.values(),
+        return [update, telegram_bot.WORDS[code].iphone, '1. ' + words['install'], '2. ' + words['add'], *external, *newer.values(),
                 *(words[key] for key in ('add', 'country', 'all', 'share', 'help', 'qr'))]
     if guide.startswith('free-telegram-proxy'):
         page = (DOCS / 'pages' / guide.replace('free-', '').replace('.md', '.html')).read_text(encoding='utf-8')

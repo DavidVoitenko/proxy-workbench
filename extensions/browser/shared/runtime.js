@@ -101,7 +101,11 @@
       const host = typeof raw.gateway.host === 'string' && raw.gateway.host.trim()
         ? raw.gateway.host.trim()
         : PwbConstants.LOCAL_GATEWAY_DEFAULT.host;
-      base.gateway = { scheme, host, port: portNum };
+      base.gateway = {
+        scheme, host, port: portNum,
+        username: typeof raw.gateway.username === 'string' ? raw.gateway.username : '',
+        password: typeof raw.gateway.password === 'string' ? raw.gateway.password : '',
+      };
     }
     base.protectWebRTC = raw.protectWebRTC !== false;
     base.disableWebRTC = raw.disableWebRTC === true;
@@ -360,7 +364,7 @@
                 else await machine.disconnect();
               }
             } else await adapter.resumeAlarm?.();
-            if (savedState.source === 'own') adapter.restoreAuth?.(savedState.currentProxy, savedState.isStranger);
+            if (savedState.source !== 'free') adapter.restoreAuth?.(savedState.currentProxy, savedState.isStranger);
             adapter.setBadge(machine.getState());
           } else {
             await machine.disconnect();

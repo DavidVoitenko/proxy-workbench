@@ -671,7 +671,7 @@ test('manifests, locales, popup markup, and accessibility wiring are complete fo
   assert.match(html, /id="lang-picker"/);
   assert.match(html, /id="lang-btn"[^>]*aria-haspopup="menu"[^>]*aria-expanded="false"[^>]*aria-controls="lang-menu"/);
   assert.match(html, /id="lang-menu"[^>]*role="menu"/);
-  for (const ltrId of ['status-meta', 'own-paste', 'own-port', 'own-host', 'own-user', 'own-pass', 'gw-host', 'gw-port', 'custom-sites', 'bypass-sites']) {
+  for (const ltrId of ['status-meta', 'own-paste', 'own-port', 'own-host', 'own-user', 'own-pass', 'gw-host', 'gw-port', 'gw-user', 'gw-pass', 'custom-sites', 'bypass-sites']) {
     assert.match(html, new RegExp(`id="${ltrId}"[^>]*dir="ltr"`), `${ltrId} should keep dir="ltr"`);
   }
 
@@ -1821,7 +1821,8 @@ test('Firefox loads 4.5 storage without session storage or a site prompt, then f
   }
   const send = ctx.__pwbRuntime.handleMessage;
   const initial = await send({ action: 'getState' });
-  const upgraded = { ...previous, disableWebRTC: false, siteCountries: [] };
+  const upgraded = { ...previous, disableWebRTC: false, siteCountries: [],
+    gateway: { ...previous.gateway, username: '', password: '' } };
   assert.deepEqual(structuredClone(initial.settings), upgraded);
   assert.deepEqual(local.pwb_ext_settings_v1, previous);
   assert.equal(initial.state.status, 'off');
@@ -2260,6 +2261,26 @@ test('IPv6 proxies are checked and recognized in every spelling when the login i
   assert.equal(ask('open-512').cancel, true);
 });
 
+test('the gateway of the program gets the password that it asks for, after a sleep of the worker as well', async () => {
+  const local = {}, challenger = { host: '127.0.0.1', port: 8899 };
+  const settings = { ...C.cloneDefaultSettings(), source: 'gateway' };
+  settings.gateway.password = 'from the program';
+  const first = chromeWorker(local, {});
+  const live = await first.runtime.handleMessage({ action: 'connect', settings });
+  assert.equal(live.state.status, 'connected');
+  assert.equal(live.state.currentProxy.password, undefined);
+  for (const worker of [first, chromeWorker(local, {})]) {
+    await worker.runtime.ensureInit();
+    const { authCredentials } = await worker.challenge('gateway', { challenger });
+    assert.deepEqual({ ...authCredentials }, { username: 'workbench', password: 'from the program' });
+  }
+  // Without a password nothing is asked and nothing is sent, as before.
+  const open = chromeWorker({}, {}, { granted: false });
+  const plain = await open.runtime.handleMessage({ action: 'connect', settings: { source: 'gateway' } });
+  assert.equal(plain.state.status, 'connected');
+  assert.equal((await open.challenge('plain', { challenger })).authCredentials, undefined);
+});
+
 test('domains in other letters are kept in the form the browser asks for', () => {
   assert.deepEqual(L.parseDomainList('https://Bücher.example/path, 例え.test:443\n*.приклад.example'),
     ['xn--bcher-kva.example', 'xn--r8jz45g.test', 'xn--80aikifvh.example']);
@@ -2342,8 +2363,10 @@ test('the popup does not replace an unreadable port or line with another proxy',
   await refused('connect-btn', 'gw-port', 'err_invalid_gateway');
   // An empty field stays the default that stands beside it.
   node('gw-port').value = node('gw-host').value = '';
+  node('gw-pass').value = 'from the program';
   sent = [];
   await node('save-btn').click();
+  assert.equal(sent[0].settings.gateway.password, 'from the program');
   assert.equal(sent[0].settings.gateway.host + ':' + sent[0].settings.gateway.port, '127.0.0.1:8899');
 
   state = { status: 'failed', errorCode: 'proxy_control' };

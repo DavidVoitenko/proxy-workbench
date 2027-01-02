@@ -62,7 +62,7 @@ To update, disconnect, replace the files in the same folder and click **Reload**
 1. Click the extension icon and pick a source:
    - **Free checked**: HTTP and SOCKS5 proxies checked every three hours by GitHub Actions for this project, with mirror fallbacks.
    - **My proxy**: host, port, and optional login and password. For a proxy with a login, click **Allow proxy login**.
-   - **Gateway**: Proxy Workbench running on this computer (`127.0.0.1:8899` by default).
+   - **Gateway**: Proxy Workbench running on this computer (`127.0.0.1:8899` by default), with the password the app shows.
 2. For free proxies, choose **Country** (starts at **Fastest**) and click **Connect**.
 3. Before the first free proxy, the extension shows a warning. Read it and click **Got it, connect**.
 4. The extension checks candidates in order, up to 12 addresses with a 6 s limit each, and shows progress: **Checking proxy 3 of 12**.
@@ -94,7 +94,7 @@ The browser gets up to four addresses in the same country for a site or tab. If 
 
 ## Use the desktop gateway
 
-If the HTTP gateway is already running in Proxy Workbench, choose **Gateway**, check the host and port against the desktop app and click **Connect** in the extension. The extension does not scan for the app or start it. Change the exit in the gateway settings. Click **Disconnect** to restore your browser settings.
+If the HTTP gateway is already running in Proxy Workbench, choose **Gateway** and check the host and port against the desktop app. Copy the password that the app shows at **Login and password**, click **Allow proxy login** once and then **Connect**. You can leave the login empty, then it is `workbench`. Without the password the gateway refuses the extension. The extension does not scan for the app or start it. Change the exit in the gateway settings. Click **Disconnect** to restore your browser settings.
 
 ## Move rules from SwitchyOmega or ZeroOmega
 
@@ -105,7 +105,7 @@ If the HTTP gateway is already running in Proxy Workbench, choose **Gateway**, c
 
 ## Use a Workbench proxy in Omega
 
-Back up Omega first. In the desktop app check the address and port of your running HTTP gateway. In SwitchyOmega or ZeroOmega create a "Proxy" profile, enter HTTP, `127.0.0.1` and that port, apply the changes and select the profile. Only one extension should control the proxy.
+Back up Omega first. In the desktop app check the address and port of your running HTTP gateway. In SwitchyOmega or ZeroOmega create a "Proxy" profile, enter HTTP, `127.0.0.1`, that port and the login and password from the app, apply the changes and select the profile. Only one extension should control the proxy.
 
 For ZeroOmega you can [download a gateway profile](../gateway/omega-profile.md#download-from-desktop) under "Gateway -> Developer tools -> ZeroOmega". Choose to keep existing settings, review the changes and load the new file with "Import/Export -> Restore from file". Restoring replaces settings. To go back, restore the original backup and select the previous profile.
 
@@ -113,7 +113,7 @@ For ZeroOmega you can [download a gateway profile](../gateway/omega-profile.md#d
 
 Under **My proxy**, select HTTP and enter the host, port, login and password. Click **Allow proxy login**. Access to all sites lets the browser report proxy login requests for any destination. The extension responds only to the selected proxy host and port, once per request. Check your details if refused. Chrome does not support this login method for SOCKS5.
 
-The browser profile stores these details. To keep the password in the desktop app, use **Gateway** with a private local port that needs no password. Keep that port closed to other devices.
+The browser profile stores these details, the password of the gateway too. To keep passwords in the desktop app, use **Gateway** with a private local port that needs no password. Keep that port closed to other devices.
 
 ## What sites can see
 
