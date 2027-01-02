@@ -53,6 +53,13 @@ class FirstMinutes(unittest.TestCase):
         self.show()
         expect(scope).to_contain_text('The whole computer goes through the VPN')
         expect(scope.get_by_role('button')).to_have_count(0)
+        # Two VPNs break each other, so the whole computer would be refused: the button would be a dead end.
+        self.stub.state['truth']['other_vpn'] = True
+        self.connected(device=False)
+        self.show()
+        expect(scope).to_contain_text('Games and calls may go past it')
+        expect(scope.get_by_role('button')).to_have_count(0)
+        self.stub.state['truth']['other_vpn'] = False
         # Only some sites go through it, or all but some: that is said above, and this line would say something else.
         for rule in (dict(mode='blocked', domains=['example.org']), dict(mode='except', direct_domains=['bank.example'])):
             with self.subTest(**rule):
@@ -86,6 +93,10 @@ class FirstMinutes(unittest.TestCase):
         self.assertEqual([call['device'] for call in self.saved()], [True])
         self.assertNotIn('start', self.stub.actions())
         expect(self.page.locator('#ob-ways')).to_be_visible()          # Nothing begins, so the page stays where it is.
+        # Nothing goes past a connection that is not there.
+        self.stub.state['options'].update(device=False, hide_address=True)
+        self.show('ways')
+        expect(self.page.locator('#ob-device-sub')).to_have_text('Turn on for every program. The system will ask for your password')
 
     def test_a_refused_password_changes_nothing_for_who_hides_the_address(self):
         from playwright.sync_api import expect
@@ -101,6 +112,11 @@ class FirstMinutes(unittest.TestCase):
                 self.assertEqual([call['device'] for call in self.saved() if call.get('device') is False], [] if hides else [False])
                 expect(message.get_by_role('button', name='Try again')).to_have_count(int(hides))
                 expect(message.get_by_role('button', name='Connect the browser only')).to_be_visible()      # Less is the person's own press.
+                if hides:
+                    self.stub.calls.clear()
+                    message.get_by_role('button', name='Try again').click()
+                    self.page.wait_for_timeout(500)
+                    self.assertEqual(self.last('auto.start')['action'], 'auto.start')      # Without a key it is the search once more.
 
     def test_a_browser_that_goes_past_the_vpn_has_one_button(self):
         from playwright.sync_api import expect
@@ -124,6 +140,21 @@ class FirstMinutes(unittest.TestCase):
         expect(self.page.locator('#ob-note')).to_contain_text('Another part of this app')
         self.page.locator('#ob-past-fix').click()
         expect(self.page.locator('#page-gateway')).to_be_visible()
+        # This desktop has no setting that the app could change. The same press would fail for ever, so there is another way.
+        self.stub.state['events'] = [dict(at=1, code='system_proxy_failed', reason='system_proxy_unsupported')]
+        for device in (True, False):
+            with self.subTest(device=device):
+                self.stub.calls.clear()
+                self.stub.state['capabilities']['device'] = device
+                self.connected(sites='direct', system_proxy=False, system_proxy_wanted=False, system_proxy_holder=None)
+                self.show()
+                expect(self.page.locator('#ob-note')).to_contain_text(f"where you set the address 127.0.0.1:{self.stub.state['session']['port']}")
+                expect(self.page.locator('#ob-past-fix')).to_be_visible(visible=device)
+                if device:
+                    self.page.locator('#ob-past-fix').click()
+                    self.page.wait_for_timeout(300)
+                    self.assertEqual(self.last('start')['device'], True)
+        self.stub.state['events'] = []
         # Whoever sets his programs up himself has no such news.
         self.stub.state['options']['system_proxy'] = False
         self.connected(sites='direct', system_proxy=False, system_proxy_wanted=False)
@@ -216,6 +247,25 @@ class FirstMinutes(unittest.TestCase):
         expect(facts).to_contain_text('26 мс')
         expect(facts).not_to_contain_text('Изменение задержки')
         expect(self.page.locator('#ob-game-ping-other')).to_be_hidden()
+        # Nobody has answered: nothing was saved.
+        game.update(ping=dict(verdict='unknown', before=dict(ok=False, delay_ms=None, spread_ms=None, loss_pct=100), after=None, delta_ms=None,
+                              before_source='live', direct_note=None))
+        self.show('game', 'ru')
+        expect(self.page.locator('#ob-game-ping-verdict')).not_to_contain_text('сохранена')
+        # One answer of two is not yet "suits games", and a system that cannot take the whole computer gets no button for it.
+        game['nat'].update(nat_type='unknown', servers_replied=1)
+        self.show('game', 'ru')
+        expect(verdict).to_contain_text('из двух проверочных серверов ответил только один')
+        expect(verdict).not_to_contain_text('Сервер подходит')
+        expect(self.page.locator('#ob-game-nat-whole')).to_be_visible()
+        game['nat'].update(nat_type='cone', servers_replied=2)
+        self.stub.state['capabilities']['device'] = False
+        self.show('game', 'ru')
+        expect(verdict).to_have_attribute('data-tone', 'warn')
+        expect(verdict).to_contain_text('Игры и звонки могут идти мимо')
+        expect(verdict).not_to_contain_text('Включите')
+        expect(self.page.locator('#ob-game-nat-whole')).to_be_hidden()
+        self.stub.state['capabilities']['device'] = True
         game.update(ping=dict(verdict='worse', before=None, after=dict(ok=True, delay_ms=118, spread_ms=None, loss_pct=6), delta_ms=92,
                               before_source='none', direct_note='device'))
         self.connected(device=True)
@@ -312,8 +362,8 @@ class TrayOfTheVpn(unittest.TestCase):
         from proxy_workbench.desktop import tray
         internet = dict(phase='stopped', ready=True, failed=False, stopping=False)
 
-        def labels(available=0, running=False, internet=internet):
-            run = dict(running=running, phase='scanning' if running else 'idle', progress={}, error=None)
+        def labels(available=0, running=False, internet=internet, job=None):
+            run = dict(running=running, phase='scanning' if running else 'idle', progress={}, error=None, job=job or {})
             status = dict(language='en', run=run, url='http://127.0.0.1/', available_version=None, platform={}, vault=dict(state='ready'), migration=None,
                           headline='Checking' if running else '12 ready' if available else tray.words('en')('idle'),
                           pool=dict(available=available, total=available, in_use=0, expired=0), gateway=dict(lan=False), open_internet=internet,
@@ -323,7 +373,7 @@ class TrayOfTheVpn(unittest.TestCase):
         check = {say('checkStart'), say('checkPause'), say('pool', count=0), say('idle')}
         self.assertEqual(check & set(labels()), set())
         self.assertIn(say('internetConnect'), labels())
-        for other in (dict(running=True), dict(available=12), dict(internet=None)):
+        for other in (dict(running=True), dict(available=12), dict(internet=None), dict(job=dict(exit_code=0))):    # The last one found nothing.
             with self.subTest(**other):
                 self.assertIn(say('checkStart'), labels(**other))
 

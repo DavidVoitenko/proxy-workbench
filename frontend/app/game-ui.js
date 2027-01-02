@@ -19,7 +19,7 @@ function setupGameUi(refresh) {
   const isTabVisible = () => currentTab === 'unblock';
 
   let gameView = null;
-  let lastSession = null;
+  let lastSession = null, canDevice = false;
   let lastOptions = null;
   let lastJobs = [];
 
@@ -186,8 +186,10 @@ function setupGameUi(refresh) {
     const [tone, textKey] = keyMap[kind] || ['warn', 'nat.unknown'];
     // A server that suits games is no help while the games themselves go past it.
     const past = current.suitable !== false && lastSession?.phase === 'connected' && lastSession.device !== true;
+    // The words about the server are those of the check. One press helps only where this system can do it.
+    const press = past && canDevice, both = press && kind === 'cone' && lastSession.sites !== 'direct';
     verdict.dataset.tone = past ? 'warn' : tone;
-    write(verdict, label(past ? 'nat.pastServer' : textKey));
+    write(verdict, both ? label('nat.pastServer') : [label(textKey), past && lastSession.sites !== 'direct' && uiLabel('unblock.reach.onSystem')].filter(Boolean).join(' '));
     const rows = [
       [label('nat.udp'), label(current.udp ? 'yes' : 'no'), current.udp ? 'good' : 'bad'],
       [label('nat.replies'), fmtInt(current.servers_replied || 0)],
@@ -198,7 +200,7 @@ function setupGameUi(refresh) {
     addFactsRows(facts, rows);
     facts.hidden = false;
     if (pick) pick.hidden = current.suitable !== false;
-    if (whole) whole.hidden = !past;
+    if (whole) whole.hidden = !press;
   }
 
   function renderPing() {
@@ -253,7 +255,7 @@ function setupGameUi(refresh) {
       unknown: 'ping.unknown',
     };
     // The first half of the comparison is a result of its own, and not too little data.
-    const first = res.before_source === 'live' && !res.after;
+    const first = res.before_source === 'live' && !res.after && !res.server && res.before?.ok === true;
     verdict.dataset.tone = first ? 'good' : toneMap[res.verdict] || '';
     write(verdict, label(first ? 'ping.saved' : keyMap[res.verdict] || 'ping.unknown'));
     if (el('ping-other')) el('ping-other').hidden = res.verdict !== 'worse';
@@ -833,6 +835,7 @@ function setupGameUi(refresh) {
   function applyState(reply) {
     gameView = reply.game || null;
     lastSession = reply.session || null;
+    canDevice = reply.capabilities?.device === true;
     lastOptions = reply.options || null;
     lastJobs = list(reply.jobs);
     for (const job of lastJobs) handleJob(job);

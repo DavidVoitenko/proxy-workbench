@@ -982,7 +982,8 @@ def tray_menu(status):
     notice = status.get('migration')
     internet = _open_internet(status.get('open_internet'), say)
     # Who uses only the VPN and has never checked a proxy would read "start the check" as a check of the VPN.
-    only_vpn = bool(internet) and status['headline'] == say('idle') and not any(pool[name] for name in ('available', 'in_use', 'expired'))
+    only_vpn = bool(internet) and not run.get('job') and status['headline'] == say('idle') and not any(
+        pool[name] for name in ('available', 'in_use', 'expired'))
     lines = [] if only_vpn else [dict(label=status['headline'], enabled=False)]
     lines += internet
     proxy = status.get('system_proxy') or {}

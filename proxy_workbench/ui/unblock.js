@@ -334,7 +334,7 @@
       const kept = !onlyApps && staysClosed() && deviceBefore !== false;
       if (!onlyApps && !kept) act('save_options', {...options(), device: false, system_proxy: true}).catch(() => {});
       return notice(area, {key: code === 'device_refused' ? kept ? 'reach.refusedKept' : 'reach.refused' : errorKeys.get(code) || 'err.deviceLost', code: code === 'device_refused' ? '' : code,
-        buttons: onlyApps ? [] : running() ? kept ? [['check.whole', () => el('device-switch').click()]] : [] : [...(kept ? [['home.again', () => connect({}, true)]] : []), [withSize('home.withoutVpn'), () => connect({device: false, system_proxy: true}, true)]]});
+        buttons: onlyApps ? [] : running() ? kept ? [['check.whole', () => el('device-switch').click()]] : [] : [...(kept ? [['home.again', () => findsWay() ? openAuto() : connect({}, true)]] : []), [withSize('home.withoutVpn'), () => connect({device: false, system_proxy: true}, true)]]});
     }
     // The shared API client already translated its own transport messages.
     if (!code && error?.message) return notice(area, {text: error.message, tone: 'bad'});
@@ -4092,8 +4092,12 @@
     const message = el('main-message').querySelector('p')?.textContent;
     // The ports of this very app can hold the settings of the computer. Then the way out leads there.
     const held = session().system_proxy_holder === 'gateway';
-    el('past-fix').hidden = !unreached || held && !document.querySelector('.nav[data-tab="gateway"]:not([data-unavailable])');
-    write(el('past-fix'), label(held ? 'firstrun.openGateway' : 'reach.use'));
+    // Or this system has no setting that the app could change. The same press would fail again: the whole computer, or the address for the programs.
+    const fixed = !held && /unsupported|gsettings_unavailable/.test(list(view?.events).findLast(event => /^system_proxy_(failed|changed)$/.test(event.code))?.reason || '');
+    const fix = held ? 'firstrun.openGateway' : fixed ? 'check.whole' : 'reach.use';
+    el('past-fix').hidden = !unreached || held && !document.querySelector('.nav[data-tab="gateway"]:not([data-unavailable])') || fixed && view?.capabilities?.device !== true;
+    el('past-fix').dataset.fix = fix;
+    write(el('past-fix'), label(fix));
     const available = !unreached && !el('whole').hidden || !el('all-sites').hidden || !el('more-proxies').hidden;
     const row = current && nodes().find(item => item.id === current.id);
     // Of a pair both countries are measured, or the service does not call it one. Sites see the second.
@@ -4114,7 +4118,7 @@
     else if (searching) text = [searchCountry() ? label('countries.looking', {country: countryName(searchCountry())}) : label('home.momentHint'), searchCountry() && searchSticky.widened && label('places.step.widened'), auto().keeps && label('countries.keeps'), auto().running && (!flow || truth().sealed) && nowText].filter(Boolean).join(' ');
     // The page was opened anew in the middle of a search beside the connection.
     else if (on && auto().keeps) text = [searchCountry() && label('countries.looking', {country: countryName(searchCountry())}), label('countries.keeps')].filter(Boolean).join(' ');
-    else if (unreached) text = label(held ? 'err.systemBusy' : 'home.pastHint');
+    else if (unreached) text = fixed && session().port ? label('note.appsOnly', {address: '127.0.0.1:' + session().port}) : label(held ? 'err.systemBusy' : 'home.pastHint');
     else if (on && nothingClosed) text = label('auto.open');
     else if (on && title === 'bypass') text = session().code ? full : bypassText();
     else if (on && truth().other_vpn && !session().device && session().mode === 'all' && !session().code) text = label(stranger ? 'home.workVpnFree' : 'home.workVpn');
@@ -4180,7 +4184,7 @@
     // How far it reaches, and one press to the whole computer. With rules for programs or chosen sites the texts above say it.
     const whole = session().device === true, scope = label(whole ? 'reach.onDevice' : 'reach.onSystem');
     write(el('scope-text'), part || text.includes(scope.replace(/\.$/, '')) ? '' : scope);
-    el('scope-whole').hidden = whole || view?.capabilities?.device !== true;
+    el('scope-whole').hidden = whole || view?.capabilities?.device !== true || truth().other_vpn === true;     // Two of them break each other: the press would be refused.
     el('scope').hidden = !on || past || bypassing() || session().mode !== 'all' || appsMode() !== 'direct' || list(rules()?.programs).length > 0 ||
       el('scope-whole').hidden && !el('scope-text').textContent;
     renderCalls(on);
@@ -4227,11 +4231,11 @@
     el('device-row').hidden = !devOk;
     if (devOk) {
       // The switch shows what is on, never what was only asked for.
-      const devOn = (running() ? session() : options()).device === true, asking = working.has('main') && deviceAsked !== null && deviceAsked !== devOn;
+      const devOn = (running() ? session() : options()).device === true, asking = running() && working.has('main') && deviceAsked !== null && deviceAsked !== devOn;
       el('device-switch').setAttribute('aria-checked', String(devOn));
       el('device-switch').setAttribute('aria-busy', String(asking));
       el('device-switch').disabled = working.has('main');
-      deviceSubText?.set(label(asking ? deviceAsked ? 'home.deviceAsk' : 'home.deviceEnd' : devOn ? 'home.deviceOn' : truth().partly ? 'home.devicePartly' : options().hide_address ? 'home.devicePast' : 'home.deviceOff'));
+      deviceSubText?.set(label(asking ? deviceAsked ? 'home.deviceAsk' : 'home.deviceEnd' : devOn ? 'home.deviceOn' : truth().partly ? 'home.devicePartly' : on && options().hide_address ? 'home.devicePast' : 'home.deviceOff'));
     }
     el('cancel').hidden = !searching;
     const details = (message && news?.tone !== 'good' && !el('main-message').closest('#ob-hero')) || available || !el('core-file').hidden || !el('must-checks').hidden || (view?.recovery || view?.dns_recovery);
@@ -8801,7 +8805,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     }
     render();
   });
-  click('past-fix', () => session().system_proxy_holder === 'gateway' ? showTab('gateway') : el('whole').click());
+  click('past-fix', () => el('past-fix').dataset.fix === 'firstrun.openGateway' ? showTab('gateway') : el(el('past-fix').dataset.fix === 'check.whole' ? 'device-switch' : 'whole').click());
   click('scope-whole', () => el('device-switch').click());
   click('open-anyway', () => work('main', async () => {
     stopping = true;

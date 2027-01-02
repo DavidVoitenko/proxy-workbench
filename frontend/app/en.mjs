@@ -11943,7 +11943,7 @@ export default {
     'workspace.unblock.check.again': "Check again",
     'workspace.unblock.check.moved': "The connection has changed since then. Check again.",
     'workspace.unblock.check.nextFailed': "The app could not move to another server. Try again.",
-    'workspace.unblock.check.real': "You are not connected, and you asked to always hide your address. This check would show your real address to the services below. Connect first, or press the button if that is all right.",
+    'workspace.unblock.check.real': "You are not connected, and your settings keep your address hidden. This check would show your real address to the services below. Connect first, or press the button if that is all right.",
     'workspace.unblock.check.cost': "One check loads up to 25 MB.",
     'workspace.unblock.check.who': "Who is asked",
     'workspace.unblock.check.whoText': "Speed: Cloudflare. Address and lists: Cloudflare, Team Cymru, proxycheck.io, DroneBL, SpamCop, blocklist.de and the Tor Project. Address in the browser: Cloudflare (STUN). Names of sites: bash.ws. They see the address that is checked. They do not learn which sites you open.",
