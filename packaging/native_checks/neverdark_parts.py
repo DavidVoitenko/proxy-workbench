@@ -23,6 +23,7 @@ import subprocess
 import sys
 import threading
 import time
+import traceback
 
 ROOT = Path(__file__).resolve().parents[2]
 for folder in (str(ROOT), str(Path(__file__).resolve().parent)):
@@ -420,8 +421,11 @@ class Watch:
 
     def _page(self):
         asked = time.monotonic()
-        proxy = system_proxy() if self.browser else None
-        way = look(self.word, proxy, public=self.public)
+        try:
+            proxy = system_proxy() if self.browser else None
+            way = look(self.word, proxy, public=self.public)
+        except Exception:                       # Nobody reads the result of a pool, so this would be a silent gap.
+            return traceback.print_exc()
         self.pages.append((asked, time.monotonic(), way, proxy))
 
     def _pages(self):

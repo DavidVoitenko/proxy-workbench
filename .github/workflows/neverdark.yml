@@ -33,8 +33,9 @@ jobs:
       matrix:
         include:
           - {os: ubuntu-24.04, way: power, only: '(connected|[+]0.8s)$'}
-          - {os: ubuntu-24.04, way: tests, only: ''}
-          - {os: windows-2025, way: browser computer, only: '^(disconnecting|pausing|returning|leaving|entering)'}
+          - {os: ubuntu-24.04, way: browser computer, only: '^(connecting|changing|pausing|disconnecting|returning|leaving|entering)'}
+          - {os: macos-15, way: browser, only: '.'}
+          - {os: macos-15, way: computer, only: '^(connected|asleep|unplugged|pausing|returning)'}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:

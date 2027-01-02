@@ -17,6 +17,7 @@ as in `neverdark.py`.
 from __future__ import annotations
 
 import argparse
+from collections import deque
 from contextlib import ExitStack, suppress
 from dataclasses import dataclass
 import http.server
@@ -224,15 +225,16 @@ class Inside:
                    f'/opt/pwb/bin/python -B /opt/repo/packaging/native_checks/neverdark_power_linux.py --agent {HOME}/data '
                    f'--world {shlex.quote(json.dumps(world))}')
         self.pages, self.claims, self.answers, self._number, self._ready = [], [], {}, 0, threading.Event()
+        self._heard, self._errors = threading.Condition(), deque(maxlen=40)
         self.child = subprocess.Popen(virtual.ssh(command), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                       text=True)
-        self._heard = threading.Condition()
-        threading.Thread(target=self._read, daemon=True).start()
-        require(self._ready.wait(40), 'agent_did_not_start', self._why())
+        for target in (self._read, lambda: self._errors.extend(self.child.stderr)):
+            threading.Thread(target=target, daemon=True).start()
+        if not self._ready.wait(40):
+            raise CheckFailed('agent_did_not_start', self.complaints())
 
-    def _why(self):
-        self.child.kill()
-        return self.child.communicate()[1][-2000:]
+    def complaints(self):
+        return ''.join(self._errors)[-2000:]
 
     def _read(self):
         for line in self.child.stdout:
@@ -289,7 +291,7 @@ class Inside:
         with suppress(Exception):
             self.do('quit', 40)
         self.child.kill()
-        self.child.communicate()
+        self.child.wait(10)
 
 
 class World(http.server.BaseHTTPRequestHandler):
@@ -349,9 +351,9 @@ class Bench:
         try:
             wait(lambda: self.inside.now() == OPEN, 'virtual_computer_without_network', 40)
         except CheckFailed as exc:
-            exc.detail = f'{self.inside.pages[-5:]}\n' + self.virtual.run(
-                f'ip address; ip route; nmcli device; nmcli connection; sudo cat /etc/netplan/*; resolvectl dns; curl -m 5 -sv http://{WORLD}/ 2>&1; '
-                'journalctl -b -u NetworkManager --no-pager | tail -40', 40, False)
+            exc.detail = f'{self.inside.pages[-5:]} {self.inside.claims[-2:]} {self.inside.complaints()}\n' + self.virtual.run(
+                f'ip address; ip route; nmcli device; curl -m 5 -sv http://{WORLD}/ 2>&1; ls -l /run/user/*; ps -axf -o pid,user,command; '
+                'time timeout 5 gsettings list-recursively org.gnome.system.proxy', 40, False)
             raise
         self.before = self.inside.do('machine')
         print('inside:', json.dumps(self.before), file=sys.stderr, flush=True)

@@ -255,6 +255,8 @@ class Moment:
         self.pressed = time.monotonic()
         if case.act not in STANDING:
             bench.press(case.act)
+            if case.act == 'returning':         # It was killed once and is back. The promise counts from here on.
+                self.pressed = time.monotonic()
             time.sleep(case.after)
         there = self.program.parts()
         if bench.browser and 'port core' in there:
@@ -310,7 +312,7 @@ class Moment:
         if not calm and not still:
             self.faults.append(f'never settles: pages meet {watch.now()}, the window says {self.view().get("sites")}')
         if case.promise and case.act not in ('disconnecting', 'pausing'):
-            self.promise(self.pressed if case.act == 'connecting' else 0, watch.pages[-1][1] if self.alive else self.hit)
+            self.promise(self.pressed if case.act in ('connecting', 'returning') else 0, watch.pages[-1][1] if self.alive else self.hit)
         row['story'], row['words'] = parts.spans_of(watch.pages), words(watch.claims)
         # Nobody has asked for an end, and a server works: then the connection has to be there, not only the internet.
         stays = self.alive and not self.silent and not {'administrator', 'second'} & {*case.victims} and case.act not in (
