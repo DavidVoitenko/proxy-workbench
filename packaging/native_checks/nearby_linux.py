@@ -143,6 +143,11 @@ class Cast(threading.Thread):
         return data
 
 
+def local(name):
+    from proxy_workbench.unblock.nodes import profile
+    return '.' not in name or any(name == item or name.endswith('.' + item) for item in profile.LOCAL_NAMES)
+
+
 class Cable(threading.Thread):
     """Everything that the computer sends, read at the other end. The home, its groups and its questions for neighbours may."""
 
@@ -162,10 +167,22 @@ class Cable(threading.Thread):
             target = ipaddress.ip_address(data[16:20] if protocol == 0x0800 else data[24:40])
             number = (data[0] & 15) * 4 if protocol == 0x0800 else 40
             port = struct.unpack_from('!H', data, number + 2)[0] if data[9 if protocol == 0x0800 else 6] in (6, 17) else 0
+            asked = self._name(data[number + 8:]) if port == 53 else ''
             near = target in home or target.is_multicast or target.is_link_local or str(target) == '255.255.255.255'
             self.notes['seen'] = self.notes.get('seen', 0) + 1
-            if not near or port == 53:
-                self.notes.setdefault('leaks', []).append(f'{target} port {port}')
+            # Names of the home belong to the router of the home. Any other name tells it what the person opens.
+            if not near or port == 53 and not local(asked):
+                self.notes.setdefault('leaks', []).append(f'{target} port {port} {asked}')
+            elif port == 53:
+                self.notes.setdefault('home names', []).append(asked)
+
+    @staticmethod
+    def _name(data):
+        parts, place = [], 12
+        while place < len(data) and 0 < data[place] < 64:
+            parts.append(data[place + 1:place + 1 + data[place]].decode('ascii', 'replace'))
+            place += 1 + data[place]
+        return '.'.join(parts).lower()
 
 
 def speaker(sound, log, notes):
@@ -419,6 +436,7 @@ def computer(work):
         rows = home_gateway.nodes(exit_.port, exit_.password)
         table['without the VPN'] = errands.all()
         say(json.dumps(table['without the VPN']))
+        say('a second sound without the VPN: ' + str(errands.airplay()))
         broken = [name for name, done in table['without the VPN'].items() if not done]
         for title, switch, options in (
                 ('usual', False, {}), ('usual, kill switch', True, {}),
@@ -435,9 +453,11 @@ def computer(work):
                 time.sleep(1)
                 after = errands.notes()
                 say(f'{title}: {json.dumps(table[title])} {errands.found}, '
-                    f'{after["seen"] - before["seen"]} packets of the computer on the cable')
+                    f'{after["seen"] - before["seen"]} packets of the computer on the cable, names asked of the router: '
+                    f'{sorted(set(after.get("home names", [])[len(before.get("home names", [])):]))}')
                 if not table[title]['airplay'] and title != 'closed':
-                    say((work / 'airplay.log').read_text()[-1500:])
+                    say((work / 'airplay.log').read_text()[-300:] + '\n'.join(
+                        row for row in (work / 'home.log').read_text('utf-8', 'replace').splitlines() if '.c:' in row)[-3500:])
             if left := after.get('leaks', [])[len(before.get('leaks', [])):]:
                 problems.append(f'{title}: {left[:8]}')
             if title == 'closed' and after['seen'] != before['seen']:
