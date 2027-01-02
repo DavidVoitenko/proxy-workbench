@@ -47,7 +47,7 @@ import split_tun                                                    # noqa: E402
 from split_tun import CheckFailed, disposable, require, wait        # noqa: E402
 
 PLATFORMS = ('darwin', 'win32')
-LIMIT = 900
+LIMIT = 1700                            # A call of PowerShell takes many seconds on a machine with ARM.
 LABEL, SERVICE, TARGET = whole.LABEL, whole.SERVICE, whole.TARGET
 ANSWER = secrets.token_hex(12).encode() + b'\n\n'
 say = whole.say

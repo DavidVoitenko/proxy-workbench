@@ -77,6 +77,8 @@ class HomeGatewayPage(unittest.TestCase):
             action='home_gateway.start', devices=['192.168.1.60'], mode='everything', ipv6_off=False, accept_strangers=False))
         self.assertEqual([self.text('homegw-n-' + name) for name in ('address', 'mask', 'gateway', 'dns')],
                          ['192.168.1.60', '255.255.255.0', '192.168.1.10', '1.1.1.1'])
+        size = "parseFloat(getComputedStyle(document.querySelector('#ob-homegw-n-mask')).fontSize)"
+        self.assertGreaterEqual(self.page.evaluate(size), 26)       # Read on a sofa, typed with a gamepad.
         self.assertIn('Waiting for the device', self.text('homegw-state'))
         self.assertIsNone(self.text('homegw-form'))
         # The same picture a moment later: the device is there, then the VPN is gone.
