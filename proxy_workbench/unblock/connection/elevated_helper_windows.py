@@ -13,12 +13,13 @@ another program of somebody else may have the same one.
 """
 from __future__ import annotations
 
-from contextlib import contextmanager, suppress
+from contextlib import contextmanager, nullcontext, suppress
 import ctypes as c
 from ctypes import wintypes as w
 import os
 from pathlib import Path, PureWindowsPath
 import re
+import secrets
 import shutil
 import subprocess
 import sys
@@ -186,8 +187,8 @@ class Windows(helper.Place):
         except OSError as exc:
             return exc.winerror not in (_ABSENT, _DELETED)
 
-    def exists(self):
-        return os.path.lexists(self.folder) or self._present()
+    def exists(self, keep=None):
+        return os.path.lexists(self.folder) or self._present() or bool(self._staging(keep))
 
     def registered(self):
         return self._present()
@@ -278,6 +279,23 @@ class Windows(helper.Place):
         kernel.CloseHandle(handle)
         return True
 
+    @contextmanager
+    def reserved(self):
+        """Hold the same exclusive session lock file as `elevated_windows.Host.open()`."""
+        kernel, folder = windows._dll('kernel32'), windows.program_files() / host.FOLDER
+        if not kernel.CreateDirectoryW(str(folder), c.byref(windows._security(windows._ONLY_ADMINISTRATORS))):
+            if c.get_last_error() != 183:
+                raise UnblockError('device_folder_unavailable')
+        if not windows.closed_folder(folder):
+            raise UnblockError('device_folder_unavailable')
+        handle = kernel.CreateFileW(str(folder / 'lock'), 0xC0000000, 0, None, 4, 0x04000000, None)
+        if handle in (None, windows._BAD):
+            raise UnblockError('device_busy')
+        try:
+            yield
+        finally:
+            kernel.CloseHandle(handle)
+
     def fill(self, fresh):
         if self.problem():
             raise UnblockError('helper_needs_app')
@@ -351,19 +369,23 @@ class Windows(helper.Place):
             if exc.winerror not in (_ABSENT, _DELETED):
                 raise
 
-    def remove(self, keep=None):
-        if self.exists() and not self.idle():       # As on the other systems.
+    def remove(self, keep=None, *, locked=False, expected=None):
+        if any(self._staging_locked(path) for path in self._staging(keep)):
             raise UnblockError('device_busy')
-        with suppress(OSError):                     # Marks the folder as being removed, so a reinstall is never deleted.
-            os.unlink(self.folder / helper.RECORD)
-        self.unregister()
-        if self._own:
-            return self._later()
-        self._end_others(keep)
-        self._delete(self.folder)
-        self._leftovers(keep)
+        guard = nullcontext() if locked else self.reserved() if self.exists(keep) or expected is not None else nullcontext()
+        with guard:
+            if expected is not None and self.record() != expected:
+                raise UnblockError('not_allowed')
+            with suppress(OSError):                     # Marks the folder as being removed, so a reinstall is never deleted.
+                os.unlink(self.folder / helper.RECORD)
+            self.unregister()
+            if self._own:
+                return self._later()
+            self._end_others(keep)
+            self._delete(self.folder)
+            self._leftovers(keep)
         end = time.monotonic() + 10
-        while self.exists():
+        while self.exists(keep):
             if time.monotonic() > end:
                 raise UnblockError('helper_left')
             time.sleep(.2)
@@ -404,14 +426,25 @@ class Windows(helper.Place):
         kernel.CloseHandle(process)
 
     def _later(self):
-        """A program cannot delete its own file. The command line of Windows does it as soon as this process has ended."""
+        """A program cannot delete its own file. Move it under a unique name and let cmd.exe remove only that target."""
         folder = str(self.folder)
-        if not re.fullmatch(r'[A-Za-z]:\\[\w .()-]+(?:\\[\w .()-]+)*', folder):
+        plain = r'[A-Za-z]:\\[\w .()-]+(?:\\[\w .()-]+)*'
+        if not re.fullmatch(plain, folder):
+            raise UnblockError('helper_left')
+        target = self.folder.with_name(f'.{self.folder.name}-gone-{secrets.token_hex(8)}')
+        target_str = str(target)
+        if not re.fullmatch(plain, target_str):
             raise UnblockError('helper_left')
         self._end_outer()
-        line = (f'ping -n 3 127.0.0.1 & for /l %i in (1,1,60) do @if exist "{folder}\\" '
-                f'if not exist "{folder}\\{helper.RECORD}" '
-                f'(rd /s /q "{folder}" & if exist "{folder}\\" ping -n 2 127.0.0.1)')
+        try:
+            os.rename(self.folder, target)
+            line = (f'ping -n 3 127.0.0.1 & for /l %i in (1,1,60) do @if exist "{target_str}\\" '
+                    f'(rd /s /q "{target_str}" & if exist "{target_str}\\" ping -n 2 127.0.0.1)')
+        except OSError:
+            line = (f'ping -n 3 127.0.0.1 & for /l %i in (1,1,60) do @('
+                    f'if exist "{folder}\\" if not exist "{folder}\\{helper.RECORD}" ren "{folder}" "{target.name}" & '
+                    f'if exist "{target_str}\\" rd /s /q "{target_str}" & '
+                    f'if exist "{target_str}\\" ping -n 2 127.0.0.1)')
         system = windows.system() / 'System32'
         subprocess.Popen(f'"{system / "cmd.exe"}" /d /c "{line}"', executable=str(system / 'cmd.exe'), cwd=str(system),
                          env=windows._environment(), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,

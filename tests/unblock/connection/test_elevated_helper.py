@@ -465,8 +465,11 @@ class ComingAndGoingTests(HelperCase):
         self.assertFalse(rest.exists())
 
     def test_the_record_holds_no_secret(self):
+        import re
         self.allow()
         found = json.loads((self.here.folder / helper.RECORD).read_text())
+        install = found.pop('install')
+        self.assertRegex(install, r'^[0-9a-f]{32}$')
         self.assertEqual(found, dict(owner=str(os.getuid()), version=helper.PRODUCT_VERSION, contract=helper.contract(),
                                      generation=str(helper.GENERATION)))
         owner, words = json.loads((self.folder / 'registered').read_text())
@@ -506,11 +509,12 @@ class GenerationTests(HelperCase):
         self.assertEqual(self.questions, 1)
         self.nothing()
         self.assertFalse(helper.retire())
-        device = self.device()                      # One question brings the permission back, as after every update.
-        device.renew = True
+        device = self.device()                      # Absent helper never auto-reinstalls without explicit consent.
         device.__enter__()
         device.close()
-        self.assertEqual((self.questions, helper.state()['state'], helper.outdated()), (2, 'ready', False))
+        self.assertEqual((self.questions, helper.state()['state'], helper.outdated()), (2, 'absent', False))
+        self.allow()                                # Explicit consent brings the permission back.
+        self.assertEqual((self.questions, helper.state()['state'], helper.outdated()), (3, 'ready', False))
         self.assertFalse(helper.retire())           # Of the same generation.
         self.assertEqual(helper.state()['state'], 'ready')
 
@@ -529,6 +533,108 @@ class GenerationTests(HelperCase):
         device.__enter__()
         device.close()
         self.assertEqual(helper.state()['state'], 'other')
+
+    def test_legacy_three_field_records_from_earlier_revisions_are_retired(self):
+        """Exact 3-field record & contract shapes emitted by revisions 63f4f146d and 64d466eff."""
+        base_contract = [host.PROTOCOL, list(host.PARTS), sorted(host.pins()),
+                         sorted(profile.Options.__dataclass_fields__), sorted(host.limits.OPTIONS)]
+        revisions = (
+            ('63f4f146d', hashlib.sha256(json.dumps([1, *base_contract]).encode()).hexdigest()),
+            ('64d466eff', hashlib.sha256(json.dumps(base_contract).encode()).hexdigest()),
+        )
+        for rev, legacy_contract in revisions:
+            with self.subTest(revision=rev):
+                self.allow()
+                legacy_raw = json.dumps(dict(owner=str(os.getuid()), version='4.8.0', contract=legacy_contract)).encode()
+                (self.here.folder / helper.RECORD).write_bytes(legacy_raw)
+                helper._heard[:] = None, None, 0.0
+                self.assertEqual(helper.state(), dict(state='old', works=False))
+                self.assertTrue(helper.outdated())
+                self.assertTrue(helper.outdated_mine())
+                device = self.device()
+                device.quiet = True
+                self.fails('helper_silent', device.__enter__)
+                self.assertTrue(helper.retire())
+                self.nothing()
+        # Another account's legacy record is cleared by `clear_away()` after the next elevated session.
+        self.allow()
+        other_legacy = json.dumps(dict(owner=str(os.getuid() + 1), version='4.8.0', contract=revisions[0][1])).encode()
+        (self.here.folder / helper.RECORD).write_bytes(other_legacy)
+        self.assertTrue(helper.outdated())
+        self.assertFalse(helper.outdated_mine())
+        helper.clear_away(self.here)
+        self.nothing()
+
+    def test_stale_connection_cannot_use_or_remove_reinstalled_same_version(self):
+        self.allow()
+        first_record = self.here.record()
+        self.assertIn('install', first_record)
+        self.here.remove()
+        self.allow()
+        second_record = self.here.record()
+        self.assertNotEqual(first_record['install'], second_record['install'])
+        # A stale LEAVE request bound to the first install ID must be refused under the lock.
+        self.fails('not_allowed', self.here.remove, expected=first_record)
+        self.assertEqual(helper.state()['state'], 'ready')
+        # `_talk` refuses SESSION for a legacy 3-field record directly.
+        legacy_raw = json.dumps(dict(owner=str(os.getuid()), version='4.8.0', contract=helper.contract())).encode()
+        (self.here.folder / helper.RECORD).write_bytes(legacy_raw)
+        fake_channel = mock.Mock()
+        fake_channel.receive.return_value = dict(helper=helper.GREETING, do=helper.SESSION)
+        with mock.patch.object(self.here, 'arrived', lambda *_: fake_channel):
+            self.assertEqual(helper._talk(mock.Mock(), self.here), 3)
+        fake_channel.send.assert_called_once_with(dict(fatal='not_allowed'))
+
+    def test_unfinished_install_is_busy_and_blocks_removal(self):
+        import threading
+        from proxy_workbench.desktop import profile as desktop_profile, removal
+        from proxy_workbench.unblock.service import undo
+        entered, release = threading.Event(), threading.Event()
+        real_rename = self.here._rename
+
+        def paused_rename(fresh):
+            entered.set()
+            release.wait(10)
+            return real_rename(fresh)
+
+        layout = desktop_profile.Layout(self.folder / 'data', self.folder / 'cache', self.folder / 'logs',
+                                        'environment', self.folder / 'data', '')
+        layout.data.mkdir(exist_ok=True)
+        with mock.patch.object(self.here, '_rename', paused_rename):
+            installer = threading.Thread(target=self.here.install, args=(str(os.getuid()),))
+            installer.start()
+            self.assertTrue(entered.wait(10))
+            try:
+                self.assertTrue(self.here.installing())
+                self.assertTrue(helper.busy())
+                self.assertNotEqual(helper.state()['state'], 'absent')
+                self.fails('device_busy', helper.forget, ask=self.ask)
+                self.assertEqual(undo._helper_now(), ('on', 'device_busy'))
+                erased = removal.Farewell(layout).erase()
+                self.assertEqual((erased['done'], erased['code']), (False, 'helper_left'))
+                self.assertTrue(self.here.exists())
+            finally:
+                release.set()
+                installer.join(10)
+        self.assertFalse(self.here.installing())
+        self.assertFalse(helper.busy())
+        self.assertEqual(helper.state()['state'], 'unsure')
+
+    def test_incompatible_contract_answer_never_marks_ready(self):
+        self.allow()
+        helper._heard[:] = None, None, 0.0
+        fake_channel = mock.Mock()
+        fake_channel.receive.return_value = dict(open=host.PROTOCOL, contract='f' * 64)
+        with mock.patch.object(helper, 'call', lambda *_: fake_channel):
+            self.assertFalse(helper.answers())
+        self.assertEqual(helper.state()['state'], 'silent')
+        # A `not_allowed` refusal from a previously-ready helper clears readiness as well.
+        helper._note(True)
+        self.assertEqual(helper.state()['state'], 'ready')
+        with mock.patch.object(helper, 'call', side_effect=UnblockError('not_allowed')):
+            with self.assertRaises(UnblockError):
+                helper.session()
+        self.assertEqual(helper.state()['state'], 'silent')
 
     def test_an_older_program_does_not_replace_a_newer_one(self):
         self.allow()
@@ -598,11 +704,17 @@ class FileTests(unittest.TestCase):
     def test_a_record_is_four_short_texts(self):
         good = dict(owner='501', version='4.8.0', contract='a', generation='2')
         self.assertEqual(helper._read_record(json.dumps(good).encode()), good)
+        with_install = dict(good, install='0123456789abcdef0123456789abcdef')
+        self.assertEqual(helper._read_record(json.dumps(with_install).encode()), with_install)
         self.assertEqual(helper._read_record(json.dumps(dict(good, more='1')).encode()), good)      # A later program may say more.
+        legacy = dict(owner='501', version='4.8.0', contract='a')
+        self.assertEqual(helper._read_record(json.dumps(legacy).encode()), dict(legacy, generation='0'))
         for wrong in (b'', b'[]', b'{}', b'[' * 100000, json.dumps(dict(good, more=1)).encode(), json.dumps({**good, **dict.fromkeys(map(str, range(30)), '')}).encode(),
                       json.dumps(dict(good, owner=501)).encode(), json.dumps(dict(good, version='1' * 300)).encode(),
-                      json.dumps(dict(good, generation='-1')).encode(), json.dumps(dict(good, generation='')).encode(),
-                      json.dumps(dict(owner='501', version='4.8.0', contract='a')).encode()):
+                      json.dumps(dict(good, generation='-1')).encode(), json.dumps(dict(good, generation='0')).encode(),
+                      json.dumps(dict(good, generation='')).encode(),
+                      json.dumps(dict(owner='501', version='4.8.0', contract='a', extra='1')).encode(),
+                      json.dumps(dict(owner='501', version='4.8.0')).encode()):
             self.assertIsNone(helper._read_record(wrong), wrong[:200])
 
     def test_wrong_words_end_at_once(self):
@@ -812,22 +924,32 @@ class WindowsRulesTests(unittest.TestCase):
         cases = ((image, image, 4, [('job', 99, 3)]), (image, r'C:\Windows\System32\services.exe', 4, []),
                  (image, image, 6, []), ('', '', 4, []))
         for own, outer, started, wanted in cases:
-            log = self.system({7: own, 3: outer}, {7: 5, 3: started})        # 6: a later program has got the number of the outer one.
-            here = self.windows.Windows()
-            with mock.patch.object(self.windows.windows, '_parents', lambda: {7: 3}), mock.patch.object(self.windows.os, 'getpid', lambda: 7):
-                here._later()
-            self.assertEqual([row for row in log if row[0] == 'job'], wanted, (own, outer, started))
-            line = next(row for row in log if type(row) is str)
-            self.assertNotIn('taskkill', line)
-            self.assertNotIn('/im', line)
-            self.assertIn(rf'if not exist "C:\Program Files\proxy-workbench-helper\{helper.RECORD}"', line)
-            self.assertIn(r'rd /s /q "C:\Program Files\proxy-workbench-helper"', line)
+            for rename_error in (False, True):
+                log = self.system({7: own, 3: outer}, {7: 5, 3: started})        # 6: a later program has got the number of the outer one.
+                here = self.windows.Windows()
+                side_effect = OSError('locked') if rename_error else None
+                with mock.patch.object(self.windows.windows, '_parents', lambda: {7: 3}), \
+                        mock.patch.object(self.windows.os, 'getpid', lambda: 7), \
+                        mock.patch.object(self.windows.os, 'rename', side_effect=side_effect) as rename:
+                    here._later()
+                rename.assert_called_once()
+                target = str(rename.call_args.args[1])
+                self.assertIn(r'.proxy-workbench-helper-gone-', target)
+                self.assertEqual([row for row in log if row[0] == 'job'], wanted, (own, outer, started, rename_error))
+                line = next(row for row in log if type(row) is str)
+                self.assertNotIn('taskkill', line)
+                self.assertNotIn('/im', line)
+                self.assertNotIn(r'rd /s /q "C:\Program Files\proxy-workbench-helper"', line)
+                self.assertIn(f'rd /s /q "{target}"', line)
+                if rename_error:
+                    self.assertIn(rf'if not exist "C:\Program Files\proxy-workbench-helper\{helper.RECORD}" ren', line)
 
     def test_windows_remove_unlinks_record_before_delayed_delete(self):
         order, here = [], self.windows.Windows()
         here._own = True
         with mock.patch.object(type(here), 'folder', PureWindowsPath(r'C:\Program Files\proxy-workbench-helper')), \
-                mock.patch.object(here, 'exists', lambda: True), mock.patch.object(here, 'idle', lambda: True), \
+                mock.patch.object(here, 'exists', lambda *_: True), \
+                mock.patch.object(here, 'reserved', lambda: __import__('contextlib').nullcontext()), \
                 mock.patch.object(self.windows.os, 'unlink', lambda path: order.append(('unlink', str(path)))), \
                 mock.patch.object(here, 'unregister', lambda: order.append(('unregister',))), \
                 mock.patch.object(here, '_later', lambda: order.append(('later',))):

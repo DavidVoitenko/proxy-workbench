@@ -158,6 +158,8 @@ def _developer_now(service=None):
 def _helper_now(service=None):
     """That of another account is his, and it stays."""
     from ..connection import elevated_helper
+    if elevated_helper.busy():
+        return 'on', 'device_busy'
     return ('off', None) if elevated_helper.state()['state'] in ('absent', 'other') else ('on', None)
 
 
@@ -388,6 +390,11 @@ async def undo_erase(service, job, agree):
     for row in steps:
         if row['step'] in ('connection', HELPER) and row['state'] != 'done':
             raise UnblockError(row['code'])
+    from ..connection import elevated_helper
+    if elevated_helper.busy():
+        raise UnblockError('device_busy')
+    if elevated_helper.state()['state'] not in ('absent', 'other'):
+        raise UnblockError('helper_left')
     deleted, left = await blocking(forget_passwords, service)
     farewell = removal.Farewell(host.layout, waiting=await blocking(_waiting, service),
                                 address=tuple(host.server.server_address[:2]))

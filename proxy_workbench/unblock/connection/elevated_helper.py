@@ -29,6 +29,7 @@ import socket
 import stat
 import subprocess
 import sys
+import threading
 import time
 
 from proxy_workbench.base.branding import PRODUCT_VERSION
@@ -70,18 +71,22 @@ def contract():
     return hashlib.sha256(json.dumps(agreed).encode()).hexdigest()
 
 
+_LEGACY_FACTS = ('owner', 'version', 'contract')
 _FACTS = ('owner', 'version', 'contract', 'generation')
+_OPTIONAL = ('install',)
+_LOCK = threading.Lock()
 
 
 def _record(owner):
-    return json.dumps(dict(owner=owner, version=PRODUCT_VERSION, contract=contract(), generation=str(GENERATION))).encode()
+    return json.dumps(dict(owner=owner, version=PRODUCT_VERSION, contract=contract(), generation=str(GENERATION),
+                           install=secrets.token_hex(16))).encode()
 
 
 def _read_record(raw):
-    """The four facts, or None for anything unexpected.
+    """The record facts, or None for anything unexpected.
 
-    Any later program reads them here to learn whom it has in front of it: a helper that says the same as `contract` may be
-    used, one of an earlier generation has to go, and one of a later one is left alone. A later helper may tell more than that.
+    A three-field record from revisions before generation numbers is read strictly as generation `'0'` so it can be
+    recognized as outdated and retired safely; it can never open a session. Any later helper may tell more than the core facts.
     """
     try:
         found = json.loads(raw)
@@ -89,8 +94,15 @@ def _read_record(raw):
         return None
     if type(found) is not dict or len(found) > 20 or not all(type(value) is str and len(value) <= 200 for value in found.values()):
         return None
-    found = {name: found.get(name) for name in _FACTS}
-    return found if None not in found.values() and re.fullmatch('[0-9]{1,6}', found['generation'], re.A) else None
+    if found.keys() == set(_LEGACY_FACTS):
+        return {**found, 'generation': '0'}
+    record = {name: found.get(name) for name in _FACTS}
+    if None in record.values() or not re.fullmatch('[1-9][0-9]{0,5}', record['generation'], re.A):
+        return None
+    for name in _OPTIONAL:
+        if name in found:
+            record[name] = found[name]
+    return record
 
 
 def closed(path, root=0):
@@ -337,35 +349,59 @@ class Place:
     #: What an administrator types to take it away without this program.
     commands = ()
 
+    def _staging(self, keep=None):
+        """Unfinished installation folders beside the helper folder."""
+        with suppress(OSError, AttributeError):
+            return [path for path in self.folder.parent.glob(f'.{self.folder.name}-new-*') if path != keep]
+        return []
+
+    def installing(self):
+        return bool(self._staging())
+
+    @contextmanager
+    def _hold_staging(self, fresh):
+        yield
+
+    @staticmethod
+    def _staging_locked(path):
+        return False
+
+    @contextmanager
+    def reserved(self):
+        yield
+
     def install(self, owner):
         """Only when the new one starts does the old one go, and a failure leaves nothing half done."""
-        self.asker, before = owner, self.record()
-        if before is not None and int(before['generation']) > GENERATION:
-            raise UnblockError('helper_newer')      # It knows about faults that this program still has.
-        if self.exists() and not self.idle():
-            raise UnblockError('device_busy')       # Its own session runs from the files that would be replaced.
-        parent = self._parent()
-        fresh = parent / f'.{self.folder.name}-{secrets.token_hex(8)}'
-        self._closed_folder(fresh)
-        try:
-            words = self.fill(fresh)
-            os.mkdir(fresh / TEMP, 0o700)
-            _write(fresh / RECORD, _record(owner))
-            os.chmod(fresh, 0o755)
-            self._tidy(fresh)
-            self._try([word.replace(str(self.folder), str(fresh)) for word in words], fresh)
-            self.remove(keep=fresh)
-            self._rename(fresh)
-        except BaseException:
-            self._delete(fresh)
-            raise
-        try:
-            self._tidy(self.folder)
-            self.register(owner, words)
-        except BaseException:
-            with suppress(Exception):
-                self.remove()
-            raise
+        if any(self._staging_locked(path) for path in self._staging()):
+            raise UnblockError('device_busy')
+        had_existing = self.exists()
+        with self.reserved() if had_existing else nullcontext():
+            self.asker, before = owner, self.record()
+            if before is not None and int(before['generation']) > GENERATION:
+                raise UnblockError('helper_newer')      # It knows about faults that this program still has.
+            parent = self._parent()
+            fresh = parent / f'.{self.folder.name}-new-{secrets.token_hex(8)}'
+            self._closed_folder(fresh)
+            with self._hold_staging(fresh):
+                try:
+                    words = self.fill(fresh)
+                    os.mkdir(fresh / TEMP, 0o700)
+                    _write(fresh / RECORD, _record(owner))
+                    os.chmod(fresh, 0o755)
+                    self._tidy(fresh)
+                    self._try([word.replace(str(self.folder), str(fresh)) for word in words], fresh)
+                    self.remove(keep=fresh, locked=had_existing)
+                    self._rename(fresh)
+                except BaseException:
+                    self._delete(fresh)
+                    raise
+                try:
+                    self._tidy(self.folder)
+                    self.register(owner, words)
+                except BaseException:
+                    with suppress(Exception):
+                        self.remove(locked=had_existing)
+                    raise
 
     def _rename(self, fresh):
         os.rename(fresh, self.folder)
@@ -443,8 +479,8 @@ class Unix(Place):
         """The account that asks for the installation."""
         return None if self.asker is None else int(self.asker)
 
-    def exists(self):
-        return any(os.path.lexists(path) for path in (self.folder, *self.places))
+    def exists(self, keep=None):
+        return any(os.path.lexists(path) for path in (self.folder, *self.places)) or bool(self._staging(keep))
 
     def listening(self):
         """Whether the system holds the socket of the helper."""
@@ -542,18 +578,53 @@ class Unix(Place):
                 os.rmdir(folder)
             os.close(descriptor)
 
-    def remove(self, keep=None):
+    @contextmanager
+    def _hold_staging(self, fresh):
+        """Mark the staging directory as owned by a live installer so concurrent removal sees `device_busy`."""
+        import fcntl
+        descriptor = os.open(fresh, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        try:
+            fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            yield
+        except BlockingIOError:
+            raise UnblockError('device_busy') from None
+        finally:
+            os.close(descriptor)
+
+    @staticmethod
+    def _staging_locked(path):
+        import fcntl
+        try:
+            descriptor = os.open(path, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        except OSError:
+            return False
+        try:
+            fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return False
+        except BlockingIOError:
+            return True
+        finally:
+            os.close(descriptor)
+
+    def remove(self, keep=None, *, locked=False, expected=None):
         """Take it away and look again. The last step may end this very process, when the helper itself does it.
 
         Whoever has connected before finds no record any more when his session wants to begin, see `_talk`.
         """
-        with self.reserved() if self.exists() else nullcontext():   # Without a helper the session belongs to a question.
+        if any(self._staging_locked(path) for path in self._staging(keep)):
+            raise UnblockError('device_busy')
+        guard = nullcontext() if locked else self.reserved() if self.exists(keep) or expected is not None else nullcontext()
+        with guard:   # Without a helper the session belongs to a question.
+            if any(self._staging_locked(path) for path in self._staging(keep)):
+                raise UnblockError('device_busy')
+            if expected is not None and self.record() != expected:
+                raise UnblockError('not_allowed')
             with suppress(OSError):
                 os.unlink(self.folder / RECORD)
             self._delete(self.folder)
         self._leftovers(keep)
         self.unregister()
-        if self.exists() or self.listening():
+        if self.exists(keep) or self.listening():
             raise UnblockError('helper_left')
 
     # The conversation.
@@ -774,14 +845,57 @@ def state():
     return dict(state='unsure' if answered is None else 'ready' if answered else 'silent', works=works)
 
 
+@contextmanager
+def _lifecycle():
+    """Serialize in-process install, revoke and retire operations."""
+    if not _LOCK.acquire(blocking=False):
+        raise UnblockError('device_busy')
+    try:
+        yield
+    finally:
+        _LOCK.release()
+
+
+def busy():
+    """Whether an install, revoke or retire is currently in progress or staged."""
+    return _LOCK.locked() or place().installing()
+
+
 def outdated(here=None):
     """Whether a helper of an earlier generation lies here, one with a fault that this program knows about."""
     found = (here or place()).record()
     return found is not None and int(found['generation']) < GENERATION
 
 
+def outdated_mine(here=None):
+    """Whether an outdated helper belonging to this account is still on the computer."""
+    here = here or place()
+    found = here.record()
+    return found is not None and int(found['generation']) < GENERATION and found['owner'] == here.user()
+
+
+def _allowed():
+    """Single switch controlling whether the lasting helper feature is enabled."""
+    try:
+        from ..service import stay
+        return bool(stay.ALLOWED)
+    except ModuleNotFoundError:
+        import ast
+        try:
+            source = (Path(__file__).resolve().parents[1] / 'service' / 'stay.py').read_text('utf-8')
+            for node in ast.parse(source).body:
+                if isinstance(node, ast.Assign) and any(
+                        isinstance(target, ast.Name) and target.id == 'ALLOWED' for target in node.targets):
+                    return bool(ast.literal_eval(node.value))
+        except (OSError, SyntaxError, ValueError):
+            pass
+        return False
+
+
 def problem():
     """Why the helper cannot be offered here, as a code, or None."""
+    if not _allowed():
+        return 'helper_not_needed'
     from . import elevated
     if (found := elevated.available()) is None or found['how'] == 'direct':
         return 'helper_not_needed'
@@ -813,7 +927,7 @@ def heard(channel, word, seconds, silent='helper_silent'):
 
 
 @contextmanager
-def spoken(word, answer, seconds):
+def spoken(word, answer, seconds, *, check=None):
     """One conversation with the helper: its channel and its first answer. Whether it has answered is remembered for `state`."""
     try:
         channel = call(word, seconds)
@@ -823,10 +937,11 @@ def spoken(word, answer, seconds):
             channel.close()
             raise
     except UnblockError as exc:
-        if exc.code == 'helper_silent':             # Any other word is an answer.
+        if exc.code in ('helper_silent', 'not_allowed'):
             _note(False)
         raise
-    _note(True)
+    ok = True if check is None else bool(check(first))
+    _note(ok)
     yield channel, first
 
 
@@ -838,7 +953,8 @@ def session():
 
 def answers(seconds=WAKE):
     """Whether the helper really starts and answers this account."""
-    with suppress(UnblockError), spoken(LOOK, 'open', seconds) as (channel, first):
+    with suppress(UnblockError), spoken(LOOK, 'open', seconds,
+                                        check=lambda first: first.get('contract') == contract()) as (channel, first):
         channel.close()
         return first.get('contract') == contract()
     return False
@@ -846,14 +962,17 @@ def answers(seconds=WAKE):
 
 def allow(cancelled=lambda: False, ask=None):
     """Install or renew it. The system asks the person, and nothing has changed until then."""
+    if not _allowed():
+        raise UnblockError('helper_not_needed')
     from . import elevated
     if code := problem():
         raise UnblockError(code)
-    if state()['state'] == 'newer':
-        raise UnblockError('helper_newer')
-    elevated.errand(STAY, cancelled, ask)
-    if not answers():
-        raise UnblockError('helper_silent')
+    with _lifecycle():
+        if state()['state'] == 'newer':
+            raise UnblockError('helper_newer')
+        elevated.errand(STAY, cancelled, ask)
+        if not answers():
+            raise UnblockError('helper_silent')
 
 
 def _leaves():
@@ -876,24 +995,33 @@ def _leaves():
 def forget(cancelled=lambda: False, ask=None):
     """Take it away, with a question only when it does not go by itself."""
     from . import elevated
-    if (found := state()['state']) == 'absent' or found not in ('other', 'broken') and _leaves():
-        return
-    elevated.errand(LEAVE, cancelled, ask)
-    if state()['state'] != 'absent':
-        raise UnblockError('helper_left')
+    with _lifecycle():
+        here = place()
+        if here.installing():
+            raise UnblockError('device_busy')
+        if (found := state()['state']) == 'absent' or found not in ('other', 'broken') and _leaves():
+            return
+        elevated.errand(LEAVE, cancelled, ask)
+        if state()['state'] != 'absent' or here.installing():
+            raise UnblockError('helper_left')
 
 
 def retire():
     """Send a helper with a known fault away as soon as the repaired program runs, without a question and without waiting for
     the next connection. Returns whether it has gone. That of another account goes with the next question, see `clear_away`.
     """
-    here = place()
-    found = here.record()
-    if not outdated(here) or found['owner'] != here.user():
+    if not _LOCK.acquire(blocking=False):
         return False
-    with suppress(UnblockError):
-        return _leaves()
-    return False
+    try:
+        here = place()
+        found = here.record()
+        if not outdated(here) or found['owner'] != here.user():
+            return False
+        with suppress(UnblockError):
+            return _leaves()
+        return False
+    finally:
+        _LOCK.release()
 
 
 def clear_away(here=None):
@@ -954,10 +1082,15 @@ def _talk(session, here):
     except UnblockError:
         return 3
     if first['do'] == SESSION:
+        if int(found['generation']) != GENERATION or found['contract'] != contract():
+            with suppress(EOFError):
+                channel.send(dict(fatal='not_allowed'))
+            channel.end()
+            return 3
         return host.converse(session, channel, lambda: here.record() == found)
     try:
         if first['do'] == LEAVE:
-            here.remove()
+            here.remove(expected=found)
             channel.send(dict(done=host.PROTOCOL))
         else:
             channel.send(dict(open=host.PROTOCOL, contract=contract()))
@@ -975,6 +1108,8 @@ def _talk(session, here):
 def main(argv, session=None, here=None):
     """`helper` from the system, `stay` or `leave` with the words of `elevated_host.main`, `check` after copying."""
     here, (word, *rest) = here or place(), argv
+    if word == STAY and not _allowed():
+        return 3
     if word in (STAY, LEAVE):
         return _change(word, rest, session or host._host(), here)
     if rest:
