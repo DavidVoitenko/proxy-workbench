@@ -403,6 +403,20 @@
       "purpose": "blocked",
       "nodes": 4014,
       "late": true
+    },
+    {
+      "id": "nirevil-vless",
+      "url": "https://raw.githubusercontent.com/NiREvil/vless/main/sub/SSTime",
+      "format": "links",
+      "homepage": "https://github.com/NiREvil/vless",
+      "checked": "2027-01-02",
+      "mirrors": [
+        "https://cdn.jsdelivr.net/gh/NiREvil/vless@main/sub/SSTime"
+      ],
+      "region": "any",
+      "purpose": "blocked",
+      "nodes": 1940,
+      "late": true
     }
   ],
   "licenses": {
@@ -420,6 +434,7 @@
     "morpheus-verified": {"spdx": "MIT", "url": "https://github.com/morpheusadam/v2ray-config/blob/main/LICENSE"},
     "barry-far-sub1": {"spdx": "MIT", "url": "https://github.com/barry-far/V2ray-Config/blob/main/LICENSE"},
     "hamedcode-vless": {"spdx": "GPL-3.0", "url": "https://github.com/hamedcode/port-based-v2ray-configs/blob/main/LICENSE"},
+    "nirevil-vless": {"spdx": "GPL-3.0", "url": "https://github.com/NiREvil/vless/blob/main/LICENSE"},
     "metafetch": {"spdx": "MIT", "url": "https://github.com/lanzm/MetaFetch/blob/master/LICENSE"},
     "freedom-v2ray": {"spdx": "MIT", "url": "https://github.com/MahanKenway/Freedom-V2Ray/blob/main/LICENSE"}
   },
