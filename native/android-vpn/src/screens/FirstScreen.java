@@ -38,7 +38,7 @@ public final class FirstScreen extends Screen {
     private void card(String icon,boolean others,String permission) {
         Button button = ui.button(page,others ? Face.word("way_fast") : t("safe_own_only"),others ? Ui.PRIMARY : Ui.SECONDARY,() -> {
             if (app.top() != this || !app.readable()) return;
-            if (!app.idle()) { app.home(t("error_busy"),Ui.WAIT); return; }
+            if (site == null && !app.idle() || app.starting()) { app.home(t("error_busy"),Ui.WAIT); return; } // a site is looked for beside a connection too
             boolean first = !Model.asked(app);
             app.home("",Ui.IDLE);
             if (site != null) {
