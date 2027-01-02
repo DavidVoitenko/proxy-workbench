@@ -1097,6 +1097,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Cần có máy chủ đang hoạt động để chia sẻ. Không thể chia sẻ ở chế độ bỏ qua trực tiếp.
 - Chưa có thiết bị nào được phép trong phiên này.
 - Không có ứng dụng nào ở đây mở được liên kết này. Hãy quét mã bằng điện thoại hoặc nhập địa chỉ.
+- Android keeps this app away from devices in your Wi-Fi. Open the app settings, then Permissions → Nearby devices → Allow. The VPN works without it.
 
 <a id="android-cable"></a>
 
@@ -1115,6 +1116,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Địa chỉ phải bắt đầu bằng https:// và dẫn đến một thư mục.
 - Phiên bản mới hơn từ nhà phát triển. Chữ ký hợp lệ.
 - Ứng dụng khác. Không rõ ai đã tạo ứng dụng này.
+- The file needs … of free space on this device.
 
 <a id="android-files"></a>
 
@@ -1129,6 +1131,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Không thể lưu. Hãy kiểm tra dung lượng trống trên điện thoại.
 - Tệp này thuộc ứng dụng khác. Hãy xin liên kết thông thường.
 - Chọn nội dung muốn chia sẻ: máy chủ hoặc ứng dụng.
+- The picture was not saved. Check the free space and try again.
 - Không lưu được. Hãy kiểm tra dung lượng trống.
 - Còn rất ít dung lượng trống (…).
 - Dung lượng trống sắp hết (…).

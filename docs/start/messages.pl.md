@@ -1097,6 +1097,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Do udostępniania potrzebny jest aktywny serwer. Tryb bez serwera nie działa.
 - W tej sesji nie ma jeszcze dozwolonych urządzeń.
 - Żadna aplikacja tutaj nie otworzy tego linku. Zeskanuj kod telefonem lub wpisz adres.
+- Android keeps this app away from devices in your Wi-Fi. Open the app settings, then Permissions → Nearby devices → Allow. The VPN works without it.
 
 <a id="android-cable"></a>
 
@@ -1115,6 +1116,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Adres musi zaczynać się od https:// i prowadzić do folderu.
 - Nowsza wersja od twórców. Podpis się zgadza.
 - Inna aplikacja. Nie wiadomo, kto ją zrobił.
+- The file needs … of free space on this device.
 
 <a id="android-files"></a>
 
@@ -1129,6 +1131,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Nie udało się zapisać. Sprawdź, czy telefon ma wolne miejsce.
 - To plik innego programu. Poproś o zwykły link.
 - Wybierz, co przekazać: serwery czy aplikację.
+- The picture was not saved. Check the free space and try again.
 - Nie udało się zapisać. Sprawdź wolne miejsce.
 - Zostało bardzo mało wolnego miejsca (…).
 - Zaczyna brakować wolnego miejsca (…).

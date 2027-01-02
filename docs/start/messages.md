@@ -1098,6 +1098,7 @@ Find the words that you see. Next to them is what to do.
 - Sharing needs an active server. Direct bypass mode cannot share.
 - No devices allowed in this session yet.
 - No app here can open this link. Scan the code with your phone or type the address.
+- Android keeps this app away from devices in your Wi-Fi. Open the app settings, then Permissions → Nearby devices → Allow. The VPN works without it.
 
 <a id="android-cable"></a>
 
@@ -1116,6 +1117,7 @@ Find the words that you see. Next to them is what to do.
 - The address must start with https:// and lead to a folder.
 - A newer version from the developers. The signature is right.
 - Another app. Nobody here knows who made it.
+- The file needs … of free space on this device.
 
 <a id="android-files"></a>
 
@@ -1130,6 +1132,7 @@ Find the words that you see. Next to them is what to do.
 - Could not save. Check that the phone has free space.
 - This file belongs to another program. Ask for an ordinary link.
 - Choose what to share: servers or the app.
+- The picture was not saved. Check the free space and try again.
 - Could not save. Check the free space.
 - Very little free space left (…).
 - Free space is getting low (…).

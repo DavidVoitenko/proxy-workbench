@@ -269,7 +269,8 @@
  "devices": [
   "beside_need_server",
   "beside_allowed_empty",
-  "links_closed_tv"
+  "links_closed_tv",
+  "home_network_closed"
  ],
  "cable": [
   "apk_damaged",
@@ -282,7 +283,8 @@
   "update_gone",
   "update_bad_mirror",
   "apk_newer",
-  "apk_other"
+  "apk_other",
+  "give_other_full"
  ],
  "files": [
   "error_file",
@@ -292,6 +294,7 @@
   "error_storage",
   "error_other_app",
   "error_nothing_to_share",
+  "card_not_saved",
   "trouble_no_space",
   "health_msg_space_critical",
   "health_msg_space_low",

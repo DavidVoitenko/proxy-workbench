@@ -1098,6 +1098,7 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 - Ulashish uchun faol server kerak. Serverni chetlab o‘tish rejimida ulashib bo‘lmaydi.
 - Bu seansda hali hech bir qurilmaga ruxsat berilmadi.
 - Bu yerda havolani ochadigan ilova yo‘q. Kodni telefon bilan skanerlang yoki manzilni yozing.
+- Android keeps this app away from devices in your Wi-Fi. Open the app settings, then Permissions → Nearby devices → Allow. The VPN works without it.
 
 <a id="android-cable"></a>
 
@@ -1116,6 +1117,7 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 - Manzil https:// bilan boshlanib, papkaga olib borishi kerak.
 - Dasturchilarning yangiroq versiyasi. Imzosi to‘g‘ri.
 - Boshqa ilova. Uni kim yaratgani noma’lum.
+- The file needs … of free space on this device.
 
 <a id="android-files"></a>
 
@@ -1130,6 +1132,7 @@ Ko‘rayotgan so‘zlaringizni toping. Yonida nima qilish kerakligi yozilgan.
 - Saqlab bo‘lmadi. Telefonda bo‘sh joy borligini tekshiring.
 - Bu fayl boshqa dasturga tegishli. Oddiy havola so‘rang.
 - Nimani ulashishni tanlang: serverlarnimi yoki ilovanimi?
+- The picture was not saved. Check the free space and try again.
 - Saqlab bo‘lmadi. Bo‘sh joyni tekshiring.
 - Bo‘sh joy juda kam (…).
 - Bo‘sh joy kamayib boryapti (…).

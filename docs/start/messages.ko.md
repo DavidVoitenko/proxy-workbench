@@ -1098,6 +1098,7 @@ order: 1.7
 - 공유하려면 연결된 서버가 필요해요. 서버 없이 연결하면 공유할 수 없어요.
 - 이 세션에서 허용한 기기가 아직 없어요.
 - 이 링크를 열 수 있는 앱이 없습니다. 휴대폰으로 코드를 스캔하거나 주소를 입력하세요.
+- Android keeps this app away from devices in your Wi-Fi. Open the app settings, then Permissions → Nearby devices → Allow. The VPN works without it.
 
 <a id="android-cable"></a>
 
@@ -1116,6 +1117,7 @@ order: 1.7
 - 주소는 https://로 시작하고 폴더를 가리켜야 해요.
 - 개발자가 만든 새 버전이에요. 서명이 올바릅니다.
 - 다른 앱이에요. 만든 사람을 알 수 없어요.
+- The file needs … of free space on this device.
 
 <a id="android-files"></a>
 
@@ -1130,6 +1132,7 @@ order: 1.7
 - 저장하지 못했어요. 휴대전화의 여유 공간을 확인하세요.
 - 다른 프로그램의 파일이에요. 일반 링크를 요청하세요.
 - 공유할 항목을 선택하세요: 서버 또는 앱.
+- The picture was not saved. Check the free space and try again.
 - 저장하지 못했어요. 여유 공간을 확인하세요.
 - 남은 저장 공간이 거의 없어요 (…).
 - 남은 저장 공간이 부족해지고 있어요 (…).

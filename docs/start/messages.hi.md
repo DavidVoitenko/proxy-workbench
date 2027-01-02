@@ -1100,6 +1100,7 @@ order: 1.7
 - साझा करने के लिए चालू सर्वर चाहिए। सीधे बायपास मोड में साझा नहीं कर सकते।
 - इस सत्र में अभी कोई डिवाइस मंज़ूर नहीं है।
 - यहाँ कोई ऐप यह लिंक नहीं खोल सकता। कोड को फ़ोन से स्कैन करें या पता टाइप करें।
+- Android keeps this app away from devices in your Wi-Fi. Open the app settings, then Permissions → Nearby devices → Allow. The VPN works without it.
 
 <a id="android-cable"></a>
 
@@ -1118,6 +1119,7 @@ order: 1.7
 - पता https:// से शुरू होकर किसी फ़ोल्डर पर जाना चाहिए।
 - डेवलपर का नया वर्शन। सिग्नेचर सही है।
 - यह कोई दूसरा ऐप है। पता नहीं इसे किसने बनाया।
+- The file needs … of free space on this device.
 
 <a id="android-files"></a>
 
@@ -1132,6 +1134,7 @@ order: 1.7
 - सेव नहीं हुआ। फ़ोन में खाली जगह जाँचें।
 - यह किसी दूसरे प्रोग्राम की फ़ाइल है। साधारण लिंक माँगें।
 - चुनें कि क्या भेजना है: सर्वर या ऐप।
+- The picture was not saved. Check the free space and try again.
 - सेव नहीं हुआ। खाली जगह जाँचें।
 - बहुत कम जगह बची है (…)।
 - खाली जगह कम हो रही है (…)।

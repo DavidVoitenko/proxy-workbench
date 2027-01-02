@@ -1098,6 +1098,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Il faut un serveur actif pour partager le VPN. Le mode direct ne le permet pas.
 - Aucun appareil autorisé pour cette session.
 - Aucune appli ici ne peut ouvrir ce lien. Scannez le code avec votre téléphone ou saisissez l’adresse.
+- Android keeps this app away from devices in your Wi-Fi. Open the app settings, then Permissions → Nearby devices → Allow. The VPN works without it.
 
 <a id="android-cable"></a>
 
@@ -1116,6 +1117,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - L’adresse doit commencer par https:// et mener à un dossier.
 - Une version plus récente des développeurs. La signature est correcte.
 - Une autre application. On ne sait pas qui l’a faite.
+- The file needs … of free space on this device.
 
 <a id="android-files"></a>
 
@@ -1130,6 +1132,7 @@ Cherchez les mots que vous voyez. La marche à suivre est juste à côté.
 - Enregistrement impossible. Vérifiez qu’il reste de la place sur le téléphone.
 - Ce fichier vient d’un autre programme. Demandez un lien ordinaire.
 - Choisissez quoi partager : des serveurs ou l’application.
+- The picture was not saved. Check the free space and try again.
 - Enregistrement impossible. Vérifiez l’espace libre.
 - Il reste très peu d’espace libre (…).
 - L’espace libre commence à manquer (…).

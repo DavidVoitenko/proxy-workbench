@@ -1100,6 +1100,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Perlu server aktif untuk berbagi. Mode sambungan langsung tidak bisa berbagi.
 - Belum ada perangkat yang diizinkan dalam sesi ini.
 - Tidak ada aplikasi di sini yang bisa membuka tautan ini. Pindai kode dengan ponsel atau ketik alamatnya.
+- Android keeps this app away from devices in your Wi-Fi. Open the app settings, then Permissions → Nearby devices → Allow. The VPN works without it.
 
 <a id="android-cable"></a>
 
@@ -1118,6 +1119,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Alamat harus diawali https:// dan mengarah ke folder.
 - Versi dari pengembang yang lebih baru. Tanda tangannya cocok.
 - Aplikasi lain. Kami tidak tahu siapa pembuatnya.
+- The file needs … of free space on this device.
 
 <a id="android-files"></a>
 
@@ -1132,6 +1134,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Tidak dapat menyimpan. Pastikan ruang penyimpanan ponsel cukup.
 - File ini milik program lain. Minta tautan biasa.
 - Pilih yang ingin dibagikan: server atau aplikasi.
+- The picture was not saved. Check the free space and try again.
 - Tidak dapat menyimpan. Periksa ruang penyimpanan yang tersedia.
 - Ruang kosong hampir habis (…).
 - Ruang kosong mulai sedikit (…).

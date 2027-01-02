@@ -1098,6 +1098,7 @@ order: 1.7
 - 共享需要已连接的服务器。直连模式无法共享。
 - 此会话中还没有允许任何设备。
 - 此设备上没有可打开该链接的应用。请用手机扫描二维码，或输入地址。
+- Android keeps this app away from devices in your Wi-Fi. Open the app settings, then Permissions → Nearby devices → Allow. The VPN works without it.
 
 <a id="android-cable"></a>
 
@@ -1116,6 +1117,7 @@ order: 1.7
 - 地址必须以 https:// 开头并指向文件夹。
 - 来自开发者的新版本，签名正确。
 - 其他应用，来源不明。
+- The file needs … of free space on this device.
 
 <a id="android-files"></a>
 
@@ -1130,6 +1132,7 @@ order: 1.7
 - 无法保存。请检查手机是否有可用空间。
 - 这是其他程序的文件。请索取普通链接。
 - 请选择要分享的内容：服务器或应用。
+- The picture was not saved. Check the free space and try again.
 - 无法保存。请检查可用空间。
 - 剩余可用空间很少（…）。
 - 可用空间快不够了（…）。
