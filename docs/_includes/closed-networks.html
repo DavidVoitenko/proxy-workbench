@@ -1,0 +1,66 @@
+{%- comment -%} What opens which network, as the laboratory has seen it: packaging/closed_networks. The table is docs/_data/closed_networks.json. {%- endcomment -%}
+{%- assign lab = p.lab | default: site.data.networks.en.lab -%}
+{%- assign seen = site.data.closed_networks -%}
+{%- assign order = "open,names-and-freeze,names-and-freeze-mobile,reassembling,reassembling-hard,entropy-and-poison" | split: "," -%}
+{%- assign cases = "all,closed,own,none" | split: "," -%}
+<section class="block net-lab" id="laboratory" aria-labelledby="net-lab-title">
+  <h2 id="net-lab-title">{{ lab.heading }}</h2>
+  <p class="lead">{{ lab.lead }}</p>
+  <div class="caution" role="note"><p>{{ lab.note }}</p></div>
+  <table class="stacking net-table">
+    <thead>
+      <tr>
+        <th scope="col">{{ lab.col_network }}</th>
+        {%- for case in cases %}
+        <th scope="col">{{ lab.cases[case] }}</th>
+        {%- endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {%- for id in order %}
+      {%- assign apps = seen.presses[id] %}
+      <tr>
+        <th scope="row">{{ lab.networks[id].name }}<span class="net-sub">{{ lab.networks[id].about }}</span></th>
+        {%- for case in cases %}
+        <td data-label="{{ lab.cases[case] | escape }}">
+          {%- assign computer = apps["computer-with-core"][case] -%}{%- assign phone = apps.phone[case] -%}
+          <span class="net-badge is-{% if computer.opens == "yes" %}works{% elsif computer.opens == "partly" %}unstable{% else %}fails{% endif %}">{{ lab.computer }}: {% if computer.opens == "yes" %}{{ lab.opens }}{% elsif computer.opens == "partly" %}{{ lab.partly }}{% else %}{{ lab.closed }}{% endif %}</span>
+          <span class="net-sub"></span>
+          <span class="net-badge is-{% if phone.opens == "yes" %}works{% elsif phone.opens == "partly" %}unstable{% else %}fails{% endif %}">{{ lab.phone }}: {% if phone.opens == "yes" %}{{ lab.opens }}{% elsif phone.opens == "partly" %}{{ lab.partly }}{% else %}{{ lab.closed }}{% endif %}</span>
+        </td>
+        {%- endfor %}
+      </tr>
+      {%- endfor %}
+    </tbody>
+  </table>
+  <details class="net-kinds">
+    <summary>{{ lab.kinds_heading }}</summary>
+    <p>{{ lab.kinds_lead }}</p>
+    <table class="stacking net-table">
+      <thead>
+        <tr>
+          <th scope="col">{{ lab.col_kind }}</th>
+          {%- for id in order %}{% unless id == "open" %}
+          <th scope="col">{{ lab.networks[id].name }}</th>
+          {%- endunless %}{% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {%- for kind in seen.kinds.open %}
+        {%- assign parts = kind[0] | split: " · " %}
+        {%- assign name = lab.kinds[parts[0]] %}
+        {%- if parts[1] == "rare" and name and kind[1] == "yes" %}
+        <tr>
+          <th scope="row">{{ name }}</th>
+          {%- for id in order %}{% unless id == "open" %}
+          {%- assign passes = seen.kinds[id][kind[0]] %}
+          <td data-label="{{ lab.networks[id].name | escape }}">{% if passes == "yes" %}{{ lab.opens }}{% elsif passes == "cut" or passes == "chance" %}{{ lab.partly }}{% else %}{{ lab.closed }}{% endif %}</td>
+          {%- endunless %}{% endfor %}
+        </tr>
+        {%- endif %}
+        {%- endfor %}
+      </tbody>
+    </table>
+  </details>
+  <p class="small net-help">{{ lab.date }} <time datetime="{{ seen.date }}">{{ seen.date }}</time>. <a href="{{ repo }}/blob/main/packaging/closed_networks/README.md">{{ lab.more }}</a></p>
+</section>

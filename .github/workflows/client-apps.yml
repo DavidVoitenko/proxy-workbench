@@ -5,7 +5,8 @@ name: Our keys in other applications
 # picture: packaging/client_apps/README.md. Nothing is published, and no application gets anything of a real person.
 on:
   schedule:
-    - cron: '52 5 * * *'
+    - cron: '52 5 * * *'       # the profile for iPhone
+    - cron: '17 6 * * 4'       # the other applications
   push:
     branches:
       - ci/client-apps
@@ -63,3 +64,89 @@ jobs:
           set -o pipefail
           python packaging/client_apps/iphone.py --releases "$RUNNER_TEMP/releases.json" --published "$RUNNER_TEMP/published" \
             --work "$RUNNER_TEMP/iphone" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  computers:
+    name: An own server in sing-box, Xray and Mihomo / ${{ matrix.system }}
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 30
+    if: github.event_name != 'schedule' || github.event.schedule == '17 6 * * 4'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {system: linux, machine: ubuntu-24.04}
+          - {system: windows, machine: windows-2025}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.13'
+      - run: python -m pip install --requirement requirements.txt opencv-python-headless==5.1.0.95 numpy==2.6.0
+      - name: Make another machine for the server
+        if: matrix.system == 'linux'
+        run: packaging/client_apps/own_server.sh "$RUNNER_TEMP/server"
+      - name: Install the server with our command and give its keys to the programs
+        shell: bash
+        env:
+          SYSTEM: ${{ matrix.system }}
+        run: |
+          set -o pipefail
+          work=$(python -c 'import os, pathlib; print(pathlib.Path(os.environ["RUNNER_TEMP"]).as_posix())')
+          python packaging/client_apps/cores.py --system "$SYSTEM" --server "$work/server" --work "$work/apps" --out "$work/$SYSTEM.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: apps-${{ matrix.system }}
+          path: ${{ runner.temp }}/${{ matrix.system }}.json
+          retention-days: 30
+
+  phone:
+    name: An own server in v2rayNG, sing-box and Hiddify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    if: github.event_name != 'schedule' || github.event.schedule == '17 6 * * 4'
+    env:
+      SDK: /usr/local/lib/android/sdk
+      SERIAL: emulator-5554
+      ANDROID_AVD_HOME: /tmp/avd
+      IMAGE: 'system-images;android-35;google_apis;x86_64'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.13'
+      - run: python -m pip install --requirement requirements.txt opencv-python-headless==5.1.0.95 numpy==2.6.0
+      - name: Allow the emulator to use the processor directly
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Make another machine for the server
+        run: packaging/client_apps/own_server.sh "$RUNNER_TEMP/server"
+      - name: Get the image and start the phone
+        run: |
+          set -eu
+          tools="$SDK/cmdline-tools/latest/bin"
+          mkdir -p "$ANDROID_AVD_HOME"
+          "$tools/sdkmanager" --install emulator platform-tools "$IMAGE" > /dev/null
+          echo no | "$tools/avdmanager" create avd --name walk --package "$IMAGE" --device pixel
+          export PATH="$SDK/platform-tools:$SDK/emulator:$PATH"
+          echo "$SDK/platform-tools" >> "$GITHUB_PATH"
+          native/android-vpn/tests/device/boot.sh "$SERIAL" swangle_indirect 4096
+      - name: Give the keys to the applications and open a page
+        shell: bash
+        run: |
+          set -o pipefail
+          python packaging/client_apps/phone.py --server "$RUNNER_TEMP/server" --work "$RUNNER_TEMP/apps" --out "$RUNNER_TEMP/android.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: apps-android
+          path: |
+            ${{ runner.temp }}/android.json
+            ${{ runner.temp }}/apps/shots
+          retention-days: 14

@@ -4,6 +4,9 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- **[Сквозь блокировки быстрее, и ключ открывается у близкого с первого раза](docs/vpn/server-lists.ru.md#hosting).** Компьютер и Android запоминают, какие хостинги проходят в каждой вашей сети, и раньше спрашивают их серверы. С «Всегда скрывать мой адрес» Android подключается до 15 секунд быстрее. Ключи своего сервера раз в неделю и перед выпуском проверяются в v2rayNG, sing-box, Hiddify, Xray и Mihomo, профиль для iPhone каждый день проверяется в самой новой версии sing-box. На странице [«Что работает у операторов»](https://proxyworkbench.com/networks.ru.html) видно, что программа открывает за шестью фильтрами нашей лаборатории, а в отчёте появились крупные операторы ещё 14 стран.
+- **[Through blocks sooner, and a key opens for somebody close at once](docs/vpn/server-lists.md#hosting).** The computer and Android remember which hosting companies pass in each of your networks and ask their servers earlier. With “Always hide my address” Android connects up to 15 seconds sooner. Once a week and before a release, keys of an own server are checked in v2rayNG, sing-box, Hiddify, Xray and Mihomo, and the iPhone profile is read by the newest sing-box every day. [What works by operator](https://proxyworkbench.com/networks.html) shows what the app opens behind six filters of our laboratory, and the report knows the large operators of 14 more countries.
+
 ## [4.7.0] — 2026-12-30
 
 **Домашний интернет в поездке, набор в дорогу, помощь за три вопроса и приложение для Android 8. Новые функции выключены или ждут, пока вы сами их выберете.**

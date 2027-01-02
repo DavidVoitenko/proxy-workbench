@@ -1,0 +1,193 @@
+#!/usr/bin/env python3
+"""The keys of an own server in the applications of other people on an Android phone.
+
+    python packaging/client_apps/phone.py --server FOLDER --work FOLDER --out results.json [--apps v2rayng,sing-box,hiddify]
+
+v2rayNG, sing-box and Hiddify are installed as their authors publish them. The key goes in as our window gives it: the
+link behind the button "Open in the application", and for v2rayNG the picture of the code as well. Then the button of that
+application is pressed, and another program of the phone opens a page that only the own server can reach. Before the
+button the same page has to stay closed. The device must be an emulator.
+"""
+from __future__ import annotations
+
+import argparse
+from contextlib import suppress
+import functools
+import http.server
+import json
+from pathlib import Path
+import re
+import shlex
+import subprocess
+import sys
+import threading
+import time
+from urllib.parse import quote
+import xml.etree.ElementTree as ET
+
+from common import PAGE, PINS, WORDS, fetch, picture
+from cores import another_machine
+
+
+class Phone:
+    def __init__(self, serial, shots):
+        self.serial, self.shots, self.number = serial, shots, 0
+        if not serial.startswith('emulator-'):
+            raise SystemExit('only an emulator')
+        shots.mkdir(parents=True, exist_ok=True)
+
+    def adb(self, *words, timeout=60, raw=False):
+        done = subprocess.run(['adb', '-s', self.serial, *map(str, words)], capture_output=True, timeout=timeout)
+        return done.stdout if raw else (done.stdout + done.stderr).decode('utf-8', 'replace').strip()
+
+    def shell(self, *words, timeout=60):
+        return self.adb('shell', ' '.join(map(shlex.quote, map(str, words))), timeout=timeout)
+
+    def shot(self, name):
+        self.number += 1
+        with suppress(subprocess.TimeoutExpired):
+            self.shots.joinpath(f'{self.number:03}-{re.sub("[^a-zA-Z0-9-]+", "-", name)[:60]}.png').write_bytes(self.adb('exec-out', 'screencap', '-p', raw=True))
+
+    def see(self):
+        """[(words, (x, y))] of everything on the screen that has words."""
+        with suppress(subprocess.TimeoutExpired, ET.ParseError, ValueError):
+            self.shell('uiautomator', 'dump', '/sdcard/screen.xml', timeout=30)
+            found = []
+            for node in ET.fromstring(self.adb('exec-out', 'cat', '/sdcard/screen.xml', raw=True)).iter('node'):
+                words = ' '.join(dict.fromkeys(filter(None, (node.get('text'), node.get('content-desc')))))
+                left, top, right, bottom = map(int, re.findall(r'-?\d+', node.get('bounds')))
+                if words and right > left and bottom > top:
+                    found.append((words, ((left + right) // 2, (top + bottom) // 2)))
+            return found
+        return []
+
+    def opens(self):
+        """Another program of the phone asks for the page, as a browser would."""
+        with suppress(subprocess.TimeoutExpired):
+            return self.shell('curl', '-s', '--max-time', '5', f'http://{PAGE}/', timeout=15).startswith(WORDS)
+        return False
+
+
+#: What a person presses, in this order of importance. Each pattern counts only a few times, so nothing goes in circles.
+APPS = {
+    'v2rayng': dict(package='com.v2ray.ang', client='v2rayng', press=[
+        ('^(Allow|OK|ОК)$', 3), ('^(Start|Start service|Connect|Play)$', 2), (r'^Not connected|Tap to connect', 1)]),
+    'sing-box': dict(package='io.nekohasekai.sfa', client='sing-box', press=[
+        ('^(Import|Create|Save|Continue|Allow|OK|Ok|Yes|Agree)$', 6), ('^(Start|Start service)$', 2), ('^Dashboard$', 2)]),
+    'hiddify': dict(package='app.hiddify.com', client='hiddify', press=[
+        ('^(Start|Agree|Continue|Allow|Add|OK|Ok|Yes|Enable|Got it|Close)$', 8), ('(?i)tap to connect|^connect$', 2)]),
+}
+
+
+def install(phone, name, work):
+    package = APPS[name]['package']
+    answer = phone.adb('install', '-r', '-g', fetch(name, 'android', work), timeout=240)
+    if 'Success' not in answer:
+        raise SystemExit(f'{name}: {answer[-300:]}')
+    # Android's own question about a VPN is not what is tested here.
+    phone.shell('appops', 'set', package, 'ACTIVATE_VPN', 'allow')
+    with suppress(subprocess.TimeoutExpired):
+        phone.shell('pm', 'grant', package, 'android.permission.POST_NOTIFICATIONS')
+
+
+def walk(phone, name, seconds=150):
+    """Press what a person would press until the page opens. Returns whether it did and everything that was seen."""
+    left, seen, end = [[re.compile(pattern), count] for pattern, count in APPS[name]['press']], [], time.monotonic() + seconds
+    while time.monotonic() < end:
+        if phone.opens():
+            return True, seen
+        screen = phone.see()
+        words = [row[0][:80] for row in screen]
+        if not seen or seen[-1] != words:
+            seen.append(words)
+            print('  ', name, 'shows', words[:24], flush=True)
+            phone.shot(name)
+        for rule in left:
+            place = next((place for text, place in screen if rule[1] and rule[0].search(text)), None)
+            if place:
+                rule[1] -= 1
+                print('  ', name, 'press', rule[0].pattern, place, flush=True)
+                phone.shell('input', 'tap', *place)
+                break
+        time.sleep(2)
+    return phone.opens(), seen
+
+
+def serve(folder):
+    """The address of a profile, as our list that renews itself has one in the home network."""
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(folder))
+    place = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
+    threading.Thread(target=place.serve_forever, daemon=True).start()
+    return place.server_port
+
+
+def attempt(phone, name, key, gift, way, work, port):
+    package = APPS[name]['package']
+    phone.shell('pm', 'clear', package)
+    install(phone, name, work)
+    phone.shell('logcat', '-c')
+    row = dict(program=name, version=PINS[name]['version'], system='android', kind=key['kind'], client=APPS[name]['client'], way=way)
+    if phone.opens():
+        raise SystemExit('the page opens without any VPN, so it proves nothing')
+    if way == 'picture':
+        phone.adb('push', picture(gift['links'][0], work / 'code.png'), '/sdcard/Pictures/code.png')
+        phone.shell('am', 'broadcast', '-a', 'android.intent.action.MEDIA_SCANNER_SCAN_FILE', '-d', 'file:///sdcard/Pictures/code.png')
+        phone.shell('monkey', '-p', package, '-c', 'android.intent.category.LAUNCHER', '1')
+    else:
+        address = gift['deeplink']
+        if address is None:             # A whole profile goes by its address.
+            (work / 'web').mkdir(exist_ok=True)
+            (work / 'web/profile.json').write_text(gift['file']['content'], 'utf-8')
+            address = f'sing-box://import-remote-profile?url={quote(f"http://10.0.2.2:{port}/profile.json", safe="")}#Own'
+        print('  ', name, 'started:', phone.shell('am', 'start', '-W', '-a', 'android.intent.action.VIEW', '-d', address)[:60].replace('\n', ' '), flush=True)
+    row['opens'], seen = walk(phone, name)
+    phone.shot(f'{name}-{key["kind"]}-{"opens" if row["opens"] else "closed"}')
+    if not row['opens']:
+        row['said'] = ' / '.join(seen[-1] if seen else ())[:400]
+        phone.shots.joinpath(f'{name}-{key["kind"]}.log').write_bytes(phone.adb('logcat', '-d', '-v', 'brief', raw=True)[-400_000:])
+    phone.shell('am', 'force-stop', package)
+    time.sleep(2)
+    row['closed_again'] = not phone.opens()
+    phone.adb('uninstall', package)
+    return row
+
+
+def good(row):
+    return bool(row.get('refused') or row['opens'] and row['closed_again'])
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.partition('\n')[0])
+    parser.add_argument('--server', type=Path, required=True)
+    parser.add_argument('--work', type=Path, required=True)
+    parser.add_argument('--out', type=Path, required=True)
+    parser.add_argument('--serial', default='emulator-5554')
+    parser.add_argument('--apps', default=','.join(APPS))
+    args = parser.parse_args()
+    args.work.mkdir(parents=True, exist_ok=True)
+    work = args.work.resolve()
+    owner, _ = another_machine(args.server.resolve(), work)
+    phone, found, port = Phone(args.serial, work / 'shots'), [], serve(work / 'web')
+    for name in args.apps.split(','):
+        for key in owner.keys():
+            gift = owner.give(key['id'], APPS[name]['client'])
+            if gift.get('refused'):
+                found.append(dict(program=name, version=PINS[name]['version'], system='android', kind=key['kind'], client=APPS[name]['client'],
+                                  way=None, opens=False, refused=gift['refused']))
+                continue
+            try:
+                found.append(attempt(phone, name, key, gift, 'link', work, port))
+            except subprocess.TimeoutExpired as slow:
+                found.append(dict(program=name, version=PINS[name]['version'], system='android', kind=key['kind'], client=APPS[name]['client'],
+                                  way='link', opens=False, closed_again=True, said=f'the phone did not answer: {slow.cmd[3:6]}'))
+            print(json.dumps(found[-1], ensure_ascii=False), flush=True)
+            args.out.write_text(json.dumps(found, indent=1, ensure_ascii=False), 'utf-8')
+    print('\n| Application | Key | How | Opens a page |\n|---|---|---|---|')
+    for row in found:
+        print(f'| {row["program"]} {row["version"]} | {row["kind"]} | {row["way"] or "-"} | '
+              + (f'not offered: {row["refused"].rpartition(": ")[2]}' if row.get('refused') else 'yes' if good(row) else f'NO: {row.get("said", "")[:200]}'.replace('|', '/')) + ' |')
+    return int(not all(map(good, found)))
+
+
+if __name__ == '__main__':
+    sys.exit(main())
