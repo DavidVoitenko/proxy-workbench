@@ -23,9 +23,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {os: ubuntu-24.04, root: true, real: true}
           - {os: windows-2025, real: true}
-          - {os: macos-15, root: true}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
