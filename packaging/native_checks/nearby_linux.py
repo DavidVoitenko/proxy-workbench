@@ -407,7 +407,7 @@ def computer(work):
         rows = home_gateway.nodes(exit_.port, exit_.password)
         table['without the VPN'] = errands.all()
         say(json.dumps(table['without the VPN']))
-        require(all(table['without the VPN'].values()), 'check_is_broken', json.dumps(table) + _tail(work))
+        broken = [name for name, done in table['without the VPN'].items() if not done]
         leaks = len(errands.notes().get('leaks', ()))
         for title, switch, options in (
                 ('usual', False, {}), ('usual, kill switch', True, {}),
@@ -425,7 +425,9 @@ def computer(work):
                 problems.append(f'{title}: {now[leaks:][:8]}')
             leaks = len(now)
     say('leaks: ' + json.dumps(problems))
-    print(json.dumps(dict(table=table, leaks=problems, packets=errands.notes().get('seen'))), flush=True)
+    if broken:                                  # The other errands have told their part all the same.
+        say(_tail(work))
+    print(json.dumps(dict(table=table, leaks=problems, broken=broken, packets=errands.notes().get('seen'))), flush=True)
     return 0
 
 
@@ -492,7 +494,9 @@ def all_of_it():
         text = done.stdout.decode('utf-8', 'replace').strip().splitlines()
         require(done.returncode == 0 and text, 'computer_failed', _tail(work))
         report = json.loads(text[-1])
+    say(json.dumps(report, indent=1))
     require(not report['leaks'], 'packets_past_the_vpn', json.dumps(report['leaks'], indent=1))
+    require(not report['broken'], 'check_is_broken', str(report['broken']))
     wrong = {f'{mode}: {name}': report['table'][mode][name] for mode, rows in WANTED.items() for name, value in rows.items()
              if report['table'][mode][name] != value}
     require(not wrong, 'another_result', json.dumps(wrong, indent=1))
