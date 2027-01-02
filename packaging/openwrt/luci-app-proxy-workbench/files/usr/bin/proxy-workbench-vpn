@@ -1134,7 +1134,7 @@ cmd_devices() {
 		for entry in $(uci -q get proxy_workbench_vpn.main.direct || true); do
 			printf 'direct %s\n' "$entry"
 		done
-		uci -q show dhcp | sed -n "s/^dhcp\.\([^.]*\)\.\(name\|mac\)=/host \1 \2 /p" | tr -d "'" || true
+		uci -q show dhcp | sed -n -e 's/^dhcp\.\([^.]*\)\.name=/host \1 name /p' -e 's/^dhcp\.\([^.]*\)\.mac=/host \1 mac /p' | tr -d "'" || true
 		awk 'NF >= 4 { print "lease", $2, $3, $4 }' "${leases:-/tmp/dhcp.leases}" 2>/dev/null || true
 		ip neigh show 2>/dev/null | awk '{ print "near", $0 }' || true
 	} | awk '

@@ -306,7 +306,10 @@ rest="${rest%%/*}"
 check_no_insecure "$query"
 
 case "$scheme" in
+	trojan|vless|ss|hysteria2) ;;
 	hy2) scheme="hysteria2" ;;
+	vmess|ssr|hysteria|tuic|anytls|wireguard|wg|awg|ssh|socks|socks5|naive*|mierus|juicity|hysteria2+*|hy2+*) die "unsupported scheme" 3 ;;
+	*) die "not a link of a server" ;;
 esac
 
 case "$rest" in

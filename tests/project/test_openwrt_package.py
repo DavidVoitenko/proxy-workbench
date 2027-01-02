@@ -436,13 +436,77 @@ class TestOpenWrtConfigGen(unittest.TestCase):
             ('weak_ss', 'ss://rc4-md5:secret@203.0.113.10:8388'),
             ('quote_inject', 'trojan://pw"x@203.0.113.10:443?sni=example.org'),
             ('left_out_grpc', 'vless://11111111-2222-3333-4444-555555555555@203.0.113.10:443?security=tls&type=grpc'),
-            ('left_out_obfs', 'hysteria2://pw@203.0.113.10:443?obfs=salamander&obfs-password=x'),
+            ('left_out_obfs', 'hysteria2://pw@203.0.113.10:443?obfs=gecko&obfs-password=x'),
+            ('obfs_without_password', 'hysteria2://pw@203.0.113.10:443?obfs=salamander'),
+            ('pin_without_mihomo', f'hysteria2://pw@203.0.113.10:443?pinSHA256={"ab" * 32}'),
             ('newline_inject', 'trojan://pw\n@203.0.113.10:443?sni=example.org'),
         ]
         for name, uri in bad:
             with self.subTest(case=name):
                 _, out = self.run_gen('sing-box', uri, f'bad-{name}.json', ok=False)
                 self.assertFalse(out.exists())
+
+
+    def give(self, engine, uri, **env):
+        """The link comes through the standard input, as from the controller."""
+        out = self.tmp / 'given'
+        return subprocess.run(['sh', str(self.script), engine, '-', '10809', 'pwb0', '0x100', str(out)], input=uri + '\n',
+                              env=dict(os.environ, PATH=_router_path(), **env), capture_output=True, text=True, timeout=20, check=False), out
+
+    def test_own_server_of_this_project_and_its_name(self):
+        uri = ('hysteria2://long%20word@203.0.113.15:443?obfs=salamander&obfs-password=second%20word&sni=hy.example.org'
+               '#%D0%94%D0%BE%D0%BC%20%F0%9F%87%B3%F0%9F%87%B1%22%0A')
+        done, out = self.give('sing-box', uri)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        proxy = json.loads(out.read_text())['outbounds'][0]
+        self.assertEqual((proxy['password'], proxy['obfs']), ('long word', {'type': 'salamander', 'password': 'second word'}))
+        # A name in any language stays. What could end a text in quotes goes, and a name that cannot be read is no name.
+        self.assertIn('name=203.0.113.15\n', done.stdout)
+        self.assertIn('name=Дом \U0001F1F3\U0001F1F1\n', self.give('sing-box', uri.replace('%0A', ''))[0].stdout)
+        # Our own servers have a certificate that no authority knows. Only mihomo can compare it.
+        pinned = uri.replace('&sni', f'&pinSHA256={"AB:" * 31}AB&sni')
+        done, out = self.give('mihomo', pinned)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn(f'fingerprint: "{"ab" * 32}"', out.read_text())
+        self.assertEqual(self.give('sing-box', pinned)[0].returncode, 3)
+
+    def test_the_answer_says_why_a_link_does_not_fit(self):
+        for uri, code in (('hello', 2), ('', 2), ('https://vpn.example.org/list', 2), ('vmess://e30=', 3), ('tuic://a:b@203.0.113.1:443', 3),
+                          ('vless://11111111-2222-3333-4444-555555555555@203.0.113.1:443?security=tls&type=grpc', 3),
+                          ('trojan://pw@203.0.113.1:443?allowInsecure=1', 4), ('trojan://pw@192.168.1.1:443', 5),
+                          ('trojan://pw@[fe80::1]:443', 5), ('trojan://pw@fc.example.org:443', 0)):
+            with self.subTest(uri):
+                self.assertEqual(self.give('sing-box', uri)[0].returncode, code)
+
+    def test_without_a_tunnel_only_the_local_port_is_open(self):
+        for engine in ('sing-box', 'mihomo'):
+            done, out = self.give(engine, 'trojan://pw@203.0.113.1:443', PWB_TUNNEL='0')
+            self.assertEqual(done.returncode, 0, done.stderr)
+            if engine == 'sing-box':
+                self.assertEqual([item['type'] for item in json.loads(out.read_text())['inbounds']], ['mixed'])
+            else:
+                self.assertRegex(out.read_text(), r'tun:\n  enable: false')
+
+    def test_secrets_are_never_arguments_of_a_command(self):
+        """Every program on the router can read the arguments of all others."""
+        folder, log = self.tmp / 'watched', self.tmp / 'arguments'
+        folder.mkdir()
+        for name in os.listdir(_router_path()):
+            real = os.path.realpath(Path(_router_path()) / name)
+            (folder / name).write_text(f'#!/bin/sh\nprintf "%s\\n" "$0 $*" >> "{log}"\nexec "{real}" "$@"\n')
+            (folder / name).chmod(0o755)
+        for uri in ('trojan://hidden-word@203.0.113.1:443?sni=vpn.example.org#DE',
+                    'vless://hidden-word@203.0.113.1:443?security=reality&pbk=hidden-word-hidden-word-hidden-word&sid=ab#DE',
+                    'ss://aes-256-gcm:hidden-word@203.0.113.1:443#DE',
+                    'hysteria2://hidden-word@203.0.113.1:443?obfs=salamander&obfs-password=hidden-word#DE'):
+            for engine in ('sing-box', 'mihomo'):
+                done = subprocess.run(['/bin/sh', str(self.script), engine, '-', '10809', 'pwb0', '0x100', str(self.tmp / 'out')],
+                                      input=uri, env=dict(os.environ, PATH=str(folder)), capture_output=True, text=True, timeout=60, check=False)
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertNotIn('hidden-word', done.stdout + done.stderr)
+        seen = log.read_text()
+        self.assertIn('/awk', seen)
+        self.assertNotIn('hidden-word', seen)
 
 
 @unittest.skipUnless(os.name == 'posix' and shutil.which('openssl'), 'requires POSIX sh and openssl')
@@ -908,6 +972,230 @@ start_service || exit 1
         finally:
             watch.kill()
             watch.wait()
+
+    def _call(self, *args, env=None, ok=True, **options):
+        done = subprocess.run(['sh', str(CTRL), *args], env=env or self._env(), capture_output=True, text=True, timeout=60, check=False, **options)
+        self.assertEqual(done.returncode == 0, ok, done.stdout + done.stderr)
+        return done.stdout
+
+    def _options(self, **values):
+        uci = self._uci()
+        uci.update({f'proxy_workbench_vpn.main.{name}': value for name, value in values.items()})
+        (self.state_dir / 'uci.json').write_text(json.dumps(uci), encoding='utf-8')
+
+    OWN = ('trojan://hidden-word@203.0.113.1:443?sni=one.example.org#Home%20DE\n'
+           'ss://aes-256-gcm:hidden-word@203.0.113.7:443#Second way\n')
+
+    def test_own_server_is_checked_used_and_never_shown(self):
+        self._seed_signed_list()
+        env, own = self._env(), self.tmp / 'own'
+        # The first link does not answer here, the second one does and comes out in NL.
+        checked = json.loads(self._call('server', 'check', env=env, input=self.OWN))
+        self.assertEqual((checked['state'], checked['country'], checked['answers']), ('works', 'NL', 1))
+        self.assertEqual([(one['name'], one['address'], one['type']) for one in checked['servers']],
+                         [('Second way', '203.0.113.7:443', 'ss'), ('Home DE', '203.0.113.1:443', 'trojan')])
+        self.assertFalse(own.exists())                          # A check alone keeps nothing and changes nothing.
+        self.assertEqual((self._rules(), self._status(env)['enabled']), ([], False))
+        self._call('server', 'use', env=env)
+        self.assertEqual(stat.S_IMODE((own / 'own-server').stat().st_mode), 0o600)
+        self.assertEqual(stat.S_IMODE(own.stat().st_mode), 0o700)
+        self.assertEqual([path.name for path in self.run_dir.glob('own-*')], [])
+
+        (self.state_dir / 'server_list.txt').unlink()           # No list is needed and no free server is asked.
+        out = self._call('connect', env=env)
+        status = self._status(env)
+        self.assertEqual((status['runtime']['source'], status['runtime']['server_host'], status['runtime']['list_verified']),
+                         ('own', '203.0.113.7', False))
+        self.assertEqual((status['own']['saved'], status['own']['about']['country']), (True, 'NL'))
+        self._call('server', 'forget', env=env, ok=False)       # A VPN that is on would go to strangers then.
+        for path in self.run_dir.rglob('*'):
+            if path.is_file() and 'hidden-word' in path.read_text():
+                self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600, path)
+        self.assertNotIn('hidden-word', out + json.dumps(checked) + json.dumps(status))
+        self._call('disconnect', env=env)
+        self.assertEqual([path for path in self.run_dir.rglob('*') if path.is_file() and 'hidden-word' in path.read_text()], [])
+        self._call('server', 'forget', env=env)
+        self.assertFalse(own.exists())
+
+    def test_a_link_that_does_not_fit_says_why_and_keeps_nothing(self):
+        for links, error in (('hello', 'link_unknown'), ('trojan://pw@192.168.1.1:443', 'link_home'),
+                             ('trojan://pw@203.0.113.1:443?insecure=1', 'link_unsafe'), ('vmess://e30=', 'link_unsupported'),
+                             ('trojan://pw@203.0.113.1:443', 'own_no_answer')):
+            with self.subTest(links):
+                checked = json.loads(self._call('server', 'check', ok=False, input=links))
+                self.assertEqual((checked['state'], checked['error']), ('failed', error))
+                self._call('server', 'use', ok=False)
+        self.assertFalse((self.tmp / 'own').exists())
+
+    def test_free_servers_follow_only_when_allowed_and_the_own_one_comes_back(self):
+        self._seed_signed_list()
+        own = self.tmp / 'own'
+        own.mkdir()
+        (own / 'own-server').write_text('trojan://pw@203.0.113.1:443#Mine\n')        # The one that does not answer.
+        self._call('connect', ok=False)
+        status = self._status(self._env())
+        self.assertEqual((status['enabled'], status['runtime']['error']), (False, 'own_no_answer'))
+        self.assertNotIn('203.0.113.2', (self.state_dir / 'calls.log').read_text())
+
+        self._options(public_after='1')
+        env = self._env(PWB_OWN_SECONDS='1')
+        self._call('connect', env=env)
+        self.assertEqual(self._status(env)['runtime']['source'], 'public')
+        watch = subprocess.Popen(['sh', str(CTRL), 'watch'], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            (own / 'own-server').write_text('trojan://pw@203.0.113.9:443#Mine\n')
+            for _ in range(200):
+                runtime = self._status(env)['runtime']
+                if (runtime['source'], runtime['state']) == ('own', 'connected'):
+                    break
+                time.sleep(.1)
+            self.assertEqual((runtime['server_host'], runtime['server_label']), ('203.0.113.9', 'Mine'))
+            self.assertIn('proxy_workbench_vpn', self._nft_tables())
+        finally:
+            watch.kill()
+            watch.wait()
+
+    def test_devices_and_ports_change_nothing_until_they_are_chosen(self):
+        """Without a choice no second table exists and the protection has no way around."""
+        self._write_exec('dnsmasq', '#!/bin/sh\n')
+        fw = [str(LIBEXEC / 'firewall.sh')]
+        where = ['pwb0', '203.0.113.2', '1', '0x100', '105']
+        env = self._env()
+
+        def call(command, ok=True):
+            done = subprocess.run(['sh', *fw, command, *where], env=env, capture_output=True, text=True, check=False)
+            self.assertEqual(done.returncode == 0, ok, done.stderr)
+
+        (self.state_dir / 'tunnel').touch()
+        call('apply')
+        plain = self._nft_tables()
+        self.assertNotIn('proxy_workbench_ways', plain)
+        self.assertNotIn('ether saddr', plain['proxy_workbench_vpn'] + plain['fw4'])
+        self.assertNotIn('ct mark', plain['proxy_workbench_vpn'])
+
+        self._options(direct='02:00:00:AA:BB:CC=tv 02:00:00:aa:bb:cc $(reboot) 02:00:00:aa:bb:cd')
+        call('check', ok=False)
+        call('keep')
+        call('check')
+        tables = self._nft_tables()
+        both = '{ 02:00:00:aa:bb:cc, 02:00:00:aa:bb:cd }'
+        self.assertIn(f'ether saddr {both} accept', tables['proxy_workbench_vpn'])
+        self.assertIn(f'ether saddr {both} meta mark set 0x100', tables['proxy_workbench_ways'])
+        self.assertIn('redirect to :10853', tables['proxy_workbench_ways'])
+        self.assertIn('meta skuid 1 ip daddr 192.0.2.53', tables['proxy_workbench_vpn'])
+        self.assertNotIn('iifname { "wan0" }', tables['proxy_workbench_ways'])
+        self.assertNotIn('reboot', json.dumps(tables))
+        self.assertEqual(subprocess.run(['sh', *fw, 'names'], env=env, capture_output=True, text=True).stdout, '10853\n')
+
+        self._options(direct='', open_ports='1')
+        call('check', ok=False)
+        call('keep')
+        call('check')
+        tables = self._nft_tables()
+        self.assertNotIn('ether saddr', tables['proxy_workbench_vpn'] + tables['proxy_workbench_ways'] + tables['fw4'])
+        self.assertIn('iifname { "wan0" } ct direction original ct mark set', tables['proxy_workbench_ways'])
+        # Only answers to what began outside may pass. Nothing that begins at home gets this mark.
+        self.assertIn('ct direction reply ct mark & 0x40000000 != 0 accept', tables['proxy_workbench_vpn'])
+        self.assertNotEqual(subprocess.run(['sh', *fw, 'names'], env=env, capture_output=True).returncode, 0)
+
+        self._options(open_ports='0')
+        call('keep')
+        self.assertEqual(self._nft_tables(), plain)
+        subprocess.run(['sh', *fw, 'remove', '0x100', '105'], env=env, check=True)
+        self.assertEqual(self._nft_tables(), {'fw4': 'table inet fw4 { }'})
+
+    def test_list_of_devices_and_the_choice(self):
+        env = self._env()
+        (self.state_dir / 'leases').write_text('1798599999 02:00:00:aa:bb:01 192.168.1.20 tv-box *\n'
+                                               '1798599999 02:00:00:aa:bb:02 192.168.1.21 * *\n')
+        (self.state_dir / 'neigh').write_text('192.0.2.1 dev wan0 lladdr 02:00:00:ff:ff:ff REACHABLE\n'
+                                              '192.168.1.30 dev br-lan lladdr 02:00:00:aa:bb:03 STALE\n'
+                                              '192.168.1.31 dev br-lan FAILED\n')
+        uci = self._uci()
+        uci.update({'dhcp.@dnsmasq[0].leasefile': str(self.state_dir / 'leases'), 'dhcp.cfg01': 'host',
+                    'dhcp.cfg01.name': 'printer', 'dhcp.cfg01.mac': '02:00:00:AA:BB:03'})
+        (self.state_dir / 'uci.json').write_text(json.dumps(uci))
+        devices = json.loads(self._call('devices', env=env))
+        self.assertEqual([(one['mac'][-2:], one['name'], one['address'], one['home'], one['direct']) for one in devices],
+                         [('01', 'tv-box', '192.168.1.20', True, False), ('02', '', '192.168.1.21', True, False),
+                          ('03', 'printer', '192.168.1.30', True, False)])
+        self._call('device', '02:00:00:AA:BB:01', 'direct', 'tv-box', env=env)
+        self._call('device', '02:00:00:aa:bb:09', 'direct', 'a name; reboot', env=env)
+        self.assertEqual(self._uci()['proxy_workbench_vpn.main.direct'], '02:00:00:aa:bb:01=tv-box 02:00:00:aa:bb:09=anamereboot')
+        gone = [one for one in json.loads(self._call('devices', env=env)) if one['direct']]
+        self.assertEqual([(one['name'], one['home']) for one in gone], [('tv-box', True), ('anamereboot', False)])
+        for one in ('02:00:00:aa:bb:01', '02:00:00:aa:bb:09'):
+            self._call('device', one, 'vpn', env=env)
+        self.assertNotIn('proxy_workbench_vpn.main.direct', self._uci())
+        self._call('device', 'tv-box', 'direct', env=env, ok=False)
+
+    def test_the_page_counts_the_ports_that_the_owner_has_opened(self):
+        uci = self._uci()
+        rules = {'a': ('redirect', {'src': 'wan', 'dest': 'lan', 'dest_port': '80'}), 'b': ('redirect', {'src': 'wan', 'enabled': '0'}),
+                 'c': ('rule', {'src': 'wan', 'target': 'ACCEPT', 'dest_port': '68', 'name': 'Allow-DHCP-Renew'}),
+                 'd': ('rule', {'src': 'wan', 'target': 'ACCEPT', 'dest_port': '22', 'name': 'ssh'}),
+                 'e': ('rule', {'src': 'wan', 'target': 'ACCEPT', 'name': 'Allow-Ping'}), 'f': ('redirect', {'src': 'lan'})}
+        for name, (kind, options) in rules.items():
+            uci[f'firewall.{name}'] = kind
+            uci.update({f'firewall.{name}.{key}': value for key, value in options.items()})
+        (self.state_dir / 'uci.json').write_text(json.dumps(uci))
+        self.assertEqual(self._status(self._env())['ports'], {'open': False, 'count': 2})
+
+    def test_a_dead_server_shows_soon_when_devices_wait(self):
+        """The next regular check is five minutes away here, and nobody looks at the page."""
+        self._seed_signed_list()
+        counters = self.tmp / 'net/pwb0/statistics'
+        counters.mkdir(parents=True)
+
+        def count(**values):
+            for name, value in values.items():
+                (counters / name).write_text(f'{value}\n')
+
+        count(tx_packets=100, rx_packets=100, rx_bytes=90000)
+        env = self._env(PWB_CHECK_SECONDS='300')
+        self._call('connect', env=env)
+        shown = self.run_dir / 'state.json'
+        shown.unlink()
+        watch = subprocess.Popen(['sh', str(CTRL), 'watch'], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+        def state():
+            return json.loads(shown.read_text())['state'] if shown.exists() else ''
+
+        try:
+            for _ in range(200):
+                if state() == 'connected':
+                    break
+                time.sleep(.1)
+            self.assertEqual(state(), 'connected')
+            (self.state_dir / 'server_down').touch()
+            began, sent = time.monotonic(), 100
+            while time.monotonic() - began < 20 and state() == 'connected':
+                sent += 2                                       # The devices ask, and nothing comes back.
+                count(tx_packets=sent)
+                time.sleep(.3)
+            self.assertEqual(state(), 'reconnecting')
+            self.assertGreater(time.monotonic() - began, 3)     # Not with every packet: the router has other work.
+            self.assertIn('proxy_workbench_vpn', self._nft_tables())
+        finally:
+            watch.kill()
+            watch.wait()
+
+    def test_countries_come_from_the_signed_list(self):
+        self.cache_dir.mkdir()
+        (self.cache_dir / 'verified-auto.txt').write_text(
+            'ss://a@203.0.113.1:1#%F0%9F%87%BA%F0%9F%87%B8%20United%20States%2058%20ms%20%C2%B7%20Mbps\n'
+            'ss://a@203.0.113.1:1#%F0%9F%87%AF%F0%9F%87%B5%20Japan%20GB\nss://a@203.0.113.1:1#no%20flag%20ZZ\n')
+        self.assertEqual(json.loads(self._call('countries')), ['auto', 'JP', 'US'])
+
+    def test_an_update_keeps_the_protection_and_the_server(self):
+        self._seed_signed_list()
+        env = self._env(PKG_UPGRADE='1')
+        self._call('connect', env=env)
+        before = self._nft_tables(), self._rules()
+        subprocess.run(['sh', str(LIBEXEC / 'cleanup.sh'), 'prerm'], env=env, check=True)
+        self.assertEqual((self._nft_tables(), self._rules()), before)
+        self.assertTrue((self.run_dir / 'config.json').is_file())
+        self.assertNotIn('init disable', (self.state_dir / 'calls.log').read_text())
 
     def test_fail_closed_cases_leave_no_rules_or_configs(self):
         # 1. Tampered list.
