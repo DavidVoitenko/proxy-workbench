@@ -1225,7 +1225,7 @@ def _opened(path, password, clock, allow_expired) -> Kit:
                         archive, found = handoff._directory(handoff._load(raw))
                         with archive:
                             handoff._read_manifest(archive, found)
-                    except (ValueError, KeyError, TypeError, zipfile.BadZipFile):
+                    except handoff._BROKEN:
                         raise UnblockError('bundle_damaged') from None
                 has_pwopen = True
             else:
