@@ -291,6 +291,29 @@ class ChoiceTests(base.Case):
         self.assertEqual((result['note'], self.name(), session.visits, session.places), ('held', 'A', [], []))
         self.assertEqual(self.page()['note'], 'held')
 
+    def test_ai_goes_where_most_services_open(self):
+        from proxy_workbench.unblock.service import sites as service_sites
+        session, asked = self.connect(), []
+        session.beside = lambda ways, ask, lines=None: ask([(way, 1080, way[0].name, 'guest') for way in ways])
+        closed = dict(A=('claude.ai', 'chatgpt.com'), B=('claude.ai',), C=('claude.ai', 'chatgpt.com', 'grok.com'))
+
+        async def visits(network, sites, timeout):
+            name, _ = network._login
+            asked.append((name, len(sites)))
+            return {site: 'site_country' if site in closed[name] else None for site in sites}
+        with mock.patch.object(service_sites, 'visits', visits):
+            result = self.job('purpose.apply', purpose='ai')['result']
+            self.assertEqual((result['matched'], self.name(), sorted(asked)), (True, 'B', [('A', 9), ('B', 9), ('C', 9)]))
+            self.assertEqual(self.page()['numbers'], dict(opened=8, asked=9))
+            # Who has named his services in the settings is asked about these only.
+            self.service.connection.settings['must_open'] = ['chatgpt.com', 'example.org']
+            asked.clear()
+            self.assertEqual(self.job('purpose.apply', purpose='ai')['result']['matched'], True)
+            self.assertEqual((sorted(asked), self.name()), ([('A', 1), ('B', 1), ('C', 1)], 'B'))
+            closed['B'] += 'chatgpt.com',
+            result = self.job('purpose.apply', purpose='ai')['result']
+            self.assertEqual((result['matched'], result['note'], self.name()), (False, 'fallback', 'B'))
+
     def test_why_this_one_does_not_fit(self):
         session = self.connect()
         self.job('purpose.apply', purpose='calls')
