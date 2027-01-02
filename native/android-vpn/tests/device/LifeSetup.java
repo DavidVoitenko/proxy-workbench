@@ -30,6 +30,8 @@ import org.proxyworkbench.vpn.ui.Ui;
 
 /** Make one explicit open-mode choice through the app. No instrumentation during recovery. */
 public final class LifeSetup extends Instrumentation {
+    private boolean tv; // the start screen of a television takes no shortcut
+
     private static boolean tap(View view, String title) {
         if (view instanceof TextView && title.contentEquals(((TextView) view).getText())) {
             while (!view.isClickable() && view.getParent() instanceof View) view = (View) view.getParent();
@@ -45,6 +47,7 @@ public final class LifeSetup extends Instrumentation {
 
     @Override public void onCreate(Bundle args) {
         super.onCreate(args);
+        tv = args != null && "yes".equals(args.getString("tv"));
         start();
     }
 
@@ -122,7 +125,7 @@ public final class LifeSetup extends Instrumentation {
                     result.putString("setup", "waiting for disconnect");
                     while (SystemClock.elapsedRealtime() < end && TunnelService.health != Health.OFF)
                         SystemClock.sleep(100);
-                    if (TunnelService.health == Health.OFF) result.putString("setup", pin(activity));
+                    if (TunnelService.health == Health.OFF) result.putString("setup", tv ? "ready" : pin(activity));
                     break;
                 }
                 SystemClock.sleep(200);

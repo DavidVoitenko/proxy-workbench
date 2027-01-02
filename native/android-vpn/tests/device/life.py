@@ -1,6 +1,12 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Open VPN recovery on a fresh userdebug emulator. No external servers or UI during recovery."""
+"""Open VPN recovery on a fresh userdebug emulator. No external servers or UI during recovery.
+
+    life.py FOLDER SERIAL
+
+Phones with Android 8, 10 and 16, and a television. After the process was killed, after an update, a restart and ten minutes of
+deep sleep the VPN has to come back by itself, and after a manual disconnect it must stay off. night.py sleeps much longer.
+"""
 import asyncio
 from contextlib import AsyncExitStack
 from pathlib import Path
@@ -15,9 +21,12 @@ from remote import words
 RUNNER = "org.proxyworkbench.vpn.life"
 SERVICE = APP + "/org.proxyworkbench.vpn.TunnelService"
 SLEEP_SECONDS = 600
+APIS = ("26", "29", "36")
 
 
 class Phone(Device):
+    tv = False
+
     async def pid(self):
         value = await self.shell("pidof " + APP + " || true")
         require(not value or re.fullmatch(r"[1-9][0-9]{1,7}", value), "Ambiguous VPN process")
@@ -33,7 +42,8 @@ class Phone(Device):
                 if "isForeground=true" in services and "foregroundId=1" in services:
                     last = await self.adb("shell", "am", "instrument", "-w", RUNNER + "/.LifeProbe", timeout=22)
                     if "INSTRUMENTATION_RESULT: probe=echo" in last.splitlines() and await self.pid() == pid:
-                        print(f"{self.step} | PID {pid}, foreground, TCP echo in {time.monotonic()-start:.1f}s", flush=True)
+                        self.answered = time.monotonic() - start
+                        print(f"{self.step} | PID {pid}, foreground, TCP echo in {self.answered:.1f}s", flush=True)
                         return pid
             await asyncio.sleep(1)
         raise RuntimeError(f"No automatic recovery after {self.step}: {last[:140]}")
@@ -93,6 +103,15 @@ class Phone(Device):
         await self.disconnected()
         print("Manual disconnect survived replacement", flush=True)
 
+    async def press(self):
+        """The first start by the person: the shortcut on a phone, the button with the light on a television."""
+        if not self.tv:
+            return await self.shortcut()
+        await self.shell("am", "start", "-W", "-n", f"{APP}/{MAIN}")
+        await asyncio.sleep(5)          # the page takes the light first, and a press before that would be lost
+        await self.shell("input", "dpad", "keyevent", "KEYCODE_DPAD_CENTER")
+        print("The big button was pressed with the remote control", flush=True)
+
     async def shortcut(self):
         await self.shell("input", "keyevent", "KEYCODE_HOME")
         label = words("values-ru")["discreet_act_start"]
@@ -114,8 +133,10 @@ class Phone(Device):
                 await self.shell("input", "swipe", str(w * 4 // 5), str(h // 2), str(w // 5), str(h // 2), "350")
         raise RuntimeError("Launcher shortcut missing")
 
-    async def dark(self):
-        self.begin("10 minutes of deep idle")
+    async def dark(self, seconds=None, count=None):
+        """`count` runs twice in the dark: at its beginning and before the screen comes on again."""
+        seconds = seconds or SLEEP_SECONDS
+        self.begin(f"{seconds / 60:g} minutes of deep idle")
         async with AsyncExitStack() as cleanup:
             sh = self.shell
             if await sh("dumpsys", "deviceidle", "enabled", "deep") == "0":
@@ -128,47 +149,67 @@ class Phone(Device):
             await sh("dumpsys", "deviceidle", "force-idle", "deep")
             await self.screen(False)
             require(await sh("dumpsys", "deviceidle", "get", "deep") == "IDLE", "Not in Doze")
-            end = time.monotonic() + SLEEP_SECONDS
+            if count:
+                await count()
+            end = time.monotonic() + seconds
             while time.monotonic() < end:
                 await asyncio.sleep(min(60, max(0, end - time.monotonic())))
                 await self.screen(False)
                 require(await sh("dumpsys", "deviceidle", "get", "deep") == "IDLE", "Left Doze early")
+            if count:
+                await count()
         await self.screen(True)
         await self.report()
 
-    async def run(self, folder):
+    async def look(self):
+        """Only a fresh emulator of a known kind may be changed."""
         await self.ready()
         sh = self.shell
         require(await sh("getprop", "ro.boot.qemu") == "1" or await sh("getprop", "ro.kernel.qemu") == "1",
                 "Only a disposable emulator")
-        require(await sh("getprop", "ro.build.version.sdk") in ("29", "36")
-                and await sh("am", "get-current-user") == "0", "Unexpected image")
+        sdk = await sh("getprop", "ro.build.version.sdk")
+        require(sdk in APIS and await sh("am", "get-current-user") == "0", "Unexpected image")
+        self.api = int(sdk)
         packages = (await sh("pm", "list", "packages", "-u")).splitlines()
         require("package:android" in packages and not any("package:" + p in packages for p in (APP, RUNNER)),
                 "Use a clean AVD")
+        self.tv = "feature:android.software.leanback" in (await sh("pm", "list", "features")).splitlines()
+        print(f"Emulator | API {sdk}, {'television' if self.tv else 'phone'}", flush=True)
+
+    async def install(self, folder, cleanup):
+        apk = str(folder / "app.apk")
+        only_new = ("-R",) if self.api >= 28 else ()        # Android 8 does not know the word and never replaces an app without -r
+        for pkg, path in ((APP, apk), (RUNNER, str(folder / "runner.apk"))):
+            result = await self.adb("install", *only_new, "-t", path, timeout=90)
+            require("Success" in result.splitlines(), "Installation failed")
+            cleanup.push_async_callback(self.adb, "uninstall", pkg, timeout=45)
+        await self.shell("appops", "set", APP, "ACTIVATE_VPN", "allow")
+        if self.api >= 33:
+            await self.shell("pm", "grant", APP, "android.permission.POST_NOTIFICATIONS")
+        await self.wake()
+        return apk
+
+    async def first(self):
+        self.begin("power guide and initial open session")
+        result = await self.adb("shell", "am", "instrument", "-w", "-e", "tv", "yes" if self.tv else "no", RUNNER + "/.LifeSetup", timeout=75)
+        require("INSTRUMENTATION_RESULT: setup=ready" in result.splitlines(), "Setup failed: " + result[:160])
+        # Instrumentation stops its target on exit. Start the regular app once, then leave it alone.
+        await self.shell("am", "start", "-W", "-n", f"{APP}/{MAIN}")
+        self.begin("start shortcut")
+        await self.press()
+        await self.shell("input", "keyevent", "KEYCODE_HOME")
+        return await self.report()
+
+    async def run(self, folder):
+        await self.look()
+        sh = self.shell
         async with AsyncExitStack() as cleanup:
-            apk = str(folder / "app.apk")
-            for pkg, path in ((APP, apk), (RUNNER, str(folder / "runner.apk"))):
-                result = await self.adb("install", "-R", "-t", path, timeout=60)
-                require("Success" in result.splitlines(), "Installation failed")
-                cleanup.push_async_callback(self.adb, "uninstall", pkg, timeout=45)
-            await sh("appops", "set", APP, "ACTIVATE_VPN", "allow")
+            apk = await self.install(folder, cleanup)
             setting = ("secure", "always_on_vpn_app")
             require(await sh("settings", "get", *setting) == "null", "Unexpected always-on VPN")
-            if int(await sh("getprop", "ro.build.version.sdk")) >= 33:
-                await sh("pm", "grant", APP, "android.permission.POST_NOTIFICATIONS")
-            await self.wake()
             async with AsyncExitStack() as lab:
                 await self.lab(lab)
-                self.begin("power guide and initial open session")
-                result = await self.adb("shell", "am", "instrument", "-w", RUNNER + "/.LifeSetup", timeout=75)
-                require("INSTRUMENTATION_RESULT: setup=ready" in result.splitlines(), "Setup failed: " + result[:160])
-                # Instrumentation stops its target on exit. Start the regular app once, then leave it alone.
-                await sh("am", "start", "-W", "-n", f"{APP}/{MAIN}")
-                self.begin("start shortcut")
-                await self.shortcut()
-                await sh("input", "keyevent", "KEYCODE_HOME")
-                pid = await self.report()
+                pid = await self.first()
                 self.begin("process death")
                 require(await self.pid() == pid and await self.package_uid(APP) == self.uid, "VPN process changed")
                 await sh(*self.privileged, "kill", "-9", pid)
@@ -191,9 +232,10 @@ class Phone(Device):
                 await self.lab(lab)
                 require(await sh("settings", "get", *setting) == APP, "Lost always-on setting")
                 await self.report()
-                self.begin("start shortcut while already connected")
-                await self.shortcut()
-                await self.report()
+                if not self.tv:
+                    self.begin("start shortcut while already connected")
+                    await self.shortcut()
+                    await self.report()
         print("Android VPN recovery OK", flush=True)
 
 

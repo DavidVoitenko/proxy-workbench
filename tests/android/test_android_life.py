@@ -5,6 +5,7 @@ from contextlib import redirect_stdout
 from io import StringIO
 from pathlib import Path
 import sys
+import tempfile
 import unittest
 from unittest.mock import AsyncMock, call, patch
 import xml.etree.ElementTree as ET
@@ -13,6 +14,8 @@ PHONE = Path(__file__).resolve().parents[2] / "native/android-vpn"
 NS = "{http://schemas.android.com/apk/res/android}"
 with patch.object(sys, "path", [str(PHONE / "tests/device")] + sys.path):
     import life
+    import night
+    import fill_texts
 
 
 def source(path):
@@ -147,6 +150,9 @@ class DeviceChecks(unittest.IsolatedAsyncioTestCase):
             await phone.run(Path("."))
         self.assertEqual(phone.adb.await_args_list, [
             call("shell", "getprop", "ro.boot.qemu"), call("shell", "getprop", "ro.kernel.qemu")])
+        phone.adb = AsyncMock(side_effect=["1", "30", "0"])
+        with self.assertRaisesRegex(RuntimeError, "Unexpected image"):
+            await phone.run(Path("."))
         phone.adb = AsyncMock(side_effect=["1", "36", "0", "package:android\npackage:" + life.APP])
         with self.assertRaisesRegex(RuntimeError, "clean AVD"):
             await phone.run(Path("."))
@@ -186,3 +192,83 @@ class DeviceChecks(unittest.IsolatedAsyncioTestCase):
         self.assertIn(call("dumpsys", "deviceidle", "unforce"), phone.shell.await_args_list)
         self.assertEqual(phone.shell.await_args_list[-2:], [
             call("dumpsys", "battery", "reset"), call("dumpsys", "deviceidle", "disable", "deep")])
+
+    async def test_a_television_is_started_with_the_remote_control(self):
+        phone = life.Phone("emulator-5554")
+        phone.tv, phone.shell, phone.shortcut = True, AsyncMock(), AsyncMock()
+        with redirect_stdout(StringIO()), patch.object(asyncio, "sleep", new_callable=AsyncMock):
+            await phone.press()
+        phone.shortcut.assert_not_awaited()
+        self.assertEqual(phone.shell.await_args_list[-1], call("input", "dpad", "keyevent", "KEYCODE_DPAD_CENTER"))
+
+    async def test_a_sleep_is_counted_in_the_dark_at_its_beginning_and_at_its_end(self):
+        phone, steps = life.Phone("emulator-5554"), []
+        phone.report = AsyncMock(side_effect=lambda: steps.append("page"))
+        phone.screen = AsyncMock(side_effect=lambda on: steps.append("bright" if on else "dark"))
+
+        async def shell(*args):
+            return "IDLE" if args[-2:] == ("get", "deep") else "1" if args[-2:] == ("enabled", "deep") else ""
+
+        async def count():
+            steps.append("count")
+
+        phone.shell = shell
+        with redirect_stdout(StringIO()), patch.object(asyncio, "sleep", new_callable=AsyncMock):
+            await phone.dark(.01, count)
+        self.assertEqual((steps[:2], steps[-3:]), (["dark", "count"], ["count", "bright", "page"]))
+        self.assertEqual(steps.count("count"), 2)
+
+
+class Night(unittest.TestCase):
+    @staticmethod
+    def row(cycle, **more):
+        return {"cycle": cycle, "seconds": 720, "back": 3.0, "restarted": False, "memory": 90000,
+                "wakeups": 900, "cpu_ms": 1500, "alarms": 4, "packets": 30, "bytes": 2000, **more}
+
+    def test_the_numbers_of_android_are_read(self):
+        self.assertEqual(night.used("2411 (orkbench) vpn) S 312 312 0 0 -1 1077936448 9 0 0 0 61 23 0 0 20 0"), 84)
+        text = "  u0a91:com.other +9m0s running, 7 wakeups:\n  u0a94:" + night.APP + " +1m2s345ms running, 12 wakeups:\n"
+        self.assertEqual((night.alarms(text), night.alarms("")), (12, 0))
+        rule = "      41     3280 all  --  *  !tun+  0.0.0.0/0  0.0.0.0/0  owner UID match 10094 /* pwb-night */"
+        self.assertEqual((night.sent("Chain OUTPUT (policy ACCEPT)\n" + rule), night.sent("Chain OUTPUT")), ((41, 3280), (0, 0)))
+        before = {"wakeups": 100, "cpu_ms": 50, "alarms": 2, "packets": 10, "bytes": 500}
+        after = {"wakeups": 220, "cpu_ms": 40, "alarms": 3, "packets": 12, "bytes": 900}
+        self.assertEqual(night.hourly(before, after, 720), {"wakeups": 600, "cpu_ms": 0, "alarms": 5, "packets": 10, "bytes": 2000})
+
+    def test_a_night_fails_by_its_numbers(self):
+        calm = [self.row(cycle) for cycle in range(1, 25)]
+        self.assertEqual(night.judge(calm), [])
+        self.assertEqual(night.judge([]), ["no sleep was measured"])
+        for change, word in (({"back": 99.0}, "only after 99 s"), ({"restarted": True}, "started the app")):
+            self.assertIn(word, night.judge([*calm[:5], self.row(6, **change), *calm[6:]])[0])
+        self.assertIn("wake-ups of threads: 99999", night.judge([self.row(n, wakeups=99999) for n in range(1, 7)])[0])
+        # Each hour is below the limit, and the last ones cost much more than the first.
+        growing = [self.row(n, cpu_ms=1000 * n) for n in range(1, 25)]
+        self.assertIn("processor, ms grow", night.judge(growing)[0])
+        # One noisy hour is no trouble.
+        self.assertEqual(night.judge([*calm[:9], self.row(10, wakeups=99999), *calm[10:]]), [])
+        page = night.table(calm[:2], "Android TV", ["something"])
+        self.assertEqual(page.count("\n| "), 4)
+        self.assertIn("- something", page)
+
+    def test_the_workflow_runs_it_before_a_release_and_every_week(self):
+        workflow = (PHONE.parents[1] / ".github/workflows/android-tv.yml").read_text(encoding="utf-8")
+        for part in ("startsWith(github.head_ref, 'release/')", "tests/device/life.py packages/life",
+                     "tests/device/night.py packages/life", "tests/device/soak.py"):
+            self.assertIn(part, workflow)
+        sleep = workflow[workflow.index("\n  life:"):workflow.index("\n  night:")]
+        for image in ("android-26;default", "android-29;default", "android-36;google_apis", "android-36;android-tv"):
+            self.assertIn(f"system-images;{image};x86_64", sleep)
+        self.assertEqual(set(life.APIS), {"26", "29", "36"})
+        self.assertFalse((PHONE.parents[1] / ".github/workflows/androidlife.yml").exists())
+
+    def test_a_trial_marks_the_words_that_are_not_translated(self):
+        with tempfile.TemporaryDirectory() as place:
+            res = Path(place)
+            for folder, rows in (("values", '<string name="a">One</string><string name="b">Two</string>'), ("values-de", '<string name="a">Eins</string>')):
+                (res / folder).mkdir()
+                (res / folder / "strings.xml").write_text(f"<resources>{rows}</resources>", encoding="utf-8")
+            self.assertEqual((fill_texts.fill(res), fill_texts.fill(res)), (1, 0))
+            self.assertIn('<string name="b">Two *</string>', (res / "values-de/trial-words.xml").read_text(encoding="utf-8"))
+        workflow = (PHONE.parents[1] / ".github/workflows/android-tv.yml").read_text(encoding="utf-8")
+        self.assertIn("if: inputs.trial\n        run: python3 -I -B native/android-vpn/tests/device/fill_texts.py", workflow)

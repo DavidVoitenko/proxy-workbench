@@ -1,20 +1,45 @@
 name: Android on more devices
 
 # Builds the test package for every processor and starts the one for x86_64 on emulators: a television, a television whose memory
-# has pages of 16 KiB, and phones from Android 8 to 16. Only the phones start a VPN to a local test peer.
+# has pages of 16 KiB, and phones from Android 8 to 17. Only the phones start a VPN to a local test peer.
+#
+# life:   the VPN comes back by itself after a killed process, an update, a restart and deep sleep: Android 8, 10, 16 and a
+#         television. The pull request release/* runs it, and every run by hand with "all", such as the one for a tag.
+# night:  hours of deep sleep, one after another, with a count of wake-ups, processor time and bytes, and the long memory check.
+# second: one emulator hands the package for another kind of device to a second emulator. A changed file is refused.
 on:
   pull_request:
     paths:
       - 'native/android-vpn/**'
       - '.github/workflows/android-tv.yml'
+  schedule:
+    - cron: '17 21 * * 5'
   workflow_dispatch:
+    inputs:
+      what:
+        description: What to check
+        type: choice
+        options: [all, engine, start, life, night, second]
+        default: all
+      minutes:
+        description: Minutes of deep sleep in each of the 24 parts of a night
+        type: string
+        default: '12'
+      trial:
+        description: Fill words that are not translated yet with the English ones
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: android-tv-${{ github.ref }}
+  group: android-tv-${{ github.workflow }}-${{ github.ref }}-${{ inputs.what || github.event_name }}
   cancel-in-progress: true
+
+env:
+  # A run by hand names one part. Everything else is a pull request, which leaves out the long parts, or the night of a week.
+  WHAT: ${{ inputs.what || github.event_name == 'schedule' && 'night' || 'all' }}
 
 jobs:
   packages:
@@ -34,18 +59,27 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - name: Words for a trial
+        if: inputs.trial
+        run: python3 -I -B native/android-vpn/tests/device/fill_texts.py native/android-vpn/res
       - name: Test the core as a 32-bit program
+        if: env.WHAT == 'all' || env.WHAT == 'engine'
         working-directory: native/android-vpn/engine
         # No emulator here has a 32-bit ARM. This finds what is wrong with numbers and addresses of 32 bits.
         run: CGO_ENABLED=0 GOARCH=386 go test -count=1 -mod=readonly -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -timeout 1200s .
       - name: Measure how fast a broken connection comes back
+        if: env.WHAT == 'all' || env.WHAT == 'engine'
         working-directory: native/android-vpn/engine
         # A server that refuses, falls silent or cuts after the first kilobytes, two silent ones, and a network that is gone.
-        run: RECOVERY=1 go test -count=1 -mod=readonly -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -timeout 300s -run '^TestRecovery' -v . | grep -E 'RECOVERY|^(---|FAIL|ok)' && test "${PIPESTATUS[0]}" -eq 0
+        run: |
+          set -o pipefail
+          RECOVERY=1 go test -count=1 -mod=readonly -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -timeout 400s \
+            -run '^(TestRecovery|TestDead|TestRefused)' -v . | grep -E 'RECOVERY|WAKE|_test.go|^(---|FAIL|ok)'
       - name: Build a package for each processor
+        if: env.WHAT != 'engine'
         env:
           OUT_DIR: ${{ runner.temp }}/android
-          ABIS: arm64-v8a armeabi-v7a x86_64
+          ABIS: ${{ contains(fromJSON('["life", "night"]'), env.WHAT) && 'x86_64' || 'arm64-v8a armeabi-v7a x86_64' }}
         run: |
           native/android-vpn/build.sh --test-only
           mkdir packages
@@ -53,17 +87,23 @@ jobs:
           python3 -I -B native/android-vpn/tests/device/leak_build.py "$OUT_DIR"/build.*/workbench-vpn-x86_64-test.apk "$OUT_DIR/leak"
           mkdir packages/leak
           cp "$OUT_DIR"/leak/{app,runner}.apk packages/leak/
+          python3 -I -B native/android-vpn/tests/device/leak_build.py "$OUT_DIR"/build.*/workbench-vpn-x86_64-test.apk "$OUT_DIR/life" --life
+          mkdir packages/life
+          cp "$OUT_DIR"/life/{app,runner}.apk packages/life/
           ls -l packages
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: env.WHAT != 'engine'
         with:
           name: test-packages
           path: packages/
           retention-days: 3
+          overwrite: true
           if-no-files-found: error
 
   old-arm:
     name: Programs for ARM with the libraries of Android ${{ matrix.name }}
     needs: packages
+    if: github.event_name != 'schedule' && (inputs.what || 'all') == 'all'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -98,6 +138,7 @@ jobs:
   emulator:
     name: ${{ matrix.name }}
     needs: packages
+    if: github.event_name != 'schedule' && contains(fromJSON('["all", "start"]'), inputs.what || 'all')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
@@ -111,30 +152,35 @@ jobs:
           - {name: Phone with Android 9, image: 'system-images;android-28;google_apis;x86_64', device: pixel, options: '', key: yes}
           - {name: Phone with Android 10, image: 'system-images;android-29;default;x86_64', device: pixel, options: ''}
           - {name: Phone with Android 16, image: 'system-images;android-36;google_apis;x86_64', device: pixel, options: '', gpu: swangle_indirect}  # the other one of the emulator crashes with this image
-    env:
+    env: &emulator-env
       SDK: /usr/local/lib/android/sdk
       SERIAL: emulator-5554
       # avdmanager and the emulator look in different places otherwise.
       ANDROID_AVD_HOME: /tmp/avd
     steps:
-      - name: Check out source
+      - &source
+        name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961  # v5.7.0
+      - &java
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961  # v5.7.0
         with:
           distribution: temurin
           java-version: '21'
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+      - &packages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
           name: test-packages
           path: packages
-      - name: Allow the emulator to use the processor directly
+      - &processor
+        name: Allow the emulator to use the processor directly
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Get the image
+      - &image
+        name: Get the image
         env:
           IMAGE: ${{ matrix.image }}
           DEVICE: ${{ matrix.device }}
@@ -147,7 +193,8 @@ jobs:
           echo no | "$tools/avdmanager" create avd --name walk --package "$IMAGE" --device "$DEVICE"
           echo "$SDK/platform-tools" >> "$GITHUB_PATH"
           echo "$SDK/emulator" >> "$GITHUB_PATH"
-      - name: Start it and wait
+      - &boot
+        name: Start it and wait
         id: boot
         run: native/android-vpn/tests/device/boot.sh "$SERIAL" ${{ matrix.gpu || 'swiftshader_indirect' }} ${{ matrix.memory || 3072 }}
       # A failure to read the UI must not prevent the independent traffic test from running.
@@ -171,10 +218,109 @@ jobs:
         run: |
           python -m pip install --quiet --requirement requirements.txt
           python -I -B native/android-vpn/tests/device/open_key.py packages/workbench-vpn-x86_64-test.apk "$SERIAL"
-      - name: What Android said
+      - &said
+        name: What Android said
         if: failure()
         timeout-minutes: 3
         run: |
           tail -40 emulator.log || true
           timeout 10 adb -s "$SERIAL" get-state || true
           timeout 30 adb -s "$SERIAL" logcat -d | grep -E 'proxyworkbench|libowned|AndroidRuntime|DEBUG|Leak(Check|Stream|Core)|[Mm]ihomo' | grep -v AccessibilityNodeInfoDumper | cut -c 1-300 | tail -100 || true
+
+  life:
+    name: The VPN comes back / ${{ matrix.name }}
+    needs: packages
+    # Before a release, by hand and once a week. It takes half an hour for each, so other pull requests do without it.
+    if: >-
+      github.event_name == 'schedule' || inputs.what == 'life' ||
+      (inputs.what || 'all') == 'all' && (github.event_name != 'pull_request' || startsWith(github.head_ref, 'release/'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: Android 8.0, image: 'system-images;android-26;default;x86_64', device: pixel}
+          - {name: Android 10, image: 'system-images;android-29;default;x86_64', device: pixel}
+          - {name: Android 16, image: 'system-images;android-36;google_apis;x86_64', device: pixel, gpu: swangle_indirect}
+          - {name: Android TV, image: 'system-images;android-36;android-tv;x86_64', device: tv_1080p}
+    env: *emulator-env
+    steps:
+      - *source
+      - *java
+      - *packages
+      - *processor
+      - *image
+      - *boot
+      - name: A killed process, an update, a restart, ten minutes of deep sleep, a manual disconnect and the switch of Android
+        timeout-minutes: 40
+        run: python3 -I -B native/android-vpn/tests/device/life.py packages/life "$SERIAL"
+      - *said
+
+  night:
+    name: A night / ${{ matrix.name }}
+    needs: packages
+    if: github.event_name == 'schedule' || inputs.what == 'night'
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: Android TV, image: 'system-images;android-36;android-tv;x86_64', device: tv_1080p}
+          - {name: Phone with Android 10, image: 'system-images;android-29;default;x86_64', device: pixel}
+    env: *emulator-env
+    steps:
+      - *source
+      - *java
+      - *packages
+      - *processor
+      - *image
+      - *boot
+      - name: Sleep again and again, and open a page after each time
+        timeout-minutes: 340
+        env:
+          MINUTES: ${{ inputs.minutes || '12' }}
+        run: python3 -I -B native/android-vpn/tests/device/night.py packages/life "$SERIAL" --cycles 24 --minutes "$MINUTES" --out "$RUNNER_TEMP/night"
+      - name: Keep the measurements on failures too
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: night-${{ matrix.device }}
+          path: ${{ runner.temp }}/night
+          retention-days: 90
+          if-no-files-found: ignore
+      - *said
+
+  memory:
+    name: Hours of use / memory
+    needs: packages
+    if: github.event_name == 'schedule' || inputs.what == 'night'
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      matrix:
+        include:
+          - {name: Phone with Android 16, image: 'system-images;android-36;google_apis;x86_64', device: pixel, gpu: swangle_indirect}
+    env: *emulator-env
+    steps:
+      - *source
+      - *java
+      - *packages
+      - *processor
+      - *image
+      - *boot
+      - name: Open every page thirty times, connect and change the country
+        timeout-minutes: 210
+        run: python3 -I -B native/android-vpn/tests/device/soak.py packages/workbench-vpn-x86_64-test.apk "$RUNNER_TEMP/soak" --rounds 30
+      - name: Keep the measurements on failures too
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: night-memory
+          path: |
+            ${{ runner.temp }}/soak/*.json
+            ${{ runner.temp }}/soak/*.csv
+          retention-days: 90
+          if-no-files-found: ignore
+      - *said
