@@ -7,7 +7,7 @@ macOS has its own menu bar helper (`desktop.Tray`, a small Swift program). Windo
 After a connection the page **Internet** offers the icon once: **Show the icon**. Nothing is switched on without that press,
 and who closes the line is not asked again. If a panel refuses the icon, the page names the reason.
 
-In **Help → The background layer**, select **Show the system tray icon** and
+In **Help → The background layer**, select **Show icon next to the clock (tray)** and
 click **Apply**. The icon starts immediately. Clear the checkbox and apply to
 remove it. The choice is saved for this data folder. If the icon fails, the
 same panel explains what is missing. Click **Apply** to retry. Launch the
@@ -121,7 +121,7 @@ When the page **Internet** has something to connect, the menu also has its part,
 | **Internet: connect**, **Internet: disconnect** | always | `open-internet-start`, `open-internet-stop` |
 | **Pause** → **5 minutes**, **15 minutes**, **1 hour** | connected | `open-internet-pause:5`, `:15`, `:60` |
 | **Turn on now** | during a pause, with its end in the line above | `open-internet-resume` |
-| **Pause** → **Turn off in an hour**, **Cancel auto turn off** | connected | `open-internet-later`, `open-internet-later-off` |
+| **Pause** → **Turn off completely in an hour**, **Cancel auto turn off** | connected | `open-internet-later`, `open-internet-later-off` |
 | **Return to the previous server** | two minutes after a change by hand | `open-internet-back` |
 | **Another server** | there is another one that works | `open-internet-other` |
 | **Country** → **The fastest one**, the last three, countries with a working server, **All countries…** | no chain of two servers is set | `open-internet-country:`, `open-internet-country:DE`, `open-internet-countries` |

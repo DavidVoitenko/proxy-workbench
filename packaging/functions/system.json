@@ -237,10 +237,10 @@
   "en": "Enable tray icon on Windows and Linux",
   "what_ru": "Показывает у часов, включён ли VPN, даже когда страница закрыта. Программа предлагает значок после подключения и не включает его сама.",
   "what_en": "Shows next to the clock whether the VPN is on, also when the page is closed. The app offers the icon after you connect and never turns it on by itself.",
-  "where": "Интернет → Показать значок; Как это работает → Фоновый слой → Показывать значок в трее → Применить; либо --platform-tray",
+  "where": "Интернет → Показать значок; Как это работает → Фоновый слой → Показывать значок у часов (в трее) → Применить; либо --platform-tray",
   "guide": "docs/platform-tray.md",
   "guide_ok": true,
-  "where_en": "Internet → Show the icon; How it works → The background layer → Show the system tray icon → Apply; or --platform-tray"
+  "where_en": "Internet → Show the icon; How it works → The background layer → Show icon next to the clock (tray) → Apply; or --platform-tray"
  },
  {
   "id": "tray-custom-icon",
@@ -2384,8 +2384,8 @@
   "level": "simple",
   "ru": "Читать главные инструкции без интернета",
   "en": "Read the essential guides without internet",
-  "what_ru": "Хранит 40 главных инструкций на 24 языках и две справки о программе на английском и русском внутри программы, с поиском, крупным шрифтом, печатью и переходами без сети.",
-  "what_en": "Keeps 40 essential guides in 24 languages plus two program guides in English and Russian inside the app, with search, large type, printing and offline links.",
+  "what_ru": "Хранит 40 главных инструкций на 24 языках и две справки о программе на английском и русском внутри программы, с поиском, печатью и переходами без сети.",
+  "what_en": "Keeps 40 essential guides in 24 languages plus two program guides in English and Russian inside the app, with search, printing and offline links.",
   "where": "Как это работает → Инструкции без интернета → Открыть инструкции (или /guide/)",
   "where_en": "How it works → Guides without internet → Open the guides (or /guide/)",
   "guide": "docs/start/without-internet.ru.md",

@@ -40,7 +40,7 @@ In a terminal, use `proxy-workbench --autostart on` or `proxy-workbench --autost
 - **Start at login** toggles automatic startup.
 - **Quit** stops the app and its background work.
 
-On Windows and Linux, look for **Show the system tray icon** under **How it works**, in **The background layer**. Tick it and press **Apply**.
+On Windows and Linux, look for **Show icon next to the clock (tray)** under **How it works**, in **The background layer**. Tick it and press **Apply**.
 
 ## Control the app from a terminal
 

@@ -85,7 +85,7 @@ In the route settings choose **Programs → Only these programs through the VPN*
 
 ## Tray icon on Wayland
 
-If you want the icon, install with `pipx install --system-site-packages 'proxy-workbench[tray]'`. This lets the app use system Python libraries. You need GTK 3, PyGObject, AppIndicator and a panel with StatusNotifier support. In **How it works**, select **Show the system tray icon** and press **Apply**. Without a panel, reopen the interface using the same file or command.
+If you want the icon, install with `pipx install --system-site-packages 'proxy-workbench[tray]'`. This lets the app use system Python libraries. You need GTK 3, PyGObject, AppIndicator and a panel with StatusNotifier support. In **How it works**, select **Show icon next to the clock (tray)** and press **Apply**. Without a panel, reopen the interface using the same file or command.
 
 ## Update or uninstall
 
