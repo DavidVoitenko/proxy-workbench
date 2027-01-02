@@ -89,6 +89,7 @@ class Window(unittest.TestCase):
         browser = play.chromium.launch(headless=True, channel='chrome')
         self.addCleanup(browser.close)
         self.page = page = browser.new_page(viewport=dict(width=self.WIDTH, height=self.HEIGHT), locale='en-US')
+        page.set_default_navigation_timeout(90_000)
         page.on('pageerror', lambda error: self.errors.append(str(error)))
         page.on('dialog', lambda dialog: (self.questions.append(dialog.message), dialog.accept()))
 

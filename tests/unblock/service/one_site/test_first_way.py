@@ -135,6 +135,21 @@ class Core(fake.SessionCase):
             self.assertFalse(looked[0].is_alive())
         self.assertEqual((session.loaded.first_direct, session.options.first_direct), ((), ()))
 
+    def test_a_look_at_other_servers_may_take_longer_than_a_tick(self):
+        """"Another server for this site" asks candidates for some seconds. The supervisor must not end that as a strange change."""
+        self.health(one=1, two=2)
+        session = self.session(profile=profile)
+        session.rule = mock.Mock(**{'past.return_value': True, 'back.return_value': True, 'server.return_value': True})
+        one, two = fake.node('one'), fake.node('two')
+        session.start([one], profile.Options(test_url=fake.URL))
+        self.wait(lambda: session.state()['state'] == 'on')
+
+        def ask(rows):
+            time.sleep(session.timing.tick * 10 + .2)
+            return [way[0].name for way, *_ in rows]
+        self.assertEqual(session.beside([(two,)], ask), ['two'])
+        self.assertEqual(session.loaded.guests, ())
+
     def test_a_promise_to_hide_the_address_takes_all_of_it_out_of_the_core(self):
         self.health(one=1)
         session, rule = self.session(profile=profile), mock.Mock(**{
