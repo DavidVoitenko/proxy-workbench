@@ -49,7 +49,8 @@ class Files(unittest.TestCase):
             self.assertIn(f'"ui/{name}.js"', listed)
 
     def test_the_program_signs_its_answers_with_the_name_that_the_page_waits_for(self):
-        reply = self.server.client.head('/')
+        reply = self.server.client.get('/favicon.ico')         # Small, open to everybody and never an error.
+        self.assertEqual(reply.status_code, 204)
         self.assertTrue(reply.headers['server'].startswith('ProxyWorkbench/'))
         for path in (ROOT / 'frontend/app/program-closed.js', UI / 'program-closed-page.js'):
             self.assertIn("startsWith('ProxyWorkbench/')", path.read_text('utf-8'))

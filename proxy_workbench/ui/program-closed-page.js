@@ -6,7 +6,7 @@
   const rest = time => new Promise(resolve => { wake = resolve; setTimeout(resolve, time); });
   async function answers() {
     try {
-      const reply = await fetch('/', {method: 'HEAD', cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(4000)});
+      const reply = await fetch('/favicon.ico', {cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(4000)});
       return String(reply.headers.get('Server')).startsWith('ProxyWorkbench/');
     } catch { return false; }
   }

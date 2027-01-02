@@ -46,7 +46,7 @@ const programClosed = (() => {
   // Our program, an older or a newer start of it. Another program on this port is not meant.
   async function answers() {
     try {
-      const reply = await fetch('/', {method: 'HEAD', cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(4000)});
+      const reply = await fetch('/favicon.ico', {cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(4000)});
       return String(reply.headers.get('Server')).startsWith('ProxyWorkbench/');
     } catch { return false; }
   }
