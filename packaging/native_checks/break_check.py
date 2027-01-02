@@ -159,11 +159,13 @@ class Counter:
             raw = text.read_bytes() if text.exists() else b''
             rows = raw.decode('utf-16' if raw[:2] == b'\xff\xfe' else 'utf-8', 'replace').lower().splitlines()
             require(rows, 'packets_were_not_read', self._told[-3000:])
-            left = [row for row in rows if re.search(r'\b' + re.escape(self._address) + r'\.\d+ > ', row)]
+            seen = [(rows[index - 1], row) for index, row in enumerate(rows) if re.search(r'\b' + re.escape(self._address) + r'\.\d+ > ', row)]
+            left = [row for about, row in seen if 'drop' not in about + row]
             self.sites = sum('> 1.1.1.1.80:' in row for row in left)
             self.names = sum('.github.io' in row for row in left)
-            if not left:
-                say(f'{len(rows)} lines of packets, none with {self._address}: ' + ' | '.join(row for row in rows if ' > ' in row)[:800])
+            say(f'{len(rows)} lines, {len(seen)} with {self._address}, {len(left)} not dropped')
+            for about, row in [pair for pair in seen if '.github.io' in pair[1] or '> 1.1.1.1.80:' in pair[1]][:8]:
+                say(f'  {about.strip()[:260]} || {row.strip()[:200]}')
             output('pktmon', 'filter', 'remove')
             return
         if sys.platform == 'darwin':
