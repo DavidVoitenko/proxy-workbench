@@ -113,16 +113,24 @@ class ParsingAndSplitting(unittest.TestCase):
                 'updated_at': '<script>evil</script>',
                 'entries': {
                     '0123456789abcdef': [4, 1766400000, 0],
+                    '1123456789abcdef': [4, 1766400000, 0, 1766410000],
                     '../bad': [2, 1766400000, 0],
                     'fedcba9876543210': [True, 1766400000, 0],
                 },
             }), encoding='utf-8')
+            (new_dir / 'stability.json').write_text(json.dumps({
+                'schema': 1, 'updated_at': '2026-12-23T12:00:00Z', 'runs': [1766400000],
+                'entries': {'0123456789abcdef': [1, 1766400000]},
+                'false_pages': {'2123456789abcdef': 1766400000, '<b>': 1766400000},
+            }), encoding='utf-8')
             fresh_readme.build_branch_files(new_dir, None, out_dir)
+            stability = json.loads((out_dir / 'stability.json').read_text(encoding='utf-8'))
+            self.assertEqual(stability['false_pages'], {'2123456789abcdef': 1766400000})
             life_doc = json.loads((out_dir / 'life.json').read_text(encoding='utf-8'))
             self.assertEqual(life_doc, {
                 'schema': 1,
                 'updated_at': '2026-12-23T12:00:00Z',
-                'entries': {'0123456789abcdef': [4, 1766400000, 0]},
+                'entries': {'0123456789abcdef': [4, 1766400000, 0], '1123456789abcdef': [4, 1766400000, 0, 1766410000]},
             })
 
     def test_split_servers_by_country_reads_every_kind_of_title(self):
