@@ -6,10 +6,10 @@
     "message": "Brauzeri bir düymə ilə yoxlanmış pulsuz proksilər, öz proksiniz və ya lokal Proxy Workbench şlüzü ilə qoşun."
   },
   "connect": {
-    "message": "Qoşulun"
+    "message": "Qoşul"
   },
   "disconnect": {
-    "message": "Bağlantını kəsin"
+    "message": "Bağlantını kəs"
   },
   "searching_short": {
     "message": "Axtarılır"
@@ -49,13 +49,13 @@
     "message": "İşlək proksi tapılmadı. Proksi söndürülüb."
   },
   "err_list_unavailable": {
-    "message": "GitHub və ya güzgülərindən proksi siyahısını yükləmək olmadı. Proksi söndürülüb."
+    "message": "GitHub və ya onun güzgülərindən proksi siyahısını yükləmək olmadı. Proksi söndürülüb."
   },
   "err_no_candidates": {
     "message": "Proksi siyahısı boşdur. Sonra yenidən yoxlayın."
   },
   "err_no_country_candidates": {
-    "message": "Hazırda bu ölkə üçün siyahıda proksi yoxdur. Ən sürətli seçimini edin."
+    "message": "Hazırda bu ölkə üçün siyahıda proksi yoxdur. «Ən sürətli» seçimini sınayın."
   },
   "err_invalid_own_proxy": {
     "message": "Düzgün proksi server ünvanı və portu daxil edin."
@@ -70,7 +70,7 @@
     "message": "Pulsuz proksilərdən istifadə etməzdən əvvəl xəbərdarlığı oxuyub təsdiqləyin."
   },
   "warning_stranger": {
-    "message": "Tanımadığınız şəxsin proksisi: yalnız HTTPS onun üzərindən keçir. Şifrə daxil etməyin və bankınızı açmayın."
+    "message": "Tanımadığınız şəxsin proksisi: yalnız HTTPS onun üzərindən keçir. Parol daxil etməyin və bankınızı açmayın."
   },
   "country_label": {
     "message": "Ölkə"
@@ -79,7 +79,7 @@
     "message": "Ən sürətli"
   },
   "country_unverified_note": {
-    "message": "Adi mətn siyahısında hər sətirdə ölkə etiketi yoxdur. Ən sürətli yoxlanmış qeydlər yoxlanılır."
+    "message": "Adi mətn siyahısında hər sətirdə ölkə etiketi yoxdur. Ən sürətli işlək proksilər sınanılır."
   },
   "source_label": {
     "message": "Proksi mənbəyi"
@@ -139,7 +139,7 @@
     "message": "Giriş adı (istəyə görə)"
   },
   "own_pass": {
-    "message": "Şifrə (istəyə görə)"
+    "message": "Parol (istəyə görə)"
   },
   "own_auth_perm": {
     "message": "Proksiyə girişə icazə ver"
@@ -151,10 +151,10 @@
     "message": "Bu kompüterdə işləyən Proxy Workbench-dən istifadə edir (standart: 127.0.0.1:8899)."
   },
   "save": {
-    "message": "Saxlayın"
+    "message": "Saxla"
   },
   "saved": {
-    "message": "Saxlanıldı"
+    "message": "Saxlandı"
   },
   "refresh_list": {
     "message": "Siyahını yenilə"
@@ -171,10 +171,10 @@
     "message": "Pulsuz proksilərdən istifadə etməzdən əvvəl"
   },
   "consent_body": {
-    "message": "Bu serverləri tanımadığınız şəxslər işlədir. Sahibi hansı saytları açdığınızı görür və qorunmayan səhifələri oxuya bilər. Onların üzərindən şifrə daxil etməyin və bankınızı açmayın."
+    "message": "Bu serverləri tanımadığınız şəxslər işlədir. Sahibi hansı saytları açdığınızı görür və qorunmayan səhifələri oxuya bilər. Onların üzərindən parol daxil etməyin və bankınızı açmayın."
   },
   "consent_https_note": {
-    "message": "Bu genişlənmə pulsuz proksi üzərindən yalnız HTTPS göndərir. Adi http:// səhifələri açıq şəkildə göndərilmir, dayandırılır."
+    "message": "Bu əlavə pulsuz proksi üzərindən yalnız HTTPS göndərir. Adi http:// səhifələri açıq şəkildə göndərilmir, dayandırılır."
   },
   "consent_accept": {
     "message": "Başa düşdüm, qoşul"
@@ -245,7 +245,7 @@
     "message": "Qaydaları idxal et"
   },
   "domains_only": {
-    "message": "Yalnız domen və alt domenlər. Yadda saxlamadan əvvəl dəyişiklikləri yoxlayın."
+    "message": "Yalnız domen və alt domenlər. Saxlamadan əvvəl dəyişiklikləri yoxlayın."
   },
   "skipped": {
     "message": "Keçildi (profil / qayda və ya sətir)"
@@ -275,7 +275,7 @@
     "message": "IP və WebRTC-ni yoxla"
   },
   "unavailable": {
-    "message": "Gizli və ya əlçatmaz"
+    "message": "Görünmür və ya əlçatmaz"
   },
   "link_bot": { "message": "Telegram botu ilə qurun" },
   "link_channel": { "message": "Telegram kanalında xəbərlər" }

@@ -3,7 +3,7 @@
     "message": "Proxy Workbench"
   },
   "ext_description": {
-    "message": "Brauzerni tekshirilgan bepul server, o‘z serveringiz yoki mahalliy Proxy Workbench shlyuzi orqali bir tugmada ulang."
+    "message": "Brauzerni tekshirilgan bepul proksi, o‘z proksingiz yoki mahalliy Proxy Workbench shlyuzi orqali bir tugmada ulang."
   },
   "connect": {
     "message": "Ulanish"
@@ -21,7 +21,7 @@
     "message": "Ulangan"
   },
   "status_searching": {
-    "message": "Server tekshirilmoqda: $1 / $2",
+    "message": "Proksi tekshirilmoqda: $1 / $2",
     "placeholders": {
       "1": {
         "content": "$1"
@@ -32,10 +32,10 @@
     }
   },
   "status_searching_list": {
-    "message": "Serverlar ro‘yxati o‘qilmoqda"
+    "message": "Proksilar ro‘yxati o‘qilmoqda…"
   },
   "status_failover": {
-    "message": "Server ishlamay qoldi, keyingisi tekshirilmoqda ($1 / $2)",
+    "message": "Proksi ishlamay qoldi, keyingisi tekshirilmoqda ($1 / $2)",
     "placeholders": {
       "1": {
         "content": "$1"
@@ -46,31 +46,31 @@
     }
   },
   "status_failed": {
-    "message": "Ishlaydigan server topilmadi. Proksi o‘chirildi."
+    "message": "Ishlaydigan proksi topilmadi. Proksi o‘chirildi."
   },
   "err_list_unavailable": {
-    "message": "Serverlar ro‘yxatini GitHub yoki uning ko‘zgularidan yuklab bo‘lmadi. Proksi o‘chirildi."
+    "message": "Proksilar ro‘yxatini GitHub yoki zaxira manbalardan yuklab bo‘lmadi. Proksi o‘chirildi."
   },
   "err_no_candidates": {
-    "message": "Serverlar ro‘yxati bo‘sh. Keyinroq qayta urinib ko‘ring."
+    "message": "Proksilar ro‘yxati bo‘sh. Keyinroq qayta urinib ko‘ring."
   },
   "err_no_country_candidates": {
-    "message": "Bu mamlakat uchun hozir server yo‘q. Eng tez serverni tanlang."
+    "message": "Bu mamlakat uchun hozir proksi yo‘q. «Eng tez»ni tanlang."
   },
   "err_invalid_own_proxy": {
-    "message": "Server manzili va portini to‘g‘ri kiriting."
+    "message": "Proksi manzili va portini to‘g‘ri kiriting."
   },
   "err_invalid_gateway": {
     "message": "Mahalliy shlyuz manzili va portini to‘g‘ri kiriting."
   },
   "err_proxy_stopped": {
-    "message": "Server javob bermay qoldi va o‘chirildi."
+    "message": "Proksi javob bermay qoldi va o‘chirildi."
   },
   "err_consent_required": {
-    "message": "Bepul serverlardan foydalanishdan oldin ogohlantirishni o‘qib, tasdiqlang."
+    "message": "Bepul proksilardan foydalanishdan oldin ogohlantirishni o‘qib, tasdiqlang."
   },
   "warning_stranger": {
-    "message": "Begona odamning serveri: undan faqat HTTPS o‘tadi. Parol kiritmang va bankingizni ochmang."
+    "message": "Begonaning proksisi: undan faqat HTTPS o‘tadi. Parol kiritmang va bankingizni ochmang."
   },
   "country_label": {
     "message": "Mamlakat"
@@ -79,28 +79,28 @@
     "message": "Eng tez"
   },
   "country_unverified_note": {
-    "message": "Oddiy matnli ro‘yxatda har bir qatorda mamlakat ko‘rsatilmagan. Eng tez tekshirilgan serverlar sinab ko‘riladi."
+    "message": "Oddiy matnli ro‘yxatda mamlakat ko‘rsatilmagan. Eng tez tekshirilgan proksilar sinab ko‘riladi."
   },
   "source_label": {
-    "message": "Server manbasi"
+    "message": "Proksi manbasi"
   },
   "source_free": {
     "message": "Tekshirilgan bepul"
   },
   "source_own": {
-    "message": "O‘z serverim"
+    "message": "O‘z proksim"
   },
   "source_gateway": {
     "message": "Shlyuz"
   },
   "mode_label": {
-    "message": "Qaysi saytlar server orqali ochiladi"
+    "message": "Qaysi saytlar proksi orqali ochiladi"
   },
   "mode_all": {
     "message": "Barcha saytlar"
   },
   "mode_sites": {
-    "message": "Faqat ruxsat berilgan saytlar"
+    "message": "Faqat ro‘yxatdagi saytlar"
   },
   "sites_presets_label": {
     "message": "Tezkor tugmalar"
@@ -112,16 +112,16 @@
     "message": "example.org"
   },
   "bypass_label": {
-    "message": "Serverni chetlab o‘tish"
+    "message": "Proksini chetlab o‘tish"
   },
   "bypass_hint": {
-    "message": "Bu saytlar va mahalliy manzillar proksi himoyasisiz bevosita ochiladi."
+    "message": "Bu saytlar va mahalliy manzillar proksisiz, to‘g‘ridan-to‘g‘ri ochiladi."
   },
   "bypass_placeholder": {
     "message": "bank.example"
   },
   "own_paste_label": {
-    "message": "Server qatorini qo‘ying (ixtiyoriy)"
+    "message": "Proksi qatorini joylang (ixtiyoriy)"
   },
   "own_paste_placeholder": {
     "message": "http://user:pass@host:8080"
@@ -136,16 +136,16 @@
     "message": "Port"
   },
   "own_user": {
-    "message": "Kirish nomi (ixtiyoriy)"
+    "message": "Login (ixtiyoriy)"
   },
   "own_pass": {
     "message": "Parol (ixtiyoriy)"
   },
   "own_auth_perm": {
-    "message": "Serverga kirishga ruxsat berish"
+    "message": "Proksiga kirishga ruxsat berish"
   },
   "own_auth_granted": {
-    "message": "Serverga kirishga ruxsat berildi."
+    "message": "Proksiga kirishga ruxsat berildi."
   },
   "gateway_hint": {
     "message": "Bu kompyuterda ishlayotgan Proxy Workbench’dan foydalanadi (standart manzil 127.0.0.1:8899)."
@@ -160,7 +160,7 @@
     "message": "Ro‘yxatni yangilash"
   },
   "list_meta": {
-    "message": "Ro‘yxatda $1 ta server",
+    "message": "Ro‘yxatda $1 ta proksi",
     "placeholders": {
       "1": {
         "content": "$1"
@@ -168,13 +168,13 @@
     }
   },
   "consent_title": {
-    "message": "Bepul serverlardan foydalanishdan oldin"
+    "message": "Bepul proksilardan foydalanishdan oldin"
   },
   "consent_body": {
     "message": "Bu serverlarni begona odamlar yuritadi. Ular qaysi saytlarni ochishingizni ko‘radi va himoyalanmagan sahifalarni o‘qiy oladi. Ular orqali parol kiritmang va bankingizni ochmang."
   },
   "consent_https_note": {
-    "message": "Bu kengaytma bepul server orqali faqat HTTPS yuboradi. Oddiy http:// sahifalar ochiq yuborilmaydi, to‘xtatiladi."
+    "message": "Bu kengaytma bepul proksi orqali faqat HTTPS yuboradi. Oddiy http:// sahifalar ochiq yuborilmaydi, to‘xtatiladi."
   },
   "consent_accept": {
     "message": "Tushundim, ulanish"
@@ -186,7 +186,7 @@
     "message": "Faqat shu brauzer sozlamasi o‘zgaradi, butun kompyuterniki emas. Bu tizim VPN’i emas."
   },
   "honest_webrtc_on": {
-    "message": "Ulangan paytda WebRTC’ning proksisiz UDP aloqasi cheklanadi."
+    "message": "Ulangan paytda WebRTC’ning proksisiz UDP ulanishlari cheklanadi."
   },
   "honest_webrtc_off": {
     "message": "Brauzer bu sozlamani o‘zgartirishga ruxsat bermasa, WebRTC haqiqiy manzilingizni ko‘rsatishi mumkin."
@@ -201,7 +201,7 @@
     "message": "Avto"
   },
   "theme_dark": {
-    "message": "To‘q"
+    "message": "Qorong‘i"
   },
   "theme_light": {
     "message": "Yorug‘"
@@ -230,13 +230,13 @@
     "message": "Faqat shu varaq"
   },
   "direct_warning": {
-    "message": "Qolgan trafik bevosita oʻtadi. Bu proksi uni himoya QILMAYDI."
+    "message": "Qolgan trafik to‘g‘ridan-to‘g‘ri o‘tadi. Bu proksi uni himoya QILMAYDI."
   },
   "group_video": {
     "message": "Video"
   },
   "group_ai": {
-    "message": "Sunʼiy intellekt"
+    "message": "Sun’iy intellekt"
   },
   "group_social": {
     "message": "Ijtimoiy tarmoqlar"
@@ -245,34 +245,34 @@
     "message": "Qoidalarni import qilish"
   },
   "domains_only": {
-    "message": "Faqat domen va subdomenlar. Saqlashdan oldin oʻzgarishlarni tekshiring."
+    "message": "Faqat domen va subdomenlar. Saqlashdan oldin o‘zgarishlarni tekshiring."
   },
   "skipped": {
-    "message": "Oʻtkazib yuborildi (profil / qoida yoki qator)"
+    "message": "O‘tkazib yuborildi (profil, qoida yoki qator)"
   },
   "add_rules": {
-    "message": "Roʻyxatga qoʻshish"
+    "message": "Ro‘yxatga qo‘shish"
   },
   "invalid_rules": {
-    "message": "Fayl va chegaralarni tekshiring (1 MiB, 4096 qoida)."
+    "message": "Fayl va cheklovlarni tekshiring (1 MiB, 4096 qoida)."
   },
   "err_invalid_scope": {
-    "message": "Istisnolardan tashqari ochiq saytni tanlang."
+    "message": "Istisnolarga kirmagan ochiq saytni tanlang."
   },
   "err_auth_required": {
-    "message": "Proksiga kirishga ruxsat bering va HTTP ni tanlang."
+    "message": "Proksiga kirishga ruxsat bering va HTTP’ni tanlang."
   },
   "rtc_limit": {
-    "message": "Ulanish vaqtida WebRTC ni cheklash"
+    "message": "Ulangan paytda WebRTC’ni cheklash"
   },
   "visibility": {
-    "message": "Saytlar nimani koʻradi"
+    "message": "Saytlar nimani ko‘radi"
   },
   "check_note": {
-    "message": "ipify bu sahifaning IP manzilini koʻradi. Soʻrov bevosita ketishi mumkin. WebRTC faqat mahalliy manzillarni tekshiradi."
+    "message": "ipify bu sahifaning IP manzilini ko‘radi. So‘rov proksisiz ketishi mumkin. WebRTC faqat mahalliy manzillarni tekshiradi."
   },
   "check_ip": {
-    "message": "IP va WebRTC ni tekshirish"
+    "message": "IP va WebRTC’ni tekshirish"
   },
   "unavailable": {
     "message": "Yashirin yoki mavjud emas"
