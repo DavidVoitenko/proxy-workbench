@@ -67,7 +67,7 @@ A meeting point introduces your home computer and your phone to each other. Afte
 
 Good to know:
 
-- If the address of your home changes, the phone and the laptop find it by themselves. The codes stay the same.
+- If the address of your home changes, the phone and the laptop find it by themselves, usually within two minutes. The codes stay the same.
 - The meeting point learns the addresses of both sides and when they connect. The two `stun` servers, which tell a network its own address, learn them too.
 - `realm.hy2.io` belongs to the authors of Hysteria. It is free and promises nothing, so it may stop at any time. It accepts two homes at most from one address, and a provider can keep many homes behind one.
 - Both networks have to let UDP through. A network that uses a new port for every connection, as some mobile providers do, usually cannot be met. Two such networks never meet. The app says so and does not turn the exit on.

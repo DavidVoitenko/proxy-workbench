@@ -9740,7 +9740,7 @@ export default {
     'workspace.unblock.err.meetingFull': "The meeting point takes no more homes from your address. This happens when the provider keeps many homes behind one. Try later or enter a meeting point of your own.",
     'workspace.unblock.err.meetingTaken': "The name of this home is taken at the meeting point, for example by a second copy of this app. Turn it on once more: the home gets a new name, and every device needs a new code.",
     'workspace.unblock.err.invalidMeeting': "This does not look like the address of a meeting point. It should be like meet.example.org:8443.",
-    'workspace.unblock.err.homeAway': "The home is not at the meeting point. The computer there is off, asleep or without internet, or the exit is turned off. If everything is on there, ask for a new code.",
+    'workspace.unblock.err.homeAway': "The home is not at the meeting point. The computer there is off, asleep or without internet, or the exit is turned off. If everything is on there, try again in two minutes: after a change of its address the home needs a moment. If that does not help, ask for a new code.",
     'workspace.unblock.family.homes': "A home that does not answer",
     'workspace.unblock.family.homesHint': "For homes that you reach through a meeting point. The app asks the servers named in the code, so they learn the address of this network.",
     'workspace.unblock.family.homesWhich': "Which home",
