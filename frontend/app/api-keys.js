@@ -6,7 +6,9 @@ function renderPermissions(view) {
   keysState.permissions = view.permissions || [];
   const grid = $('keys-permissions');
   if (!grid) return;
-  const selected = new Set(selectedPermissions());
+  const firstBootstrapped = !keysState.permissionsReady && view.bootstrapped && !grid.querySelectorAll('[data-permission]').length;
+  const selected = new Set(firstBootstrapped ? (view.read_permissions || ['read.results']) : selectedPermissions());
+  if (view.bootstrapped) keysState.permissionsReady = true;
   const buckets = [
     {label: 'read.*', items: view.read_permissions || []},
     {label: 'write.*', items: view.write_permissions || []},
