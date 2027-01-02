@@ -323,6 +323,13 @@ class OddRequests(ApiCase):
             self.refused(400, 'E_VALIDATION_FIELD', 'POST', '/v1/keys', {'name': 'x', 'permissions': [], field: number})
         self.refused(400, 'E_VALIDATION_FIELD', 'POST', '/v1/checks/collect', {'profile_revision': 2 ** 63})
 
+    def test_an_old_key_of_a_request_is_named_and_not_a_running_job(self):
+        again = {'Idempotency-Key': 'change-001'}
+        self.ok('POST', '/v1/checks/collect', {'want': 1}, status=202, headers=again)
+        # The short memory of answers ends after a while, the job stays.
+        self.v1 = apiv1.ApiV1(self.service, self.v1.keys)
+        self.refused(409, 'E_CONFLICT_IDEMPOTENCY', 'POST', '/v1/checks/collect', {'want': 2}, headers=again)
+
     def test_a_country_that_is_no_code_is_named(self):
         error = self.refused(400, 'E_VALIDATION_FIELD', 'GET', '/v1/results', query='country=Germany')
         self.assertEqual(error['details']['field'], 'country')
