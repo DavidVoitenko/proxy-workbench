@@ -10,7 +10,6 @@ on:
   push:
     branches:
       - ci/closed-networks
-      - new48/closednets
       - 'release/**'
     paths:
       - .github/workflows/closed-networks.yml

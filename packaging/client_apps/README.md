@@ -18,7 +18,7 @@ so the same configuration runs beside the programs.
 The page stands at 192.31.196.80, in the sink of the internet for stray questions (AS112). It has to look like a place in the
 internet, because v2rayNG sends addresses of documentation past the VPN. The machines of the check drop this network, so without
 the tunnel the page is nowhere, and the checks look at that too. After every success the same key with a wrong part has to open nothing. The
-picture is read by a reader of somebody else (OpenCV), and its text has to be the very same link.
+picture is read by ZXing, a reader that many applications on phones have too, and its text has to be the very same link.
 
 `pins.json` has the versions with their SHA-256. To take new ones, change the version, the address and the sum together and
 look at the result of the next run.

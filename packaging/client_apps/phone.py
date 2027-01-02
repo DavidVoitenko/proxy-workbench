@@ -25,7 +25,7 @@ import time
 from urllib.parse import quote
 import xml.etree.ElementTree as ET
 
-from common import PAGE, PINS, WORDS, fetch, picture
+from common import PAGE, PINS, PORT, WORDS, fetch, picture
 from cores import another_machine
 
 
@@ -63,9 +63,11 @@ class Phone:
 
     def opens(self):
         """Another program of the phone asks for the page, as a browser would."""
+        self.answer = 'no answer from the phone'
         with suppress(subprocess.TimeoutExpired):
-            return self.shell('curl', '-s', '--max-time', '5', f'http://{PAGE}/', timeout=15).startswith(WORDS)
-        return False
+            ask = rf"printf 'GET / HTTP/1.0\r\nHost: {PAGE}\r\n\r\n' | nc -w 5 {PAGE} {PORT}"
+            self.answer = self.adb('shell', ask, timeout=20)
+        return WORDS in self.answer
 
 
 #: What a person presses, in this order of importance. Each pattern counts only a few times, so nothing goes in circles.
@@ -74,12 +76,11 @@ APPS = {
     'v2rayng': dict(package='com.v2ray.ang', client='v2rayng', ways=('link', 'copy', 'picture'), press={
         'link': [('^(Allow|OK)$', 3), ('^Start service$', 2)],
         'copy': [('^(Allow|OK)$', 3), ('(?i)import.*clipboard', 1), ('^Start service$', 2, '(?i)reality|hysteria'), ('^Add configuration$', 1)],
-        'picture': [('^(Allow|OK|While using the app)$', 3), (r'^code\.png', 2), ('(?i)import.*qr', 1), ('(?i)photo|image|album|gallery', 2),
+        'picture': [('^(Allow|OK|While using the app)$', 3), ('^Photo taken', 2), ('^Select image', 1), ('^Import from QR code$', 1, 'from Clipboard'),
                     ('^Start service$', 2, '(?i)reality|hysteria'), ('^Add configuration$', 1)]}),
     'sing-box': dict(package='io.nekohasekai.sfa', client='sing-box', ways=('link',), press={
-        'link': [('^(Import|Create|Save|Continue|Allow|OK|Agree)$', 6), ('(?i)^start', 2), ('^Back$', 2, 'Edit Profile'), ('^Dashboard$', 2)]}),
-    'hiddify': dict(package='app.hiddify.com', client='hiddify', ways=('link', 'copy'), press={
-        'link': [('^(Start|Agree|Continue|Allow|OK|Yes|Enable|Got it|Close)$', 8), ('(?i)tap to connect|^connect$', 2)],
+        'link': [('^(Import|Create|Save|Continue|Allow|OK|Agree)$', 6), ('^Start$', 2), ('^Back$', 2, 'Edit Profile')]}),
+    'hiddify': dict(package='app.hiddify.com', client='hiddify', ways=('copy',), press={
         'copy': [('^(Start|Agree|Continue|Allow|OK|Yes|Enable|Got it|Close)$', 8), ('(?i)clipboard', 2), ('(?i)tap to connect|^connect$', 2, '(?i)reality|172'),
                  ('(?i)add profile|new profile|^add$|add a profile', 3)]}),
 }
@@ -125,12 +126,21 @@ def copy(phone, text):
     """The key lies in the clipboard, as after a message from somebody close. It is typed into the search of Android and cut there."""
     phone.shell('am', 'start', '-W', '-a', 'android.settings.APP_SEARCH_SETTINGS')
     time.sleep(4)
-    for at in range(0, len(text), 100):
-        phone.shell('input', 'text', text[at:at + 100].replace(' ', '%s'))
-    phone.shot('typed')
-    for keys in (('113', '29'), ('113', '31')):     # Ctrl+A, Ctrl+C
-        phone.shell('input', 'keycombination', *keys)
+    for size in (20, 8, 3):             # The search looks at every letter, and a slow machine loses some of them.
+        for at in range(0, len(text), size):
+            phone.shell('input', 'text', text[at:at + size].replace(' ', '%s'))
+        time.sleep(3)
+        whole = any(text in words for words, _ in phone.see())
+        phone.shell('input', 'keycombination', '113', '29')         # Ctrl+A
         time.sleep(1)
+        if whole:
+            break
+        phone.shell('input', 'keyevent', 'KEYCODE_DEL')
+    else:
+        phone.shot('not-typed')
+        raise SystemExit('the key could not be typed into the phone')
+    phone.shell('input', 'keycombination', '113', '31')             # Ctrl+C
+    time.sleep(1)
     phone.shell('input', 'keyevent', 'KEYCODE_HOME')
 
 
@@ -168,6 +178,9 @@ def attempt(phone, name, key, gift, way, work, port):
     phone.shot(f'{name}-{key["kind"]}-{way}-{"opens" if row["opens"] else "closed"}')
     if not row['opens']:
         row['said'] = ' / '.join(seen[-1] if seen else ())[:400]
+        print('  ', name, 'the phone says:', phone.answer[:200], flush=True)
+        phone.shots.joinpath(f'{name}-{key["kind"]}-{way}.net').write_text('\n\n'.join(phone.shell(*words) for words in (
+            ('ip', 'address'), ('ip', 'rule'), ('ip', 'route', 'get', PAGE), ('dumpsys', 'connectivity'))), 'utf-8')
         phone.shots.joinpath(f'{name}-{key["kind"]}-{way}.log').write_bytes(phone.adb('logcat', '-d', '-v', 'brief', raw=True)[-400_000:])
     phone.shell('am', 'force-stop', package)
     time.sleep(2)

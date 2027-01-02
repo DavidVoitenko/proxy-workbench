@@ -21,7 +21,7 @@ import tempfile
 import time
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from common import PAGE, PINS, WORDS, Owner, picture, program, read_picture
+from common import PAGE, PINS, PORT, WORDS, Owner, program, read_picture
 
 from proxy_workbench.unblock.nodes.links import parse_link, to_link
 from proxy_workbench.unblock.servers import server
@@ -36,7 +36,7 @@ def opens(port, seconds=25):
     """The address that the page has seen, or None."""
     end = time.monotonic() + seconds
     while time.monotonic() < end:
-        done = subprocess.run(['curl', '-q', '-sS', '--noproxy', '', '--proxy', f'socks5h://127.0.0.1:{port}', '--max-time', '6', f'http://{PAGE}/'],
+        done = subprocess.run(['curl', '-q', '-sS', '--noproxy', '', '--proxy', f'socks5h://127.0.0.1:{port}', '--max-time', '6', f'http://{PAGE}:{PORT}/'],
                               capture_output=True, text=True)
         lines = done.stdout.splitlines()
         if lines[:1] == [WORDS]:
@@ -144,7 +144,7 @@ def this_machine(work):
     address = next(item[4][0] for item in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET) if not item[4][0].startswith('127.'))
     subprocess.run(['netsh', 'interface', 'ipv4', 'add', 'address', 'Loopback Pseudo-Interface 1', PAGE, '255.255.255.255'], check=True)
     time.sleep(3)
-    page = subprocess.Popen([sys.executable, str(Path(__file__).with_name('page.py')), PAGE, '80', str(work / 'page.jsonl')])
+    page = subprocess.Popen([sys.executable, str(Path(__file__).with_name('page.py')), PAGE, str(PORT), str(work / 'page.jsonl')])
     plan = server.create_plan(address, cover='www.bing.com')
     home = work / 'server'
     home.mkdir()
@@ -174,11 +174,14 @@ def look(owner, system, work):
                 texts = [('profile', gift['file']['content'], by_profile)] if (gift.get('file') or {}).get('name', '').startswith('profile') else [
                     ('link', link, by_link) for link in gift.get('links') or ()]
                 if texts and texts[0][0] == 'link' and gift.get('qr_svg'):
-                    texts.append(('picture', read_picture(picture(texts[0][1], work / 'code.png')), by_link))
+                    texts.append(('picture', read_picture(texts[0][1]), by_link))
                 row = dict(program=name, version=PINS[name]['version'], system=system, kind=key['kind'], client=client)
                 if not texts:
                     found.append(dict(row, way=None, opens=False, refused=gift.get('refused') or 'nothing to hand over'))
                 for way, text, make in texts:
+                    if text is None:
+                        found.append(dict(row, way=way, opens=False, said='ZXing does not read the picture'))
+                        continue
                     started = time.monotonic()
                     seen, said = attempt(binary, lambda *rest, make=make: make(name, *rest), text)
                     result = dict(row, way=way, opens=seen is not None, seconds=round(time.monotonic() - started, 1))
@@ -193,6 +196,12 @@ def look(owner, system, work):
                     found.append(result)
                     print(json.dumps(result, ensure_ascii=False), flush=True)
     return found
+
+
+def pictures(number=100):
+    """How many of so many new keys ZXing does not read as they were written."""
+    links = [to_link(node) for _ in range(number // 2) for node in server.client_nodes(server.create_plan('203.0.113.7', cover='www.example.com'))]
+    return sum(read_picture(link) != link for link in links), len(links)
 
 
 def good(row):
@@ -218,11 +227,13 @@ def main():
         for process in running or ():
             process.kill()
     args.out.write_text(json.dumps(found, indent=1, ensure_ascii=False), 'utf-8')
+    unread, all_of_them = pictures()
+    print(f'\nPictures of {all_of_them} new keys: ZXing reads {all_of_them - unread}.')
     print('\n| Program | Key | How | Opens a page |\n|---|---|---|---|')
     for row in found:
         print(f'| {row["program"]} {row["version"]}, {row["system"]} | {row["kind"]} | {row["way"] or "-"} ({row["client"]}) | '
               + (f'not offered: {row["refused"].rpartition(": ")[2]}' if row.get('refused') else 'yes' if good(row) else 'NO: ' + str(row.get('said') or 'a wrong key opens too')[:160].replace('\n', ' ').replace('|', '/')) + ' |')
-    return int(not all(map(good, found)))
+    return int(unread > 0 or not all(map(good, found)))
 
 
 if __name__ == '__main__':

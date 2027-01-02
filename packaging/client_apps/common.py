@@ -7,10 +7,12 @@ import io
 import json
 import os
 from pathlib import Path
+import struct
 import subprocess
 import sys
 import tarfile
 import zipfile
+import zlib
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -21,6 +23,7 @@ PINS = json.loads((HERE / 'pins.json').read_text('utf-8'))
 #: An address of the sink for stray questions, AS112 (RFC 7535). Applications must take it for a place in the internet:
 #: addresses of documentation go past the VPN in v2rayNG. The machines of the check drop it, so nobody there is asked.
 PAGE = '192.31.196.80'
+PORT = 8088                             # Windows keeps port 80 for itself.
 WORDS = 'through the server'
 
 
@@ -85,19 +88,31 @@ class Owner:
             return dict(links=None, qr_svg=None, file=None, deeplink=None, refused=str(refused))
 
 
-def picture(text, path):
-    """The code of our window as a picture, white frame and all."""
-    import numpy
+def _rows(text):
+    """The code of our window as bytes of a grey picture, white frame and all: (width, rows)."""
     from proxy_workbench.unblock.sharing import share
-    rows = numpy.array(share.qr_matrix(text), dtype=bool)
-    framed = numpy.pad(rows, 4, constant_values=False)
-    image = numpy.where(framed, 0, 255).astype('uint8').repeat(8, 0).repeat(8, 1)
-    import cv2
-    cv2.imwrite(str(path), image)
+    matrix = share.qr_matrix(text)
+    white, scale = [False] * (len(matrix) + 8), 8
+    framed = [white] * 4 + [[False] * 4 + row + [False] * 4 for row in matrix] + [white] * 4
+    lines = [b''.join((b'\0' if dark else b'\xff') * scale for dark in row) for row in framed]
+    return len(white) * scale, [line for line in lines for _ in range(scale)]
+
+
+def picture(text, path):
+    """The same as a PNG file, for the gallery of a phone."""
+    width, rows = _rows(text)
+
+    def part(kind, body):
+        return struct.pack('>I', len(body)) + kind + body + struct.pack('>I', zlib.crc32(kind + body))
+    Path(path).write_bytes(b'\x89PNG\r\n\x1a\n' + part(b'IHDR', struct.pack('>IIBBBBB', width, len(rows), 8, 0, 0, 0, 0))
+                           + part(b'IDAT', zlib.compress(b''.join(b'\0' + row for row in rows))) + part(b'IEND', b''))
     return path
 
 
-def read_picture(path):
-    """The text that somebody else's reader finds in the picture."""
-    import cv2
-    return cv2.QRCodeDetector().detectAndDecode(cv2.imread(str(path)))[0]
+def read_picture(text):
+    """What ZXing finds in the picture of this text. Many applications on phones have the same reader."""
+    import numpy
+    import zxingcpp
+    width, rows = _rows(text)
+    found = zxingcpp.read_barcodes(numpy.frombuffer(b''.join(rows), dtype='uint8').reshape(len(rows), width))
+    return found[0].text if len(found) == 1 else None
