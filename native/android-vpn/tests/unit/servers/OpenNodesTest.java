@@ -277,6 +277,11 @@ public final class OpenNodesTest {
             "4480a50ecbfe681e5e5e5b2f918448d9260e659e2a53c7b3a67e5d10670b9bdf"},
         {"hysteria2+realm://my%2Ftoken@r.example/my-cabin?auth=u:p&insecure=1&stun=s1.example:3478&stun=192.0.2.1:3478#n",
             "f8552edfde627ce0c737c6f13fb2291e4849491e780288a7d0056058d27873b1"},
+        // The code of a home without an open port, as proxy_workbench/unblock/sharing/meeting.py writes it.
+        {"hysteria2+realm://public@realm.hy2.io/h0123456789abcdef0123456789abcdef?sni=s.example&alpn=h3&pinSHA256=abababababababababababab"
+            + "abababababababababababababababababababab&obfs=salamander&obfs-password=other-password&auth=guest-password"
+            + "&stun=stun.cloudflare.com%3A3478&stun=stun.nextcloud.com%3A3478#n",
+            "5beb033a6adf6bd9454ddc65e326adbec8292669875299fa4a3e99602a77e9e3"},
         {"hysteria2+realm+http://t@r.example/my-cabin?auth=p&sni=s.example&stun=s1.example:3478#n",
             "afcbdda06db12d523d6620b1ade63f7c231d22fa6ddc290783c459d26a71796a"},
         {"hy2://p@192.0.2.9?fm=%7B%22udp%22%3A%20%5B%7B%22type%22%3A%20%22realm%22%2C%20%22settings%22%3A%20%7B%22url%22%3A%20%2"

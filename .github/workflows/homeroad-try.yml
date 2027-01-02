@@ -3,7 +3,7 @@ name: Home without an open port, trial
 on:
   push:
     branches: [new48/homeroad]
-    paths: [.github/workflows/homeroad-try.yml, packaging/native_checks/meeting_try.py]
+    paths: [.github/workflows/homeroad-try.yml, packaging/native_checks/meeting_linux.py, native/android-vpn/engine/meeting_test.go]
 
 permissions:
   contents: read
@@ -19,7 +19,7 @@ env:
 jobs:
   meet:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -30,6 +30,22 @@ jobs:
       - run: python -m pip install --requirement requirements.txt
       - run: |
           sudo apt-get update --quiet
-          sudo apt-get install --yes --no-install-recommends nftables openssl curl
+          sudo apt-get install --yes --no-install-recommends miniupnpd-nftables nftables openssl curl
       - run: sudo -E "$(command -v python)" -B -m proxy_workbench.vpn_distribution --data "$RUNNER_TEMP/core" --download
-      - run: sudo -E "$(command -v python)" -B packaging/native_checks/meeting_try.py "$RUNNER_TEMP/core"
+      - run: sudo -E "$(command -v python)" -B packaging/native_checks/friend_router_linux.py --core "$RUNNER_TEMP/core"
+  phone:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version-file: native/android-vpn/engine/go.mod
+          cache-dependency-path: native/android-vpn/engine/go.sum
+      - working-directory: native/android-vpn/engine
+        run: |
+          test -z "$(gofmt -l .)" || { gofmt -d meeting_test.go; exit 1; }
+          go test -count=1 -mod=readonly -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -timeout 600s -v -run '^TestHomeWithoutAnOpenPort$' . | tee log
+          grep -q '^--- PASS: TestHomeWithoutAnOpenPort' log

@@ -92,10 +92,8 @@ def build(certificate, *, home='', away='', carrier=None, double=False, six=Fals
         folder = Path('/etc/netns', space)      # `ip netns exec` shows these instead of the files in /etc.
         (folder / 'ssl/certs').mkdir(parents=True)
         shutil.copy(certificate, folder / 'ssl/certs/ca-certificates.crt')
-        one, two = (FIRST6, SECOND6) if six else (FIRST, SECOND)
-        (folder / 'hosts').write_text(f'127.0.0.1 localhost\n{one} meet.example.org stun1.example.org site.example.org '
-                                      f'cover.example.org\n{two} stun2.example.org\n')
-        (folder / 'resolv.conf').write_text('nameserver 127.0.0.1\n')
+        (folder / 'hosts').write_text('127.0.0.1 localhost\n::1 localhost\n')
+        (folder / 'resolv.conf').write_text(f'nameserver {FIRST6 if six else FIRST}\n')
     within(NET, 'sysctl', '-qw', 'net.ipv4.ip_forward=1', 'net.ipv6.conf.all.forwarding=1')
     if six:
         # The provider gives no IPv4 at all, neither here nor there. A firewall is left, no translation.
@@ -155,6 +153,24 @@ def _stun(address):
                         + struct.pack('!HH', 0x20, len(body)) + body, peer)
 
 
+def _names(first, second):
+    """A name server, because the core asks one and does not read /etc/hosts by itself."""
+    known = dict.fromkeys(('meet', 'stun1', 'site', 'cover'), first) | {'stun2': second}
+    sock = socket.socket(socket.AF_INET6 if ':' in first else socket.AF_INET, socket.SOCK_DGRAM)
+    sock.bind((first, 53))
+    while True:
+        data, peer = sock.recvfrom(1500)
+        labels, at = [], 12
+        while data[at]:
+            labels.append(data[at + 1:at + 1 + data[at]].decode().lower())
+            at += 1 + data[at]
+        question, (kind,) = data[12:at + 5], struct.unpack_from('!H', data, at + 1)
+        found = known.get(labels[0]) if labels[1:] == ['example', 'org'] else None
+        raw = ipaddress.ip_address(found).packed if found and kind == (28 if ':' in found else 1) else b''
+        sock.sendto(data[:2] + b'\x81\x80' + struct.pack('!4H', 1, bool(raw), 0, 0) + question + (
+            b'\xc0\x0c' + struct.pack('!HHIH', kind, 1, 60, len(raw)) + raw if raw else b''), peer)
+
+
 class _Page(http.server.BaseHTTPRequestHandler):
     """Says who asks."""
 
@@ -174,12 +190,13 @@ class _Site(http.server.ThreadingHTTPServer):
 
 
 def internet(data, folder, six):
-    """Two STUN servers, a page, and the meeting point: the same core, listening with its own part for that."""
+    """Names, two STUN servers, a page, and the meeting point: the same core, listening with its own part for that."""
     from proxy_workbench.unblock.sharing import friend
 
     addresses = (FIRST6, SECOND6) if six == 'six' else (FIRST, SECOND)
     for address in addresses:
         threading.Thread(target=_stun, args=(address,), daemon=True).start()
+    threading.Thread(target=_names, args=addresses, daemon=True).start()
     core = friend._start_core(Path(data))
     try:
         core.load(json.dumps({'mode': 'rule', 'log-level': 'silent', 'ipv6': True, 'rules': ['MATCH,REJECT'], 'listeners': [{
@@ -343,6 +360,7 @@ def check(script, data, router):
                 met = stage.visit(first['link'])
                 assert met['seen'] == expected, (name, met, stage.tell('state'))
                 found[name] = dict(start=first['seconds'], page=met['seconds'])
+                print(name, found[name], flush=True)
                 if name != 'only IPv6':
                     laptop = stage.tell('add')
                     assert stage.visit(laptop['link'])['seen'] == expected, (name, 'the second device did not get in')
