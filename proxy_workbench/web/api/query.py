@@ -52,7 +52,7 @@ def parse_query(query):
         raise ValueError('anonymity: any, anonymous or elite')
     fmt = values.get('format', 'json') or 'json'
     if fmt not in FORMATS and fmt not in PROGRAM_FORMAT_KEYS:
-        raise ValueError('format: json, txt or hostport')
+        raise ValueError('format: json, txt, hostport or the key of a program, for example squid')
     try:
         max_latency = float(values.get('max_latency') or 0)
         min_mbps = float(values.get('min_mbps') or 0)

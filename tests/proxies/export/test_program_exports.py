@@ -7,6 +7,8 @@ import json
 import os
 import re
 import shlex
+import subprocess
+import sys
 import unittest
 from contextlib import nullcontext
 from email.parser import BytesParser
@@ -294,6 +296,14 @@ class ProgramSurfaceTests(unittest.TestCase):
         self.assertEqual(body, formats.telegram_links([]).encode())
         _, body = self.get('/random?format=glider&freshness=expired')
         self.assertEqual(body, formats.glider([]).encode())
+
+    def test_the_command_line_fails_when_no_found_proxy_fits(self):
+        self.create('json')
+        run = subprocess.run([sys.executable, '-m', 'proxy_workbench', 'get', '--data', str(self.home), '--protocol', 'http',
+                              '--format', 'telegram'], capture_output=True, encoding='utf-8', timeout=60)
+        self.assertEqual(run.returncode, 1, run.stderr)
+        self.assertEqual(run.stdout, '# No usable SOCKS5 proxies.\n')
+        self.assertIn('http × 1', run.stderr)
 
     def test_core_downloads_and_service_capabilities(self):
         route = self.routes['GET', '/v1/capabilities']

@@ -356,8 +356,8 @@ async def gateway_clients(home, required):
                            '<OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework>'
                            '</PropertyGroup></Project>')
         shutil.copyfile(examples / 'GatewayClient.cs', home / 'Program.cs')
-        code, _, _ = await run_process(['dotnet', 'build', project, '-p:NuGetAudit=false'], timeout=60)
-        check(code == 0, 'dotnet build failed')
+        code, *output = await run_process(['dotnet', 'build', project, '-p:NuGetAudit=false'], timeout=120)
+        check(code == 0, 'dotnet build failed: ' + b''.join(output)[-1000:].decode(errors='replace'))
         commands['dotnet'] = ['dotnet', home / 'bin/Debug/net8.0/Gateway.dll']
     php = shutil.which('php')
     has_curl = php and (await run_process([php, '-r', 'exit((int)!extension_loaded("curl"));']))[0] == 0

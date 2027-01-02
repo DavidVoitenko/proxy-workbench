@@ -35,7 +35,6 @@ class UiDictionariesTests(unittest.TestCase):
     def setUpClass(cls):
         cls.en = _load_dict('en')
         cls.ru = _load_dict('ru')
-        cls.texts = json.loads((ROOT / '.loop' / 'texts.json').read_text(encoding='utf-8'))
 
     def test_no_cyrillic_or_inline_lang_maps_in_target_js(self):
         for name in ('source-compare.js', 'compare.js', 'scan-presets.js'):
@@ -55,14 +54,24 @@ class UiDictionariesTests(unittest.TestCase):
             with self.subTest(key=key):
                 self.assertIn(key, self.en)
                 self.assertIn(key, self.ru)
-                self.assertIn(key, self.texts)
 
-    def test_all_new_keys_exist_in_en_ru_and_texts_json(self):
-        for key, entry in self.texts.items():
+    def test_both_languages_hold_the_same_keys_and_the_same_places_for_values(self):
+        names = ('programExport.', 'openNetwork.', 'proxyCompare.', 'sourceCompare.', 'scanPresets.')
+        keys = {key for key in self.en | self.ru if key.startswith(names)}
+        self.assertGreater(len(keys), 90)
+        for key in sorted(keys):
             with self.subTest(key=key):
-                self.assertEqual(self.en.get(key), entry['en'])
-                self.assertEqual(self.ru.get(key), entry['ru'])
-                self.assertTrue(entry.get('where'))
+                places = [sorted(re.findall(r'\{\w+\}', words.get(key, 'missing'))) for words in (self.en, self.ru)]
+                self.assertEqual(*places)
+                self.assertTrue(CYRILLIC_RE.search(self.ru[key]) or self.ru[key] == self.en[key])
+                self.assertIsNone(CYRILLIC_RE.search(self.en[key]))
+
+    def test_every_word_of_the_menu_for_another_program_exists(self):
+        for name in ('program-export.js', 'open-network.js'):
+            text = (ROOT / 'frontend' / 'app' / name).read_text(encoding='utf-8')
+            self.assertIsNone(CYRILLIC_RE.search(text))
+            for key in set(re.findall(r"'((?:programExport|openNetwork|error|activity)\.\w+)'", text)):
+                self.assertIn(key, self.en)
 
     def test_referenced_keys_in_js_exist_in_en_and_ru(self):
         sc_text = (UI / 'source-compare.js').read_text(encoding='utf-8')
@@ -82,7 +91,8 @@ class UiDictionariesTests(unittest.TestCase):
     def test_no_post_export_command_ui_in_results(self):
         # Promised in #17: post-export command execution is NOT configured in the window.
         results_html = (ROOT / 'frontend' / 'index' / 'results.html').read_text(encoding='utf-8').lower()
-        result_actions = (ROOT / 'frontend' / 'app' / 'result-actions.js').read_text(encoding='utf-8').lower()
+        result_actions = ''.join((ROOT / 'frontend' / 'app' / name).read_text(encoding='utf-8').lower()
+                                 for name in ('result-actions.js', 'program-export.js'))
         for forbidden in ('post-export', 'post_export', 'on-export', 'on_export', 'after-export', 'hook-command'):
             pattern = rf'(?<![a-z0-9]){re.escape(forbidden)}(?![a-z0-9])'
             self.assertIsNone(re.search(pattern, results_html), f'{forbidden} found in results.html')

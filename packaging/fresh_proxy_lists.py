@@ -22,6 +22,8 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.request
+from urllib.parse import quote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -286,6 +288,62 @@ def measure_repo_lists(
     return rows
 
 
+_ENTRY_DAY = re.compile(r'<entry>.*?<updated>([0-9]{4}-[0-9]{2}-[0-9]{2})T', re.S)
+_DATES_BUDGET = 40.0
+
+
+class _SameSite(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not newurl.startswith('https://github.com/'):
+            return None
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def _read_feed(url):
+    request = urllib.request.Request(url, headers={'User-Agent': 'proxy-workbench'})
+    with urllib.request.build_opener(_SameSite).open(request, timeout=10) as answer:
+        return answer.read(200_000).decode('utf-8', 'replace')
+
+
+def commit_day(sources, *, read=_read_feed) -> str | None:
+    """The day of the last commit to the files of one repository, from its public feeds.
+
+    A first look at a list knows nothing about the days before it, but the repository does. Without an answer for
+    every file there is no day: a list that did change would be called still.
+    """
+    days = []
+    for source in sources:
+        for url in source.get('data_urls') or ():
+            parsed = urlsplit(url)
+            parts = [part for part in parsed.path.split('/') if part]
+            if parsed.netloc.lower() != 'raw.githubusercontent.com' or len(parts) < 4 or parts[0] == 'wiki':
+                return None
+            owner, name, *rest = parts
+            if rest[:2] == ['refs', 'heads']:
+                rest = rest[2:]
+            try:
+                found = _ENTRY_DAY.search(read(f'https://github.com/{owner}/{name}/commits/{quote("/".join(rest))}.atom'))
+            except (OSError, ValueError):
+                return None
+            if not found or _parse_day(found[1]) is None:
+                return None
+            days.append(found[1])
+    return max(days, default=None)
+
+
+def date_rows(rows, repo_sources, *, clock=time.monotonic, read=_read_feed):
+    """Put the day of the last commit into the rows that were just measured, as far as the time allows."""
+    sources = {repo.lower(): items for repo, items in repo_sources}
+    deadline = clock() + _DATES_BUDGET
+    for row in rows:
+        if clock() >= deadline:
+            break
+        day = commit_day(sources.get(row['repo'].lower(), ()), read=read)
+        if day is not None:
+            row['last_changed'] = min(day, row['last_changed'])
+    return rows
+
+
 def _sanitize_row(raw, *, allowed_map: dict[str, str] | None, max_dt: datetime.datetime | None) -> dict | None:
     if not isinstance(raw, dict):
         return None
@@ -416,10 +474,9 @@ def merge_proxy_lists(
             key = row['repo'].lower()
             prev = previous.get(key, {})
             if row.get('fingerprint'):
+                row.setdefault('last_changed', row['checked_at'][:10])
                 if row['fingerprint'] == prev.get('fingerprint') and prev.get('last_changed'):
-                    row['last_changed'] = prev['last_changed']
-                else:
-                    row.setdefault('last_changed', row['checked_at'][:10])
+                    row['last_changed'] = min(row['last_changed'], prev['last_changed'])
             merged[key] = row
     if not merged:
         return None
@@ -472,6 +529,7 @@ def main(
     runner=subprocess.run,
     clock=time.monotonic,
     now: str | None = None,
+    read=_read_feed,
 ) -> int:
     """Entry point. Returns 0 on write, 2 when no lists answered, 1 on hard failure."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -517,6 +575,7 @@ def main(
         print(f'Only {len(rows)} GitHub lists produced verified counts (need {args.least}).', file=sys.stderr)
         return 2
 
+    date_rows(rows, repo_sources, clock=clock, read=read)
     new_doc = {'schema': SCHEMA, 'checked_at': stamp, 'lists': rows}
     prev_doc = _read_bounded_json(args.prev_dir / FILE_NAME) if args.prev_dir is not None else None
     merged = merge_proxy_lists(new_doc, prev_doc, allowed_repos=allowed, now=stamp)

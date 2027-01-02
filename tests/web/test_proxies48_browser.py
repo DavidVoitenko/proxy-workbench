@@ -20,13 +20,15 @@ from tests.support.offline_guard import offline_network
 CYRILLIC_RE = re.compile(r'[\u0400-\u04FF]')
 
 
-def _seed_export(home: Path, *, open_network: dict | None = None) -> list[dict]:
+PROXIES = (
+    ('http://192.0.2.10:8080', 'DE'),
+    ('socks5://192.0.2.11:1080', 'NL'),
+    ('socks4://192.0.2.12:4145', 'FR'),
+)
+
+
+def _seed_export(home: Path, *, open_network: dict | None = None, proxies=PROXIES) -> list[dict]:
     now = time.time()
-    proxies = (
-        ('http://192.0.2.10:8080', 'DE'),
-        ('socks5://192.0.2.11:1080', 'NL'),
-        ('socks4://192.0.2.12:4145', 'FR'),
-    )
     with closing(engine.open_db(home / 'proxies.sqlite3')) as db:
         profile = fixtures.store_profile(db, ws.profile_id(), ws.PROFILE_CONFIG)
         for index, (proxy, country) in enumerate(proxies, 1):
@@ -76,6 +78,8 @@ class Proxies48BrowserTests(unittest.TestCase):
             '**/*',
             lambda route: route.continue_() if route.request.url.startswith(self.url) else route.abort(),
         )
+        # A browser without the window of the system for saving: the file goes to the downloads.
+        context.add_init_script('delete window.showSaveFilePicker')
         self.page = context.new_page()
         self.page.set_default_timeout(12000)
         self.page_errors: list[str] = []
@@ -124,19 +128,19 @@ class Proxies48BrowserTests(unittest.TestCase):
         # No post-export command input exists on Results.
         self.assertEqual(self.page.locator('#page-results [id*="hook"], #page-results [id*="post-export"]').count(), 0)
 
-        # Normal network shows no open-network warning.
-        warning = self.page.locator('#open-network-warning')
-        if warning.count():
-            expect(warning).to_be_hidden()
+        # An ordinary network gives no warning.
+        expect(self.page.locator('#open-network-results')).to_be_hidden()
+        expect(self.page.locator('#program-export-note')).to_be_hidden()
+        expect(self.page.locator('#program-export-download')).to_be_disabled()
 
         # Squid skips socks5 and socks4.
         with self.page.expect_response(lambda r: '/api/export-program?format=squid' in r.url and r.status == 200):
             select.select_option('squid')
         note = self.page.locator('#program-export-note')
         expect(note).to_be_visible()
-        expect(note).to_contain_text('Included 1 of 3')
-        expect(note).to_contain_text('Skipped 2')
-        expect(note).to_contain_text('Unsupported protocol: 2')
+        expect(note).to_have_text('1 of 3 proxies are in the file. Left out: kinds the program does not take, SOCKS4 × 1, '
+                                  'SOCKS5 × 1. Start Squid with this file, then enter http://127.0.0.1:3128 as the proxy '
+                                  'where you need it.')
 
         # Download matches the unified renderer output byte-for-byte.
         with self.page.expect_response(lambda r: r.url.endswith('/api/download/program/squid')) as resp_info:
@@ -151,7 +155,52 @@ class Proxies48BrowserTests(unittest.TestCase):
         # Surge includes the form-only note.
         with self.page.expect_response(lambda r: '/api/export-program?format=surge' in r.url and r.status == 200):
             select.select_option('surge')
-        expect(note).to_contain_text('form only')
+        expect(note).to_contain_text('Surge itself was not started for the check')
+        # Restoring a copy throws away the profiles of the person, and the window says so before.
+        select.select_option('zeroomega')
+        expect(note).to_contain_text('replaces the profiles you have in ZeroOmega')
+
+    def test_nothing_that_fits_means_no_file(self):
+        from playwright.sync_api import expect
+
+        home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        _seed_export(home, proxies=(('socks4://192.0.2.12:4145', 'FR'),))
+        server = ws.ServerFixture(home)
+        self.addCleanup(server.close)
+        url = f'http://127.0.0.1:{server.server.server_port}/'
+        self.page.context.route('**/*', lambda route: route.continue_() if route.request.url.startswith((url, self.url))
+                                else route.abort())
+        self._open('results', lang='en', base_url=url)
+        self.page.locator('#program-export-select').select_option('squid')
+        expect(self.page.locator('#program-export-note')).to_contain_text(
+            'None of your proxies fits Squid, so there is no file to save.')
+        expect(self.page.locator('#program-export-download')).to_be_disabled()
+        self.page.locator('#program-export-select').select_option('glider')
+        expect(self.page.locator('#program-export-download')).to_be_enabled()
+
+    def test_the_simple_view_offers_it_in_the_sheet_on_a_narrow_screen_too(self):
+        from playwright.sync_api import expect
+
+        for width, height in ((390, 844), (1280, 900)):
+            with self.subTest(width=width):
+                self.page.set_viewport_size({'width': width, 'height': height})
+                self._open('results', lang='en', advanced=False)
+                self.page.locator('#shell-filter').click()
+                select = self.page.locator('#shell-filters #program-export-select')
+                expect(select).to_be_visible()
+                select.select_option('glider')
+                expect(self.page.locator('#program-export-note')).to_contain_text('3 of 3 proxies are in the file.')
+                with self.page.expect_download() as info:
+                    self.page.locator('#program-export-download').click()
+                self.assertEqual(info.value.suggested_filename, 'glider.conf')
+                inside = self.page.evaluate('''() => {
+                  const box = document.querySelector('#shell-filters').getBoundingClientRect();
+                  return [...document.querySelectorAll('#program-export :not(option)')].every(node => {
+                    const own = node.getBoundingClientRect();
+                    return own.left >= box.left - 1 && own.right <= box.right + 1;
+                  });
+                }''')
+                self.assertTrue(inside)
 
     def test_open_network_warning_visible_when_detected(self):
         from playwright.sync_api import expect
@@ -177,10 +226,19 @@ class Proxies48BrowserTests(unittest.TestCase):
             else route.abort(),
         )
         self._open('results', lang='en', base_url=open_url)
-        warning = self.page.locator('#open-network-warning')
+        warning = self.page.locator('#open-network-results')
         expect(warning).to_be_visible()
         expect(warning).to_contain_text('3 of 3')
-        expect(warning).to_contain_text('--prefilter 0')
+        expect(warning).to_contain_text('sign in on the page of the Wi-Fi network')
+        self.assertNotIn('--', warning.inner_text())
+        # While the check runs, the same words stand on its own page, in both views.
+        (open_home / 'gui-progress.json').write_text(json.dumps({
+            'phase': 'done', 'open_network': {'detected': True, 'opened': 2, 'tested': 3}}), encoding='utf-8')
+        for advanced in (True, False):
+            self._open('scan', lang='en', base_url=open_url, advanced=advanced)
+            during = self.page.locator('#open-network-scan')
+            expect(during).to_be_visible()
+            expect(during).to_contain_text('2 of 3')
 
     def test_abandoned_lists_bar_and_manual_pause(self):
         from playwright.sync_api import expect
@@ -214,8 +272,12 @@ class Proxies48BrowserTests(unittest.TestCase):
         self._open('sources', lang='en')
         bar = self.page.locator('#catalog-abandoned-bar')
         expect(bar).to_be_visible()
-        expect(bar).to_contain_text('1 enabled lists have not changed for 30+ days.')
+        expect(bar).to_contain_text('Lists in use that have not changed for 30 days or more: 1.')
         expect(self.page.locator('#catalog-list')).to_contain_text('Has not changed for 45 days')
+
+        self.page.locator('#catalog-show-abandoned').click()
+        expect(self.page.locator('#catalog-list .catalog-row')).to_have_count(1)
+        expect(self.page.locator('#catalog-state option:checked')).to_have_text('Not changed for a long time (1)')
 
         captured = {}
 
@@ -272,7 +334,7 @@ class Proxies48BrowserTests(unittest.TestCase):
                     self.page.locator('#program-export-select').select_option('squid')
                 expect(self.page.locator('#program-export-note')).to_be_visible()
 
-                for selector in ('#program-export-wrap', '#program-export-note'):
+                for selector in ('#program-export', '#program-export-note'):
                     text = self.page.locator(selector).inner_text()
                     self.assertIsNone(CYRILLIC_RE.search(text), f'Cyrillic leaked in {selector} for {lang}: {text!r}')
 

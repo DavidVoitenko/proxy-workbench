@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import concurrent.futures
 from contextlib import closing
 from copy import deepcopy
 import datetime
@@ -187,12 +188,16 @@ class FreshnessTests(unittest.TestCase):
     def test_db_fallback_stops_at_previous_body_and_skips_checks_without_a_body(self):
         with closing(sqlite3.connect(':memory:')) as db:
             self.assertEqual(abandoned.db_change_fallback(db), {})
-            db.execute('CREATE TABLE source_observation(id INTEGER PRIMARY KEY, source_id, body_sha256, ended_at)')
+            db.execute('CREATE TABLE source_observation(id INTEGER PRIMARY KEY, source_id, body_sha256, ended_at, '
+                       "outcome DEFAULT 'delivered')")
             db.executemany('INSERT INTO source_observation(source_id,body_sha256,ended_at) VALUES (?,?,?)',
                            [('one', 'a' * 64, START), ('one', 'b' * 64, START + DAY),
                             ('one', 'a' * 64, START + 2 * DAY), ('one', None, START + 3 * DAY),
                             ('two', 'b' * 64, START + 4 * DAY), ('one', 'a' * 64, START + 5 * DAY),
                             ('one', None, START + 6 * DAY)])
+            # A cut list and the page of an error have a body too, and say nothing about the list.
+            db.executemany('INSERT INTO source_observation(source_id,body_sha256,ended_at,outcome) VALUES (?,?,?,?)',
+                           [('one', 'd' * 64, START + 6 * DAY, 'failed'), ('one', 'e' * 64, START + 6 * DAY, 'partial')])
             result = abandoned.db_change_fallback(db)
             self.assertEqual(result['one']['last_changed_day'], '2026-01-03')
             self.assertEqual(result['two']['last_changed_at'], START + 4 * DAY)
@@ -208,6 +213,13 @@ class FreshnessTests(unittest.TestCase):
             self.assertNotIn('one', abandoned.load_local_state(self.data))
             db.execute('INSERT INTO source_observation(source_id,body_sha256) VALUES (?,?)', ('one', 'c' * 64))
             self.assertNotIn('one', abandoned.db_change_fallback(db))
+
+    def test_two_threads_lose_no_source(self):
+        names = [f's{i}' for i in range(24)]
+        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+            list(pool.map(lambda name: abandoned.record_change(self.data, name, values=[name], delivered=True, now=START),
+                          names))
+        self.assertEqual(set(abandoned.load_local_state(self.data)), set(names))
 
     def test_summary_is_independent_of_filters_and_selection_is_untouched(self):
         catalog = {'sources': [{'id': sid} for sid in ('enabled', 'paused', 'unselected', 'no-observation')]}

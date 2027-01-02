@@ -813,9 +813,9 @@ def _dispatch(p, args, resources=None):
             # Even an empty selection must leave redirected output fail-closed.
             res = programs.render_program(args.format, selected)
             print(res.content, end='' if res.content.endswith('\n') else '\n')
-            if not selected or res.skipped > 0 or res.verification == 'form_only':
+            if not res.included or res.skipped or res.verification == 'form_only':
                 print(tr(res.summary_ru, res.summary_en), file=sys.stderr)
-            return 0 if selected else 1
+            return 0 if res.included else 1
         return print_proxies(args, countries)
     if args.command == 'bench':
         return bench_chain(args)

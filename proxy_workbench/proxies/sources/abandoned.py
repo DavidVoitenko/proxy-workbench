@@ -16,6 +16,7 @@ from pathlib import Path
 import re
 import sqlite3
 import tempfile
+import threading
 import time
 from urllib.parse import urlsplit
 
@@ -29,6 +30,9 @@ DATES_FILE = 'proxy-lists.json'
 DATES_URL = 'https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxy-lists.json'
 DATES_EVERY_S = 86400
 DATES_TIMEOUT_S = 6.0
+
+# The window collects one source in a thread of its own while a whole collection may run in another.
+_WRITING = threading.Lock()
 
 _REPO_RE = re.compile(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,38}/[A-Za-z0-9][A-Za-z0-9_.-]{0,99}')
 _GITHUB_HOSTS = frozenset({'github.com', 'raw.githubusercontent.com'})
@@ -97,25 +101,30 @@ def record_change(data_dir, source_id, *, values=None, body_sha256=None, deliver
         fp = content_fingerprint(values, body_sha256) if delivered and not not_modified else None
         if path.is_symlink() or not (fp or not_modified):
             return
-        sources = load_local_state(data_dir)
-        entry = sources.get(source_id)
-        if not entry or not _parse_day(entry.get('last_changed_day')):
-            entry = {'last_changed_at': ts, 'last_changed_day': utc_day(ts), 'changed': False}
-            if before and (not_modified or before.get('fingerprint') == body_sha256):
-                entry.update({key: before[key] for key in ('last_changed_at', 'last_changed_day', 'changed')})
-            sources[source_id] = entry
-        elif fp and fp != entry.get('fingerprint') and not (body_sha256 and body_sha256 == entry.get('body')):
-            entry.update(last_changed_at=ts, last_changed_day=utc_day(ts), changed=True)
-        if fp:
-            entry.update(fingerprint=fp, body=body_sha256)
-        entry['last_checked_at'] = ts
-        raw = json.dumps({'schema': 1, 'sources': sources}, allow_nan=False).encode('utf-8')
-        if len(raw) > MAX_STATE_BYTES:
-            return
-        _replace(path, raw)
+        with _WRITING:
+            _write_entry(path, source_id, fp, body_sha256, not_modified, before, ts)
     except (OSError, ValueError, TypeError, OverflowError, RecursionError):
         # The database is authoritative. A failed sidecar write must not interrupt a fetch.
         return
+
+
+def _write_entry(path, source_id, fp, body_sha256, not_modified, before, ts):
+    sources = load_local_state(path.parent)
+    entry = sources.get(source_id)
+    if not entry or not _parse_day(entry.get('last_changed_day')):
+        entry = {'last_changed_at': ts, 'last_changed_day': utc_day(ts), 'changed': False}
+        if before and (not_modified or before.get('fingerprint') == body_sha256):
+            entry.update({key: before[key] for key in ('last_changed_at', 'last_changed_day', 'changed')})
+        sources[source_id] = entry
+    elif fp and fp != entry.get('fingerprint') and not (body_sha256 and body_sha256 == entry.get('body')):
+        entry.update(last_changed_at=ts, last_changed_day=utc_day(ts), changed=True)
+    if fp:
+        entry.update(fingerprint=fp, body=body_sha256)
+    entry['last_checked_at'] = ts
+    raw = json.dumps({'schema': 1, 'sources': sources}, allow_nan=False).encode('utf-8')
+    if len(raw) > MAX_STATE_BYTES:
+        return
+    _replace(path, raw)
 
 
 def _replace(path, raw):
@@ -182,8 +191,8 @@ def db_change_fallback(db, source_ids=None) -> dict[str, dict]:
             source_ids = [row['source_id'] if isinstance(row, dict) else row[0]
                           for row in db.execute('SELECT DISTINCT source_id FROM source_observation')]
         for source_id in source_ids:
-            rows = db.execute('SELECT source_id, body_sha256, ended_at FROM source_observation '
-                              'WHERE source_id=? AND body_sha256 IS NOT NULL ORDER BY id DESC', (source_id,))
+            rows = db.execute('SELECT source_id, body_sha256, ended_at FROM source_observation WHERE source_id=? '
+                              "AND body_sha256 IS NOT NULL AND outcome='delivered' ORDER BY id DESC", (source_id,))
             newest = None
             for row in rows:
                 if isinstance(row, dict):
