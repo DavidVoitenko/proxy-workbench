@@ -50,7 +50,7 @@ Version 4.7.0 includes 1,467 functions. Everyday tasks come first, followed by a
 - [Show one connection button](look-and-reading.md). Simple view keeps safety warnings visible. Choose Full view to bring the settings back. · `Internet → Simple view`
 - [Remember which hosting companies pass in your network](../vpn/server-lists.md). The next search begins with servers of the companies that opened pages in this very network. The counts stay on the device, and no server is left out. · `Runs by itself: Internet → Connect; on Android → Connect`
 - [Pause the VPN for 5, 15 or 60 minutes](../start/connect.md). Sites open directly, and then the same server takes over by itself. If you hide your address, the app asks first. · `Internet → Pause; menu of the icon next to the clock → Pause`
-- [Turn the VPN off in an hour](../start/connect.md). The VPN works as usual and ends by itself. The end can be cancelled. · `Internet → Pause → Turn off in an hour`
+- [Turn the VPN off in an hour](../start/connect.md). The VPN works as usual and ends by itself. The end can be cancelled. · `Internet → Pause → Turn off completely in an hour`
 - [See what you have changed and go back to the usual settings](everyday-help.md). Shows only what differs from the usual settings, takes it back one by one or together and leaves the protection alone. · `Internet → All ways and settings → What you have changed`
 - [See how long the connection lasted](everyday-help.md). After a disconnection it names the time, the checked country and the amount of data. The numbers stay in memory. · `Internet, after Disconnect`
 
@@ -904,7 +904,7 @@ Version 4.7.0 includes 1,467 functions. Everyday tasks come first, followed by a
 **The icon next to the clock**
 
 - [Monitor the app from Mac menu bar](start-and-background.md). Shows proxy count, connection status, and a control menu in the top bar while browser is closed.
-- [Enable tray icon on Windows and Linux](platform-tray.md). Shows next to the clock whether the VPN is on, also when the page is closed. The app offers the icon after you connect and never turns it on by itself. · `Internet → Show the icon; How it works → The background layer → Show the system tray icon → Apply; or --platform-tray`
+- [Enable tray icon on Windows and Linux](platform-tray.md). Shows next to the clock whether the VPN is on, also when the page is closed. The app offers the icon after you connect and never turns it on by itself. · `Internet → Show the icon; How it works → The background layer → Show icon next to the clock (tray) → Apply; or --platform-tray`
 - [Control internet connection from the tray](../vpn/internet-connection.md). Connect, pause, choose a country, take another or the previous server and disconnect in the menu next to the clock, in all 24 languages of the app. · `Menu of the icon next to the clock → Internet: connect / Pause / Country / Another server / Return to the previous server / Internet: disconnect`
 - [Control checks and gateway from tray](platform-tray.md). Opens the interface, starts or pauses checks, starts or stops the local gateway, and quits the app.
 
@@ -1043,7 +1043,7 @@ Version 4.7.0 includes 1,467 functions. Everyday tasks come first, followed by a
 - [Check DNS leaks and WebRTC on the website](../start/check-connection.md). Select “Run deeper check”. The browser contacts bash.ws to test DNS and stun.cloudflare.com to test WebRTC. · `Website → /vpn-check.html → Run deeper check`
 - [See what works by operator](manual.en.md). The networks page shows groups with at least five contributors in the last eight weeks. Groups with fewer than twenty are marked. The table may be empty. · `Website → /networks.html`
 - [Return to the page after closing the program](everyday-help.md). A tab or a bookmark says that the program is closed, tells how to open it and comes back by itself. · `An open tab or a bookmark while the program is closed`
-- [Read the essential guides without internet](../start/without-internet.md). Keeps 40 essential guides in 24 languages plus two program guides in English and Russian inside the app, with search, large type, printing and offline links. · `How it works → Guides without internet → Open the guides (or /guide/)`
+- [Read the essential guides without internet](../start/without-internet.md). Keeps 40 essential guides in 24 languages plus two program guides in English and Russian inside the app, with search, printing and offline links. · `How it works → Guides without internet → Open the guides (or /guide/)`
 - [Search guides in your own words on the site and in the bot](../start/iphone-telegram.md). The search field on the guides page searches all 24 languages in the browser and forgives one typing error and word endings. The Telegram bot answers plain-text messages with up to three guides or the help steps, and replies to private photos or voice messages that it only reads text for now. · `Website: Guides; Telegram bot: private chat`
 
 **Language, theme and updates**
