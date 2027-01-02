@@ -265,6 +265,21 @@ class FirstMinutes(unittest.TestCase):
         self.show('handoff')
         expect(self.page.locator('#ob-handoff-stays')).to_be_visible()
 
+    def test_a_key_of_hysteria_by_its_short_name_is_a_key(self):
+        from playwright.sync_api import expect
+        self.show('more-keys')
+        for line, kind in (('hy2://pass@friend.example.org:443#One', 'a server'), ('203.0.113.5:8080:login:pass', 'a proxy')):
+            with self.subTest(line=line):
+                self.page.locator('#ob-text').fill(line)
+                expect(self.page.locator('#ob-paste-found')).to_contain_text(kind)
+
+    def test_a_server_that_was_never_set_up_is_named_so(self):
+        from playwright.sync_api import expect
+        self.stub.do_server_status = lambda body: dict(ok=False, code='plan_not_found')
+        self.show('own')
+        self.page.locator('#ob-own-status').click()
+        expect(self.page.locator('#ob-own-message')).to_contain_text('has not set this server up yet')
+
     def test_the_search_understands_what_people_call_things(self):
         """Before the page with all tools was opened once, the finder did not know what this system can do."""
         self.stub.state['networks'] = dict(known=[], current=None)

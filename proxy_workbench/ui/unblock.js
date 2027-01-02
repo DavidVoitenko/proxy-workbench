@@ -221,7 +221,7 @@
   // These have a better message elsewhere on the page.
   for (const [code, key] of [['whitelist_unclear', 'why.whitelistUnclear'], ['public_sources_unavailable', 'pub.none'], ['domains_required', 'routes.needSite'],
     ['apps_required', 'programs.needOne'], ['apps_need_device', 'programs.needDevice'], ['apps_unsupported', 'programs.system'],
-    ['tor_bootstrap_timeout', 'tor.bridges'], ['plan_not_found', 'own.hint'],
+    ['tor_bootstrap_timeout', 'tor.bridges'], ['plan_not_found', 'own.notYet'],
     ['invalid_country', 'tripkit.err.invalidCountry'], ['tripkit_no_servers', 'tripkit.err.noServers'],
     ['expired_or_incomplete_list', 'tripkit.err.noServers'], ['no_usable_servers', 'tripkit.err.noServers']]) errorKeys.set(code, key);
   // The service may answer with a wider code. These reasons say what to do about it.
@@ -7612,7 +7612,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   }
   async function setUpBought() {
     if (!el('own-identity').value.trim()) {
-      notice('buy', {key: 'buy.needKey', tone: 'bad'});
+      notice('buy', {key: 'buy.needKey', tone: 'bad', buttons: [['buy.key', () => el('buy-key').click()]]});
       return el('buy-key').focus();
     }
     notice('buy');
@@ -8722,6 +8722,8 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     if (lines.some(l => /^(vless|vmess|trojan|ss|ssr|hysteria2?|tuic|wireguard|snell|ssh|mieru):\/\//i.test(l))) kind = 'paste.key';
     else if (lines.some(isSubscription)) kind = 'paste.sub';
     else if (lines.some(l => /:\d{2,5}\b/.test(l))) kind = 'paste.proxy';
+    // The short name of Hysteria 2 is a key too, and has a port like a proxy.
+    if (lines.some(l => /^hy2:\/\//i.test(l))) kind = 'paste.key';
     badge.hidden = !kind;
     write(badge, kind ? label(kind) : '');
   }

@@ -33,7 +33,7 @@ Find the words that you see. Next to them is what to do.
 - The app was started again, and this page belongs to the earlier start. Reload the page.
 - Cancelled.
 - A part of the app started too slowly. The computer may be busy. Wait a little and try again.
-- The computer settings did not change. Set the address yourself or try again.
+- The settings of the computer did not change. Try again: the system may ask for your password.
 - This is not available in the current mode of the app. Restart it as usual on this computer.
 - Could not get the state
 - The app does not answer, so it is not known whether the connection works
@@ -442,6 +442,7 @@ Find the words that you see. Next to them is what to do.
 
 [Set up your own server](own-server.md)
 
+- The app has not set this server up yet. Press “See what will change” first.
 - Could not work with the server. Check the address, user, key file and fingerprint.
 - This cover site is not suitable. Choose another large site.
 - This user may not set the server up without a password. Sign in as root, or allow sudo without a password for this user.
