@@ -104,6 +104,7 @@ class OpenKitWindow(Kits, service_base.Case):
         self.shot(f'genuine-{width}-{lang}')
         page.locator('#ob-kit-actions button', has_text=words['servers']).click()
         expect(page.locator('#ob-receive-message')).to_contain_text(words['added'])
+        expect(page.locator('#ob-receive-message')).to_be_in_viewport()     # The button is far below it in a narrow window.
         self.assertEqual(len(self.service.reserve.nodes()), 3)
         page.locator('#ob-kit-files label', has_text='Android').locator('input').check()
         page.locator('#ob-kit-save').click()

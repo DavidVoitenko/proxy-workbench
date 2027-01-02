@@ -32453,6 +32453,12 @@ function createOpenKit(kit) {
     else el('kit-path').focus();
   });
 
+  // The answer stands above the form, and the buttons are far below it. On a phone nobody saw that anything had happened.
+  const turn = run => work(area, run).then(() => {
+    const said = el('receive-message');
+    if (said.hasChildNodes()) said.scrollIntoView({block: 'nearest', behavior: 'instant'});
+  });
+
   // ---- What is inside ---------------------------------------------------------------
   const refusals = {invalid_pack_signature: 'foreign', incomplete_pack: 'damaged', invalid_kit: 'unknown', unsupported_version: 'unknown', untrusted_version: 'older',
     withdrawn: 'withdrawn', file_unreadable: 'unreadable', storage_failed: 'storage'};
@@ -32469,7 +32475,7 @@ function createOpenKit(kit) {
     el('kit-saved').replaceChildren();
   }
   function check({file, path}) {
-    return work(area, async () => {
+    return turn(async () => {
       forget();
       el('receive-result').hidden = true;
       // A travel kit can have servers of its owner behind a password. The file of the project has none.
@@ -32563,7 +32569,7 @@ function createOpenKit(kit) {
     } catch (error) { refused(error); return null; }
   }
   function save(files) {
-    return work(area, async () => {
+    return turn(async () => {
       const kept = await take({files, ...(unproved(files) && {allow_unverified: el('kit-anyway').checked})});
       if (kept) saved(kept);
     });
@@ -32579,7 +32585,7 @@ function createOpenKit(kit) {
   }
   function update() {
     const {version} = found, name = here().name;
-    return work(area, async () => {
+    return turn(async () => {
       const kept = await take({files: [name]}), outcome = kept && await globalThis.pwbKitUpdate.run(version);
       if (!kept || outcome === 'ready') return;
       if (outcome === 'by_hand') return notice(area, {key: 'openKit.byHand', values: {version}, tone: 'good'});
@@ -32588,7 +32594,7 @@ function createOpenKit(kit) {
     });
   }
   function addServers() {
-    return work(area, async () => {
+    return turn(async () => {
       const kept = await take({servers: true});
       if (!kept) return;
       const buttons = [['openKit.connect', () => { kit.goTo('', false, true); el('connect').focus({preventScroll: true}); }]];
