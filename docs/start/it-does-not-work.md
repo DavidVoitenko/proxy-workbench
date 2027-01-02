@@ -289,7 +289,7 @@ Settings and servers stay as they are, and the connection comes back by itself. 
 2. Press **Look now**. You see the names of programs that have a connection past the VPN. Sites are not shown, and nothing is saved.
 3. To close them all, press **Turn on “Whole computer (VPN)”**. A program that you have sent past the VPN yourself can be brought back with the button beside it.
 
-You see only programs of your account and only connections that are open now. Windows does not tell with whom a program talks over UDP, so some calls and games do not appear. Sites that you have sent past the VPN yourself are not shown either while the whole computer goes through it.
+You see only programs of your account and only connections that are open now. Did a program open its own before you connected? Restart it, and it goes through the VPN. Windows does not tell with whom a program talks over UDP, so some calls and games do not appear. Sites that you have sent past the VPN yourself are not shown either while the whole computer goes through it.
 
 ## Ask people
 
