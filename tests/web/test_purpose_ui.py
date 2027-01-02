@@ -114,7 +114,7 @@ class PurposeUiTests(unittest.TestCase):
                         self.assertIn('Second', self.text('faster-text'))
                         if lang == 'ru':
                             self.assertEqual(self.text('purpose-note'), 'Сервер подходит: задержка 48 мс, потерь нет.')
-                            self.assertIn('12 Мбит/с вместо 0,9', self.text('faster-text'))
+                            self.assertIn('12\u00a0Мбит\u2060/\u2060с вместо 0,9', self.page.locator('#ob-faster-text').text_content())
                         for button in self.page.locator('#ob-purpose-group button, #ob-faster-bar button').all():
                             box = button.bounding_box()
                             self.assertTrue(box and box['x'] >= 0 and box['x'] + box['width'] <= width, (lang, width, box))
@@ -132,7 +132,7 @@ class PurposeUiTests(unittest.TestCase):
             (dict(purpose='calls'), False, 'pick a server after you connect'),
             (dict(purpose='calls', busy=True), True, 'ten short questions'),
             (dict(purpose='video', busy=True), True, 'up to 1 MB'),
-            (dict(purpose='video', matched=True, numbers=dict(kbps=12345)), True, 'suits: 12 Mbit/s'),
+            (dict(purpose='video', matched=True, numbers=dict(kbps=12345)), True, 'suits: 12\u00a0Mbit\u2060/\u2060s'),
             (dict(purpose='games', matched=True, numbers=dict(udp_ms=48, loss_pct=4)), True, '48 ms delay, 4% lost'),
             (dict(purpose='ai', matched=True, numbers=dict(opened=3, asked=6)), True, '3 of 6'),
             (dict(purpose='calls', matched=False, note='fallback'), True, 'stays as it was'),
@@ -175,7 +175,7 @@ class PurposeUiTests(unittest.TestCase):
         self.stub.replies['faster.auto'] = lambda body: dict(ok=True)
         offer = dict(id=OTHER['id'], name=base.HOSTILE, current_kbps=900, spare_kbps=3100)
         self.show(faster=offer, width=390)
-        self.assertIn('3.1 Mbit/s instead of 0.9', self.text('faster-text'))
+        self.assertIn('3.1\u00a0Mbit\u2060/\u2060s instead of 0.9', self.page.locator('#ob-faster-text').text_content())
         self.assertIsNone(self.page.evaluate('window.pwned ?? null'))
         self.page.locator('#ob-faster-dismiss').click()
         self.until("document.querySelector('#ob-faster-bar').hidden")

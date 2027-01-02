@@ -15,6 +15,7 @@
   const number = (value, digits = 0) => new Intl.NumberFormat(lang, {maximumFractionDigits: digits}).format(value);
   const milliseconds = value => t('workspace.netUi.video.ms', {value: number(value)});
   const megabytes = bytes => new Intl.NumberFormat(lang, {style: 'unit', unit: 'megabyte', maximumFractionDigits: 1}).format(bytes / 1e6);
+  const whole = text => text.replace(/(\d) (?=\S+\/)/g, '$1\u00a0').replace(/\/(?=\S)/g, '\u2060/\u2060');     // "10 Mbit/s" stays in one line.
   const speed = kbps => number(kbps / 1000, kbps < 10000 ? 1 : 0);
   const write = (node, text) => {
     if (node.textContent !== text) node.textContent = text;
@@ -101,7 +102,7 @@
     if (!live()) return label('later');
     const found = row.numbers || {};
     if (row.matched === true) {
-      if (row.purpose === 'video') return label('fits.video', {mbps: speed(found.kbps || 0)});
+      if (row.purpose === 'video') return whole(label('fits.video', {mbps: speed(found.kbps || 0)}));
       if (row.purpose === 'ai') return label('fits.ai', {opened: number(found.opened || 0), asked: number(found.asked || 0)});
       return label(found.loss_pct > 0 ? 'fits.lossy' : 'fits.talk', {ms: number(found.udp_ms || 0), loss: number(found.loss_pct || 0)});
     }
@@ -121,7 +122,7 @@
     at('faster-bar').hidden = !offer && !failed;
     at('faster-switch').hidden = !offer;
     at('faster-switch').disabled = busy;
-    if (offer) write(at('faster-text'), label('faster.offer', {name: offer.name, mbps: speed(offer.spare_kbps), now: speed(offer.current_kbps)}));
+    if (offer) write(at('faster-text'), whole(label('faster.offer', {name: offer.name, mbps: speed(offer.spare_kbps), now: speed(offer.current_kbps)})));
     else if (failed) write(at('faster-text'), label(failed));
   }
 

@@ -27040,6 +27040,7 @@ html[data-theme="light"] #page-unblock #ob-game .ob-facts dd[data-tone="bad"] { 
   color: inherit;
   border-radius: 999px;
   padding: 6px 12px;
+  font-family: inherit;
   font-size: 1rem;
   line-height: 1.25;
   cursor: pointer;
