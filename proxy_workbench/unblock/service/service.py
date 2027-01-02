@@ -319,7 +319,8 @@ class Service:
                 self.truth.came_back(partly)
                 if job is not None and job.state == 'cancelled' and not self._closed:
                     self.private.set(resume=None)       # By the person, not by the end of the application.
-                if not partly and whole and self.options()['device'] and service_stay.card_failed(self, reply):
+                if (not partly and whole and self.options()['device'] and self.promise.alone
+                        and service_stay.card_failed(self, reply)):
                     whole = False           # The helper did not manage it. At least the browser, as without one.
                     pauses.appendleft(0)
                     continue
