@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One way of packaging/upgrade/desktop.py, or broken.py, on a machine of GitHub, with the file that was built there.
+# One way of packaging/upgrade/computer.py, or broken.py, on a machine of GitHub, with the file that was built there.
 set -euo pipefail
 way=$1
 mkdir -p reports
@@ -17,7 +17,7 @@ esac
 if [ "$way" = broken ]; then
   check=(python packaging/upgrade/broken.py --new "$new" --out reports/broken.json)
 else
-  check=(python packaging/upgrade/desktop.py "$way" --new "$new" --out "reports/$way.json")
+  check=(python packaging/upgrade/computer.py "$way" --new "$new" --out "reports/$way.json")
 fi
 if [ "$RUNNER_OS" = Linux ]; then
   # A desktop has a key store that the login has opened.

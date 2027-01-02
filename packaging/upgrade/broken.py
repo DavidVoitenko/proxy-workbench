@@ -32,7 +32,7 @@ import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from desktop import (  # noqa: E402
+from computer import (  # noqa: E402
     ROOT, SYSTEM, Linux, Lost, Windows, fetched, published, remove_tree, require, run, say, wait,
 )
 import person  # noqa: E402

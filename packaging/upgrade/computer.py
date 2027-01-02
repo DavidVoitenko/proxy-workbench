@@ -1,9 +1,9 @@
 """Update the published files of old versions to a new one, as a person does, and compare everything he would miss.
 
-    python packaging/upgrade/desktop.py choices --new dist/FILE --out report.json 4.3.0 4.5.0 4.6.1 4.7.0
-    python packaging/upgrade/desktop.py kit --new dist/KIT.zip --out report.json 4.3.0 4.7.0
-    python packaging/upgrade/desktop.py connection --new dist/FILE --out report.json 4.7.0
-    python packaging/upgrade/desktop.py own --out report.json 4.3.0 4.6.1
+    python packaging/upgrade/computer.py choices --new dist/FILE --out report.json 4.3.0 4.5.0 4.6.1 4.7.0
+    python packaging/upgrade/computer.py kit --new dist/KIT.zip --out report.json 4.3.0 4.7.0
+    python packaging/upgrade/computer.py connection --new dist/FILE --out report.json 4.7.0
+    python packaging/upgrade/computer.py own --out report.json 4.3.0 4.6.1
 
 choices     each old version is installed from its published file and used by `person.py`. Then the new file takes its place,
             the same person looks again, makes the choices that are new, and goes back to the old version and forward again.

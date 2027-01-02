@@ -32,7 +32,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / 'packaging'), str(ROOT / 'native/android-vpn/tests/device'), str(Path(__file__).resolve().parent)]
 
-from desktop import Lost, fetched, require, say, wait  # noqa: E402
+from computer import Lost, fetched, require, say, wait  # noqa: E402
 import person  # noqa: E402
 import release_start  # noqa: E402
 import remote  # noqa: E402
