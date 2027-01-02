@@ -144,7 +144,7 @@ class MeasureTests(unittest.TestCase):
         quick = service_purpose.measure_video(None, sources=((self.site(1 << 20) + '/down?bytes={bytes}', False),))
         slow = service_purpose.measure_video(None, sources=((self.site(1 << 20, .1) + '/part', True),), timeout=1.5)
         self.assertGreater(quick, slow)
-        self.assertTrue(300 < slow < 1400, slow)            # 16 KB each tenth of a second: 1300 kbit/s at most.
+        self.assertTrue(300 < slow < 2500, slow)            # 16 KB each tenth of a second, and the first ones at once.
         self.assertEqual(self.asked, [('/down?bytes=1000000', None), ('/part', 'bytes=0-999999')])
 
     def test_never_more_than_a_megabyte(self):
@@ -240,7 +240,7 @@ class ChoiceTests(base.Case):
     def connect(self, **wishes):
         self.ok('add', text='\n'.join(link(name, number) for number, name in enumerate('ABC', 1)))
         self.ok('start', mode='all', **wishes)
-        until(lambda: self.view()['phase'] == 'connected')
+        until(lambda: self.view()['phase'] == 'connected' and self.service.connection.steady())
         return self.sessions[-1]
 
     def page(self):
