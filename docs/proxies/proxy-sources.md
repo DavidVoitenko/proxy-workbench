@@ -90,7 +90,7 @@ A new computer does not know the past of the lists. So once a day, after reading
 
 1. Open a terminal in the folder with your UTF-8 file.
 2. Replace `work` with the name or ID of an existing collection. To create it first, use **Collections and the scope of the check** on **Sources**, or add `--allow-private-endpoints` so the command creates a new private list.
-3. Run the matching command below. For these two formats, even `import preview` adds addresses immediately.
+3. Run the matching command below. With `import preview` instead of `import commit` you only see the counts and nothing is saved.
 4. Check the accepted and rejected counts. Entries with credentials are rejected. Routing rules are ignored.
 
 For Clash, the app reads `http`, `socks` and `socks5` entries in `proxies`. Use simple block YAML without anchors or aliases.

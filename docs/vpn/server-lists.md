@@ -34,11 +34,11 @@ One list looks at the exit itself, and the app reads it by country: [Au1rxx/free
 
 ## Pre-checked list from GitHub
 
-Every three hours and on request the GitHub workflow collects public lists. It rechecks responding servers after a pause and filters out substitutions and duplicates. The `servers` branch contains `fresh.txt` and `fresh.json`. The main list has up to 3,000 servers, up to 100 per country. The short `reliable.txt` list holds up to 100 addresses. You can withdraw permission to use public servers and keep your own keys.
+Every three hours and on request the GitHub workflow collects public lists. It rechecks responding servers after a pause, leaves out servers that show false pages, and lets machines and owners [take turns](#who-stands-where). The `servers` branch contains `fresh.txt` and `fresh.json`. The main list has up to 3,000 servers, up to 100 per country. The short `reliable.txt` list holds up to 100 addresses. You can withdraw permission to use public servers and keep your own keys.
 
 After a server with a visible exit country opens a page, the engine runs one small download of at most 512 KB and 4 seconds to measure speed (stopping early once enough bytes arrive). The speed step has a total time limit so a run always finishes on time; if time runs short, the rest of the servers stay unmeasured and are still published.
 
-The branch keeps `life.json` with hashed server keys (the first 16 hex characters of the node key), how many checks in a row each published server passed, and since when. If a server misses one check, its count is halved. If it misses two checks in a row, its count is cleared. A missing or broken `life.json` starts a fresh count.
+The branch keeps `life.json` with hashed server keys (the first 16 hex characters of the node key), how many checks in a row each server passed, and since when. If a server misses one check, its count is halved. If it misses two checks in a row, its count is cleared. A missing or broken `life.json` starts a fresh count.
 
 Within each country, stability over the last 24 hours comes first, then lifetime, speed class and response time. See `median_ms`, `median_life_h` and `median_kbps` in `fresh.json` for the medians.
 
@@ -57,6 +57,33 @@ The same run also checks HTTP and SOCKS5 proxies from `proxy_workbench/source-ca
 The workflow also publishes per-country files (`servers/DE.txt` and others), separate proxy files (`proxies/http.txt` and `proxies/socks5.txt`), SVG status badges (`servers/badge.svg`, `servers/countries.svg`, `servers/checked.svg`), a small `history.json` (up to 90 days, under 200 KB, including a three-hour recheck of up to 300 random servers from the previous list), and a generated `README.md` on the `servers` branch. You can browse the numbers, world map, searchable country list, history charts and voluntary reports (when at least 5 people reported the same country and network type) on the [live servers page](https://proxyworkbench.com/servers.html).
 
 When the server check succeeds, the same run also writes `opens.json`: it asks up to three servers per exit country (from different subnets when possible) whether four AI services from the desktop catalog (ChatGPT, Claude, Gemini, and Copilot) open through them right now. The file holds only per-country counts (`asked`, `opened`, `refused`), with no server addresses, IPs, or links. Only country or region refusals count in `refused`; timeouts, broken servers, and browser checks count in `asked` only. If fewer than ten countries answer or the check fails, the previous `opens.json` stays while it is younger than 24 hours; when present, it is also listed in `manifest.txt`.
+
+<a id="who-stands-where"></a>
+
+### Who stands where in the list
+
+On 2 January 2027 we asked 13,914 servers twice within ten minutes, among them every list of the last two days. This is what we changed in version 4.8 because of it:
+
+- **One machine, one place.** 1,828 entries led to 1,013 different machines: many have several doors, such as Shadowsocks, VMess and VLESS. Now every machine of a country comes once before any second door to it, and no machine has more than three. `machines` in `fresh.json` says how many different ones there are.
+- **Not everything on one owner.** One owner had 1,253 of the 1,828 entries and 85 of the 100 places in `reliable.txt`. If his port is closed in your network, all of them are silent. Now he gets at most half of the beginning of every country list, and two fifths of `reliable.txt` and of the iPhone profiles, as long as others answer just as steadily. In `reliable.txt` those come first that have not missed a single check in the last day. An owner is guessed by a common account, address or exit.
+- **Good servers are not lost by chance.** About 96 of 100 servers still worked three hours later, but only 91 of 100 stood in the next list. Most of the others had simply not been asked, for example because a list of somebody else did not arrive. Now the robot asks the servers of the last list first. When no open list names a server any more, it stays for two days at most, and only while it answers.
+- **New servers wait.** Of those that had answered only once, half were silent three hours later. A country with ten or more steady machines lists a new server only after it has answered in the next run too.
+- **A second chance for rare countries.** Where the last list had three servers or fewer, a silent one is asked again. It still has to answer twice.
+- **False pages.** The robot looks at the certificates of four known sites and at three unprotected pages that never change. A server that shows something else twice in a row leaves the list with everything on the same machine and stays out for 14 days. That day none of 6,788 working servers did it. New servers and the short list are looked at every time, the others about once a day. The file `stability.json` keeps a code made from the address of such a server, not the address.
+- **The servers in the package have to last.** They are for the first press where neither GitHub nor its copies open. Of the servers packed on 23 December 2026, 146 of 273 still worked ten days later. Now those come first that the robot has seen answer for days: after eight days 77 of 100 servers that had been known for a day still worked, and only 28 of 100 new ones.
+
+On the same morning the robot of version 4.7.0 and the new one made their lists in the same minutes. Three hours later 1,746 of 1,910 entries of the old list answered (91.4%) and 1,576 of 1,629 of the new one (96.7%). If the largest owner had stopped that day, 15 servers of the old `reliable.txt` would have been left and 60 of the new one.
+
+How many servers of a list still answered, all measured in the same ten minutes:
+
+| Age of the list | Still answered |
+| --- | --- |
+| 40 minutes | 96.8% |
+| 4 hours | 96.3% |
+| 6 hours | 95.6% |
+| 16 to 20 hours | 90% |
+
+`sources` in `fresh.json` shows for every open list how many servers it named, how many were asked and answered, and how many of those no other list had.
 
 <a id="report"></a>
 
@@ -133,6 +160,10 @@ On 29 December 2026 the lists were looked through again. The repository of `knet
 | --- | --- | --- |
 | [lanzm/MetaFetch](https://github.com/lanzm/MetaFetch) | 26 of 195 | 121 of 169 |
 | [MahanKenway/Freedom-V2Ray](https://github.com/MahanKenway/Freedom-V2Ray) | 804 of 1,271 | 349 of 467 |
+
+On 2 January 2027 MetaFetch had grown to 1,605 servers, and of the 1,279 that only it named 16 worked. It is now read only when many servers are wanted. Its place among the first lists went to [morpheusadam/v2ray-config](https://github.com/morpheusadam/v2ray-config), where 469 of 481 answered.
+
+That day we also tried eleven more repositories with a licence. They named 4,036 servers that the other lists did not have, 57 of them answered twice, and 15 led to a machine that we did not know. Eight of these came from [NiREvil/vless](https://github.com/NiREvil/vless), among them one in Egypt, so this list was added. It took the place of barry-far/V2ray-Config, where none of the 162 servers that only it named answered. The other ten would only have cost time.
 
 Of the servers in all the earlier lists together, 2,954 of 8,400 had passed. The same robot checks the new servers along with the others.
 

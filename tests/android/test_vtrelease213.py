@@ -154,7 +154,7 @@ class ReleaseReview(unittest.TestCase):
         self.assertIn('github.triggering_actor == github.repository_owner', android_job)
         self.assertIn('branding.PRODUCT_VERSION', android_job)
         gate = jobs[JOIN]
-        self.assertIn('needs: [source-archive, python-package, windows-desktop, macos-desktop, linux-desktop, android-apk]', gate)
+        self.assertIn('needs: [source-archive, python-package, windows-desktop, macos-desktop, linux-desktop, android-apk, defender]', gate)
         self.assertIn("needs.source-archive.outputs.android == 'true' && needs.android-apk.result == 'success'", gate)
         self.assertIn("needs.source-archive.outputs.android == 'false' && needs.android-apk.result == 'skipped'", gate)
         self.assertIn("${{ needs.source-archive.outputs.android == 'true' && 'staged/reviewed-android/*' || '' }}", gate)

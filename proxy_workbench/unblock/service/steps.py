@@ -249,7 +249,10 @@ class Steps:
             await self._wait('public', 20)
         except UnblockError as exc:             # One dead list holds up all the others.
             if exc.code != 'timeout' or not self._early.is_set():
-                raise
+                if not self.limits and await self._saved_reserve():
+                    with suppress(UnblockError):
+                        return await self._test('public', budget / 2, allow_public=True)
+                raise                           # The reason stays: after a timeout the lists get a second turn.
         return await self._test('public', budget, allow_public=True, nameless=True)
 
     def _budget(self, way):
@@ -327,6 +330,14 @@ class Steps:
         """Save the public servers of the package. The first complete download takes their place."""
         from ..nodes import seed
         nodes = await blocking(seed.nodes)
+        if nodes:
+            await blocking(self._service.store.save_public, nodes, replace=False)
+        return bool(nodes)
+
+    async def _saved_reserve(self):
+        """No list can be read here, and nothing else has worked. The reserve is still on the disk, perhaps out of a file from
+        a USB stick. Its own step is for networks with an approved list, and there it has had its turn."""
+        nodes = await blocking(self._service.reserve.nodes)
         if nodes:
             await blocking(self._service.store.save_public, nodes, replace=False)
         return bool(nodes)

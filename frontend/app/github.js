@@ -150,7 +150,7 @@ function problemLink(area, ...codes) {
 }
 const MAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 const MAILTO_MAX = 1800;
-const MAILTO_SHORTENED = '[shortened; full report is copied]';
+const mailtoShortened = () => '[' + projectWords('mailShortened') + ']';
 let problemMail = '', problemSubject = '';
 
 function validMail(value) {
@@ -186,9 +186,9 @@ function buildMailto(address, subject, userNote, report) {
   const full = note && tech ? note + '\n\n' + tech : (note || tech);
   if (encodeMailto(full).length <= budget) return prefix + encodeMailto(full);
   const notePrefix = note ? note + '\n\n' : '';
-  const lineMarker = '\n... ' + MAILTO_SHORTENED;
+  const lineMarker = '\n... ' + mailtoShortened();
   let body;
-  if (encodeMailto(notePrefix + MAILTO_SHORTENED).length <= budget) {
+  if (encodeMailto(notePrefix + mailtoShortened()).length <= budget) {
     const markerBudget = budget - encodeMailto(notePrefix + lineMarker).length;
     if (tech && markerBudget > 0) {
       let kept = '';
@@ -198,14 +198,14 @@ function buildMailto(address, subject, userNote, report) {
         kept = next;
       }
       if (!kept) kept = fitMailtoChars(tech, markerBudget);
-      body = kept ? notePrefix + kept + lineMarker : notePrefix + MAILTO_SHORTENED;
+      body = kept ? notePrefix + kept + lineMarker : notePrefix + mailtoShortened();
     } else {
-      body = notePrefix + MAILTO_SHORTENED;
+      body = notePrefix + mailtoShortened();
     }
   } else {
-    const tail = '\n\n' + MAILTO_SHORTENED;
+    const tail = '\n\n' + mailtoShortened();
     const keptNote = fitMailtoChars(note, Math.max(0, budget - encodeMailto(tail).length));
-    body = keptNote ? keptNote + tail : MAILTO_SHORTENED;
+    body = keptNote ? keptNote + tail : mailtoShortened();
   }
   return prefix + encodeMailto(body);
 }

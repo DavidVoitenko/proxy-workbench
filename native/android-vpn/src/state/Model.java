@@ -13,6 +13,7 @@ import org.proxyworkbench.vpn.check.Look;
 import org.proxyworkbench.vpn.check.Safety;
 import org.proxyworkbench.vpn.check.ServiceDesk;
 import org.proxyworkbench.vpn.check.Services;
+import org.proxyworkbench.vpn.screens.AwayScreen;
 import org.proxyworkbench.vpn.screens.FirstScreen;
 import org.proxyworkbench.vpn.screens.SignInScreen;
 import org.proxyworkbench.vpn.screens.keys.AddScreen;
@@ -20,6 +21,7 @@ import org.proxyworkbench.vpn.screens.keys.KeysScreen;
 import org.proxyworkbench.vpn.screens.settings.WarpScreen;
 import org.proxyworkbench.vpn.search.AutoRun;
 import org.proxyworkbench.vpn.search.AutoWay;
+import org.proxyworkbench.vpn.search.AwayStore;
 import org.proxyworkbench.vpn.search.Countries;
 import org.proxyworkbench.vpn.search.Finds;
 import org.proxyworkbench.vpn.search.Known;
@@ -131,6 +133,10 @@ public final class Model extends Moment {
     public static void take(MainActivity app, Trouble.Help help) {
         switch (help) {
             case RETRY:
+                if (AutoRun.unmet() == Trouble.Reason.AVOIDED) {
+                    AutoRun.leaveAgain(app);
+                    break;
+                }
                 if (AutoRun.site() != null && (AutoRun.unmet() == Trouble.Reason.SITE_SILENT || AutoRun.view().reason().equals(AutoWay.SITE))) seekSite(app, AutoRun.site());
                 else if (AutoRun.unmet() != null) seekServices(app);
                 else if (AutoRun.missed() == null) connect(app);
@@ -152,6 +158,7 @@ public final class Model extends Moment {
                 else connect(app);
                 break;
             case SIGN_IN: app.open(new SignInScreen()); break;
+            case COUNTRIES: app.open(new AwayScreen()); break;
             case DATE: app.launch(new Intent(Settings.ACTION_DATE_SETTINGS), -1, "error_generic"); break;
             case OTHER_NETWORK: app.networks(); break;
             case SETTINGS: app.vpnSettings(); break;
@@ -241,6 +248,7 @@ public final class Model extends Moment {
         List<Countries.Country> near = new java.util.ArrayList<>();
         if (stage == Countries.Stage.VAIN && others(app)) {
             java.util.Map<String, Integer> working = Known.finds().working(time);
+            working.keySet().removeAll(AwayStore.of(app));
             for (String other : Finds.near(code, working.keySet(), 3)) near.add(new Countries.Country(other, 1, 0, false, working.get(other), false));
         }
         return new Countries.Place(stage, AutoRun.counted(), AutoRun.all(), AutoRun.asked(code), TunnelService.health.good() && !there,
@@ -279,6 +287,10 @@ public final class Model extends Moment {
      */
     public static void hunt(MainActivity app, String code, String server, boolean other) {
         if (!app.readable()) return;
+        if (AwayStore.closed(app, code)) { // chosen by hand after all, which counts more once the person has said so
+            AwayStore.ask(app, code, () -> hunt(app, code, server, other));
+            return;
+        }
         if (!asked(app)) {
             choose(app, code);
             app.open(new FirstScreen());

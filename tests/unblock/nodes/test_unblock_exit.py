@@ -89,6 +89,16 @@ class GuestTests(unittest.TestCase):
         made = self.build(f'{self.login}>!{self.guest.key}', nodes=[self.live, self.guest], password='secret')
         self.assertEqual(made['authentication'], ['workbench:secret', f'{self.login}:{self.login}'])
 
+    def test_datagrams_are_known_by_the_port_they_come_from(self):
+        # The core gives a datagram no login: without the port it would go the way of every program.
+        login = self.login + '-u50123'
+        for options in ({}, dict(tun=True, platform='linux')):
+            with self.subTest(**options):
+                made = self.build(f'{login}>!{self.guest.key}', nodes=[self.live, self.guest], **options)
+                same = 'AND,((NETWORK,UDP),(SRC-IP-CIDR,127.0.0.1/32),(SRC-PORT,50123))'
+                self.assertEqual(made['rules'][:3], [f'IN-USER,{login},Guest-0-0', f'{same},Guest-0-0', f'{same},REJECT'])
+                self.assertFalse([rule for rule in made['rules'][3:] if '50123' in rule])
+
     def test_a_guest_without_a_server_is_the_question_for_the_own_address(self):
         made = self.build(self.login, nodes=[self.live])
         self.assertEqual(made['rules'][0], f'IN-USER,{self.login},DIRECT')

@@ -8,7 +8,7 @@
             <span data-i18n="help.eyebrow">QUICK START · USER GUIDE</span>
           </div>
           <h1 class="help-hero-title" data-i18n="help.title">From a list to working proxies</h1>
-          <p class="help-hero-lead" data-i18n="help.lead">Configure once. Come back to checks and results in this window.</p>
+          <p class="help-hero-lead" data-i18n="help.lead">Proxy Workbench finds thousands of public proxies, checks them against your targets, and provides a single rotating gateway for all your apps.</p>
           <div class="help-hero-actions">
             <button type="button" class="button primary help-action-btn" data-go="scan">
               <span class="btn-icon"><svg class="pw-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19c1.5-1.5 2-4 2-4s2.5-.5 4-2c3-3 5-8 5-8s-5 2-8 5c-1.5 1.5-2 4-2 4s-2.5.5-4 2"/><path d="M14 10l-1 1"/></svg></span>
@@ -201,15 +201,15 @@
           <ul class="help-checklist">
             <li>
               <span class="check-icon"><svg class="pw-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>
-              <span data-i18n="help.s4.bullet1">Rotating gateway 127.0.0.1:8899</span>
+              <span data-i18n="help.s4.bullet1">Rotating gateway for local TCP clients</span>
             </li>
             <li>
               <span class="check-icon"><svg class="pw-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>
-              <span data-i18n="help.s4.bullet2">Instant Telegram &amp; browser connection</span>
+              <span data-i18n="help.s4.bullet2">Authenticated LAN mode can share the gateway with a phone</span>
             </li>
             <li>
               <span class="check-icon"><svg class="pw-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>
-              <span data-i18n="help.s4.bullet3">Exports to TXT, CSV, JSON, PAC, Clash, Sing-Box</span>
+              <span data-i18n="help.s4.bullet3">Fail-closed exports to TXT, CSV, JSON, PAC, Clash, Sing-Box</span>
             </li>
           </ul>
           <div class="help-card-footer">
@@ -237,7 +237,7 @@
               <span class="faq-chevron" aria-hidden="true">▾</span>
             </summary>
             <div class="faq-answer">
-              <p data-i18n="help.faq1A">A proxy acts as an intermediary between your device and the internet. Websites see the proxy's IP address instead of your real IP, allowing you to bypass regional restrictions, access blocked services, and protect your privacy.</p>
+              <p data-i18n="help.faq1A">A proxy stands between your device and the internet. Sites usually see its address instead of yours. Its owner sees which sites you open, and so does your internet provider. Free proxies belong to strangers: do not enter passwords through them.</p>
               <button type="button" class="pw-safe-link" data-safe-open aria-haspopup="dialog" data-i18n="workspace.unblock.safe.title">How safe is it?</button>
             </div>
           </details>
@@ -305,7 +305,7 @@
           </div>
           <div class="maint-block" id="marks-transfer">
             <h3 data-i18n="marksFile.title">Back up personal marks</h3>
-            <p class="hint" data-i18n="marksFile.warning">Database backups exclude personal marks. This JSON file contains addresses and tags in plain text. Keep it private.</p>
+            <p class="hint" data-i18n="marksFile.warning">The database backup excludes personal marks. This JSON file contains addresses and tags in plain text. Keep it private.</p>
             <label class="check-label">
               <input id="marks-with-notes" type="checkbox" autocomplete="off">
               <span data-i18n="marksFile.withNotes">Include note text in the file</span>
@@ -350,12 +350,12 @@
       <section class="card" id="retention-card">
         <div class="card-title">
           <div class="geo-title-wrap">
-            <span class="code-editor-badge" data-i18n="badge.retention">RETENTION</span>
+            <span class="code-editor-badge" data-i18n="badge.retention">Retention</span>
             <h2 data-i18n="maint.retentionTitle">Keep only fresh measurements</h2>
           </div>
           <div class="catalog-head-meta">
             <button class="button light" id="retention-preview" data-i18n="maint.preview">Preview</button>
-            <button class="button danger" id="retention-apply" data-i18n="maint.apply" disabled>Delete what the preview named</button>
+            <button class="button danger" id="retention-apply" data-i18n="maint.apply" disabled>Delete</button>
           </div>
         </div>
         <p class="hint" data-i18n="maint.retentionLead">Preview the measurements and results matching your settings. Cleanup also trims older source history according to separate per-source limits.</p>
@@ -390,7 +390,7 @@
       <section class="card" id="restore-card">
         <div class="card-title">
           <div class="geo-title-wrap">
-            <span class="code-editor-badge" data-i18n="badge.restore">RESTORE</span>
+            <span class="code-editor-badge" data-i18n="badge.restore">Restore</span>
             <h2 data-i18n="maint.restoreTitle">Restore a database into a new folder</h2>
           </div>
           <div class="catalog-head-meta">
@@ -443,7 +443,7 @@
             <input id="restore-source" spellcheck="false" placeholder="/path/to/proxies.sqlite3">
           </label>
           <label>
-            <span data-i18n="maint.restoreTarget">Target: a new, empty folder</span>
+            <span data-i18n="maint.restoreTarget">Target folder (new for Restore)</span>
             <input id="restore-target" spellcheck="false" placeholder="/path/to/restored">
           </label>
         </div>
@@ -454,7 +454,7 @@
 
         <div class="card-title section-heading-spaced">
           <div class="geo-title-wrap">
-            <span class="code-editor-badge" data-i18n="badge.dataFolder">DATA FOLDER</span>
+            <span class="code-editor-badge" data-i18n="badge.dataFolder">Data folder</span>
             <h3 data-i18n="maint.moveTitle">Move the data folder</h3>
           </div>
           <div class="catalog-head-meta">
@@ -462,7 +462,7 @@
             <button class="button primary" id="move-apply" data-i18n="maint.move" disabled>Move</button>
           </div>
         </div>
-        <p class="hint" data-i18n="maint.moveLead">Copy the database, settings, saved views and staged TXT files to an empty folder. The copy includes a verified database backup. This app keeps using the original folder. Personal vaults stay there.</p>
+        <p class="hint" data-i18n="maint.moveLead">Copy the database, settings, saved views and staged TXT files to an empty folder. The copy includes a verified database backup. This app keeps using the original folder. Personal vaults stay there. VPN links, your own servers and saved proxies are not copied either.</p>
         <div class="field-grid">
           <label>
             <span data-i18n="maint.moveTarget">New data folder</span>
@@ -478,7 +478,7 @@
       <section class="card catalog-card" id="diagnostics-card">
         <div class="card-title">
           <div class="geo-title-wrap">
-            <span class="code-editor-badge" data-i18n="badge.diagnostics">DIAGNOSTICS</span>
+            <span class="code-editor-badge" data-i18n="badge.diagnostics">Diagnostics</span>
             <h2 id="diag-heading" tabindex="-1" data-i18n="diag.title">Why there is nothing to show</h2>
           </div>
           <div class="catalog-head-meta">
@@ -491,7 +491,7 @@
         <div id="diag-zero" class="diag-zero" hidden>
           <div class="card-title section-heading-flat">
             <div class="geo-title-wrap">
-              <span class="code-editor-badge" data-i18n="badge.noResults">ZERO RESULT</span>
+              <span class="code-editor-badge" data-i18n="badge.noResults">No results</span>
               <strong id="diag-zero-code">—</strong>
             </div>
           </div>
@@ -516,7 +516,7 @@
 
         <div class="card-title section-heading-spaced">
           <div class="geo-title-wrap">
-            <span class="code-editor-badge" data-i18n="badge.bundle">BUNDLE</span>
+            <span class="code-editor-badge" data-i18n="badge.bundle">Bundle</span>
             <h3 data-i18n="diag.bundleTitle">Diagnostic package for a bug report</h3>
           </div>
           <div class="catalog-head-meta">
@@ -524,7 +524,7 @@
             <button class="button primary" id="diag-bundle-save" data-i18n="diag.bundleSave" disabled>Save</button>
           </div>
         </div>
-        <p class="hint" data-i18n="diag.bundleLead">The package holds versions, the check scope, the job state, the funnel counters and a sample of rows. Passwords, tokens and authorization headers are replaced with “***”, and the finished text is swept against the live secrets of this process before anything is written. You can delete anything in the preview before saving; the file is written into the data folder and sent nowhere.</p>
+        <p class="hint" data-i18n="diag.bundleLead">The package holds versions, the check scope, the job state, the funnel counters and a sample of rows. Passwords, tokens and authorization headers are replaced with "***", and the finished text is swept against the live secrets of this process before anything is written. You can delete anything in the preview before saving; the file is written into the data folder and sent nowhere.</p>
         <div class="field-grid">
           <label>
             <span data-i18n="diag.bundleName">File name</span>
@@ -549,7 +549,7 @@
       <section class="card catalog-card" id="desktop-card">
         <div class="card-title">
           <div class="geo-title-wrap">
-            <span class="code-editor-badge" data-i18n="badge.background">BACKGROUND</span>
+            <span class="code-editor-badge" data-i18n="badge.background">Background</span>
             <h2 data-i18n="desk.title">The background layer</h2>
           </div>
           <div class="catalog-head-meta">

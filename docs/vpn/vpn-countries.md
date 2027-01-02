@@ -24,7 +24,7 @@ If nothing is found in that country, **Search for more** appears and takes the n
 
 ## Another server and favourites
 
-In the list of countries, the checked servers of the present country appear in the **Servers: <country>** section at the top (and you can open any country's list with the arrow on its row). The star on the right means: try this server first, and keep it in the list when new ones come. When you are connected through a free server, **Try another server** changes over to the next checked one at once (when there is none, a search begins and the present connection stays), and **Find more servers here** checks up to 60 more servers in the background without interrupting a single-server connection (when **Entire computer** is off).
+In the list of countries, the checked servers of the present country appear in the **Servers: <country>** section at the top (and you can open any country's list with the arrow on its row). The star on the right means: try this server first, and keep it in the list when new ones come. When you are connected through a free server, **Another server** changes over to the next checked one at once (when there is none, a search begins and the present connection stays), and **Find more servers here** checks up to 60 more servers in the background without interrupting a single-server connection (when **Entire computer** is off).
 
 ## The country in the search for proxies
 

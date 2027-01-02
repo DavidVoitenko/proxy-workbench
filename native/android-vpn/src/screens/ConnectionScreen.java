@@ -145,6 +145,7 @@ final class ConnectionScreen extends Screen {
         });
         else if (!first) buttons(p, result, on);
         if (on && !runs) p.row(p.group(page), "globe", Parts.AZURE, t("opens_title"), t("opens_hint"), "", () -> app.open(new OpensScreen()));
+        if (!runs) p.row(p.group(page), "down", Parts.GREEN, t("daily_use_title"), () -> app.open(new TrafficScreen()));
         ResultCard card = runs || result == null ? null : card(result);
         if (card != null) CardScreen.offer(p, card);
         boolean own = result != null && result.clean != null && result.clean.verdict == AddressCheck.Clean.Verdict.OWN;

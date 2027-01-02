@@ -303,7 +303,9 @@ async def proxies_find(service, job, consent, site, country, want):
     agreed(consent)
     if not 1 <= want <= 200 or country is not None and not re.fullmatch('[A-Za-z]{2}', country):
         raise UnblockError('invalid_request')
-    sites = service.sites.clean([site]) if site else service.options()['must_open']
+    sites = list(service.options()['must_open'])
+    if site:                                # The page says that the saved sites are checked as well.
+        sites = list(dict.fromkeys([*service.sites.clean([site]), *sites]))
     return dict(found=await search(service, sites, country and country.upper(), want, job.stopped, job.progress))
 
 

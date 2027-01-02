@@ -285,7 +285,7 @@ public final class ReserveKeeper {
                 found = Reserve.pinned(found, task.addresses(names));
             } catch (Exception unavailable) { /* what has come is enough */ }
             // Probing the collected servers would contact them outside the active tunnel.
-            OpenNodes list = !allowGeneral && Look.Download.avoidDirect(context) ? OpenNodes.EMPTY : found;
+            OpenNodes list = !allowGeneral && Look.Download.avoidDirect(context) ? OpenNodes.EMPTY : AwayStore.left(context, found);
             MAIN.post(() -> {
                 if (turn != mine) return;
                 download = null;

@@ -21,35 +21,35 @@ To assemble a one-click travel kit with a chosen country, installers, iPhone pro
 
 ## One file for four systems
 
-A `.pwpack` file carries installers for Windows, Mac, Linux and Android and a list of public servers checked by the project. Anyone can copy it by USB, Bluetooth or over a local network. You can check it without internet. A VPN still needs a working internet connection.
+A `.pwpack` file carries installers for Windows, Mac, Linux and Android and a list of public servers checked by the project. The signature of the project covers all of it. Anyone can copy it by USB, Bluetooth or over a local network, and checking it needs no internet. A VPN still needs a working internet connection.
 
-Use a computer with a trusted Python installation of Proxy Workbench that includes `offline_pack`. You need the publisher's **public** key from a separate trusted source, saved as `publisher.pub`. If your copy has the key built in, leave out `--public-key-file publisher.pub`. Never use a key or a checking program supplied with an unknown file.
+**For now the project does not publish such a file.** Until it does, take [a travel kit](before-a-trip.md) along: you make it yourself, and it opens in the same place.
 
-1. Copy the file to the computer. These commands use the name `one.pwpack`. Check the signatures, expiry and SHA-256 sums before passing it on.
+### Open it on a computer
 
-   ```sh
-   python -m proxy_workbench.delivery.offline_pack verify one.pwpack --public-key-file publisher.pub
-   ```
+1. Copy the file from the stick to the computer.
+2. Open Proxy Workbench and choose **Internet** on the left. Drop the file anywhere on that page. Or press **I have my own proxy**, expand **What else fits** and press **Open the file**. The search also finds it: **Find a tool → Open a file from a USB stick**.
+3. Look at the answer. **This file is from the developers** means that the signature is right and every byte was compared. Below it stand the version, the day on which the servers were collected, and the systems.
+4. Press what you need:
+   - **Update the program to** VERSION installs the newer version out of the file and opens it again. Your settings and servers stay. On a Mac it opens the new version, and you drag it to **Applications**. If the button offers to save the installer instead, this copy cannot exchange itself: the file is saved and you open it.
+   - **Add the servers to the reserve** keeps up to 200 of the public servers for a day without lists. They belong to strangers, and the first connection asks you about that.
+   - **Installers inside** saves the files for other devices. Nothing starts by itself. [Open the matching file safely](../program/download-warnings.md#step-3-open-the-file).
 
-2. Look for `"ok": true`. The `bytes` field gives the full size. Check the names in `files` for the right processor. To save the installers in a new folder called `apps`, run
+### Open it on Android
 
-   ```sh
-   python -m proxy_workbench.delivery.offline_pack unpack one.pwpack --public-key-file publisher.pub --output apps
-   ```
+1. Copy the file to the phone or put the stick into it.
+2. In the Android app open **More → Help → I was given a file** and tap **Open the file**.
+3. The Android app says whether the file is from the developers. Tap **Install version** or **Look at the servers and add them**. An app counts only with the certificate of the one that you have.
 
-   Nothing starts automatically. [Open the matching file safely](../program/download-warnings.md#step-3-open-the-file). For Android, copy the matching APK to the phone.
+### What is refused
 
-3. When internet returns, you can test the servers on the receiving computer. This needs the Workbench network component.
+- A file without the signature of the project, or one in which something was changed.
+- A file that was copied only in part. Copy it again.
+- A version older than yours, older than one that was opened here before, or one that the developers have taken back.
+- Servers older than three days. Most of them no longer work. The installers in such a file can still be used.
+- Any file, when the date of the computer is earlier than the day on which its servers were collected. Set the clock and open the file again.
 
-   **The checks run outside the Workbench VPN.** Public servers can see your address. Only if you agree, run
-
-   ```sh
-   python -m proxy_workbench.delivery.offline_pack check-servers one.pwpack --public-key-file publisher.pub --allow-network
-   ```
-
-   Only servers that answer here can join the public reserve. The command stops if the app is using the profile or protection rules prevent the checks. Keep your protection on.
-
-The file expires three days after the project signed the server list. If the check fails, check your clock and ask for a fresh file. Use the same Workbench profile each time so it remembers newer versions and lists.
+From a terminal, `python -m proxy_workbench.delivery.offline_pack verify one.pwpack` checks a file. `unpack one.pwpack --output apps` saves all installers in a new folder. `check-servers one.pwpack --allow-network` tests the servers outside the Workbench VPN, so they can see your address. These commands also refuse a file whose servers are older than three days.
 
 ### If you prepare the file or GitHub is unavailable
 
@@ -69,8 +69,10 @@ Without any setting the app reads server lists from GitHub and, if it does not r
 
 **For now updates are only on GitHub.** The backup addresses of the project do not have them yet, so the switch gives no new version while GitHub is closed. Ask somebody who can open GitHub for the file, or pass it on [over Wi-Fi](#you-are-in-one-room-over-wi-fi) or [on a USB stick](#you-carry-it-on-a-usb-stick). The setting is useful when you have a place of your own to which you copy the lists.
 
-- **On desktop:** open **How it works → Updates → Backup download places**, turn on the switch and optionally enter your own HTTPS address. Our lists from another address are accepted only with our signature. An update is accepted only with the signature of the publisher and the right SHA-256. An ordinary installation has no publisher key, so it takes no updates from backup places. **Diagnostics** shows where the latest list and update came from (your own address is never written into a diagnostic package).
-- **On Android:** open **More → For experienced people → Update → More details → Backup download places**. The app turns to the places of the project only when GitHub does not answer, or when GitHub names a new version and does not give its file. It asks your own address at every check. A place that it asks sees your IP address. A file is accepted only with the signature of our app. The source of the latest server lists and updates appears on **Is everything all right** and in its plain-text report (without your own address).
+When the project fills these places, they will have a short note with its signature. It names the newest version, the checksum of every file and the versions that were taken back. The app believes only this note, never the place itself, and it never offers an older version.
+
+- **On desktop:** open **How it works → Updates → Backup download places**, turn on the switch and optionally enter your own HTTPS address. Our lists from another address are accepted only with our signature. An update is accepted only with the signature of the project and the right SHA-256. A large file comes in pieces, each of them is checked, and a cut download goes on with the next piece. **Diagnostics** shows where the latest list and update came from (your own address is never written into a diagnostic package).
+- **On Android:** open **More → For experienced people → Update → More details → Backup download places**. The app turns to the places of the project only when GitHub does not answer, or when GitHub names a new version and does not give its file. It asks your own address at every check. A place that it asks sees your IP address. A place of the project is believed only with the signed note, and a file only with the signature of our app. The source of the latest server lists and updates appears on **Is everything all right** and in its plain-text report (without your own address).
 
 ## You are in one room: over Wi-Fi
 

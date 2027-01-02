@@ -116,6 +116,8 @@ class Promise:
             from ..sharing import homepc as service_homepc
             service_homepc.enforce_protection(service)
         service.pause.wished()
+        from ..sharing import meeting_actions
+        meeting_actions.protected(service)      # An open way home stays, but its owner is told.
         connection = service.connection
         connection.look()
         if connection.session is not None or connection.starting or not self.disconnected:
@@ -128,6 +130,10 @@ class Promise:
     def closed_wish(self):
         """Any of the three wishes, also while nothing is connected. Repairs of the network wait for the person then."""
         return not may_be_open(self.options(), DIRECT, False)
+
+    def unsaved(self):
+        """Whether this one connection was asked for a wish that no file knows. After a power cut nobody could read it."""
+        return any(value != WISHES[name] for name, value in self._once.items())
 
     # The questions
 

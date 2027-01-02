@@ -11,7 +11,7 @@ order: 33
 
 [Русский](help-relatives.ru.md)
 
-For experienced people. You live where sites open freely, and somebody close to you does not. They go online through your home computer while it is on, the app is running and sharing is switched on. It is free. It works only if your provider lets others reach your computer: the app checks that when you start.
+For experienced people. You live where sites open freely, and somebody close to you does not. They go online through your home computer while it is on, the app is running and sharing is switched on. It is free. The app checks at the start whether your provider lets others reach your computer. If not, you and your guest can still find each other [through a meeting point](../vpn/access-for-others.md#share-without-an-open-port).
 
 > **Everything your guest does online will look as if you did it.** Your provider sees which sites the guest opens. Share only with people you trust, and check that your provider allows it.
 
@@ -41,7 +41,7 @@ On an Android phone, tap **More**, then **My own server or proxy**, paste the in
 
 ## If it did not work
 
-- **“Your provider does not let others connect to this computer.”** Many providers put several homes behind one address. Try another provider or set up [your own server](own-server.md) and send them a link to it.
+- **“Your provider does not let others connect to this computer.”** Many providers put several homes behind one address. Try to [share without an open port](../vpn/access-for-others.md#share-without-an-open-port), or rent [your own server](own-server.md) and send them a link to it.
 - **It worked and then stopped.** Check whether the daily traffic limit or the chosen number of days has ended. If your computer or the app restarted, open the same place, check the three numbers (they return to the defaults), press **See what will change**, tick the box and press **Start sharing** again. The old invitation usually stays valid. If the app says the earlier invitation no longer works or it still cannot connect, your home internet address or port has changed: press **Copy invitation** and send it again.
 - **It is slow.** Every page passes through your connection twice, in and out.
 - **You both live where sites are blocked.** Sharing will not help. If you have a server that works, [pass it on](without-internet.md).

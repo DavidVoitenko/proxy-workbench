@@ -642,7 +642,7 @@ class Store:
                 nodes, skipped, kind = unique(parsed.nodes), tuple(parsed.skipped), parsed.kind
             except UnblockError as exc:
                 if not addresses:
-                    raise UnblockError(exc.code) from None
+                    raise UnblockError(exc.code, exc.detail) from None
                 skipped = (Skipped(None, exc.detail or exc.code),)
         if not addresses and not nodes:
             raise UnblockError('nothing_recognized')

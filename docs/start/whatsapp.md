@@ -40,7 +40,7 @@ WhatsApp's built-in chat proxy carries text and media, not voice or video calls.
 
 ## If it did not work
 
-- Calls keep reconnecting. Some free servers block or drop UDP. On Android, press **Another server** in the VPN notification (shown while connected through a server; called **Switch** in discreet mode), or in **Speed and address** when a check flags a problem (that button opens **Countries**). On a computer, press **Another server** in **Speed and cleanliness** (shown when a check flags a problem or call issue), or open **Countries** from the country button and press **Try another server** for a public server. You can also pick a nearer country. For regular calls, [your own server](own-server.md) is steadier.
+- Calls keep reconnecting. Some free servers block or drop UDP. On Android, press **Another server** in the VPN notification (shown while connected through a server; called **Switch** in discreet mode), or in **Speed and address** when a check flags a problem (that button opens **Countries**). On a computer, press **Another server** in **Speed and cleanliness** (shown when a check flags a problem or call issue), or open **Countries** from the country button and press **Another server** for a public server. You can also pick a nearer country. For regular calls, [your own server](own-server.md) is steadier.
 - WhatsApp Web works, Desktop app does not. Make sure **Entire computer** is turned on in **All ways and settings**.
 - Messages stop after you stop the Docker proxy. Turn off the proxy setting in WhatsApp.
 

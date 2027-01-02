@@ -54,7 +54,12 @@ def _cmd_backup(workbench, args, action):
         return emit(args, {'checked': len(checked), 'ok': True},
                     tr(f'Проверено копий: {len(checked)}', f'backups checked: {len(checked)}'))
     if action in ('preview', 'restore', 'rollback'):
-        return _cmd_backup_restore(workbench, args, action)
+        try:
+            return _cmd_backup_restore(workbench, args, action)
+        except (OSError, ValueError):
+            raise WorkbenchError(tr('Копию не удалось прочитать или записать. Проверьте папку и выберите копию из backup list.',
+                                    'the backup could not be read or written. Check the folder and choose a copy from backup list.'),
+                                 'E_DATA_BACKUP_FAILED') from None
     if action in ('retention', 'cleanup'):
         return _cmd_backup_cleanup(workbench, args, action)
     if action == 'rebind':
@@ -109,7 +114,9 @@ def _cmd_backup_restore(workbench, args, action):
     if not args.apply:
         return emit(args, report.preview.to_dict(),
                     tr('Предпросмотр отката; добавьте --apply, чтобы выполнить.',
-                       'rollback preview; add --apply to run it.'))
+                       'rollback preview; add --apply to run it.') if action == 'rollback' else
+                    tr('Предпросмотр восстановления; добавьте --apply, чтобы выполнить.',
+                       'restore preview; add --apply to run it.'))
     if report.preview.conflicts and not report.verified:
         raise WorkbenchError(
             tr('В папке назначения есть файлы с теми же именами: '
@@ -169,10 +176,18 @@ def _cmd_backup_cleanup(workbench, args, action):
 def _cmd_backup_rebind(workbench, args):
     """Re-point the vault after a restore into a new data path."""
     from proxy_workbench.base.storage import db as store
-    from proxy_workbench.proxies.checks.engine import Path, emit, json, tr
+    from proxy_workbench.proxies.checks.engine import Path, WorkbenchError, emit, json, tr
 
-    mapping = json.loads(Path(args.mapping).read_text(encoding='utf-8')) \
-        if getattr(args, 'mapping', None) else {}
+    try:
+        mapping = json.loads(Path(args.mapping).read_text(encoding='utf-8')) \
+            if getattr(args, 'mapping', None) else {}
+        if not isinstance(mapping, dict):
+            raise ValueError
+    except (OSError, ValueError, RecursionError):
+        raise WorkbenchError(
+            tr('Файл --mapping не прочитан. Нужен JSON вида {"старая ссылка": "новая ссылка"}.',
+               'the --mapping file could not be read. It needs JSON like {"old reference": "new reference"}.'),
+            'E_VALIDATION_FIELD') from None
     report = store.rebind_secrets(workbench.data, mapping, dry_run=not args.apply)
     body = report.to_dict() if hasattr(report, 'to_dict') else {'report': str(report)}
     if not args.apply:

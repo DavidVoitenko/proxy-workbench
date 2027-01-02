@@ -25,7 +25,7 @@ _HOST = 'www.virustotal.com'
 _MAX = 4 * 1024 * 1024
 _MAX_AGE = 7 * 86400
 _COUNTS = ('malicious', 'suspicious', 'harmless', 'undetected')
-_TYPES = ('.exe', '.zip', '.dmg', '.whl', '.tar.gz', '.AppImage', '.pkg', '.msi', '.apk')
+_TYPES = ('.exe', '.zip', '.dmg', '.whl', '.tar.gz', '.AppImage', '.pkg', '.msi', '.apk', '.deb', '.rpm')
 _CHANNELS = {
     'Microsoft': 'https://www.microsoft.com/en-us/wdsi/filesubmission',
     'Avast': 'https://www.avast.com/report-false-positive',
@@ -160,7 +160,7 @@ def _check_windows_release(identities, tag, commit, checksums):
     if not origin.TAG.fullmatch(tag or '') or not origin.COMMIT.fullmatch(commit or ''):
         raise Refused('release_tag_and_commit_required')
     allowed = {name for name in origin.asset_names(tag)
-               if name.endswith(('.exe', '-windows-x64-portable.zip'))}
+               if name.endswith(('.exe', '-windows-x64-portable.zip', '-windows-arm64-portable.zip'))}
     allowed.add(f'proxy-workbench-{tag[1:]}-windows-x64-embedded.zip')
     listings = {}
     for path, (_, digest) in identities.items():
@@ -505,7 +505,7 @@ def _group(name):
         return 'python'
     if name.endswith(('.apk', '.apk.sha256')):
         return 'android'
-    if name.endswith(('.AppImage', '.AppImage.sha256')):
+    if name.removesuffix('.sha256').endswith(('.AppImage', '.deb', '.rpm')):
         return 'linux'
     for arch in ('arm64', 'x86_64'):
         if f'-macos-{arch}' in name:

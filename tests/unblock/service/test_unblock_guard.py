@@ -68,7 +68,7 @@ class GateTests(unittest.IsolatedAsyncioTestCase):
     def test_the_page_names_the_place_and_the_button_that_are_on_the_screen(self):
         for language in ('ru', 'en'):
             words = (Path(__file__).parents[3] / f'frontend/app/{language}.mjs').read_text(encoding='utf-8')
-            for key in ('shield.title', 'guard.open'):
+            for key in ('shield.title', 'guard.all', 'guard.open'):
                 name = re.search(rf"'workspace\.unblock\.{re.escape(key)}': \"([^\"]+)\"", words)[1]
                 self.assertRegex(plain_gate._TEXTS[language][3], f'[«“]{re.escape(name)}[»”]')
 

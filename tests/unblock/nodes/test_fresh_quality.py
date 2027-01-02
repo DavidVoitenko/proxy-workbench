@@ -134,10 +134,15 @@ class DeduplicationTests(unittest.TestCase):
             fresh_servers.Measured(_node('trojan', '45.10.2.9'), 'DE', 110, exit_ip='93.184.216.34'),
             fresh_servers.Measured(_node('trojan', '45.10.3.9'), 'DE', 150, exit_ip='93.184.216.34'),
         ]
+        # Only the fastest entry of one endpoint stays (v3, 40 ms). The second door to the machine behind 93.184.216.34
+        # stays too, but after all machines have had their first place.
+        rows.append(fresh_servers.Measured(_node('trojan', '45.10.4.9'), 'DE', 900))
         chosen = fresh_servers.choose_for_country(rows, limit=10, per_subnet=3)
-        self.assertEqual(len(chosen), 2)
-        # Fastest of the duplicate endpoint (v3, 40ms) and fastest of the duplicate exit IP (45.10.2.9, 110ms).
-        self.assertEqual({r.node.server for r in chosen}, {'45.10.2.1', '45.10.2.9'})
+        self.assertEqual([(r.node.server, r.delay) for r in chosen],
+                         [('45.10.2.1', 40), ('45.10.2.9', 110), ('45.10.4.9', 900), ('45.10.3.9', 150)])
+        # The short list and the iPhone profiles have room for one door only.
+        single, lost = fresh_quality.dedupe_measured(rows, fresh_servers.rank_key)
+        self.assertEqual(({r.node.server for r in single}, lost), ({'45.10.2.1', '45.10.2.9', '45.10.4.9'}, 3))
 
 
 class DoubleCheckTests(unittest.TestCase):
@@ -461,15 +466,17 @@ class SurvivalBucketsAndBudgetTests(unittest.TestCase):
 
 
 class PublicSourcesLicenseTests(unittest.TestCase):
-    def test_new_sources_are_late_and_have_license_metadata(self):
+    def test_lists_with_many_dead_servers_are_late_and_all_have_license_metadata(self):
         data = json.loads(public_nodes.CATALOG.read_text(encoding='utf-8'))
         licenses = data.get('licenses')
         self.assertIsInstance(licenses, dict)
-        new_ids = ('matin-vless', 'morpheus-verified', 'barry-far-sub1', 'hamedcode-vless')
+        # Measured on 2 January 2027: of the servers that only these lists name, hardly one in a hundred worked.
+        late_ids = ['matin-vless', 'metafetch', 'freedom-v2ray', 'hamedcode-vless']
+        late_ids.append('nirevil-vless')        # a good list, but almost all of its servers stand in the others as well
         by_id = {s.id: s for s in public_nodes.catalog()}
-        for sid in new_ids:
+        for sid in (*late_ids, 'morpheus-verified'):
             self.assertIn(sid, by_id)
-            self.assertTrue(by_id[sid].late, sid)
+            self.assertEqual(by_id[sid].late, sid in late_ids, sid)
             lic = licenses.get(sid)
             self.assertIsInstance(lic, dict, sid)
             self.assertIn(lic.get('spdx'), ('MIT', 'GPL-3.0', 'Apache-2.0'), sid)

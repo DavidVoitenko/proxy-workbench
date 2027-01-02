@@ -122,6 +122,10 @@ class OwnerTests(unittest.TestCase):
                 (tls('Name', '203.0.113.7', sni='b.example.org'), True), (tls('Account', '203.0.113.7', password='p-One @some_list'), True),
                 (tls('t.me/Some_List', '203.0.113.7'), True), (tls('Other @another', '203.0.113.7', sni='example.net'), False)):
             self.assertEqual(bool(signs(one) & signs(other)), shared, other.name)
+        # Strangers hide behind the same well-known site: that is no sign of one owner, and the phone says the same.
+        covers = [tls(name, server, sni='www.example.com', **{'reality-opts': {'public-key': key}})
+                  for name, server, key in (('Cover', '198.51.100.7', 'a' * 43), ('Cover too', '203.0.113.7', 'b' * 43))]
+        self.assertFalse(signs(covers[0]) & signs(covers[1]))
         cloudflare = tls('Front', '104.16.1.1'), tls('Front too', '172.64.1.1')
         self.assertTrue(signs(cloudflare[0]) & signs(cloudflare[1]), 'one company would see both ends')
         self.assertFalse(signs(tls('UK', 'a.one.co.uk')) & signs(tls('UK too', 'b.two.co.uk')))

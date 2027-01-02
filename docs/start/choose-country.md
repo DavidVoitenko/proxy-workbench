@@ -57,7 +57,7 @@ To let the app choose the country again, take **The fastest one**, on an Android
 ## If it did not work
 
 - **No working server was found there.** Press **Search for more**, on an Android phone **Keep looking**. Or take one of the countries beside it that work now.
-- **The server is slow.** On a computer, open the country card and press **Try another server**; on an Android phone, tap **Another server**: it takes the next one in the same country.
+- **The server is slow.** Press **Another server**, on a computer in the country card, on an Android phone on the home screen: it takes the next one in the same country.
 - **You need one country every day.** Free servers come and go. [Your own proxy](own-proxy.md) in that country is steadier.
 
 Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

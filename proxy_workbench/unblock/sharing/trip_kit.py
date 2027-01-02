@@ -9,6 +9,7 @@ Builds a verified folder or ZIP archive containing:
 * ``iphone/`` — optional sing-box JSON and Clash/Mihomo YAML profiles;
 * ``README-<lang>.txt`` / ``README-<lang>.html`` — short memo in the user's
   language (all 24 UI languages supported, RTL-aware);
+* ``updates.json`` — the signed note of the project about the installers, when a spare place has it, see ``spare_note``;
 * ``SHA256SUMS.txt`` and ``TRIP-KIT.json`` — exact sizes and SHA-256 digests.
 
 Nothing is installed, executed or sent anywhere. Every signed list, installer
@@ -20,6 +21,7 @@ from __future__ import annotations
 import asyncio
 import base64
 from contextlib import suppress
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 import hashlib
 import html
@@ -36,9 +38,11 @@ import zipfile
 from proxy_workbench.base.branding import PRODUCT_NAME, PRODUCT_VERSION
 from proxy_workbench.base.local_files import local_path
 from proxy_workbench.delivery import (
+    fallback_sources,
     offline_delivery,
     offline_kit as kit,
     offline_pack as pack,
+    spare_note,
     update_preflight as preflight,
 )
 from proxy_workbench.unblock.nodes import opens, public_nodes, signed_list
@@ -75,6 +79,7 @@ RTL_LANGUAGES = frozenset({'ar', 'fa', 'ur'})
 
 PLATFORMS = {
     'windows-x64': 'proxy-workbench-{v}-windows-x64-setup.exe',
+    'windows-arm64': 'proxy-workbench-{v}-windows-arm64-setup.exe',
     'macos-arm64': 'proxy-workbench-{v}-macos-arm64.dmg',
     'macos-x86_64': 'proxy-workbench-{v}-macos-x86_64.dmg',
     'linux-x86_64': 'proxy-workbench-{v}-linux-x86_64.AppImage',
@@ -85,6 +90,7 @@ PLATFORMS = {
 # Conservative fallback sizes (bytes) when offline or when HEAD size is unavailable.
 _ESTIMATED_BYTES = {
     'windows-x64': 95 << 20,
+    'windows-arm64': 95 << 20,
     'macos-arm64': 110 << 20,
     'macos-x86_64': 115 << 20,
     'linux-x86_64': 110 << 20,
@@ -96,6 +102,9 @@ _ESTIMATED_IPHONE_BYTES = 96 << 10
 _ESTIMATED_MEMO_BYTES = 24 << 10
 
 _STORED_SUFFIXES = ('.exe', '.dmg', '.appimage', '.apk', '.pwopen')
+#: What Finder and Explorer leave in a folder that somebody has only looked at. On a USB stick macOS also keeps a `._name`
+#: beside every installer. Nothing of it is ever read.
+_LITTER = frozenset(('.DS_Store', 'Thumbs.db', 'desktop.ini'))
 
 
 def _load_memos() -> dict:
@@ -212,7 +221,7 @@ def _verify_signed_list(path_name: str, raw: bytes, *, now: int | None = None,
         raise UnblockError('invalid_list_signature')
     current = int(time.time()) if now is None else int(now)
     if stamp is None or stamp > current:
-        raise UnblockError('expired_or_incomplete_list')
+        raise UnblockError('clock_wrong' if allow_expired and stamp is not None else 'expired_or_incomplete_list')
     if not allow_expired and not signed_list.whole(data, sure, current):
         raise UnblockError('expired_or_incomplete_list')
     if allow_expired:
@@ -254,23 +263,17 @@ def _select_servers(country: str, country_nodes, fresh_nodes, own_nodes=()):
     return all_nodes, country_matched, country_count
 
 
-def _read_pack_header(pack_path: Path, public_key_file: Path | None) -> tuple[dict, bytes]:
+def _read_pack_header(pack_path: Path, public_key_file: Path | None) -> dict:
     """Read and Ed25519-verify ONLY the header line of a `.pwpack` file without unpacking."""
     try:
-        public = pack._publisher(public_key_file)
+        public = pack._keys(public_key_file)
         with dist._read(dist._local(pack_path), private=False) as (source, info):
             if not (64 < info.st_size <= pack.MAX_PACK):
                 raise VpnError('invalid_pack_size')
-            line = source.readline(preflight.MAX_MANIFEST + 1)
-            if len(line) > preflight.MAX_MANIFEST or not line.endswith(b'\n'):
-                raise VpnError('invalid_pack')
-            sig = source.read(64)
-            pack._signature(public, line, sig)
-            document = json.loads(line, object_pairs_hook=preflight._unique)
-            canonical, size = pack._inventory(document)
-            if line != canonical or size != info.st_size:
-                raise VpnError('invalid_pack')
-        return document, public
+            document, _, size = pack.head(source, public)
+            if size != info.st_size:
+                raise VpnError('incomplete_pack')
+        return document
     except VpnError as exc:
         raise UnblockError(exc.code) from None
     except (OSError, ValueError, TypeError):
@@ -280,7 +283,7 @@ def _read_pack_header(pack_path: Path, public_key_file: Path | None) -> tuple[di
 def _extract_pack_payload(pack_path: Path, public_key_file: Path | None, wanted_names: set[str]):
     """Verify the entire `.pwpack` file and extract `fresh.txt` and requested installers."""
     try:
-        public = pack._publisher(public_key_file)
+        public = pack._keys(public_key_file)
         report, nodes = pack._read_pack(pack_path, public, None)
         files = report['files']
         fresh_raw = b''
@@ -534,6 +537,27 @@ def _render_memo(
     return txt_bytes, page.encode('utf-8')
 
 
+def _check_note(raw: bytes):
+    """The signed note of the project about the files of a release. It lets a kit prove its installers without a network."""
+    try:
+        return spare_note.read(raw)
+    except spare_note.Refused as exc:
+        raise UnblockError('invalid_list_signature' if exc.code == 'not_signed' else 'invalid_kit') from None
+
+
+async def _find_note(fetch, installers: dict[str, bytes]) -> bytes | None:
+    """That note, if GitHub has one about exactly these installers. Without it the kit is as good as before."""
+    if fetch is None or not installers:
+        return None
+    raw = await _call_fetch(fetch, f'{fallback_sources.GITHUB_RAW_UPDATES}/{spare_note.NAME}')
+    if raw is not None and len(raw) <= spare_note.MAX_NOTE:
+        with suppress(spare_note.Refused):
+            known = spare_note.read(raw).files
+            if all(name in known and known[name].sha256 == _sha256(body) for name, body in installers.items()):
+                return raw
+    return None
+
+
 def _sums_bytes(file_map: dict[str, bytes]) -> bytes:
     lines = [f'{_sha256(file_map[rel])}  {rel}' for rel in sorted(file_map)]
     return ('\n'.join(lines) + '\n').encode('utf-8')
@@ -578,9 +602,8 @@ async def plan(
 
     pack_files: dict[str, dict] = {}
     if pack_path is not None:
-        pack_doc, public = _read_pack_header(Path(pack_path), public_key_file)
-        pack_files = pack_doc['files']
-        public_hex = public.hex()
+        pack_files = _read_pack_header(Path(pack_path), public_key_file)['files']
+        public_hex = None
         for name in asset_map.values():
             if name not in pack_files:
                 raise UnblockError('missing_or_unknown_file', name)
@@ -860,6 +883,9 @@ async def build(
             iphone_files[f'iphone/iphone-{cc.lower()}-clash.yaml'] = cl_built.body
 
     payload_files: dict[str, bytes] = {}
+    note = await _find_note(fetch, {name.removeprefix('installers/'): body for name, body in installer_files.items()})
+    if note is not None:
+        payload_files[spare_note.NAME] = note
     payload_files.update(server_files)
     payload_files.update(installer_files)
     payload_files.update(iphone_files)
@@ -979,6 +1005,8 @@ def _read_folder_files(folder: Path) -> dict[str, bytes]:
             info = full.lstat()
             if not stat.S_ISREG(info.st_mode):
                 raise UnblockError('unsafe_path')
+            if name in _LITTER or name.startswith('._'):
+                continue
             rel = full.relative_to(folder).as_posix()
             lowered = rel.casefold()
             if lowered in seen_lower:
@@ -1056,6 +1084,20 @@ def _read_zip_files(archive_path: Path) -> dict[str, bytes]:
     return files
 
 
+@dataclass(frozen=True)
+class Kit:
+    """A kit in which every byte was compared. Who made it is another question: see `verdict` of each installer."""
+
+    version: str
+    country: str
+    format: str
+    made: int                           # the oldest of its signed lists
+    nodes: tuple = field(repr=False)
+    installers: tuple = field(repr=False)
+    iphone: bool = False
+    summary: dict = field(default_factory=dict, repr=False)
+
+
 def verify_kit(
     path: Path,
     *,
@@ -1064,6 +1106,15 @@ def verify_kit(
     allow_expired: bool = False,
 ) -> dict:
     """Verify a travel kit folder or ZIP archive completely offline."""
+    return _opened(path, password, clock, allow_expired).summary
+
+
+def open_kit(path: Path, *, password: str | None = None, clock=time.time) -> Kit:
+    """The same with what is inside. An old list is no error here, the caller says how old it is."""
+    return _opened(path, password, clock, True)
+
+
+def _opened(path, password, clock, allow_expired) -> Kit:
     target = Path(path)
     if target.is_symlink():
         raise UnblockError('unsafe_path')
@@ -1152,9 +1203,14 @@ def verify_kit(
     has_pwopen = False
     verified_stamps: list[int] = []
     actual_installers: list[str] = []
+    servers: list = []
+    installers: list = []
     allowed_assets = {_asset_name(pid, ver) for pid in PLATFORMS}
     expected_pwopen = f'trip-{cc.lower()}{handoff.SUFFIX}'
-    known = handoff._Known(listed=handoff._listed)
+    note = files.get(spare_note.NAME)
+    if note is not None:
+        _check_note(note)
+    known = handoff._Known(() if note is None else (note,), listed=handoff._listed)
 
     for rel in sorted(payload_keys):
         raw = files[rel]
@@ -1163,13 +1219,13 @@ def verify_kit(
             if name == expected_pwopen:
                 # Without password, verify ZIP structure and manifest layout only.
                 if password is not None:
-                    handoff.open_bundle(raw, password, clock=lambda: now)
+                    servers[:0] = handoff.open_bundle(raw, password, clock=lambda: now).nodes
                 else:
                     try:
                         archive, found = handoff._directory(handoff._load(raw))
                         with archive:
                             handoff._read_manifest(archive, found)
-                    except (ValueError, KeyError, TypeError, zipfile.BadZipFile):
+                    except handoff._BROKEN:
                         raise UnblockError('bundle_damaged') from None
                 has_pwopen = True
             else:
@@ -1179,7 +1235,8 @@ def verify_kit(
                     list_id = f'servers/{name}'
                 else:
                     raise UnblockError('unexpected_file', rel)
-                stamp, _ = _verify_signed_list(list_id, raw, now=now, allow_expired=allow_expired)
+                stamp, listed = _verify_signed_list(list_id, raw, now=now, allow_expired=allow_expired)
+                servers.extend(listed)
                 verified_stamps.append(stamp)
                 servers_verified += 1
         elif rel.startswith('installers/'):
@@ -1192,6 +1249,7 @@ def verify_kit(
             if verdict.code == 'altered':
                 raise UnblockError('file_altered', name)
             actual_installers.append(name)
+            installers.append(handoff.Item(name, len(raw), _sha256(raw), verdict, content=raw))
             installers_verified += 1
         elif rel.startswith('iphone/'):
             try:
@@ -1211,7 +1269,7 @@ def verify_kit(
             except Exception:
                 raise UnblockError('invalid_core_config', rel) from None
             iphone_verified += 1
-        elif rel in (f'README-{lang}.txt', f'README-{lang}.html'):
+        elif rel in (f'README-{lang}.txt', f'README-{lang}.html', spare_note.NAME):
             continue
         else:
             raise UnblockError('unexpected_file', rel)
@@ -1225,7 +1283,7 @@ def verify_kit(
     if manifest['has_iphone'] != bool(iphone_verified):
         raise UnblockError('file_mismatch')
 
-    return dict(
+    return Kit(ver, cc, fmt, min(verified_stamps), tuple(unique(servers)), tuple(installers), bool(iphone_verified), dict(
         ok=True,
         country=cc,
         language=lang,
@@ -1236,4 +1294,4 @@ def verify_kit(
         installers_verified=installers_verified,
         iphone_verified=iphone_verified,
         expires=manifest['expires'],
-    )
+    ))

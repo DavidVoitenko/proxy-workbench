@@ -33,7 +33,7 @@ Roblox detects your account location automatically from device signals, includin
 
 ## If it did not work
 
-- High delay or disconnects. A VPN rarely lowers ping; it helps when the game is blocked. On a computer, open the country card and press **Try another server** (for free servers). On Android, tap **Another server** on the home screen. Free servers change often, so [your own server](own-server.md) or [your own proxy](own-proxy.md) is steadier.
+- High delay or disconnects. A VPN rarely lowers ping; it helps when the game is blocked. On a computer, open the country card and press **Another server** (for free servers). On Android, tap **Another server** on the home screen. Free servers change often, so [your own server](own-server.md) or [your own proxy](own-proxy.md) is steadier.
 - The app says **On, without a server**. Pick a country under **Country**, or turn on **Always hide my address** so the app skips ways without a server (on a computer: **All ways and settings → Choose which sites go through the connection**, then press **Save**; on Android: **More → For experienced people → Which sites use the VPN**).
 - Only the browser uses the VPN. Check that **Entire computer** is turned on in **All ways and settings** and that you confirmed the system permission prompt.
 

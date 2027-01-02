@@ -231,6 +231,8 @@ class ControlHTTPMixin:
                     self.send_header('Cross-Origin-Resource-Policy', 'same-origin')
                 for name, value in response.headers:
                     self.send_header(name, value)
+                if self.close_connection and 'connection' not in lower_names:
+                    self.send_header('Connection', 'close')
                 if response.stream is None:
                     self.send_header('Content-Length', str(len(response.body)))
                     self.end_headers()

@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 from contextlib import suppress
 import json
+import os
 from pathlib import Path
 import signal
 import sys
@@ -115,8 +116,8 @@ def private_input(path, prompt):
     try:
         if path and path != '-':
             return Path(path).expanduser().read_text('utf-8-sig')
-        if sys.stdin.isatty():
-            print(prompt, file=sys.stderr, flush=True)
+        if sys.stdin.isatty():              # Windows ends a text with other keys.
+            print(prompt.replace('Ctrl+D', 'Ctrl+Z, Enter') if os.name == 'nt' else prompt, file=sys.stderr, flush=True)
         return sys.stdin.read()
     except (OSError, UnicodeError):
         raise Failed('file_unreadable') from None
@@ -169,3 +170,9 @@ def foreground(args, name, start, text):
         reply = start(client)
         client.show({key: value for key, value in reply.items() if key != 'ok'}, text(reply))
         hold(client, lambda state: state['tools'].get(name, {}).get('running'), lambda: client.act(f'{name}.stop'))
+
+
+def certificate(reply):
+    """The line to compare with the warning of Safari, for a page of this computer."""
+    found = reply.get('fingerprint')
+    return [tr(f'SHA-256 сертификата этой страницы: {found}', f'SHA-256 of the certificate of this page: {found}')] if found else []

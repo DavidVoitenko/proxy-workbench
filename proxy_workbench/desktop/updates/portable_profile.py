@@ -301,6 +301,8 @@ def prepare_windows(argv):
     global _archive_confirmed
     if argv[:2] == ['--wireguard-guard', 'device']:
         return None     # The part for the administrator, see `unblock.elevated`. It must not write into this profile.
+    if argv[:1] == ['--return-proxy']:
+        return None     # Windows starts this line at a sign-in, see `desktop.return_proxy`. No window, and nothing to prepare.
     root = desktop.portable_root()
     if (not _archive_confirmed and not argv and sys.stderr is None
             and 'PWB_STARTED_BY_UPDATE' not in os.environ and _opened_in_archive(root)):

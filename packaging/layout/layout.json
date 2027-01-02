@@ -692,13 +692,18 @@
     }
    },
    "unblock/service/controls": {
-    "en": "What a person presses during a connection: a pause, the previous server, the last countries",
-    "ru": "Что нажимают во время подключения: пауза, прежний сервер, последние страны",
+    "en": "What a person presses around a connection: a pause, the previous server, the last countries, back to the usual settings, how long it was",
+    "ru": "Что нажимают до, во время и после подключения: пауза, прежний сервер, последние страны, возврат обычных настроек, сколько оно длилось",
     "modules": {}
    },
    "unblock/service/one_site": {
     "en": "One site: which server opens it, and whether it needs the VPN at all",
     "ru": "Один сайт: какой сервер его открывает и нужен ли ему VPN",
+    "modules": {}
+   },
+   "unblock/service/checkup": {
+    "en": "Is everything all right: a look at the computer and the network, a sign-in page, a break, programs past the VPN",
+    "ru": "Всё ли в порядке: компьютер и сеть, страница входа, обрыв связи, программы мимо VPN",
     "modules": {}
    },
    "unblock/connection": {

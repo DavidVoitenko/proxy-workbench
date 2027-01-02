@@ -128,7 +128,9 @@ def signs(node, asn=None):
     for host in (node.server, download.get('server')):
         if host:
             marks |= of_address(host, asn) or {('name', _domain(host))}
-    for name in (node.sni, headers.get('Host'), headers.get('host')):
+    # Behind Reality and ShadowTLS the name belongs to a cover site, which strangers choose alike. The phone leaves it out too.
+    covered = options.get('reality-opts') or options.get('shadow-tls-opts') or options.get('plugin') == 'shadow-tls'
+    for name in (None if covered else node.sni, headers.get('Host'), headers.get('host')):
         if type(name) is str and name:
             marks.add(('name', _domain(name)) if literal(name) is None else ('address', name))
     marks |= {('account', value) for key, value in options.items() if key in SECRETS and type(value) is str and value not in ('', 'none')}

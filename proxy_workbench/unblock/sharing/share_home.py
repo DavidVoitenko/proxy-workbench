@@ -414,13 +414,15 @@ class WifiProxy(_Port):
         """`state` speaks about the phone of the last code, `devices` about everybody. No code is in here.
 
         `invited` says whether that code still waits for its phone, `moved` that the old address no longer leads here.
+        `sites_only` says that not every site goes through a server, so only the ports of sites and Telegram are lent.
         """
-        now, last = self._clock(), self.devices.get(self._codes.get(self.token))
+        now, last, found = self._clock(), self.devices.get(self._codes.get(self.token)), self._upstream()
         forever = self._deadline is None
         return dict(running=self.open or forever and self.state == 'paused',
                     state=last['state'] if self.open and last else self.state,
                     seconds=None if forever else max(0, round(self._deadline - now)) if self.open else 0,
                     host=self.host, port=self.port, moved=self._moved and not self.open,
+                    sites_only=found is not None and not found[1],
                     invited=self.token in self._codes and self._codes[self.token] is None and now - self._made <= INVITE,
                     refused=[dict(address=address, says=row['says']) for address, row in self._refused.items()],
                     devices=[dict(row, address=address) for address, row in self.devices.items()],

@@ -2,7 +2,7 @@
 layout: guide
 lang: en
 title: "Free VPN for Linux without registration"
-description: "Start the AppImage without FUSE, install with pipx, show a Wayland tray icon and restore proxy settings on GNOME and KDE Plasma."
+description: "Install the .deb or .rpm with a double click or start the AppImage, connect on GNOME, Mint, KDE, XFCE and other desktops, and get your proxy settings back."
 entrance: open
 order: 64
 ---
@@ -11,9 +11,31 @@ order: 64
 
 [Русский](free-vpn-linux.ru.md)
 
-You can run Proxy Workbench without an account or installation. On Ubuntu, Debian, Fedora, Arch Linux, Linux Mint and openSUSE, start with the AppImage. A browser is enough to open the interface.
+Proxy Workbench needs no account. On Ubuntu, Debian, Linux Mint, Kali, Zorin OS, Fedora and openSUSE you can install it like any other program. Or start the AppImage without any installation. The window opens in your browser.
 
 <p class="actions"><a class="button" href="https://proxyworkbench.com/download.html">Download Proxy Workbench</a></p>
+
+<a id="package"></a>
+
+## Install it with a double click
+
+1. On the [download page](https://proxyworkbench.com/download.html) take the .deb file for Ubuntu, Debian, Linux Mint, Kali or Zorin OS, or the .rpm file for Fedora or openSUSE. Run `uname -m` to see your processor: `x86_64` needs the file with `amd64` or `x86_64` in its name, `aarch64` the one with `arm64` or `aarch64`.
+2. Double-click the file, press **Install** and enter your password. The system may say that the file does not come from its own catalogue. That is true, so [compare the checksum](../program/download-warnings.md) first.
+3. Open **Proxy Workbench** in the menu of programs.
+
+Nothing happens after the double click? Open a terminal in the folder with the file and run the line for your system:
+
+```sh
+sudo apt install ./proxy-workbench_*.deb
+sudo dnf install ./proxy-workbench-*.rpm
+sudo zypper install --allow-unsigned-rpm ./proxy-workbench-*.rpm
+```
+
+The first line is for Debian and its relatives, the second for Fedora, the third for openSUSE. You need Ubuntu 22.04, Linux Mint 21, Debian 12, openSUSE Leap 16 or anything newer.
+
+**A new version:** the app downloads and checks the new file by itself. Press **Open the file** under **How it works → Updates**, install it over the old one, then quit the app and open it again. Your servers, lists and settings stay in your home folder. Arch Linux has no finished package. Put [`PKGBUILD`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/packaging/linux_packages/PKGBUILD) and [`proxy-workbench.install`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/packaging/linux_packages/proxy-workbench.install) into an empty folder and run `makepkg -si` there. We have put the program into no catalogue of Arch.
+
+The installed program and an AppImage keep their data apart. To take your servers along, use [Move to another computer](new-computer.md) in the app.
 
 ## Start the AppImage without FUSE
 
@@ -32,19 +54,24 @@ Prefer an installation? Try the [one-command installer](connect.md#one-command).
 
 ## Connect and restore settings
 
-1. On **GNOME**, start the app as usual. Use a regular account with permission to change GNOME settings. The AppImage needs the `gsettings` and `gdbus` commands.
-2. On **KDE Plasma**, the system proxy starts off. To opt in, quit the app completely and start it with the command below. For pipx use `PROXY_WORKBENCH_SYSTEM_PROXY=1 proxy-workbench`.
+1. Open **Internet** and press **Connect**. Read the warning. To use only your own servers, choose **Only without other people’s servers**. Operators of free servers can see destinations and unencrypted data. [Read about the risks](is-it-safe.md).
+2. The app points your browser at the connection by itself. Which browsers follow depends on the desktop:
 
-   ```sh
-   PROXY_WORKBENCH_SYSTEM_PROXY=1 APPIMAGE_EXTRACT_AND_RUN=1 ./Workbench.AppImage
-   ```
+   | Desktop | Firefox | Chrome, Chromium, Edge |
+   |---|---|---|
+   | GNOME (also Ubuntu and Zorin OS), Cinnamon and MATE (Linux Mint), KDE Plasma, Pantheon, Unity, Budgie | yes | yes |
+   | XFCE (also Kali and Xubuntu), LXQt and other small desktops | yes | no |
 
-3. Open **Internet** and press **Connect**. Read the warning. To use only your own servers, choose **Only without other people’s servers**. Operators of free servers can see destinations and unencrypted data. [Read about the risks](is-it-safe.md).
-4. **Disconnect** restores the previous settings. On KDE, omit `PROXY_WORKBENCH_SYSTEM_PROXY=1` the next time you start the app to leave this option off.
+   On a desktop from the last row the first page says so and offers two ways on: **Turn on “Entire computer”**, or “Open … through the VPN” for a separate window of that browser. We checked this with Firefox 161 and Chrome, Chromium and Edge 158.
+3. **Disconnect** restores the previous settings.
 
-The system proxy affects only apps that follow the desktop HTTP and HTTPS settings. Site exceptions stay in place. Other apps and DNS requests can still go directly. KDE needs the usual `~/.config` folder without a configured proxy or administrator policy. Restart any app that still uses the old address.
+The app changes only the HTTP and HTTPS proxy of your desktop. Site exceptions stay in place. Programs that ignore these settings and DNS requests can still go directly. A proxy that you or your administrator have set before stays as it is, and the app says that it could not take over. Restart any app that still uses the old address. To leave the settings of the desktop alone, choose [Where the connection applies](whole-computer.md) in **All ways and settings**.
 
-After a crash a separate process tries to restore your settings. If a warning remains, open the same copy under the same account. For a connection made through **Gateway**, select **Check recovery** if shown, then **Restore previous settings**. The app preserves manual edits. Check them in the desktop network settings.
+<a id="power-cut"></a>
+
+**The computer lost its power while you were connected?** Your settings come back at the next login, before you open the app. For that the app keeps one file while you are connected: `~/.config/autostart/proxy-workbench-restore-proxy.desktop`. It only restores the settings and deletes itself. It changes nothing if another program has set its own proxy. Bare window managers such as sway do not start such files. There the settings come back when you open the app. You chose **Always hide my address** or **Stay offline if the connection drops**? Then sites stay closed until you open the app.
+
+After a crash a separate process restores your settings at once. If a warning remains, open the same copy under the same account. For a connection made through **Gateway**, select **Check recovery** if shown, then **Restore previous settings**. The app preserves manual edits. Check them in the desktop network settings.
 
 ## Entire computer and sleep
 
@@ -62,8 +89,9 @@ If you want the icon, install with `pipx install --system-site-packages 'proxy-w
 
 ## Update or uninstall
 
-- Before updating, disconnect and quit the app. Back up the AppImage and its `.profile` folder together. To update in a separate folder, use the [commands that check both copies](../program/portable.md#manage-a-linux-appimage-without-a-python-installation). For a standard pipx installation, run `pipx upgrade proxy-workbench`.
-- Before uninstalling, [restore your computer settings](remove-the-app.md). Then delete the AppImage or run `pipx uninstall proxy-workbench`. If you used the one-command installer, run `curl -fsSL https://proxyworkbench.com/install.sh | sh -s -- --uninstall`. You can keep the data separately.
+- **Installed package:** install the newer file over it. To uninstall, use the program catalogue of your system or run `sudo apt remove proxy-workbench`, `sudo dnf remove proxy-workbench`, `sudo zypper remove proxy-workbench` or `sudo pacman -R proxy-workbench`. The app then quits, gives the proxy settings back and no longer starts at login. Your servers and lists stay in `~/.local/share/proxy-workbench`. To delete them too, first use [Remove everything from this computer](remove-the-app.md).
+- **AppImage and pipx:** before updating, disconnect and quit the app. Back up the AppImage and its `.profile` folder together. To update in a separate folder, use the [commands that check both copies](../program/portable.md#manage-a-linux-appimage-without-a-python-installation). For a standard pipx installation, run `pipx upgrade proxy-workbench`.
+- Before you delete an AppImage or a pipx installation, [restore your computer settings](remove-the-app.md). Then delete the AppImage or run `pipx uninstall proxy-workbench`. If you used the one-command installer, run `curl -fsSL https://proxyworkbench.com/install.sh | sh -s -- --uninstall`. You can keep the data separately.
 
 ## If it did not work
 

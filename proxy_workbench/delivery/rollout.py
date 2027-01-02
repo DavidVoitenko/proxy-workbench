@@ -137,6 +137,14 @@ def _remember(data, *, restricted=None, version=None, stop=False, snapshot=None)
             _UNSAVED.pop(data, None)
 
 
+def withdraw(data, versions):
+    """Remember what a signed note of a spare place takes back, also for a place that has stayed behind."""
+    if data is not None:
+        for version in versions:
+            if not stopped(data, version):
+                _remember(data, version=version, stop=True)
+
+
 def unrestricted(release):
     return (_stable(release) and isinstance(body := release.get('body'), str)
             and '<!-- pwb-rollout-v1 ' not in body)
@@ -287,10 +295,18 @@ def _packaged(updates):
             except (OSError, ValueError, check.Refusal):
                 return False
 
+        def _for_all(self, version):
+            # The project signs a note of the spare places or a file for a USB stick only when the first group is over, see
+            # `decide` in packaging/spare_places.py. Such a version must not wait for a GitHub that does not open here.
+            if isinstance(self.source, Published) and self.source.restricted == version:
+                self.source.remember('')
+
         def _save(self, **changes):
             # Keep the restriction with the download even if the separate cache could not be written.
             if changes.get('ready') and isinstance(self.source, Published):
                 ready = changes['ready'] = changes['ready'].copy()
+                if any(note.version == ready['version'] for note in self.source._notes.values()):
+                    self._for_all(ready['version'])
                 if self.source.restricted == ready['version']:
                     ready['rollout'] = True
                 else:

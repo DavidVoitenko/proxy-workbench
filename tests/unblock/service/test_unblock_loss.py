@@ -171,7 +171,7 @@ class PacketLossTests(unittest.TestCase):
             connection=SimpleNamespace(settings={'mode': 'all', 'without_server': False}, session=None, goes_on=True),
             auto=SimpleNamespace(hidden=lambda ident: True),
             promise=SimpleNamespace(hidden=lambda: False),
-            options=lambda: {'device': False},
+            options=lambda: {'device': False}, private={},
         )
         truth = service_truth.Truth(fake)
         truth._seen = ('n1', 'net1')

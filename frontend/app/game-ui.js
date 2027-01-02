@@ -89,7 +89,8 @@ function setupGameUi(refresh) {
 
   function protectedOn() {
     const opts = lastOptions || {};
-    return Boolean(opts.hide_address === true || (opts.shield && opts.shield !== 'one'));
+    // The same three wishes as `closed_wish` of the service, which refuses a look past the server.
+    return Boolean(opts.hide_address === true || opts.kill_switch === true || (opts.shield && opts.shield !== 'one'));
   }
 
   function formatMetrics(stats) {
@@ -323,7 +324,7 @@ function setupGameUi(refresh) {
   function parseServers() {
     const box = el('mc-servers');
     if (!box) return [];
-    return box.value.split(/[\s,;]+/).map(item => item.trim()).filter(Boolean).slice(0, 20);
+    return box.value.split(/[\s,;]+/).map(item => item.trim()).filter(Boolean);        // More than the limit is refused with words, not cut in silence.
   }
 
   function syncInvitePortPlaceholder() {

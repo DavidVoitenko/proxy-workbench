@@ -26,11 +26,22 @@ with patch.object(sys, 'path', [str(FOLDER), str(ROOT / 'packaging'), *sys.path]
     import system_dns
 
 
+#: Scripts with a workflow of their own, because they need servers or a built app: (workflow, systems).
+OWN = {'open_link': ('open-links.yml', {'macos', 'windows', 'ubuntu'}),
+       'openvpn_real': ('openvpn-real.yml', {'macos', 'windows', 'ubuntu'}),
+       'openvpn_softether': ('openvpn-real.yml', {'macos', 'windows', 'ubuntu'})}
+
+
 def systems(script):
     """The systems on which the workflow starts a script."""
     if script == 'windows_tunnel.py':
         return {'windows' for _ in re.findall(re.escape(script), JOBS['windows-tunnel'])}
     return {row['os'].partition('-')[0] for row in ROWS if row.get('script') == script}
+
+
+#: Scripts that take long or need a machine set up for them alone: the workflow that starts each of them.
+ALONE = {'neverdark': 'neverdark.yml', 'neverdark_power_linux': 'neverdark.yml', 'break_check': 'health-checks.yml',
+         'hotel_linux': 'health-checks.yml', 'hotel_android': 'hotel-android.yml'}
 
 
 class Workflow(unittest.TestCase):
@@ -41,6 +52,22 @@ class Workflow(unittest.TestCase):
         # The others are parts of a script, such as `way_in_linux.py` of `device_vpn.py`.
         scripts = {path.stem for path in FOLDER.glob('*.py') if "__name__ == '__main__'" in path.read_text(encoding='utf-8')}
         self.assertGreaterEqual(len(scripts), 12)
+        for name, (workflow, wanted) in OWN.items():
+            text = (ROOT / '.github/workflows' / workflow).read_text(encoding='utf-8')
+            self.assertIn(f'python packaging/native_checks/{name}.py', text.replace('"$(which python)"', 'python'))
+            self.assertIn(f'      - packaging/native_checks/{name}.py\n', text)         # A change of the script runs it.
+            self.assertEqual(re.findall(r'^  (\w+):', text.split('\non:\n', 1)[1].split('\npermissions:', 1)[0], re.M),
+                             ['pull_request', 'workflow_dispatch'])
+            self.assertEqual({os.partition('-')[0] for os in re.search(r'os: \[(.+?)\]', text)[1].split(', ')}, wanted)
+        scripts -= OWN.keys()
+        # It builds two versions of the program and closes GitHub for its machine, so it has workflows of its own.
+        own = (FOLDER.parents[1] / '.github/workflows/spare-check.yml').read_text(encoding='utf-8')
+        self.assertEqual(set(re.findall(r'machine: (macos|windows|ubuntu)', own)), {'macos', 'windows', 'ubuntu'})
+        self.assertIn('packaging/native_checks/spare_update.py', own)
+        scripts.remove('spare_update')
+        for name, workflow in ALONE.items():
+            self.assertIn(f'packaging/native_checks/{name}.py', (ROOT / '.github/workflows' / workflow).read_text(encoding='utf-8'))
+        scripts -= ALONE.keys()
         for name in scripts:
             with self.subTest(script=name):
                 native = {'macos'} if 'macos' in name else {'ubuntu'} if 'linux' in name else {'windows'}
@@ -72,7 +99,7 @@ class Workflow(unittest.TestCase):
         self.assertEqual(rows['app_routes.py', 'macos']['os'], 'macos-' + app_routes.MACOS_RELEASE)
         self.assertEqual({key for key, row in rows.items() if row.get('root')},
                          {('system_dns.py', 'macos'), ('system_dns.py', 'ubuntu'), ('ipv6_prefix_linux.py', 'ubuntu'),
-                          ('friend_router_linux.py', 'ubuntu'), ('home_door_linux.py', 'ubuntu'),
+                          ('friend_router_linux.py', 'ubuntu'), ('home_door_linux.py', 'ubuntu'), ('calls_linux.py', 'ubuntu'),
                           ('device_vpn.py', 'macos'), ('device_vpn.py', 'ubuntu'),
                           ('pause.py', 'macos'), ('pause.py', 'ubuntu')})
         for (script, _), row in rows.items():  # the core has to belong to the user who runs it

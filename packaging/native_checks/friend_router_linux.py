@@ -4,13 +4,15 @@
 Three network namespaces play a home, its router and the internet, so no packet leaves the
 machine and its own network stays as it is. The router runs miniupnpd, which most home
 routers use: PCP, NAT-PMP, UPnP and the IPv6 firewall are asked by `unblock/portmap.py`, and
-`unblock/friend.py` lets a guest in from the other side through the pinned core.
+`unblock/friend.py` lets a guest in from the other side through the pinned core. After that
+`meeting_linux.py` takes the open port away: a home behind two routers, behind the address of
+its provider or with IPv6 only is found through a meeting point.
 
     sudo GITHUB_ACTIONS=true python3 packaging/native_checks/friend_router_linux.py --core DATA
 
 Needs root, iproute2, nftables, openssl, curl and the miniupnpd-nftables package. DATA is a folder
 where `python -m proxy_workbench.vpn_distribution` installed the core. The check refuses to
-run outside GitHub Actions, stops itself after six minutes and removes everything it added.
+run outside GitHub Actions, stops itself after some minutes and removes everything it added.
 """
 from __future__ import annotations
 
@@ -30,8 +32,10 @@ import time
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
+import meeting_linux
 
 LIMIT = 360
+MEETING_LIMIT = 1200                        # Some waits there are the time a meeting point keeps a lost home.
 HOME, ROUTER, NET = 'pwbhome', 'pwbrouter', 'pwbnet'
 # Public addresses, because the code under test looks at them. They exist only in the namespaces.
 OUTSIDE, SITE, SHARED = '9.9.9.7', '9.9.9.1', '100.72.1.2'
@@ -124,17 +128,17 @@ def outside(address):
 class Router:
     """miniupnpd in the router's namespace. A new start forgets every rule."""
 
-    def __init__(self, folder):
-        self.folder, self.child = Path(folder), None
+    def __init__(self, folder, space=ROUTER):
+        self.folder, self.child, self.space = Path(folder), None, space
 
     def start(self, port=5000, pcp=True):
         self.stop()
         (self.folder / 'conf').write_text(CONFIG.format(http=port, pcp='yes' if pcp else 'no'))
         with open(self.folder / 'log', 'w') as log:
-            self.child = subprocess.Popen(['ip', 'netns', 'exec', ROUTER, 'miniupnpd', '-d', '-f',
+            self.child = subprocess.Popen(['ip', 'netns', 'exec', self.space, 'miniupnpd', '-d', '-f',
                                            str(self.folder / 'conf')], stdout=log, stderr=log)
         for _ in range(100):
-            if f':{port} ' in within(ROUTER, 'ss', '-ltnH'):
+            if f':{port} ' in within(self.space, 'ss', '-ltnH'):
                 return
             time.sleep(.1)
         raise AssertionError('miniupnpd did not start: ' + (self.folder / 'log').read_text()[-800:])
@@ -144,7 +148,7 @@ class Router:
             self.child.kill()               # Not politely: a power cut.
             self.child.wait()
             for chain in CHAINS:
-                within(ROUTER, 'nft', 'flush', 'chain', 'inet', 'filter', chain)
+                within(self.space, 'nft', 'flush', 'chain', 'inet', 'filter', chain)
 
     @staticmethod
     def rules():
@@ -331,7 +335,7 @@ def sharing(router, folder, data):
 
 
 def expired(*_):
-    raise TimeoutError(f'stopped after {LIMIT} seconds')
+    raise TimeoutError('the check took too long')
 
 
 def home(data):
@@ -354,7 +358,7 @@ def home(data):
 
 
 def main():
-    roles = {'--home': home, '--site': site, '--probe': probe, '--guest': guest}
+    roles = {'--home': home, '--site': site, '--probe': probe, '--guest': guest, **meeting_linux.ROLES}
     if sys.argv[1:] and sys.argv[1] in roles:
         return roles[sys.argv[1]](*sys.argv[2:])
     if os.environ.get('GITHUB_ACTIONS') != 'true':
@@ -374,11 +378,19 @@ def main():
                 os.kill(int(number), signal.SIGKILL)
             run('ip', 'netns', 'del', space, check=False)
             shutil.rmtree(Path('/etc/netns', space), ignore_errors=True)
-        if made:
-            Path('/etc/netns').rmdir()
     if code:
         raise SystemExit(code)
-    print(json.dumps(dict(passed=['ports', 'sharing'])))
+    signal.signal(signal.SIGALRM, expired)
+    signal.alarm(MEETING_LIMIT)
+    try:
+        with tempfile.TemporaryDirectory() as folder:
+            found = meeting_linux.check(Path(__file__).resolve(), Path(sys.argv[2]).resolve(),
+                                        lambda space: Router(folder, space))
+    finally:
+        signal.alarm(0)
+        if made:
+            shutil.rmtree('/etc/netns', ignore_errors=True)
+    print(json.dumps(dict(passed=['ports', 'sharing', 'meeting'], meeting=found), indent=1))
 
 
 if __name__ == '__main__':

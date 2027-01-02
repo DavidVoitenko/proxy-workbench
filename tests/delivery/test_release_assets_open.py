@@ -7,6 +7,8 @@ import json
 import os
 from pathlib import Path
 import re
+import runpy
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -25,6 +27,7 @@ with patch.object(sys, 'path', [str(ROOT / 'packaging'), *sys.path]):
     import build_linux_appimage
     import build_portable
     import ci_appimage
+    import review_release_reports as reports
     import verify_release
     from tests.desktop.test_build_portable import COMPONENT
 
@@ -68,6 +71,81 @@ class ReleaseInventory(unittest.TestCase):
         apks = {f'workbench-vpn-{version}-android-{kind}.apk' for kind in ('armv7', 'x86_64') if int(version.split('.')[0]) >= 4}
         return apks | {name + '.sha256' for name in apks}
 
+    def arm(self, version):
+        """The programs for Windows on ARM."""
+        names = {f'proxy-workbench-{version}-windows-arm64-{kind}' for kind in ('setup.exe', 'portable.zip')}
+        return names | {name + '.sha256' for name in names} if tuple(map(int, version.split('.'))) >= (4, 8, 0) else set()
+
+    def packages(self, version):
+        """The Linux program as a package of the system."""
+        names = {f'proxy-workbench_{version}_amd64.deb', f'proxy-workbench_{version}_arm64.deb',
+                 f'proxy-workbench-{version}-1.x86_64.rpm', f'proxy-workbench-{version}-1.aarch64.rpm'}
+        return names | {name + '.sha256' for name in names} if tuple(map(int, version.split('.'))) >= (4, 8, 0) else set()
+
+    def test_the_packages_for_linux_begin_with_4_8(self):
+        for tag in ('v4.7.0', 'v4.7.9', 'v4.8.0rc1'):
+            self.assertFalse(origin.includes_linux_packages(tag), tag)
+            self.assertFalse([name for name in origin.asset_names(tag) if re.search(r'\.(?:deb|rpm)', name)], tag)
+        for version in ('4.8.0', '5.0.0'):
+            tag = 'v' + version
+            self.assertEqual({name for name in origin.asset_names(tag) if re.search(r'\.(?:deb|rpm)', name)}, self.packages(version))
+            self.assertLessEqual(self.packages(version), origin.asset_names(tag, ['linux']))
+            self.assertEqual({reports._group(name) for name in self.packages(version)}, {'linux'})
+
+    def test_the_builder_of_the_linux_packages_uses_the_same_names(self):
+        builder = ROOT / 'packaging/linux_packages/build.py'
+        if not builder.is_file():
+            self.skipTest('packaging/linux_packages/build.py comes with the branch new48/linux')
+        text, arches = builder.read_text(encoding='utf-8'), runpy.run_path(str(builder))['ARCHES']
+        self.assertIn("f'proxy-workbench_{version}_{ARCHES[arch][0]}.deb'", text)
+        self.assertIn("f'proxy-workbench-{version}-1.{ARCHES[arch][1]}.rpm'", text)
+        self.assertEqual(set(arches), set(origin.LINUX_ARCHES))
+        for arch, (deb, rpm, *_) in arches.items():
+            self.assertEqual(origin.linux_packages('4.8.0', arch), (f'proxy-workbench_4.8.0_{deb}.deb', f'proxy-workbench-4.8.0-1.{rpm}.rpm'))
+
+    def test_linux_packages_are_taken_only_complete_and_unchanged(self):
+        with tempfile.TemporaryDirectory() as temp:
+            source, dist = Path(temp, 'packages'), Path(temp, 'dist')
+
+            def fill():
+                shutil.rmtree(source, ignore_errors=True)
+                shutil.rmtree(dist, ignore_errors=True)
+                source.mkdir()
+                dist.mkdir()
+                for name in self.packages('4.8.0'):
+                    if not name.endswith('.sha256'):
+                        body = (b'!<arch>\n' if name.endswith('.deb') else b'\xed\xab\xee\xdb') + name.encode()
+                        (source / name).write_bytes(body)
+                        (source / (name + '.sha256')).write_text(f'{sha(body)}  {name}\n')
+
+            fill()
+            self.assertEqual(len(appimage.take_packages(source, dist, '4.8.0')), 4)
+            self.assertEqual({path.name for path in dist.iterdir()}, self.packages('4.8.0'))
+            deb, rpm = 'proxy-workbench_4.8.0_amd64.deb', 'proxy-workbench-4.8.0-1.aarch64.rpm'
+            for spoil, said in ((lambda: (source / deb).unlink(), 'exactly one'), (lambda: (source / 'more.deb').write_bytes(b''), 'exactly one'),
+                                (lambda: (source / deb).write_bytes(b'!<arch>\nother'), 'checksum'),
+                                (lambda: (source / rpm).write_bytes(b'not a package'), 'of its kind'),
+                                (lambda: (dist / deb).write_bytes(b'mine'), 'already exists')):
+                fill()
+                spoil()
+                with self.assertRaisesRegex(appimage.ReleaseError, said):
+                    appimage.take_packages(source, dist, '4.8.0')
+
+    def test_the_files_for_windows_on_arm_begin_with_4_8(self):
+        for tag in ('v4.6.1', 'v4.7.0', 'v4.7.9', 'v4.8.0rc1'):
+            self.assertFalse(origin.includes_windows_arm(tag), tag)
+            self.assertFalse([name for name in origin.asset_names(tag) if 'windows-arm64' in name], tag)
+            self.assertNotIn('windows-arm64', origin.platforms_for_tag(tag))
+        for version in ('4.8.0', '4.10.0', '5.0.0'):
+            tag = 'v' + version
+            self.assertEqual({name for name in origin.asset_names(tag) if 'windows-arm64' in name}, self.arm(version))
+            self.assertEqual(origin.asset_names(tag, ['windows-arm64']), self.arm(version))
+            self.assertFalse(origin.asset_names(tag, ['windows-x64']) & self.arm(version))
+            self.assertEqual(origin.platforms_for_tag(tag), origin.PLATFORMS)
+        # The names for x64 are in links and in the programs that people have: they never change.
+        x64 = {name.replace('4.7.0', '4.8.0') for name in origin.asset_names('v4.7.0', ['windows-x64'])}
+        self.assertEqual(origin.asset_names('v4.8.0', ['windows-x64']), x64)
+
     def test_published_releases_keep_their_exact_files(self):
         self.assertEqual(origin.asset_names('v3.3.3'), RELEASE_333)
         without_android = {name.replace('3.3.3', '3.3.2') for name in RELEASE_333 if not name.startswith('workbench-vpn')}
@@ -81,7 +159,7 @@ class ReleaseInventory(unittest.TestCase):
             tag = 'v' + version
             self.assertTrue(origin.includes_portable(tag))
             older = {name.replace('3.3.3', version) for name in RELEASE_333}
-            self.assertEqual(origin.asset_names(tag), older | self.added(version) | self.phones(version))
+            self.assertEqual(origin.asset_names(tag), older | self.added(version) | self.phones(version) | self.arm(version) | self.packages(version))
             for kind in ('armv7', 'x86_64'):
                 self.assertEqual(origin.asset_names(tag, ['android-' + kind]), {name for name in self.phones(version) if kind in name})
             linux = origin.asset_names(tag, ['linux'])
@@ -137,11 +215,12 @@ class ReleaseInventory(unittest.TestCase):
 
         for installed in ('4.5.0', '4.6.0', '4.7.0'):
             with self.subTest(installed=installed), patch.object(origin, 'PRODUCT_VERSION', installed):
-                for name in (package, package + '.sha256'):
+                new = f'luci-app-proxy-workbench-{tag[1:]}-r1.apk'          # OpenWrt 25
+                for name in (package, package + '.sha256', new, new + '.sha256'):
                     self.assertEqual(found(name), digests)
                     self.assertNotIn(name, found(name, preparing=True))
                     self.assertNotIn(name, origin.asset_names(tag))         # nothing vouches for it or fetches it
-                for name in (package.replace('4.6.0', '4.5.0'), package + '.exe', 'x' + package, 'proxy-workbench-4.6.0-extra.zip'):
+                for name in (package.replace('4.6.0', '4.5.0'), new.replace('4.6.0', '4.5.0'), package + '.exe', new + '.exe', 'x' + package, 'proxy-workbench-4.6.0-extra.zip'):
                     with self.assertRaises(origin.VerificationError):
                         found(name)
         with patch.object(origin, 'PRODUCT_VERSION', '4.6.0'), self.assertRaises(origin.VerificationError):
@@ -161,10 +240,15 @@ class ReleaseInventory(unittest.TestCase):
 
 
 class ReleaseWorkflow(unittest.TestCase):
-    def patterns(self, job):
+    def patterns(self, job, tag):
         """Every upload list of a job, with the matrix value of the macOS job expanded."""
-        lists = re.findall(r'^ +(?:subject-path|path|files): \|\n((?: {12}dist/.+\n)+)', JOBS[job], re.M)
-        lists = [[line.strip().removeprefix('dist/') for line in found.splitlines()] for found in lists]
+        lists = re.findall(r'^ +(?:subject-path|path|files): \|\n((?: {12}(?:dist/|\$\{\{ needs).+\n)+)', JOBS[job], re.M)
+        # A line that the workflow takes only for a release with the files for Windows on ARM or with the packages for Linux.
+        only = r"\$\{\{ needs\.source-archive\.outputs\.(\w+) == 'true' && '(dist/[^']+)' \|\| '' \}\}"
+        wanted = dict(windows_arm64=origin.includes_windows_arm(tag), linux_packages=origin.includes_linux_packages(tag))
+        lists = [[re.sub(only, lambda found: found[2] if wanted[found[1]] else '', line.strip()).removeprefix('dist/')
+                  for line in found.splitlines()] for found in lists]
+        lists = [[line for line in found if line] for found in lists]
         arches = ('arm64', 'x86_64') if job == 'macos-desktop' else ('',)
         return [[line.replace('${{ matrix.arch }}', arch) for arch in arches for line in found
                  if not line.endswith('notes.md')] for found in lists]
@@ -174,13 +258,13 @@ class ReleaseWorkflow(unittest.TestCase):
         linux = origin.asset_names(tag, ['linux'])
         return {'source-archive': {name for name in linux if '.tar.gz' in name},
                 'python-package': {name for name in linux if '.whl' in name},
-                'linux-desktop': {name for name in linux if '.AppImage' in name},
-                'windows-desktop': origin.asset_names(tag, ['windows-x64']),
+                'linux-desktop': {name for name in linux if re.search(r'\.(?:AppImage|deb|rpm)', name)},
+                'windows-desktop': origin.asset_names(tag, ['windows-x64', 'windows-arm64']),
                 'macos-desktop': origin.asset_names(tag, ['macos-arm64', 'macos-x86_64']),
                 'android-apk': origin.asset_names(tag, ['android-arm64', 'android-armv7', 'android-x86_64'])}[job]
 
     def test_jobs_upload_exactly_the_inventory_of_the_tag(self):
-        for tag in ('v3.3.4', 'v3.4.0', 'v3.4.0b1', 'v4.0.0', 'v4.4.0', 'v4.5.0'):
+        for tag in ('v3.3.4', 'v3.4.0', 'v3.4.0b1', 'v4.0.0', 'v4.4.0', 'v4.5.0', 'v4.8.0', 'v5.0.0b1'):
             total = []
             for job in BUILDERS:
                 made = self.made_by(job, tag)
@@ -188,7 +272,7 @@ class ReleaseWorkflow(unittest.TestCase):
                     self.assertIn(job, ('linux-desktop', 'android-apk'))
                     continue
                 total.extend(made)
-                attested, staged, attached = self.patterns(job)
+                attested, staged, attached = self.patterns(job, tag)
                 self.assertEqual(attested, attached, job)
                 self.assertEqual(attested, staged, job)
                 # fail_on_unmatched_files stops the job on a pattern without a file.
@@ -269,6 +353,34 @@ class ReleaseWorkflow(unittest.TestCase):
         self.assertLess(attach.index('--release-group linux'), attach.index('actions/attest@'))
         self.assertLess(attach.index('actions/attest@'), attach.index('softprops/'))
         self.assertEqual(re.findall(r'^            arch: (\w+)$', build, re.M), list(origin.LINUX_ARCHES))
+
+    def test_the_linux_packages_come_from_the_launched_appimage(self):
+        build, attach = JOBS['linux-appimage'], JOBS['linux-desktop']
+        self.assertLess(build.index('build_appimage_release.py --dist dist'), build.index('packaging/linux_packages/build.py --appimage dist/*.AppImage'))
+        self.assertLess(attach.index('pattern: linux-packages-*'), attach.index('--packages packages'))
+        self.assertLess(attach.index('--packages packages'), attach.index('actions/attest@'))
+        for job in (build, attach):
+            for step in re.split(r'\n      - ', job):
+                if 'linux-packages-' in step or 'linux_packages/' in step:
+                    self.assertIn("if: needs.source-archive.outputs.linux_packages == 'true'", step)
+
+    def test_defender_looks_before_anything_is_called_complete(self):
+        windows, look, gate, sums = (JOBS[name] for name in ('windows-desktop', 'defender', 'python-package-and-desktop-release', 'release-checksums'))
+        # The Windows files are looked at before the first of them can be downloaded, the ones for ARM with them.
+        self.assertLess(windows.index('--stage arm64'), windows.index('packaging/scan_defender.py dist'))
+        self.assertLess(windows.index('packaging/scan_defender.py dist'), windows.index('actions/attest@'))
+        self.assertLess(windows.index('packaging/scan_defender.py dist'), windows.index('softprops/'))
+        self.assertIn("if: runner.environment == 'github-hosted'\n        timeout-minutes: 15\n        run: python packaging/scan_defender.py", windows)
+        for job in BUILDERS:
+            self.assertIn(job, look.split('needs: [', 1)[1].split(']', 1)[0].split(', '))
+        self.assertNotIn('contents: write', look)
+        self.assertNotIn('secrets.', look)
+        self.assertNotIn('continue-on-error', look + windows)
+        self.assertIn('run: python packaging/scan_defender.py files --result defender.json', look)
+        self.assertIn('defender', gate.split('needs: [', 1)[1].split(']', 1)[0].split(', '))
+        self.assertIn("needs.defender.result == 'success'", gate.split('runs-on:', 1)[0])
+        # The common list is made only for the bytes that Defender has seen.
+        self.assertIn('--scanned defender/defender.json', sums)
 
     def test_stop_also_gates_the_registry_publishers(self):
         for job in ('pypi-publish', 'container-image', 'container-index'):

@@ -27,11 +27,11 @@ Both requests use fresh results by default. Without `count`, you get up to 10 fo
 
 1. In the previous reply, copy the `endpoint_id` values you want.
 2. Send `GET /v1/results/selection?endpoint_ids=id1,id2`. Replace `id1,id2` with those values, separated by commas without spaces.
-3. Pick one entry from `items`. Only fresh matches appear, up to 100 per request.
+3. Pick one entry from `items`. Only fresh matches appear, 100 at a time. If `next_cursor` is not empty, repeat the request with it as `cursor`.
 4. Send `GET /v1/results/{id}/observations` with that entry’s `endpoint_id` in place of `{id}`.
-5. Compare the checks in `items` by `finished_at`. You can see up to 200 checks, newest first.
+5. Compare the checks in `items` by `finished_at`. The newest come first, 200 at a time. For older ones pass `next_cursor` as `cursor`.
 
-You can also use `192.0.2.10:8080` in place of an ID if that is the address in your results. A `selection_id` alone returns an empty list.
+You can also use `192.0.2.10:8080` in place of an ID if that is the address in your results. The API stores no named selections: a request with `selection_id` alone is refused.
 
 ## Save selected results without changing the active list
 
@@ -47,7 +47,7 @@ You can also use `192.0.2.10:8080` in place of an ID if that is the address in y
 5. Send `GET /v1/exports/{id}` with `artifact_id` from the reply in place of `{id}`. Keep `job_id` for the job only.
 6. Check `item.state` and `item.expires_at`. The names in `item.manifest_json` tell you which files you can download.
 
-Always supply a nonempty `endpoint_ids` string for a selection. With no addresses, even `"kind":"selection"` can replace the active list. The `format` field picks a file from the set the app creates.
+A selection needs 1 to 1,000 addresses in `endpoint_ids`. To save the whole list, send `"kind":"published"`: it also replaces the active list. The `format` field picks a file from the set the app creates.
 
 ## Check what my program can use and download the file
 

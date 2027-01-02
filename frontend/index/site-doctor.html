@@ -4,13 +4,13 @@
         <span data-i18n="workspace.siteDoctor.title">What opens and what is wrong with a site</span>
       </button>
       <details class="card ob-group" id="ob-site-doctor">
-        <summary><span><b data-i18n="workspace.siteDoctor.title">What opens and what is wrong with a site</b><small data-i18n="workspace.siteDoctor.subtitle">Which sites open now, who is to blame and another server for one site</small></span></summary>
+        <summary><span><b data-i18n="workspace.siteDoctor.title">What opens and what is wrong with a site</b><small data-i18n="workspace.siteDoctor.subtitle">Which sites open now, who is to blame, and another server for one site</small></span></summary>
 
         <section class="ob-net-card" aria-labelledby="ob-sd-opens-title">
           <h3 id="ob-sd-opens-title" data-i18n="workspace.siteDoctor.opens.title">What opens</h3>
           <p class="hint" id="ob-sd-opens-way"></p>
           <div class="ob-actions">
-            <button type="button" class="button primary ob-net-btn" id="ob-sd-opens-run"></button>
+            <button type="button" class="button primary ob-net-btn" id="ob-sd-opens-run" data-i18n="workspace.siteDoctor.opens.run">Check now</button>
             <button type="button" class="button light ob-net-btn" id="ob-sd-opens-stop" hidden data-i18n="workspace.netUi.cancel">Cancel</button>
           </div>
           <p class="ob-net-verdict" id="ob-sd-opens-state" role="status" hidden></p>
@@ -23,14 +23,14 @@
           <h3 id="ob-sd-why-title" data-i18n="workspace.siteDoctor.why.title">What is wrong with this site?</h3>
           <div class="ob-sd-part" id="ob-sd-offline" hidden>
             <p class="hint" id="ob-sd-offline-text"></p>
-            <div class="ob-actions"><button type="button" class="button light ob-net-btn" id="ob-sd-offline-other"></button></div>
+            <div class="ob-actions"><button type="button" class="button light ob-net-btn" id="ob-sd-offline-other" data-i18n="workspace.unblock.home.site">A site does not open?</button></div>
           </div>
           <div class="ob-sd-part" id="ob-sd-ask">
             <p class="hint" data-i18n="workspace.siteDoctor.why.hint">One short question to the site and one to a reference address, both through the server. At most half a megabyte.</p>
             <form id="ob-sd-why-form" class="ob-sd-form" autocomplete="off">
               <label for="ob-sd-host" data-i18n="workspace.unblock.why.host">Site address</label>
               <input id="ob-sd-host" type="text" dir="ltr" maxlength="2048" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="example.org">
-              <button type="submit" class="button primary ob-net-btn" id="ob-sd-why-run"></button>
+              <button type="submit" class="button primary ob-net-btn" id="ob-sd-why-run" data-i18n="workspace.siteDoctor.why.run">Check</button>
               <button type="button" class="button light ob-net-btn" id="ob-sd-why-stop" hidden data-i18n="workspace.netUi.cancel">Cancel</button>
             </form>
             <div class="ob-picks ob-sd-chips" id="ob-sd-chips" role="group" data-i18n-aria-label="workspace.siteDoctor.why.ready" aria-label="Ready sites"></div>
@@ -48,14 +48,14 @@
 
             <div class="ob-sd-part" id="ob-sd-steps" hidden>
               <div class="ob-actions">
-                <button type="button" id="ob-sd-retry"></button>
+                <button type="button" id="ob-sd-retry" data-i18n="workspace.siteDoctor.step.retry">Another server for this site</button>
                 <button type="button" class="button light ob-net-btn" id="ob-sd-media" data-i18n="workspace.siteDoctor.step.media">Check video</button>
               </div>
               <div class="ob-sd-pin">
                 <label for="ob-sd-server" id="ob-sd-pin-label"></label>
                 <select id="ob-sd-server" autocomplete="off"></select>
-                <button type="button" class="button light ob-net-btn" id="ob-sd-pin" data-i18n="workspace.siteDoctor.step.pin">Pin a server</button>
-                <p class="hint" data-i18n="workspace.siteDoctor.pin.hint">The site then opens only through this server. When it disappears, the site is closed and you are asked what to do.</p>
+                <button type="button" class="button light ob-net-btn" id="ob-sd-pin" data-i18n="workspace.siteDoctor.step.pin">Pin</button>
+                <p class="hint" data-i18n="workspace.siteDoctor.pin.hint">The site then opens only through this server. When it disappears, the site is closed and the app asks you what to do.</p>
               </div>
             </div>
           </div>

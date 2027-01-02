@@ -14,7 +14,10 @@ import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -29,6 +32,8 @@ import org.proxyworkbench.vpn.state.Json;
  * confirms its signature and the certificate equals the one of the installed app. The list SHA256SUMS of
  * a release is compared as well. It finds a file that was damaged or changed on its way, and proves nothing about
  * the publisher, because whoever changes a file at its source can change the list too.
+ *
+ * The spare places of the project have a signed note instead, see SpareNote. Only its word counts there.
  */
 public final class Updates {
     public static final String PACKAGE = "org.proxyworkbench.vpn", PROJECT = "https://github.com/DavidVoitenko/proxy-workbench";
@@ -52,7 +57,9 @@ public final class Updates {
             this.requireSums = requireSums;
         }
 
-        public String file(String version) { return folder.replace("{version}", version) + fileName(version); }
+        public String file(String version) { return file(version, ""); }
+        /** The files of a spare place lie in a commit. It never changes, so no cache can mix two versions there. */
+        String file(String version, String commit) { return folder.replace("{commit}", commit).replace("{version}", version) + fileName(version); }
         public String catalog() { return catalogUrl != null ? catalogUrl : folder + "updates.json"; }
         public String sums(String version) { return folder.replace("{version}", version) + SUMS; }
     }
@@ -60,11 +67,11 @@ public final class Updates {
     public static final Mirror GITHUB = new Mirror("github.com", "github", PROJECT + "/releases/latest",
         PROJECT + "/releases/download/v{version}/", null, true);
     public static final Mirror GITHUB_RAW = new Mirror("raw.githubusercontent.com", "github_raw", null,
-        "https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/updates/v{version}/",
-        "https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/updates/updates.json", true);
+        "https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/{commit}/v{version}/",
+        "https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/spare/updates.json", true);
     public static final Mirror JSDELIVR = new Mirror("cdn.jsdelivr.net", "jsdelivr", null,
-        "https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/updates/v{version}/",
-        "https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/updates/updates.json", true);
+        "https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@{commit}/v{version}/",
+        "https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@spare/updates.json", true);
     public static final Mirror PROXYWORKBENCH = new Mirror("proxyworkbench.com", "proxyworkbench", null,
         "https://proxyworkbench.com/gh/proxy-workbench/desktop/v{version}/",
         "https://proxyworkbench.com/gh/proxy-workbench/desktop/updates.json", true);
@@ -121,53 +128,80 @@ public final class Updates {
 
     public static final class Found {
         public final String version;           // null: every mirror that answered has nothing newer
-        public final List<Mirror> mirrors;     // that offer it, in their order
+        public final List<Mirror> mirrors;     // that may have its file, in their order
         public final int answered;             // mirrors that named a version. Zero: nothing is known
         public final String source;            // closed kind of the mirror that answered (empty when answered == 0)
-        private Found(String version, List<Mirror> mirrors, int answered, String source) {
+        public final Set<String> withdrawn;    // what signed notes take back, now or before
+        public final boolean github;           // it has answered itself
+        private final List<SpareNote> notes;
+        private Found(String version, List<Mirror> mirrors, int answered, String source, Set<String> withdrawn, boolean github, List<SpareNote> notes) {
             this.version = version;
             this.mirrors = Collections.unmodifiableList(mirrors);
             this.answered = answered;
             this.source = source == null ? "" : source;
+            this.withdrawn = Collections.unmodifiableSet(withdrawn);
+            this.github = github;
+            this.notes = notes;
         }
     }
 
     /** A place of the project beside GitHub, which only somebody who has switched it on gets. */
     private static boolean spare(Mirror mirror) { return mirror.requireSums && mirror != GITHUB; }
 
+    public static Found check(long installed, List<Mirror> mirrors, Source source) { return check(installed, mirrors, source, Collections.emptySet()); }
+
     /**
      * Asks every mirror, so one that hides a new version is not believed alone. The spare places see the address of this phone, and
      * the page promises that they are asked only when GitHub does not answer. When it does, they stay for a download that fails there.
+     * `gone`: versions that a signed note has taken back before. Their numbers never return.
      */
-    public static Found check(long installed, List<Mirror> mirrors, Source source) {
-        String best = null;
-        String firstAnswered = "";
-        List<Mirror> places = new ArrayList<>();
-        int answered = 0;
+    public static Found check(long installed, List<Mirror> mirrors, Source source, Set<String> gone) {
+        Map<Mirror, String> named = new LinkedHashMap<>();
+        List<SpareNote> notes = new ArrayList<>();
+        Set<String> withdrawn = new LinkedHashSet<>(gone);
         boolean github = false;
         for (Mirror mirror : mirrors) {
-            if (github && spare(mirror)) {
-                if (places.contains(GITHUB)) places.add(mirror);
-                continue;
+            if (github && spare(mirror)) continue;
+            Object word = newest(mirror, source);
+            if (word == null) continue;
+            if (word instanceof SpareNote) {
+                notes.add((SpareNote) word);
+                withdrawn.addAll(((SpareNote) word).withdrawn);
             }
-            String version = newest(mirror, source);
-            if (version == null) continue;
-            answered++;
+            named.put(mirror, word instanceof SpareNote ? ((SpareNote) word).version : (String) word);
             github |= mirror == GITHUB;
-            if (firstAnswered.isEmpty() && mirror.kind != null) firstAnswered = mirror.kind;
+        }
+        String best = null, first = "";
+        List<Mirror> places = new ArrayList<>();
+        for (Map.Entry<Mirror, String> row : named.entrySet()) {
+            Mirror mirror = row.getKey();
+            String version = row.getValue();
+            if (first.isEmpty() && mirror.kind != null) first = mirror.kind;
             // TLS proves the word of GitHub. A mirror that names a still newer version could only hide the real one.
-            if (code(version) <= installed || places.contains(GITHUB) && code(version) > code(best)) continue;
+            if (code(version) <= installed || withdrawn.contains(version) || places.contains(GITHUB) && code(version) > code(best)) continue;
             if (best == null || code(version) > code(best)) {
                 best = version;
                 places.clear();
             }
             if (version.equals(best)) places.add(mirror);
         }
-        String src = !places.isEmpty() ? places.get(0).kind : firstAnswered;
-        return new Found(best, places, answered, src);
+        String told = places.isEmpty() ? first : places.get(0).kind;
+        if (best != null) {
+            // Who tells about a version and who has its file are different questions for the spare places.
+            boolean own = places.contains(GITHUB);
+            places.removeIf(Updates::spare);
+            for (Mirror mirror : mirrors) if (spare(mirror) && (own || holds(notes, best, mirror))) places.add(mirror);
+        }
+        return new Found(best, places, named.size(), told, withdrawn, github, notes);
     }
 
-    private static String newest(Mirror mirror, Source source) {
+    private static boolean holds(List<SpareNote> notes, String version, Mirror mirror) {
+        for (SpareNote note : notes) if (note.version.equals(version) && note.places.containsKey(mirror.kind)) return true;
+        return false;
+    }
+
+    /** A version, or the note of a spare place. Null: no answer, or one that proves nothing. */
+    private static Object newest(Mirror mirror, Source source) {
         try {
             String version = null;
             if (mirror.latest != null) {
@@ -177,8 +211,9 @@ public final class Updates {
             } else {
                 java.io.ByteArrayOutputStream text = new java.io.ByteArrayOutputStream();
                 source.download(mirror.catalog(), MAX_CATALOG, text);
-                Object value = Json.read(OpenLinks.text(text.toByteArray())).get("version");
-                if (value instanceof String) version = (String) value;
+                Map<String, Object> document = Json.read(OpenLinks.text(text.toByteArray()));
+                if (spare(mirror) || SpareNote.claims(document)) return new SpareNote(document);
+                if (document.get("version") instanceof String) version = (String) document.get("version");
             }
             return version == null || code(version) < 0 ? null : version;
         } catch (IOException | OpenNodes.Failure unreachable) {
@@ -247,7 +282,8 @@ public final class Updates {
      * Whether a file may come from this mirror, and with which checksum: null without a list. Official project mirrors always
      * have one, so without it the release is not complete. A user mirror may have no list, but if one is present it must match.
      */
-    private static String expected(Mirror mirror, String version, Source source) throws IOException {
+    private static String expected(Mirror mirror, String version, SpareNote note, Source source) throws IOException {
+        if (note != null) return note.file().sha256;
         java.io.ByteArrayOutputStream text = new java.io.ByteArrayOutputStream();
         String found = null;
         try {
@@ -318,12 +354,30 @@ public final class Updates {
     public static Taken downloadFrom(Found found, Apk own, File target, Source source, Inspector inspector) {
         boolean strange = false;
         File part = new File(target.getParentFile(), target.getName() + ".part");
+        List<SpareNote> notes = found.notes.isEmpty() ? null : found.notes;
         for (Mirror mirror : found.mirrors) {
             boolean kept = false;
             try {
-                String sum = expected(mirror, found.version, source);
+                SpareNote note = null;
+                if (spare(mirror)) {
+                    // GitHub has named the version and did not give the file, so nobody has asked for a note yet.
+                    if (notes == null) {
+                        notes = new ArrayList<>();
+                        for (Mirror other : found.mirrors) {
+                            Object word = spare(other) ? newest(other, source) : null;
+                            if (word != null) notes.add((SpareNote) word);
+                        }
+                    }
+                    for (SpareNote each : notes) {
+                        if (each.withdrawn.contains(found.version)) throw new OpenNodes.Failure("mirrors_failed");
+                        if (each.version.equals(found.version) && each.places.containsKey(mirror.kind) && each.file() != null) note = each;
+                    }
+                    if (note == null) continue;     // It tells about versions and has no files.
+                }
+                String sum = expected(mirror, found.version, note, source);
                 try (FileOutputStream file = new FileOutputStream(part)) {
-                    source.download(mirror.file(found.version), MAX_APK, file);
+                    source.download(note == null ? mirror.file(found.version) : mirror.file(found.version, note.places.get(mirror.kind)),
+                        note == null ? MAX_APK : note.file().size, file);
                     file.getFD().sync();
                 }
                 if (sum != null && !sum.equals(sha256(part))) continue;

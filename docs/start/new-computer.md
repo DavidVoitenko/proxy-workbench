@@ -11,7 +11,7 @@ order: 4
 
 [Русский](new-computer.ru.md)
 
-One file with a password takes your servers, subscriptions, proxies, settings and lists of sites along. The new computer will be set up like the old one.
+One file with a password takes your servers, subscriptions, proxies, settings and lists of sites along. The new computer will be set up like the old one. A protection that is already on there, such as **Always hide my address**, stays on.
 
 **The button you need: Move to another computer**
 

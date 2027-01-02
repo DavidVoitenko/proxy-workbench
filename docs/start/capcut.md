@@ -31,7 +31,7 @@ Regional access and feature availability are covered by the [CapCut Terms of Ser
 
 ## If it did not work
 
-- It still shows a network error. On a computer, open **Change the country** and press **Try another server** (for free servers), or pick another country. CapCut blocks many shared free addresses.
+- It still shows a network error. On a computer, open **Change the country** and press **Another server** (for free servers), or pick another country. CapCut blocks many shared free addresses.
 - Video uploads or exports crawl. For regular editing and large files, [your own server](own-server.md) or [your own proxy](own-proxy.md) is steadier.
 - The site check says “The site opens from here” (or “The site opens” on Android). Then the limit may come from your account or app store region rather than your network. See [A site or messenger does not open](site-does-not-open.md).
 

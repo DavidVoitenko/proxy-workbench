@@ -27010,6 +27010,232 @@ html[data-theme="light"] #page-unblock #ob-game .ob-facts dd[data-tone="bad"] { 
 #page-unblock .ob-wg-actions > button { width: 100%; }
 /* A place for a card of another file, see `kit` in unblock.js. An empty one takes no room. */
 #page-unblock .ob-slot { display: contents; }
+/* "What for" under the country, the line about a faster server, the trial call and the apps for calls. */
+.ob-purpose-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin-block: 8px;
+  padding: 10px 14px;
+  border-radius: 16px;
+}
+
+#page-unblock.ob-ready .ob-hero-text > :is(#ob-purpose-bar, #ob-faster-bar) {
+  width: 100%;
+  justify-self: stretch;
+  text-align: start;
+}
+
+/* Before a connection as wide as the country above it. */
+@media (min-width: 768px) {
+  #page-unblock #ob-tile-country:not([hidden]) + #ob-purpose-bar {
+    max-width: 480px;
+  }
+}
+
+#ob-faster-bar[hidden],
+#page-unblock.ob-simple :is(#ob-purpose-bar, #ob-faster-bar),
+#ob-hero[data-guard-asks] :is(#ob-purpose-bar, #ob-faster-bar),
+#page-unblock:not(.ob-ready) #ob-hero:is([data-phase="loading"], [data-phase="error"]) :is(#ob-purpose-bar, #ob-faster-bar) {
+  display: none !important;
+}
+
+.ob-purpose-label {
+  font-size: 1.05rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ob-purpose-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.ob-purpose-btn {
+  appearance: none;
+  border: 1px solid rgb(255 255 255 / 20%);
+  background: transparent;
+  color: inherit;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-family: inherit;
+  font-size: 1rem;
+  line-height: 1.25;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ob-purpose-btn[aria-checked="true"] {
+  background: rgb(59 232 162 / 20%);
+  border-color: rgb(59 232 162 / 68%);
+  font-weight: 600;
+}
+
+html[data-theme="light"] #page-unblock .ob-purpose-btn {
+  border-color: rgb(10 31 29 / 22%);
+  background: rgb(10 31 29 / 3%);
+  color: #0a1f1d;
+}
+
+html[data-theme="light"] #page-unblock .ob-purpose-btn:hover:not(:disabled) {
+  border-color: rgb(10 31 29 / 38%);
+}
+
+html[data-theme="light"] #page-unblock .ob-purpose-btn[aria-checked="true"] {
+  background: rgb(4 120 87 / 14%);
+  border-color: #047857;
+  color: #064e3b;
+}
+
+.ob-purpose-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.ob-purpose-note {
+  width: 100%;
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.ob-purpose-note[data-tone="good"] {
+  color: #3be8a2;
+}
+
+html[data-theme="light"] #page-unblock .ob-purpose-note[data-tone="good"] {
+  color: #047857;
+}
+
+.ob-faster-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin-block: 0 8px;
+  padding: 10px 14px;
+  border-radius: 16px;
+}
+
+.ob-faster-text {
+  flex: 1 1 200px;
+  min-width: 0;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+#page-unblock #ob-hero .ob-hero-text .ob-faster-switch {
+  padding: 6px 14px !important;
+  min-height: 32px !important;
+  border-radius: 10px !important;
+  font-size: 1rem !important;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.ob-call-apps-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.ob-call-apps-list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 5%);
+  font-size: 0.86rem;
+}
+
+html[data-theme="light"] #page-unblock .ob-call-apps-list li {
+  background: rgb(10 31 29 / 5%);
+  border: 1px solid rgb(10 31 29 / 10%);
+}
+
+.ob-call-apps-list li[data-state="ok"] small {
+  color: #3be8a2;
+}
+
+.ob-call-apps-list li[data-state="bad"] small {
+  color: #f6b26b;
+}
+
+html[data-theme="light"] #page-unblock .ob-call-apps-list li[data-state="ok"] small {
+  color: #047857;
+}
+
+html[data-theme="light"] #page-unblock .ob-call-apps-list li[data-state="bad"] small {
+  color: #92400e;
+}
+
+:is(#ob-trial-call-verdict, #ob-call-apps-status)[data-tone="good"] {
+  color: #3be8a2;
+}
+
+:is(#ob-trial-call-verdict, #ob-call-apps-status)[data-tone="warn"] {
+  color: #f6b26b;
+}
+
+:is(#ob-trial-call-verdict, #ob-call-apps-status)[data-tone="bad"] {
+  color: #ff8080;
+}
+
+html[data-theme="light"] #page-unblock :is(#ob-trial-call-verdict, #ob-call-apps-status)[data-tone="good"] {
+  color: #047857;
+}
+
+html[data-theme="light"] #page-unblock :is(#ob-trial-call-verdict, #ob-call-apps-status)[data-tone="warn"] {
+  color: #92400e;
+}
+
+html[data-theme="light"] #page-unblock :is(#ob-trial-call-verdict, #ob-call-apps-status)[data-tone="bad"] {
+  color: #be123c;
+}
+
+@media (max-width: 480px) {
+  .ob-purpose-bar,
+  .ob-faster-bar {
+    width: 100%;
+    padding: 10px 12px;
+  }
+
+  .ob-purpose-bar .ob-purpose-label {
+    width: 100%;
+  }
+
+  .ob-purpose-group {
+    gap: 5px;
+  }
+
+  .ob-purpose-btn {
+    padding-inline: 11px;
+  }
+
+  /* The cross stays beside the text, the button goes below it. */
+  .ob-faster-bar {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: start;
+  }
+
+  .ob-faster-bar .ob-faster-switch {
+    grid-row: 2;
+    justify-self: start;
+  }
+}
 #ob-road-ios.ob-picked > :is(#ob-apple, #ob-apple-manual) { display: none; }
 #ob-apple-name { min-width: 0; font-size: 18px; font-weight: 640; line-height: 1.25; }
 #ob-apple { align-items: stretch; min-width: 0; overflow-wrap: anywhere; }
@@ -27083,10 +27309,61 @@ html[data-theme="light"] .ob-sd-badge[data-state="closed"] { color: #be123c; bac
   .ob-sd-form, .ob-sd-pin { grid-template-columns: minmax(0, 1fr); }
   .ob-sd-row > .button { flex: 1 1 100%; }
 }
-/* Is everything all right: one button */
-/* What the VPN is for, and a test call */
+/* "Is everything all right?" and the three pages behind it. The colour of a level never stands alone: its word is beside it. */
+:is(.pw-health-first, .pw-health-state, .pw-health-rows li, .pw-health-ways li) { --level: var(--ink-secondary); }
+:is(.pw-health-first, .pw-health-state, .pw-health-rows li, .pw-health-ways li)[data-level="ok"] { --level: var(--pw-accent); }
+:is(.pw-health-first, .pw-health-state, .pw-health-rows li, .pw-health-ways li)[data-level="attention"] { --level: var(--pw-amber); }
+:is(.pw-health-first, .pw-health-state, .pw-health-rows li, .pw-health-ways li)[data-level="problem"] { --level: var(--rose); }
+#page-unblock :is(#ob-health, #ob-wifi, #ob-break, #ob-outside) > :is(.ob-go, .ob-quiet) { width: 100%; }
+#page-unblock :is(#ob-health-hidden > p, #ob-wifi-asked > p, #ob-break > .ob-risk) { font-size: 16px; line-height: 1.45; }
+.pw-health-first, .pw-health-state {
+  display: grid; gap: 12px; min-width: 0; margin: 0; padding: 18px 20px; border: 1px solid color-mix(in srgb, var(--level) 45%, var(--pw-border));
+  border-radius: 22px; background: color-mix(in srgb, var(--level) 8%, transparent); color: var(--ink); overflow-wrap: anywhere;
+}
+:is(.pw-health-first, .pw-health-state, .pw-health-rows, .pw-health-report)[hidden] { display: none; }
+#page-unblock :is(.pw-health-first, .pw-health-state) { font-size: 17px; line-height: 1.45; }
+#page-unblock :is(.pw-health-first, .pw-health-state) > b { font-size: 19px; font-weight: 640; line-height: 1.3; }
+#page-unblock :is(.pw-health-first, .pw-health-state) p { margin: 0; font-size: 17px; line-height: 1.45; }
+#page-unblock .pw-health-first > .ob-go { min-height: 56px; font-size: 18px; }
+#page-unblock :is(.pw-health-rows, .pw-health-ways, .pw-health-programs) { display: grid; gap: 0; margin: 0 !important; padding: 0 !important; list-style: none; }
+.pw-health-rows li { display: grid; grid-template-columns: 12px 1fr; gap: 14px; padding: 14px 4px; border-top: 1px solid var(--pw-border); }
+.pw-health-rows li:first-child { border-top: 0; }
+.pw-health-rows i, .pw-health-ways li::before { width: 12px; height: 12px; margin-top: 7px; border-radius: 50%; background: var(--level); }
+.pw-health-rows div { display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; align-items: baseline; min-width: 0; }
+#page-unblock .pw-health-rows b { font-size: 17px; font-weight: 620; color: var(--ink); }
+.pw-health-mark { font-size: 15px; font-weight: 560; color: var(--level); white-space: nowrap; }
+html[data-theme="light"] #page-unblock .pw-health-mark { color: color-mix(in srgb, var(--level) 78%, #000); }
+#page-unblock .pw-health-rows p { grid-column: 1 / -1; margin: 0; font-size: 16px; line-height: 1.45; color: var(--ink-secondary); }
+#page-unblock .pw-health-report pre {
+  margin: 0 0 12px; padding: 14px 16px; border: 1px solid var(--pw-border); border-radius: 16px; background: none; color: var(--ink-secondary);
+  font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; text-align: left;
+}
+.pw-health-ways li { display: grid; grid-template-columns: 12px 1fr; gap: 12px; padding: 4px 0; }
+.pw-health-ways li::before { content: ""; }
+.pw-health-programs li { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; min-height: 52px; padding: 8px 4px; border-top: 1px solid var(--pw-border); }
+.pw-health-programs li:first-child { border-top: 0; }
+#page-unblock .pw-health-programs b { min-width: 0; font-size: 17px; font-weight: 560; overflow-wrap: anywhere; color: var(--ink); }
+#ob-wifi-sites button { max-width: 100%; overflow-wrap: anywhere; white-space: normal; }
+#page-unblock #ob-wifi-door { width: 100%; max-width: 480px; }
+@media (max-width: 767px) {
+  #page-unblock #ob-wifi-door { max-width: none; margin-bottom: 12px; justify-self: stretch; }
+  #page-unblock #ob-helps { margin-bottom: 12px; }         /* The last card touched the choice of the country. */
+}
+.pw-health-way { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; justify-content: space-between; }
+.pw-health-way > div { flex: 1 1 280px; min-width: 0; }
+.pw-health-way :is(h2, p) { margin-bottom: 4px; }
 /* A TV or a console goes online through this computer */
 /* A kit from a USB stick: is it real, fresh and for these systems */
+#page-unblock #ob-receive.ob-kit-over { outline: 2px dashed var(--pw-accent); outline-offset: 4px; }
+#page-unblock #ob-receive > :is(#ob-kit-drop, #ob-kit-folder, #ob-kit-result) { margin-top: 14px; }
+#page-unblock #ob-kit-result .ob-facts dd { font-family: inherit; font-size: 14px; }
+#page-unblock #ob-kit-files { display: flex; flex-direction: column; gap: 8px; }
+#page-unblock #ob-kit-warnings { display: flex; flex-direction: column; gap: 8px; }
+#page-unblock #ob-kit-title { font-size: 17px; }
+/* A file of OpenVPN, a link that was clicked and the switch for such links. The cards of servers are those of WireGuard. */
+#page-unblock .ob-link-servers { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+#page-unblock #ob-ovpn-notes { margin: 0; }
+#page-unblock #ob-ovpn label > input { width: 100%; }
 /* The small round buttons of the first page stand in one row: the server from before, the pause, the speed. */
 .ob-pills { display: flex; flex-wrap: wrap; gap: 10px 12px; }
 .ob-pills:not(:has(> :not([hidden]))) { display: none; }
@@ -27095,6 +27372,30 @@ html[data-theme="light"] .ob-sd-badge[data-state="closed"] { color: #be123c; bac
   .ob-hero-text > .ob-pills { width: 100%; justify-content: center; margin-bottom: 14px; }
   .ob-hero-text > #ob-silent { justify-self: stretch; margin-bottom: 14px; text-align: start; }
 }
+/* What differs from the usual settings */
+#page-unblock .ob-usual-list li { align-items: start; padding: 14px 0; }
+#page-unblock .ob-usual-list :is(b, small) { display: block; }
+#page-unblock .ob-usual-list small:empty { display: none; }
+#page-unblock .ob-usual-list .ob-usual-care { margin-top: 3px; color: var(--pw-amber); }
+.ob-usual-acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 10px; }
+#page-unblock .ob-usual-acts button { grid-row: auto; width: auto; min-height: 44px; }
+#page-unblock .ob-usual-show { padding: 6px 8px; font-size: 15px; }
+#page-unblock #ob-usual-kept { margin-top: 18px; }
+@media (max-width: 520px) { #page-unblock .ob-usual-list li { grid-template-columns: minmax(0, 1fr); gap: 10px; } .ob-usual-acts { justify-content: flex-start; } }
+/* After a connection, and after a search that has found nothing */
+.ob-ended { display: flex; align-items: center; gap: 14px; width: 100%; max-width: 480px; padding: 12px 10px 12px 20px; text-align: start; }
+#page-unblock .ob-ended[hidden], #page-unblock .ob-robots[hidden] { display: none; }
+.ob-ended-text { display: flex; flex: 1 1 auto; flex-direction: column; gap: 2px; min-width: 0; }
+.ob-ended-text b { font-size: 17.5px; font-weight: 620; line-height: 1.25; text-wrap: balance; }
+.ob-ended-text small { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; font-size: 15.5px; line-height: 1.3; color: var(--ob-soft); }
+#page-unblock .ob-ended button { flex: none; min-height: 44px; border: 0; background: none; color: var(--accent-text); font: inherit; font-weight: 600; cursor: pointer; }
+#page-unblock .ob-ended .ob-ended-share { min-height: 32px; padding: 0; text-decoration: underline; text-underline-offset: 4px; }
+#page-unblock .ob-ended .ob-ended-close { display: grid; place-items: center; width: 44px; padding: 0; color: var(--ob-soft); }
+.ob-ended-close svg { width: 18px; height: 18px; fill: none; stroke: currentcolor; stroke-width: 2; stroke-linecap: round; }
+#page-unblock .ob-robots { margin: 0; font-size: 16.5px; line-height: 1.45; color: var(--ob-soft); text-wrap: pretty; }
+@media (max-width: 767px) { #page-unblock .ob-ended { max-width: none; margin-top: 10px; } }
+/* The simple view has one button and nothing beside it. */
+#page-unblock.ob-simple .ob-ended { display: none; }
 
 /* ==========================================================================
    Protection: the level, the pair of servers and the way through them
@@ -27270,6 +27571,9 @@ html[data-theme="light"] .ob-sd-badge[data-state="closed"] { color: #be123c; bac
   .pw-safe-dialog[open] { padding: 0 18px 22px; border-radius: 24px; }
   .pw-safe-head { margin-inline: -18px; padding: 14px 14px 12px 18px; }
 }
+/* Which browser goes past the connection on this Linux desktop */
+#page-unblock #ob-desktop-way { width: 100%; }
+@media (width < 768px) { #page-unblock #ob-desktop-way { margin-bottom: 14px; } }
 
 /* ==========================================================================
    The shared shell fits every language from 320 px up: controls wrap or turn
@@ -29536,6 +29840,8 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  /* A typed address runs from left to right, and its icon stays on the right. */
+  [dir="rtl"] #shell-scan #quick-url:not(:placeholder-shown) { padding-inline: 22px 62px !important; }
   #shell-scan #quick-url::placeholder { opacity: 1 !important; color: var(--shell-sub) !important; }
   #shell-scan #quick-run, #shell-sources #collect, #shell-gateway #connect-disconnect {
     display: flex !important;
@@ -32233,6 +32539,46 @@ main:has(> #page-unblock.active) { position: relative; }
 @media (prefers-reduced-motion: reduce) { .ob-is-working .ob-mark { animation: none; } }
 [data-reduced-motion="true"] .ob-is-working .ob-mark { animation: none; }
 #page-unblock[data-ob-paused] .ob-is-working .ob-mark { animation-play-state: paused; }
+/* "The program is closed": a window over the page, and the whole page for a bookmark. It brings its own colours,
+   because the page of a bookmark has nothing but these rules. Every selector begins with .gone for that reason. */
+.gone {
+  --gone-back: #060d0f; --gone-card: #0b1619; --gone-ink: #f2faf7; --gone-soft: #a9c0ba; --gone-line: rgb(162 224 206 / 16%); --gone-green: #34d399; --gone-dark: #03150e;
+  box-sizing: border-box; display: grid; place-items: center; width: 100%; max-width: none; height: 100%; max-height: none; min-height: 100dvh; margin: 0; padding: 20px; overflow: auto; border: 0;
+  background: radial-gradient(60% 50% at 50% 24%, rgb(52 211 153 / 13%), transparent 70%), var(--gone-back);
+  color: var(--gone-ink); font: 400 17px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", sans-serif; -webkit-font-smoothing: antialiased;
+}
+:root[data-theme="light"] .gone {
+  --gone-back: #f4f7f8; --gone-card: #fff; --gone-ink: #0a1f1d; --gone-soft: #475f5d; --gone-line: rgb(12 44 42 / 13%); --gone-green: #087c57; --gone-dark: #fff;
+}
+dialog.gone:not([open]) { display: none; }
+/* The common look of a dialog is a small window. This one takes the place of the whole page. */
+:root dialog.gone[open] {
+  display: grid !important; width: 100vw !important; max-width: none !important; height: 100dvh !important; max-height: none !important; margin: 0 !important; padding: 20px !important;
+  border: 0 !important; border-radius: 0 !important; background: radial-gradient(60% 50% at 50% 24%, rgb(52 211 153 / 13%), transparent 70%), var(--gone-back) !important; box-shadow: none !important;
+}
+.gone::backdrop { background: none !important; backdrop-filter: none !important; }
+.gone .gone-card {
+  box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 16px; width: min(520px, 100%); padding: 40px clamp(20px, 6vw, 44px) 32px;
+  border: 1px solid var(--gone-line); border-radius: 30px; background: var(--gone-card); box-shadow: 0 30px 90px rgb(0 0 0 / 16%); text-align: center;
+}
+.gone .gone-sign { display: grid; place-items: center; width: 92px; height: 92px; border: 2px solid var(--gone-line); border-radius: 50%; color: var(--gone-soft); }
+.gone .gone-sign svg { width: 42px; height: 42px; fill: none; stroke: currentcolor; stroke-width: 2; stroke-linecap: round; }
+.gone h1 { margin: 4px 0 0; color: var(--gone-ink); font-size: clamp(25px, 5vw, 31px); font-weight: 720; line-height: 1.2; letter-spacing: -.01em; text-wrap: balance; }
+.gone h1:is(:focus, :focus-visible) { outline: none !important; box-shadow: none !important; }
+.gone p { max-width: 42ch; margin: 0; color: var(--gone-soft); font-size: 17px; line-height: 1.5; text-wrap: pretty; }
+.gone .gone-where { color: var(--gone-ink); font-weight: 560; text-wrap: balance; }
+.gone .gone-wait { display: flex; align-items: center; gap: 10px; font-size: 15.5px; }
+.gone .gone-wait i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--gone-green); animation: gone-breath 1.8s ease-in-out infinite; }
+@keyframes gone-breath { 50% { opacity: .25; transform: scale(.7); } }
+.gone button { box-sizing: border-box; min-height: 52px; padding: 12px 26px; border: 0; border-radius: 999px; font-family: inherit; font-size: 17px; font-weight: 640; line-height: 1.25; cursor: pointer; }
+.gone .gone-look { background: var(--gone-green); color: var(--gone-dark); }
+.gone .gone-look:hover { filter: brightness(1.07); }
+.gone .gone-forget { min-height: 44px; padding: 8px 12px; background: none; color: var(--gone-soft); font-size: 15px; font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }
+.gone :is(button, summary):focus-visible { outline: 3px solid var(--gone-green); outline-offset: 3px; }
+.gone details { width: 100%; padding-top: 16px; border-top: 1px solid var(--gone-line); text-align: start; }
+.gone summary { min-height: 32px; color: var(--gone-ink); font-size: 16px; font-weight: 600; text-align: center; cursor: pointer; }
+.gone details p { max-width: none; margin-top: 10px; font-size: 15.5px; }
+@media (prefers-reduced-motion: reduce) { .gone .gone-wait i { animation: none; } }
 /* Accessibility safeguards: skip link, dialog focus rings, forced colors and reduced motion. */
 
 .pw-skip-link {
@@ -32490,8 +32836,9 @@ dialog[open] :focus-visible {
       font-size: 14px !important;
       padding: 0 12px 0 42px !important;
     }
+    html[dir="rtl"] #shell-scan #quick-url { padding: 0 42px 0 12px !important; }
     #shell-site svg {
-      left: 14px !important;
+      inset-inline-start: 14px !important;
       width: 18px !important;
       height: 18px !important;
     }
@@ -32522,13 +32869,12 @@ dialog[open] :focus-visible {
 /* 24-language system font stacks and RTL layout adjustments (fa, ar, ur).
    No fonts are bundled; every stack uses fonts shipped by the operating system. */
 
+/* Urdu too: the page Internet always had this font, and beside it the tall slanting letters of a Nastaliq font covered each other
+   and gave the digits of an address the look of a book. */
 :root:lang(fa),
+:root:lang(ur),
 :root:lang(ar) {
   --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Vazirmatn", "SF Arabic", "Geeza Pro", "Tahoma", "Noto Sans Arabic", "Droid Arabic Naskh", sans-serif;
-}
-
-:root:lang(ur) {
-  --font: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Urdu Typesetting", -apple-system, BlinkMacSystemFont, "Segoe UI", "SF Arabic", "Geeza Pro", "Tahoma", "Noto Sans Arabic", sans-serif;
 }
 
 :root:lang(ur) body {

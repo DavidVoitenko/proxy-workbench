@@ -91,7 +91,8 @@ class FirstRunAndHelpStaticTests(unittest.TestCase):
         ):
             self.assertIn(key, src)
         # Check that report() guards circular buttons, maps err.noResolver -> openAdd, and gates program.choose on remembers().
-        self.assertIn("'err.carrierNat': area === 'buy' ? [] : [['buy.title', () => openSection('buy')]]", src)
+        self.assertIn("'err.carrierNat': area === 'buy' ? [] : [...(area === 'help' ? [['meeting.title', () => openSection('help', 'help-meeting-box')]] : []), "
+                      "['buy.title', () => openSection('buy')]]", src)
         self.assertIn("'err.noPair': area === 'guard' ? [] : [['shield.title', () => openSection('guard')]]", src)
         self.assertIn("'err.terms': area === 'warp' ? [] : [['warp.title', () => openSection('warp')]]", src)
         self.assertIn("'err.system': area === 'repair' ? [] : [['repair.title', () => openSection('repair')]]", src)

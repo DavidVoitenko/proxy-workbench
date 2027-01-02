@@ -38,7 +38,7 @@ Lines without a scheme are tested as HTTP, SOCKS5 and SOCKS4 by default. Add `--
 | --- | --- |
 | `ALIVE` / `alive` | The proxy passed the target check and no website forgery was detected. With `--no-cert-check` or for SOCKS4 proxies, certificates are not compared. |
 | `FORGED` / `forged` | The proxy returned a false TLS certificate (`TLS_CERT_FORGED`) or changed the reference response. It is excluded from `--alive-only`. |
-| `FAIL` | The connection timed out, failed, or did not meet the target check. In the summary (`failed`), `forged` proxies are also included in the count. |
+| `FAIL` | The connection timed out, failed, or did not meet the target check. |
 | `country` | Estimated country from the local offline database (empty in JSON/CSV and `--` in table output if no database is installed). |
 | `latency_ms`, `mbps` | Measured response time and optional download speed when `--speedtest` is set. |
 

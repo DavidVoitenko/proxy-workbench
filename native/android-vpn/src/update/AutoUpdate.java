@@ -30,7 +30,10 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.LongConsumer;
 import org.proxyworkbench.vpn.Installed;
 import org.proxyworkbench.vpn.DiscreetStore;
@@ -163,8 +166,14 @@ public final class AutoUpdate {
 
     private static boolean newer(Context context, String version) {
         if (installed == 0) installed = new ApkFiles(context).own().code;
-        return version != null && Updates.code(version) > installed;
+        return version != null && Updates.code(version) > installed && !withdrawn(context).contains(version);
     }
+
+    /** Versions that a signed note of the project has taken back. A place that has stayed behind must not bring them again. */
+    private static Set<String> withdrawn(Context context) { return memory(context).getStringSet("withdrawn", Collections.emptySet()); }
+
+    /** Whether a signed note has taken this version back. A file from a USB stick may still have it. */
+    public static boolean gone(Context context, String version) { return withdrawn(context).contains(version); }
 
     /** A newer version that somebody has named, or null. */
     public static String known(Context context) {
@@ -251,12 +260,16 @@ public final class AutoUpdate {
 
     public static Updates.Found check(Context context, Look.Download network) {
         Updates.Found found = Updates.check(new ApkFiles(context).own().code,
-            mirrors(mirror(context), fallbackOn(context)), network);
+            mirrors(mirror(context), fallbackOn(context)), network, withdrawn(context));
         if (found.answered > 0) {
-            SharedPreferences.Editor edit = memory(context).edit()
-                .putLong("at", System.currentTimeMillis()).putString("version", found.version);
+            SharedPreferences.Editor edit = memory(context).edit().putLong("at", System.currentTimeMillis())
+                .putStringSet("withdrawn", new HashSet<>(found.withdrawn));
+            // A spare place can be behind. Only GitHub or a signed note takes a known version away.
+            if (found.version != null || found.github || known(context) == null) edit.putString("version", found.version);
             if (!found.source.isEmpty()) edit.putString("source", found.source);
             edit.apply();
+            String ready = memory(context).getString("ready", null);
+            if (ready != null && found.withdrawn.contains(ready)) clean(context);
         }
         return found;
     }

@@ -894,6 +894,9 @@ class DesktopHost:
             if request.get('open_browser', True):
                 self.open_interface()
             return dict(self.status(), bye=False)
+        if action == 'open-link':
+            from . import link_handler              # Not with every start: most people never turn that on.
+            return link_handler.received(self, request.get('link'), told=bool(self.url) or request.get('first') is not True)
         if action == 'version':
             if self.url and self.app is not None:
                 self.open_interface(self.url + '?notice=version#help')
@@ -1178,6 +1181,8 @@ class DesktopHost:
         if self.platform == sys.platform == 'darwin' and frozen() and macos_bundle():
             from .macos_events import listen
             listen(dict(reopen=self.reopened, quit=self.quit_by_system))
+            from .link_handler import renew
+            renew(self.layout)
         if self.tray_requested:
             address = self.control.address if self.control else ''
             if self.platform in ('linux', 'win32'):

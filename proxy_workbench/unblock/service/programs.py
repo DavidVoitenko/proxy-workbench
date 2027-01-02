@@ -474,6 +474,13 @@ async def volunteer_preview(service, job, program, **settings):
     return shown
 
 
+@action('volunteer.saved')
+def volunteer_saved(service):
+    """What the form of `volunteer.preview` was filled with the last time, or nothing."""
+    known = (service.folder / 'volunteer.json').exists()
+    return dict(settings=service.volunteer().state()['settings'] if known else None)
+
+
 @job('volunteer.start', key='volunteer', confirm=(str, None))
 async def volunteer_start(service, job, confirm):
     bridge = service.volunteer()

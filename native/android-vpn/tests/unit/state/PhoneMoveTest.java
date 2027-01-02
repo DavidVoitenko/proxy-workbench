@@ -165,6 +165,27 @@ public final class PhoneMoveTest {
         return answers;
     }
 
+    /** Countries that the person does not want. An app that does not know them refuses the file instead of leaving them out silently. */
+    private static void countries() {
+        Map<Passing.Who, Passing.Answer> nothing = Collections.emptyMap();
+        PhoneMove.Snapshot plain = phone(true, false, "ONE", nothing), from = plain.avoiding(Arrays.asList("DE", "nowhere", "PL", "DE"));
+        same(from.away, Arrays.asList("DE", "PL"), "only countries, each once");
+        expect(from.hasSettings() && from.hasUserData() && !plain.hasSettings(), "they are something to move");
+        String json = PhoneMove.settingsJson(from);
+        expect(json.contains("\"move\":3") && json.contains("\"away\":[\"DE\",\"PL\"]"), "in the file");
+        expect(PhoneMove.settingsJson(plain).contains("\"move\":1") && !PhoneMove.settingsJson(plain).contains("away"), "without them the file is as before");
+        PhoneMove.Snapshot arrived = PhoneMove.parseSettings(json, Collections.emptyList());
+        same(arrived.away, from.away, "read again");
+        same(PhoneMove.merge(plain.avoiding(Collections.singletonList("FR")), arrived, PhoneMove.Mode.REPLACE, false).away, from.away, "replaced");
+        same(PhoneMove.merge(plain.avoiding(Collections.singletonList("FR")), arrived, PhoneMove.Mode.ADD, false).away, Arrays.asList("FR", "DE", "PL"), "added");
+        // The country that this phone has chosen counts more than a list from another one.
+        PhoneMove.Snapshot chosen = PhoneMove.parseSettings(PhoneMove.settingsJson(plain).replace("\"country\":null", "\"country\":\"DE\""), Collections.emptyList());
+        same(chosen.country, "DE", "the chosen one");
+        same(PhoneMove.merge(chosen, arrived, PhoneMove.Mode.ADD, false).away, Collections.singletonList("PL"), "the chosen country stays");
+        for (String bad : new String[]{"[\"Germany\"]", "[1]"})
+            refuse(bad.equals("[1]") ? "invalid_json" : "invalid_field", () -> PhoneMove.parseSettings(json.replaceFirst("\"away\":\\[[^\\]]*\\]", "\"away\":" + bad), Collections.emptyList()));
+    }
+
     private static PhoneMove.Snapshot phone(boolean everything, boolean hide, String level, Map<Passing.Who, Passing.Answer> passing) {
         PhoneMove.Snapshot e = PhoneMove.Snapshot.EMPTY;
         return new PhoneMove.Snapshot(e.ownServers, e.manualKeys, null, e.stars, e.bans, null, e.countriesOrder, false, false,
@@ -230,7 +251,7 @@ public final class PhoneMoveTest {
         refuse("bundle_damaged", () -> new Handoff(PhoneMove.channel("not a zip".getBytes(StandardCharsets.UTF_8))));
 
         // Future settings version -> unsupported_version
-        String future = PhoneMove.settingsJson(PhoneMove.Snapshot.EMPTY).replace("\"move\":1", "\"move\":3");
+        String future = PhoneMove.settingsJson(PhoneMove.Snapshot.EMPTY).replace("\"move\":1", "\"move\":4");
         refuse("unsupported_version", () -> PhoneMove.parseSettings(future, Collections.emptyList()));
 
         // Unknown top-level field
@@ -480,6 +501,7 @@ public final class PhoneMoveTest {
     public static void main(String[] args) throws Exception {
         roundTrip();
         answers();
+        countries();
         refusals();
         qrSeries();
         mergeAndApply();

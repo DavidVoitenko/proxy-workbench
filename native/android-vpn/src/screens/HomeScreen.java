@@ -335,7 +335,7 @@ public final class HomeScreen extends Screen {
         offered = on && !pool && !Remote.tv(app) ? PassingStore.offered(app, app.state(), now.others) : java.util.Collections.emptyList();
         String key = (pool ? TunnelService.status() : "") + Safety.notice() + now.state + ":" + code + ":" + stepKey + ":" + now.reason + ":" + now.help + ":" +
             (now.exit == null ? null : now.exit.address + now.exit.hidden) + ":" + Model.apart(app) + ":" + Model.past(app) + ":" + TunnelService.apart() + ":" + now.hidden + ":" + now.server + ":" + now.serverless + ":" + now.others + ":" + now.cut + ":" +
-            Countries.Speed.of(now.ms) + ":" + Shield.version(app) + ":" + Calls.text(now.calls,AutoRun.callsMissed()) + ":" + Must.text(Model.mustOpen(app),ServiceDesk.answers(app)) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut() + ":" + services(now.services) + ":" + Model.askingServices() + ":" + offer() + ":" + now.service + ":" + unproven() + ":" + canSwitch() + ":" + pauseTimer.kind + ":" + pauseTimer.untilMs + ":" + QuickStore.recentKey(app, code) + ":" + rotateMin + ":" + Model.summaryKey() + ":" + hotspot + ":" + offered + ":" + shared() + ":" + spared() + ":" + TaskStore.get(app).id + ":" + AutoRun.taskMissed(app) + ":" + TunnelService.roadNames() + ":" + halted + ":" + net;
+            Countries.Speed.of(now.ms) + ":" + Shield.version(app) + ":" + Calls.text(now.calls,AutoRun.callsMissed()) + ":" + Must.text(Model.mustOpen(app),ServiceDesk.answers(app)) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut() + ":" + services(now.services) + ":" + Model.askingServices() + ":" + offer() + ":" + now.service + ":" + unproven() + ":" + canSwitch() + ":" + pauseTimer.kind + ":" + pauseTimer.untilMs + ":" + QuickStore.recentKey(app, code) + ":" + rotateMin + ":" + Model.summaryKey() + ":" + hotspot + ":" + offered + ":" + shared() + ":" + spared() + ":" + TaskStore.get(app).id + ":" + AutoRun.taskMissed(app) + ":" + TunnelService.roadNames() + ":" + (on && AutoRun.previousLeft(app) > 0) + ":" + halted + ":" + net;
         if (!key.equals(content)) {
             content = key;
             if (stepTrack != null) stepTrack.stop();
@@ -386,6 +386,8 @@ public final class HomeScreen extends Screen {
         if (active && pauseTimer.active(nowMs)) {
             delay = Math.min(delay, Math.min(60_000L, pauseTimer.remainingMs(nowMs) + 250L));
         }
+        long previousMs = active && on ? AutoRun.previousLeft(app) : 0;
+        if (previousMs > 0) delay = Math.min(delay, previousMs + 250L);
         if (active && rotateRemMs > 0L) {
             long toNextMin = ((rotateRemMs - 1L) % Rotate.MINUTE_MS) + 1L + 250L;
             delay = Math.min(delay, Math.min(60_000L, toNextMin));
@@ -439,6 +441,9 @@ public final class HomeScreen extends Screen {
             return;
         }
         taskLine(TaskStore.get(app), true);
+        // The answer to something that the person has just done. Further down nobody would find it.
+        boolean answer = now.reason == Trouble.Reason.AVOIDED || now.reason == Trouble.Reason.PREVIOUS_SILENT;
+        if (answer) reason();
         if (now.others) new Parts(this,false).risk(foot,t("way_risk"));
         if (!now.services.isEmpty()) services(); // these two only for whoever has chosen services or sites
         must();
@@ -455,13 +460,16 @@ public final class HomeScreen extends Screen {
         if (!offered.isEmpty()) letPast(offered);
         rotateLine();
         recentCountries(code);
-        if (now.reason != null) {
-            ui.note(foot,Model.why(app,now.reason)).setTextColor(ui.warn());
-            for (Trouble.Help help : now.help)
-                ui.button(foot,help.text(),Ui.SECONDARY,() -> Model.take(app,help));
-        }
+        if (now.reason != null && !answer) reason();
         String notice = Safety.notice();
         if (notice != null) Face.action(ui,ui.pane(foot,12,58,() -> app.open(new SafetyScreen())),"lock",notice,true);
+    }
+
+    /** Why a wish was in vain, while the connection goes on. */
+    private void reason() {
+        ui.note(foot,Model.why(app,now.reason)).setTextColor(ui.warn());
+        for (Trouble.Help help : now.help)
+            ui.button(foot,help.text(),Ui.SECONDARY,() -> Model.take(app,help));
     }
 
     /** The words of the button that gives this VPN to a television, or null where there is nothing to give. A television has no use for it. */
@@ -532,6 +540,7 @@ public final class HomeScreen extends Screen {
         } else if (canPause) {
             actionChip(foot, "clock", t("quick_pause"), () -> PauseSheet.show(app));
         }
+        if (AutoRun.previousLeft(app) > 0) actionChip(foot, "back", t("daily_back"), () -> AutoRun.goBack(app)).setTooltipText(t("daily_back_hint"));
         PauseTimer timer = PauseAlarm.current(app);
         if (timer.autoOff(System.currentTimeMillis())) {
             String text = PauseTimer.autoOffLabel(QuickStore.formatClock(app, timer.untilMs));
@@ -557,6 +566,7 @@ public final class HomeScreen extends Screen {
         row.setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12));
         android.graphics.drawable.Drawable icon = ui.line(iconName);
         icon.setTint(ui.ink());
+        icon.setAutoMirrored(iconName.equals("back")); // back is to the right where a line begins there
         ImageView view = new ImageView(app);
         view.setImageDrawable(icon);
         view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);

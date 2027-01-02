@@ -32,7 +32,7 @@ Spotify on Android has no proxy field. Open [Workbench VPN](phone-android.md), c
 
 ## If it did not work
 
-- Spotify says it cannot process the request. For a free server, open **Countries** and press **Try another server** (or **Another server** in **All ways and settings → Speed and cleanliness**), or try [your own proxy](own-proxy.md) if a shared address is flagged.
+- Spotify says it cannot process the request. For a free server, press **Another server** under **Countries** or in **All ways and settings → Speed and cleanliness**, or try [your own proxy](own-proxy.md) if a shared address is flagged.
 - No Proxy section or it does not work. Set Spotify proxy back to No Proxy or Auto-detect, then in **All ways and settings → Choose which sites go through the connection** keep **Everything** and switch **Where the connection applies** back to **Browser and most programs** (or turn on **Entire computer** in **All ways and settings**; see [Choose what goes through the VPN](whole-computer.md)).
 - Spotify stops working after you close Proxy Workbench. Switch Spotify proxy settings back to Auto-detect or No Proxy when the app is not running.
 

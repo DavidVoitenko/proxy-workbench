@@ -42,7 +42,7 @@ For either kind of member list, pass `next_cursor` as `cursor` on the next reque
 4. Start automatic refills with `POST /v1/pools/{id}/start` and `{"watch":true}`. The first refill runs immediately. Look for `watching` set to `true`.
 5. To stop automatic refills, send `POST /v1/pools/{id}/pause`. Existing members stay in the pool.
 
-The pool name is its permanent ID, here `daily`. For pool edits the API expects `1` in `revision`. This is separate from `profile_revision`. Keep `minimum` at or below `desired`. Sending a new `policy` resets omitted rules to their defaults.
+The pool name is its permanent ID, here `daily`. For pool edits the API expects `1` in `revision`. This is separate from `profile_revision`. Keep `minimum` at or below `desired`. A `policy` can hold `max_age_seconds`, `countries`, `cooldown_s` (how long a failed proxy rests) and `quota`, for example `{"exit_ip":1}` for proxies with different exit addresses. Sending a new `policy` resets omitted rules to their defaults.
 
 ## Find out why the pool is short
 

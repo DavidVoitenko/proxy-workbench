@@ -44,6 +44,10 @@ Running the check again never breaks saved backups. If an external tool changed 
 
 **Proxy Workbench itself.** If the app's own connection, protection or recovery is active, the card only inspects so it never fights its own restore flow. To take out everything Proxy Workbench set, see [Remove the app](remove-the-app.md).
 
+<a id="after-a-power-cut"></a>
+
+**The power went out while you were connected (Windows, since 4.8.0).** While the system proxy is on, the app keeps one line for the next sign-in of your account: `ProxyWorkbenchReturnProxy` in the registry key `HKCU\Software\Microsoft\Windows\CurrentVersion\RunOnce`. After a power cut Windows deletes the line, runs it once, and the previous proxy settings come back. It opens no window and changes nothing if another program has set its own proxy since. When you disconnect, quit or remove the app, the line goes too. If you asked the app to let nothing past a server, sites stay closed until you open it. On a Mac, open the app once after a power cut: the same thing there would show a notice from the system about a new login item each time you connect.
+
 ## 3. The proxy turns back on by itself
 
 Some programs turn the system proxy back on at sign-in or on a timer. The inspection flags:

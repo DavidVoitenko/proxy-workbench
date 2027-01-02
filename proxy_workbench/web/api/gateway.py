@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import socket
 import sqlite3
 import threading
 
@@ -13,6 +14,19 @@ from proxy_workbench.base.i18n import tr
 
 
 _GATEWAY_CONFIG_LOCK = threading.Lock()
+
+
+def _answers(host, port, transports):
+    """Whether a proxy listens at this address of this computer now. No destination is sent."""
+    host = {'0.0.0.0': '127.0.0.1', '::': '::1'}.get(str(host).strip('[]'), str(host).strip('[]'))
+    try:
+        with socket.create_connection((host, int(port)), timeout=.5) as sock:
+            if 'socks5' not in transports:
+                return True
+            sock.sendall(b'\x05\x01\x00')
+            return sock.recv(1) == b'\x05'
+    except (OSError, ValueError, OverflowError):
+        return False
 
 
 class GatewayOperationsMixin:
@@ -64,7 +78,7 @@ class GatewayOperationsMixin:
         config = self._gateway_config()
         return [{'host': config['listen_host'], 'port': config['listen_port'],
                  'listen_host': config['listen_host'], 'listen_port': config['listen_port'],
-                 'running': False}]
+                 'running': _answers(config['listen_host'], config['listen_port'], config['transports'])}]
 
     def _op_gateway_listeners(self, call):
         return {'items': self._gateway_listeners(), 'stream_id': 'gateway-listeners', 'next_seq': None}

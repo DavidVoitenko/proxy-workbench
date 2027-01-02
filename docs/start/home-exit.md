@@ -17,7 +17,7 @@ Everything here starts turned off. You turn it on only when you review the previ
 
 ## In the window of the app
 
-No commands, administrator rights or WireGuard are needed here. The app opens one port on the router, gives each of your devices a code of its own and shows who is connected.
+No commands, administrator rights or WireGuard are needed here. The app opens one port on the router, gives each of your devices a code of its own and shows who is connected. If the port cannot be opened, the home and your device can find each other [through a meeting point](#meeting).
 
 You need a home computer that stays on and awake, and the phone or laptop that travels with you. Start at home, before you leave.
 
@@ -46,15 +46,52 @@ Tick **Turn on by itself when the app starts** if you worry about a power cut. A
 | The router does not open ports by itself | UPnP and NAT-PMP are off in the router | Turn one of them on and check again. Or open the port by hand as described below |
 | Many homes behind one address (CGNAT) | The provider has not given you an IPv4 address of your own | Ask the provider for a public IPv4 address |
 | Double NAT | Your router stands behind a second router or the provider’s modem | Switch the outer device to bridge mode, or open the port on both |
+| The router has no public address of its own | It stands behind one more router or behind the address of your provider, and it does not say which | If there is a second router or modem at home, switch it to bridge mode or open the port on both. If not, ask the provider for a public IPv4 address |
 | Only networks with IPv6 | Your home cannot be reached over IPv4, but it can over IPv6 | Turn it on. Networks without IPv6, such as many hotels, will not connect |
 
 To open a port by hand, find “Port forwarding” on the page of your router. Enter the port number and the computer address that the app has named, with TCP and UDP. The number is the same outside and inside. Then tick “I have opened the port on the router myself” in the window. On the same router page, compare the internet address (WAN) with the one in the window. If they differ, the home is behind your provider’s address and an open port will not help.
 
-If you cannot change the network, two more ways work. [Tailscale](#way-2-tailscale-exit-node) gets through such networks by itself. [A server of your own](buy-own-vpn.md) does not depend on your home internet, but websites see the address of the server and not of your home.
+You do not have to change anything on the router if your home can wait [at a meeting point](#meeting). The window offers this way after the check. Two more ways work too. [Tailscale](#way-2-tailscale-exit-node) gets through such networks by itself. [A server of your own](buy-own-vpn.md) does not depend on your home internet, but websites see the address of the server and not of your home.
+
+<a id="meeting"></a>
+
+### Without an open port: through a meeting point
+
+A meeting point introduces your home computer and your phone to each other. After that they talk directly, and it neither carries nor sees your traffic. This way works when the provider keeps many homes behind one address, with two routers in a row and with a router that opens no ports.
+
+1. Press **Check my home network**. If no port can be opened, the block **Without an open port: through a meeting point** appears below the answer.
+2. Press **Check this way**. The app asks the meeting point `realm.hy2.io` and the servers `stun.cloudflare.com` and `stun.nextcloud.com` whether your network can do it. Nothing opens yet.
+3. If it can, name the device, press **See what will change** and then **Turn on**.
+4. Scan the code in Workbench VPN. For a laptop, copy the invitation and add it in Proxy Workbench as your own key. Another VPN app fits only if it knows Hysteria 2 with a meeting point (Realms).
+5. Before you leave, connect over mobile internet and, if you can, from one more network.
+
+Good to know:
+
+- If the address of your home changes, the phone and the laptop find it by themselves, usually within two minutes. The codes stay the same.
+- The meeting point learns the addresses of both sides and when they connect. The two `stun` servers, which tell a network its own address, learn them too.
+- `realm.hy2.io` belongs to the authors of Hysteria. It is free and promises nothing, so it may stop at any time. It accepts two homes at most from one address, and a provider can keep many homes behind one.
+- Both networks have to let UDP through. A network that uses a new port for every connection, as some mobile providers do, usually cannot be met. Two such networks never meet. The app says so and does not turn the exit on.
+- The code of a removed device does not let it in any more, but the device can still ask the meeting point for the address of your home. To end that too, remove all devices and add the others again: the home gets a new name there.
+
+**A meeting point of your own.** The public one is enough to begin with. If you have a server with a domain name and a certificate, you can run the [free program of the authors of Hysteria](https://github.com/apernet/hysteria-realm-server) there:
+
+```sh
+./hysteria-realm-server --listen :8443 --token YOUR_LONG_KEY --cert cert.pem --key key.pem
+```
+
+Then open **I have a meeting point of my own** in the same block and enter `YOUR_DOMAIN:8443` and the key. It works only over HTTPS. The key goes into every code, so do not use one that opens anything else.
+
+**The home does not answer on the way.** Open **Internet → All ways and settings → Family and friends → A home that does not answer**, choose the home and press **Find out why**. The app tells apart a home that is off, a network without UDP, a network that cannot meet your home and a meeting point that does not answer. It also notices when you are still behind the router of your home: many routers let no such connection through, so turn off Wi-Fi and use mobile internet.
+
+### If you have chosen to hide your address
+
+With **Always hide my address** or double protection on, the app asks before it opens the exit and names who will see the address of your home. Choose **Open anyway** or **Leave closed**. Everything else on the computer stays protected as before.
+
+Your answer is remembered for this exit, so it comes back after a power cut. If you turn the protection on later, an open exit stays open, and the window says so and lets you close it. Without an answer it stays closed after the next restart. An exit that you turned on in an earlier version opens as before until you answer.
 
 ### When the address of your home changes
 
-Your provider may give your home another address. The old codes then stop working, and the device in the list asks for a new one. That is hard to do from a trip, so set up a name that follows the address (DDNS) beforehand: many routers can do it. Enter this name in **Internet name of your home (DDNS), if you have one** before you turn the exit on.
+Your provider may give your home another address. Through a meeting point nothing has to be done. With a port on the router the old codes then stop working, and the device in the list asks for a new one. That is hard to do from a trip, so set up a name that follows the address (DDNS) beforehand: many routers can do it. Enter this name in **Internet name of your home (DDNS), if you have one** before you turn the exit on.
 
 ## Way 1: commands for WireGuard
 

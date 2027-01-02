@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from types import SimpleNamespace
 import unittest
@@ -16,14 +17,17 @@ from tests.support.offline_guard import offline_network
 from tests.network.test_system_proxy import HEALTHY, PORT, PREVIOUS, Stop
 
 
+_popen = subprocess.Popen
+
+
 class FileOperations:
     """Only the fake fields cross the process boundary. The session lock serializes access."""
 
-    def __init__(self, root, role, *, drop_write=False):
+    def __init__(self, root, role, *, drop_write=False, orphan=False):
         self.state = root / 'state'
         self.events = root / 'events'
         self.role = role
-        self.drop_write = drop_write
+        self.drop_write, self.orphan = drop_write, orphan
 
     def log(self, event):
         with self.events.open('a', encoding='ascii') as stream:
@@ -43,6 +47,11 @@ class FileOperations:
         self.log('exchange')
         if self.current() != expected:
             return False
+        if self.orphan:
+            # The change is a command of its own, like `gdbus` on GNOME. It goes on without the program that is killed now.
+            _popen([sys.executable, '-c', 'import sys, time; time.sleep(.8); open(sys.argv[1], "w").write(sys.argv[2])',
+                              str(self.state), json.dumps(asdict(replace(expected, fields=replacement)))])
+            os._exit(47)
         if not self.drop_write:
             self.save(replace(expected, fields=replacement))
         return True
@@ -67,7 +76,8 @@ def _fixture():
     role, folder, name, case = sys.argv[1:]
     root = Path(folder)
     adapter = {'macos': sp.MacOS, 'windows': sp.Windows}[name]
-    ops = FileOperations(root, role, drop_write=role == 'watch' and case == 'unverified')
+    ops = FileOperations(root, role, drop_write=role == 'watch' and case == 'unverified',
+                         orphan=role == 'parent' and case == 'orphan')
     directory = root / 'journal'
     if role == 'watch':
         from proxy_workbench.network import system_proxy_runtime as runtime
@@ -84,7 +94,7 @@ def _fixture():
         raise SystemExit(result)
 
     switch = sp.Switch(directory, adapter, ops)
-    popen, arm = subprocess.Popen, watch._arm
+    popen, arm, children = subprocess.Popen, watch._arm, []
 
     def spawn(command, **options):
         # Keep _spawn's real pipe descriptors, buffering and process flags.
@@ -92,7 +102,8 @@ def _fixture():
         # ever fall back to a real platform adapter.
         if command != [sys.executable, '-m', 'proxy_workbench.system_proxy_watch']:
             raise AssertionError('unexpected watch command')
-        return popen(_command('watch', root, adapter, case), **options)
+        children.append(popen(_command('watch', root, adapter, case), **options))
+        return children[-1]
 
     def handshake(child, record, proof):
         if case == 'proof':
@@ -105,6 +116,9 @@ def _fixture():
         (root / 'active').write_bytes(ops.state.read_bytes())
         if case == 'stop':
             return
+        if case == 'replaced':
+            children[0].kill()              # Somebody ends it while the session goes on.
+            return
         if case == 'journal':
             # Replace the session while preserving scope, port and original fields.
             record = dict(switch._load(), watch='0' * 64)
@@ -116,9 +130,17 @@ def _fixture():
         (root / 'at-exit').write_bytes(switch.journal.read_bytes())
         os._exit(47)  # No context-manager cleanup, disarm byte or normal restore.
 
+    def probe(_):
+        """Once a second. The session ends like a crash as soon as another process stands by."""
+        if case == 'replaced' and len(children) > 1 and watch.standing_by(directory):
+            (root / 'at-exit').write_bytes(switch.journal.read_bytes())
+            os._exit(47)
+        return HEALTHY
+
+    stop = SimpleNamespace(is_set=lambda: False, wait=lambda seconds: time.sleep(.05)) if case == 'replaced' else Stop()
     with patch.object(subprocess, 'Popen', spawn), patch.object(watch, '_arm', handshake):
         try:
-            switch.run(PORT, probe=lambda _: HEALTHY, stop=Stop(), confirmed=True,
+            switch.run(PORT, probe=probe, stop=stop, confirmed=True,
                        watch=watch.watch, on_active=active)
         except sp.ProxyError as exc:
             if str(exc) != 'watch_failed':
@@ -147,7 +169,7 @@ class WatchProcess(unittest.TestCase):
             time.sleep(0.02)
         self.assertTrue((root / f'exit-{watch_code}').exists(), case)
         active = root / 'active'
-        if parent_code == 48:
+        if parent_code == 48 or case == 'orphan':
             self.assertFalse(active.exists())
         else:
             self.assertEqual(sp.Snapshot(**json.loads(active.read_bytes())),
@@ -194,6 +216,89 @@ class WatchProcess(unittest.TestCase):
                 before, after, events = self.session(sp.MacOS, case, 48, 1)
                 self.assertEqual(after, before)
                 self.assertEqual(events, ['parent read'])
+
+    def test_another_one_takes_the_place_of_a_process_that_was_ended(self):
+        """Giving the settings back for that would send the browser past a connection that works."""
+        for adapter in (sp.MacOS, sp.Windows):
+            with self.subTest(adapter=adapter.name):
+                before, after, events = self.session(adapter, 'replaced', 47, 0)
+                self.assertEqual(after, before)
+                # The session itself has written once. Only the new process gives the settings back.
+                self.assertEqual([event for event in events if 'exchange' in event], ['parent exchange', 'watch exchange'])
+
+    def test_a_command_that_outlives_the_killed_program_is_put_back_too(self):
+        """Every browser of a GNOME desktop stayed on a dead port for good when the program died while it connected."""
+        for adapter in (sp.MacOS, sp.Windows):
+            with self.subTest(adapter=adapter.name):
+                before, after, events = self.session(adapter, 'orphan', 47, 0)
+                self.assertEqual(after, before)
+                self.assertEqual([event for event in events if 'exchange' in event], ['parent exchange', 'watch exchange'])
+
+    def test_a_program_that_has_written_nothing_leaves_nothing_behind(self):
+        """It was killed before the change. The record waits for a late command and is closed then."""
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        ops = FileOperations(root, 'test')
+        ops.save(sp.Snapshot('fixture', PREVIOUS[sp.MacOS], False, False, False, False))
+        switch = sp.Switch(root / 'journal', sp.MacOS, ops)
+        with switch._guard():
+            record = switch._record(ops.current(), PORT)
+            switch._save(record)
+        begun, free = time.monotonic(), Mock()
+        with patch.object(watch, 'OUTLIVES', .6):
+            self.assertEqual(watch._recover(switch, record, free), 0)
+        free.assert_called()                    # The next start of the program does not wait for a process like this one.
+        self.assertGreater(time.monotonic() - begun, .5)
+        self.assertFalse(switch.journal.exists())
+        self.assertNotIn('test exchange', ops.events.read_text(encoding='ascii'))
+        # The next start was quicker. Its own record is none of our business.
+        with switch._guard():
+            switch._save(dict(record, port=PORT + 1))
+        begun = time.monotonic()
+        self.assertEqual(watch._recover(switch, record), 1)
+        self.assertLess(time.monotonic() - begun, 3)
+
+    def test_who_stands_by_is_known_from_outside(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertFalse(watch.standing_by(folder))             # There has never been one.
+            with watch.exclusive_lock(Path(folder) / watch.WATCHES):
+                self.assertTrue(watch.standing_by(folder))
+            self.assertFalse(watch.standing_by(folder))             # It was killed, or the power was cut.
+
+    def test_a_process_that_never_stays_ends_the_session(self):
+        alive, dead = Mock(), Mock()
+        alive.poll.return_value, dead.poll.return_value = None, -9
+        answers = [alive, dead, OSError(), dead]
+        with (patch.object(watch, '_spawn', side_effect=answers) as spawn, patch.object(watch, '_arm'),
+              patch.object(watch.Standby, 'TRIES', 3), watch.watch({}, b'') as check):
+            check()
+            self.assertEqual(spawn.call_count, 1)
+            alive.poll.return_value = -9
+            with self.assertRaisesRegex(sp.ProxyError, '^watch_failed$'):
+                for _ in range(200):
+                    check()
+                    time.sleep(.01)
+            self.assertEqual(spawn.call_count, 4)
+        self.assertTrue(alive.stdout.close.called and dead.stdout.close.called)
+
+    def test_the_end_of_the_session_does_not_wait_for_a_process_that_is_still_starting(self):
+        first, second, hold = Mock(), Mock(), threading.Event()
+        first.poll.return_value = second.poll.return_value = None
+        second.kill.side_effect = second.stdin.close.side_effect = hold.set
+
+        def arm(child, *_):
+            if child is second and (hold.wait(20) or True):
+                raise sp.ProxyError('watch_failed')
+        with patch.object(watch, '_spawn', side_effect=[first, second]), patch.object(watch, '_arm', arm):
+            with watch.watch({}, b'') as check:
+                first.poll.return_value = -9
+                check()
+                for _ in range(200):
+                    if second.stdin.close.called or threading.active_count() > 1:
+                        break
+                    time.sleep(.01)
+                begun = time.monotonic()
+            self.assertLess(time.monotonic() - begun, 5)
+        second.stdout.close.assert_called()
 
     def test_stuck_startup_is_reaped_without_entering_session(self):
         child = Mock()

@@ -30,7 +30,7 @@ Free public servers can slow down or disconnect mid-call. For work calls or long
 
 ## If it did not work
 
-- Choppy audio or video. Pick a closer country, press **Another server** in a **Speed and cleanliness** check card (or **Try another server** inside the country list for a free server), and turn off HD video during the call.
+- Choppy audio or video. Pick a closer country, press **Another server** in a **Speed and cleanliness** check card (or inside the country list for a free server), and turn off HD video during the call.
 - Zoom shows a network error. Confirm **Entire computer** is turned on. On work or school networks, strict firewalls may block UDP entirely.
 
 Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

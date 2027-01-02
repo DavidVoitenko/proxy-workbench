@@ -273,7 +273,8 @@ class StopAndContinueTests(unittest.TestCase):
     def test_the_same_command_continues_a_stopped_scan(self):
         # A stopped run left its job ``running``; every later run was refused
         # with E_CONFLICT_BUSY ("Error: Busy") and nothing could continue it.
-        world = _World(self, 10, delay=0.04)
+        # The stop file is looked at every quarter of a second, so the rounds must last longer than that.
+        world = _World(self, 10, delay=0.2)
         with tempfile.TemporaryDirectory() as tmp:
             data = Path(tmp)
             dead = sorted({_closed_port() for _ in range(4)})
@@ -415,6 +416,14 @@ class ExportAndOptionTests(unittest.TestCase):
         rows = [{'proxy': 'http://203.0.113.7:8080'}, {'proxy': 'socks5://203.0.113.7:8080'},
                 {'proxy': 'socks5://[2001:db8::1]:1080'}, {'proxy': 'http://[2001:db8::1]:1080'}]
         self.assertEqual(exportsvc.render_hostport(rows), '203.0.113.7:8080\n[2001:db8::1]:1080\n')
+
+    def test_a_country_left_out_without_the_database_says_what_is_missing(self):
+        for option in ('--country', '--country-exclude'):
+            with self.subTest(option=option), tempfile.TemporaryDirectory() as tmp:
+                data = Path(tmp)
+                _collect(self, data, ['http://127.0.0.1:9'])
+                _, out = _cli(_scan_args(data, '--geoip-db', str(data / 'none.csv.gz'), '--prefilter', '0', option, 'DE'))
+                self.assertIn('update-geoip', out)
 
     def test_a_speed_test_smaller_than_the_minimum_sample_is_refused(self):
         with tempfile.TemporaryDirectory() as tmp, self.assertRaises(SystemExit):

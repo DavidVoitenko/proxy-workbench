@@ -12,6 +12,7 @@ from __future__ import annotations
 import asyncio
 from contextlib import suppress
 from email.utils import parsedate_to_datetime
+import ipaddress
 import os
 import socket
 import ssl
@@ -21,7 +22,7 @@ import time
 
 from ..ways import stun
 from ..nodes.model import UnblockError
-from . import loss as service_loss
+from . import loss as service_loss, purpose as service_purpose, test_call as service_test_call  # noqa: F401  (its job)
 from .jobs import action, blocking, job
 
 
@@ -59,11 +60,17 @@ def _exactly(stream, size):
     return data
 
 
-def _relay(stream):
-    """Ask the local port for a relay of datagrams by RFC 1928 and return its address."""
-    stream.sendall(b'\5\1\0')
-    if _exactly(stream, 2) != b'\5\0':
+def _relay(stream, login=None):
+    """Ask the local port for a relay of datagrams by RFC 1928 and return its address. `login` is RFC 1929."""
+    stream.sendall(b'\5\2\0\2' if login else b'\5\1\0')
+    version, method = _exactly(stream, 2)
+    if version != 5 or method not in ((0, 2) if login else (0,)):
         raise OSError('login')
+    if method:                          # A port without a password asks for none, also when one is offered.
+        user, password = (item.encode() for item in login)
+        stream.sendall(b'\1' + bytes([len(user)]) + user + bytes([len(password)]) + password)
+        if _exactly(stream, 2)[1]:
+            raise OSError('login')
     stream.sendall(b'\5\3\0\1' + bytes(6))
     _, code, _, kind = _exactly(stream, 4)
     if code or kind not in (1, 4):
@@ -72,6 +79,18 @@ def _relay(stream):
     port, = struct.unpack('!H', _exactly(stream, 2))
     address = socket.inet_ntop(socket.AF_INET if kind == 1 else socket.AF_INET6, host)
     return ('127.0.0.1' if address in ('0.0.0.0', '::') else address), port
+
+
+def _udp_frame(host, port, payload):
+    """A datagram for the local port: where it goes, by address or by name, and what is inside."""
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        name = host.encode('ascii')
+        where = b'\3' + bytes([len(name)]) + name
+    else:
+        where = (b'\1' if address.version == 4 else b'\4') + address.packed
+    return b'\0\0\0' + where + struct.pack('!H', port) + payload
 
 
 def _payload(packet):
@@ -193,6 +212,7 @@ class Truth:
         self.calls, self.calls_loss, self.other_vpn, self.partly = None, None, False, False
         self._seen, self._since, self._task, self._rounds, self._tries = None, 0.0, None, [], [0.0]
         self._passes, self._loss, self._looked, self._quiet_since = {}, {}, 0.0, None
+        self.chosen, self._trials = service_purpose.Chosen(), {}        # See `purpose` and `test_call`.
 
     def view(self):
         connection = self._service.connection
@@ -204,6 +224,8 @@ class Truth:
             calls={True: 'pass', False: 'blocked'}.get(self.calls, 'unknown' if not self._rounds else None)
             if asks else None,
             calls_loss=self._loss_view() if asks else None,
+            test_call=self._trials.get(self._seen) if asks else None,
+            purpose=service_purpose.view(self._service, self.chosen), faster=service_purpose.faster_view(self._service),
             address=None if not live or hidden else 'checking' if age < PATIENCE else 'unknown',
             other_vpn=live and self.other_vpn,
             partly=live and self.partly and self._service.options()['device'],
@@ -252,6 +274,7 @@ class Truth:
             self._tries = [now + pause for pause in (0, 5, 20)]
         if connection.settings['device']:
             self.partly = False
+        self.chosen.tick(self._service)
         if connection.starting or connection.door or self._task is not None and not self._task.done():
             return
         ident = seen[0]
@@ -315,6 +338,11 @@ class Truth:
         self._loss[seen] = stats, time.monotonic() + _KNOWN
         while len(self._loss) > 200:
             del self._loss[next(iter(self._loss))]
+
+    def record_trial(self, seen, found):
+        self._trials[seen] = found
+        while len(self._trials) > 50:
+            del self._trials[next(iter(self._trials))]
 
     def _loss_view(self):
         if type(self.calls_loss) is not dict or not self.calls_loss.get('ok'):
