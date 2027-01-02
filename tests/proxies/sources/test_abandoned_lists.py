@@ -17,6 +17,7 @@ from types import SimpleNamespace
 import unittest
 from unittest import mock
 
+from proxy_workbench.base import maintenance
 from proxy_workbench.proxies.checks import engine
 from proxy_workbench.proxies.sources import abandoned, management, provenance
 from proxy_workbench.web.sources import SourceCatalogMixin
@@ -215,6 +216,13 @@ class FreshnessTests(unittest.TestCase):
             self.assertNotIn('one', abandoned.load_local_state(self.data))
             db.execute('INSERT INTO source_observation(source_id,body_sha256) VALUES (?,?)', ('one', 'c' * 64))
             self.assertNotIn('one', abandoned.db_change_fallback(db))
+
+    def test_clearing_the_results_clears_the_memory_of_the_lists(self):
+        abandoned.record_change(self.data, 'one', values=[ADDRESS], delivered=True, now=START)
+        (self.data / abandoned.DATES_FILE).write_text('{}')
+        (self.data / 'denylist.txt').write_text('')
+        maintenance.clear_runtime(self.data)
+        self.assertEqual([path.name for path in self.data.iterdir()], ['denylist.txt'])
 
     def test_two_threads_lose_no_source(self):
         names = [f's{i}' for i in range(24)]

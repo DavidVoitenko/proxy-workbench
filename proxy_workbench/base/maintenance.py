@@ -16,6 +16,8 @@ RUNTIME_FILES = (
     "proxies.sqlite3-wal",
     "proxies.sqlite3-shm",
     "sources-report.json",
+    "source-freshness.json",
+    "proxy-lists.json",
     "last-profile.txt",
     "gui-targets.json",
     "gui-sources.json",

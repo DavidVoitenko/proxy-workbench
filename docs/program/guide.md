@@ -704,6 +704,7 @@ An installed program **never** writes into its own folder: `.app` bundles and `P
 | `data/personal.sqlite3` | addresses and metadata for persistent entries in **My proxies** |
 | `data/exports/` | `proxies.txt`, `ranked.csv`, `ranked.json`, `http.txt`, `https.txt`, `socks4.txt`, `socks5.txt`, `hostport.txt`, `proxychains.txt`, `proxy.pac`, `clash.yaml`, `status.json` |
 | `data/sources-report.json` | per-source rows, rejects and errors |
+| `data/source-freshness.json`, `data/proxy-lists.json` | the days when proxy lists last changed, without addresses |
 | `data/geoip/dbip-country-lite.csv.gz` | optional offline country database |
 | `data/denylist.txt` | your IP / CIDR / proxy rules (`#` comments allowed) |
 | `data/gui-settings.json` | GUI settings |
