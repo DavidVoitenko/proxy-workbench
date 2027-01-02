@@ -12354,6 +12354,7 @@ export default {
     'workspace.unblock.homegw.numMask': "Маска подсети",
     'workspace.unblock.homegw.numGateway': "Шлюз",
     'workspace.unblock.homegw.numDns': "DNS",
+    'workspace.unblock.homegw.firewall': "Устройство не появляется? Если компьютер спрашивал про входящие подключения, разрешите их.",
     'workspace.unblock.homegw.lasts': "Пока компьютер спит, выключен или Proxy Workbench закрыт, интернета на устройстве нет.",
     'workspace.unblock.homegw.stop': "Вернуть всё как было",
     'workspace.unblock.homegw.after': "На компьютере всё как раньше. Теперь верните на устройстве IP-адрес и DNS на «Автоматически», иначе оно останется без интернета.",

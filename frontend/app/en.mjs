@@ -12354,6 +12354,7 @@ export default {
     'workspace.unblock.homegw.numMask': "Subnet mask",
     'workspace.unblock.homegw.numGateway': "Gateway",
     'workspace.unblock.homegw.numDns': "DNS",
+    'workspace.unblock.homegw.firewall': "Nobody comes? If this computer has asked about incoming connections, allow them.",
     'workspace.unblock.homegw.lasts': "While this computer sleeps, is off or has no Proxy Workbench running, the device has no internet.",
     'workspace.unblock.homegw.stop': "Put everything back",
     'workspace.unblock.homegw.after': "This computer is as before. Now set the IP address and DNS on the device back to automatic, or it stays without internet.",

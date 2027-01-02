@@ -27033,7 +27033,7 @@ html[data-theme="light"] #page-unblock #ob-game .ob-facts dd[data-tone="bad"] { 
 #page-unblock .ob-homegw-state { font-weight: 650; color: var(--pw-accent); white-space: pre-line; }
 #page-unblock .ob-homegw-state.ob-homegw-waits { color: var(--ink); }
 #ob-homegw-numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 16px 34px; width: 100%; }
-#ob-homegw-numbers dd { font-size: clamp(26px, 7.2vw, 36px); white-space: pre-line; }
+#page-unblock #ob-homegw-numbers dd { font-size: clamp(26px, 7.2vw, 36px); font-weight: 680; line-height: 1.2; white-space: pre-line; }
 /* A kit from a USB stick: is it real, fresh and for these systems */
 /* Pause, the server from before and the icon next to the clock */
 

@@ -472,12 +472,17 @@ def check_pages(authority, neighbours, before):
         whole.powershell('Stop-Service -Name W3SVC, WAS, W3LOGSVC, IISADMIN -Force -ErrorAction SilentlyContinue; '
                          'net stop http /y 2>&1 | Out-Null')
         say(f'after they have ended: {discovery.check_ports_free(second.OWN)}')
+        before.update(observe())
     with Watcher() as watcher:
         child = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
         try:
             require(child.stdout.readline().strip() == b'open', 'pages_did_not_open')
             named = second.Device(neighbours, second.NAMED, second.OWN)
             other = second.Device(neighbours, second.OTHER, second.OWN)
+            if sys.platform == 'win32' and named.find(SERVICE, 3) is None:
+                say('the firewall of Windows keeps the device out until a person allows incoming connections')
+                whole.powershell(f"New-NetFirewallRule -DisplayName '{LABEL}' -Direction Inbound -Action Allow "
+                                 f"-Program '{Path(sys.executable).resolve()}' | Out-Null")
             require(named.find(SERVICE) == second.OWN, 'pages_dns')
             require(named.page(SERVICE, second.OWN) == ANSWER, 'pages_http')
             require(named.find(SERVICE) == second.OWN, 'pages_dns')
@@ -491,6 +496,8 @@ def check_pages(authority, neighbours, before):
             child.stdout.close()
             child.stdin.close()
             exit_.shutdown()
+            if sys.platform == 'win32':
+                whole.powershell(f"Remove-NetFirewallRule -DisplayName '{LABEL}' -ErrorAction SilentlyContinue")
     require(exit_.pages == [(SERVICE, 80), (SERVICE, 443)], 'pages_another_way', str(exit_.pages))
     require(not left, 'packets_past_the_pages', '\n'.join(left[:20]))
     restored(before, 'not_restored_after_pages')

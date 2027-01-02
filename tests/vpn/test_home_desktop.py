@@ -192,6 +192,16 @@ class Serving(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await asyncio.wait_for(reader.readexactly(len(head)), 5), head)
         self.assertEqual(self.requests, [(SITE, 80)])
         self.assertEqual(self.gateway.night.view()['rows'], [])
+        self.assertEqual(list(self.gateway.seen), [LOOP])
+
+    async def test_a_question_for_a_name_is_not_yet_a_way_through_the_vpn(self):
+        await self.open()
+        await self.udp()
+        reader, writer = await self.tcp(80)
+        with mock.patch.object(asyncio, 'open_connection', side_effect=ConnectionRefusedError):
+            writer.write(b'GET / HTTP/1.1\r\nHost: video.example\r\n\r\n')
+            self.assertEqual(await asyncio.wait_for(reader.read(), 5), b'')
+        self.assertEqual(self.gateway.seen, {})
 
     async def test_exit_loss_never_dials_the_site_or_the_router(self):
         await self.open()

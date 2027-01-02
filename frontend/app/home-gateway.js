@@ -146,6 +146,8 @@ function createHomeGateway(kit) {
       const first = rows[0] || {}, waits = now.reason || (now.open ? '' : 'vpn_needed');
       write(el('homegw-state'), waits ? label('homegw.wait.' + (WAITS.includes(waits) ? waits : 'failed'))
         : rows.length < 2 ? ago(first.seen) : rows.map(row => row.address + ': ' + ago(row.seen)).join('\n'));
+      // Only here the devices knock at a program, and the firewall of this computer may ask about it.
+      el('homegw-firewall').hidden = now.mode !== 'web' || rows.some(row => row.seen != null);
       el('homegw-state').classList.toggle('ob-homegw-waits', Boolean(waits));
       write(el('homegw-n-address'), rows.map(row => row.address).join('\n'));
       for (const name of ['mask', 'gateway', 'dns']) write(el('homegw-n-' + name), first[name] || '');

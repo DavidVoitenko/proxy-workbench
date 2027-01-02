@@ -12375,6 +12375,7 @@ const messages = {
     'workspace.unblock.homegw.numMask': "Subnet mask",
     'workspace.unblock.homegw.numGateway': "Gateway",
     'workspace.unblock.homegw.numDns': "DNS",
+    'workspace.unblock.homegw.firewall': "Nobody comes? If this computer has asked about incoming connections, allow them.",
     'workspace.unblock.homegw.lasts': "While this computer sleeps, is off or has no Proxy Workbench running, the device has no internet.",
     'workspace.unblock.homegw.stop': "Put everything back",
     'workspace.unblock.homegw.after': "This computer is as before. Now set the IP address and DNS on the device back to automatic, or it stays without internet.",
@@ -24766,6 +24767,7 @@ const messages = {
     'workspace.unblock.homegw.numMask': "Маска подсети",
     'workspace.unblock.homegw.numGateway': "Шлюз",
     'workspace.unblock.homegw.numDns': "DNS",
+    'workspace.unblock.homegw.firewall': "Устройство не появляется? Если компьютер спрашивал про входящие подключения, разрешите их.",
     'workspace.unblock.homegw.lasts': "Пока компьютер спит, выключен или Proxy Workbench закрыт, интернета на устройстве нет.",
     'workspace.unblock.homegw.stop': "Вернуть всё как было",
     'workspace.unblock.homegw.after': "На компьютере всё как раньше. Теперь верните на устройстве IP-адрес и DNS на «Автоматически», иначе оно останется без интернета.",
@@ -32665,6 +32667,8 @@ function createHomeGateway(kit) {
       const first = rows[0] || {}, waits = now.reason || (now.open ? '' : 'vpn_needed');
       write(el('homegw-state'), waits ? label('homegw.wait.' + (WAITS.includes(waits) ? waits : 'failed'))
         : rows.length < 2 ? ago(first.seen) : rows.map(row => row.address + ': ' + ago(row.seen)).join('\n'));
+      // Only here the devices knock at a program, and the firewall of this computer may ask about it.
+      el('homegw-firewall').hidden = now.mode !== 'web' || rows.some(row => row.seen != null);
       el('homegw-state').classList.toggle('ob-homegw-waits', Boolean(waits));
       write(el('homegw-n-address'), rows.map(row => row.address).join('\n'));
       for (const name of ['mask', 'gateway', 'dns']) write(el('homegw-n-' + name), first[name] || '');
