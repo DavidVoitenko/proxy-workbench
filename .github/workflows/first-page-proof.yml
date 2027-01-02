@@ -63,9 +63,35 @@ jobs:
           PROXY_WORKBENCH_TEST_CHROME: "1"
           NO_PROXY: "127.0.0.1,localhost"
         run: python -m unittest -v tests.unblock.servers.test_usual_ui tests.unblock.servers.test_session_end_ui tests.unblock.service.test_usual tests.unblock.service.test_ended
-      - name: The whole page Internet
-        if: ${{ !cancelled() && matrix.browser == 'chrome' && matrix.os == 'ubuntu-latest' }}
+
+  page:
+    name: The page Internet, part ${{ matrix.part }}
+    if: github.repository == 'DavidVoitenko/proxy-workbench' && !cancelled()
+    needs: browsers
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {part: 1, tests: "-k Desktop.test_a -k Desktop.test_c -k Source tests.unblock.servers.test_unblock_ui"}
+          - {part: 2, tests: "-k Desktop.test_d -k Desktop.test_e -k Desktop.test_f -k Desktop.test_g -k Desktop.test_h -k Desktop.test_i -k Desktop.test_l -k Desktop.test_m -k Desktop.test_n -k Desktop.test_o -k Desktop.test_p tests.unblock.servers.test_unblock_ui"}
+          - {part: 3, tests: "-k Desktop.test_q -k Desktop.test_r -k Desktop.test_s -k Desktop.test_t -k Desktop.test_u -k Desktop.test_w -k Desktop.test_y tests.unblock.servers.test_unblock_ui"}
+          - {part: 4, tests: "tests.web.test_screens_together tests.unblock.servers.test_desk_controls_ui tests.project.test_simple_view_browser tests.web.test_all_tools tests.web.test_first_run_and_help tests.web.test_quick_start_browser tests.web.test_self_update_page tests.web.test_state_stream_recovery tests.web.test_light_start tests.web.test_error_help_browser150 tests.web.test_ux_audit"}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install pinned dependencies
+        run: |
+          python -m pip install --only-binary=:all: --requirement requirements.txt playwright==1.66.0
+      - name: Every test of this part
         env:
           PROXY_WORKBENCH_TEST_CHROME: "1"
           NO_PROXY: "127.0.0.1,localhost"
-        run: python -m unittest tests.web.test_screens_together tests.unblock.servers.test_unblock_ui tests.unblock.servers.test_desk_controls_ui tests.project.test_simple_view_browser tests.web.test_all_tools tests.web.test_first_run_and_help tests.web.test_quick_start_browser tests.web.test_self_update_page tests.web.test_state_stream_recovery tests.web.test_light_start tests.web.test_first_page
+        run: python -m unittest -v ${{ matrix.tests }}
