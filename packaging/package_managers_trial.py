@@ -18,6 +18,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -49,7 +50,7 @@ def command(*argv, seconds=600, env=None, check=True):
                                   stderr=subprocess.STDOUT, timeout=seconds, env=env, check=False)
         finally:
             output.seek(0)
-            said = output.read().decode('utf-8', 'replace')
+            said = re.sub(r'(?m)^[ \t]*[-\\|/]?[ \t]*\r?\n|[^\n]*\r(?!\n)', '', output.read().decode('utf-8', 'replace'))
             print(f'$ {" ".join(map(str, argv[:3]))}\n{said[-1200:]}', flush=True)
     require(not check or done.returncode == 0, f'{Path(str(argv[0])).name} {argv[1]}: code {done.returncode}\n{said[-1500:]}')
     return said
@@ -88,6 +89,39 @@ def opens(program, home):
             process.wait(20)
 
 
+def winget_log():
+    """What WinGet has written down and what is on the screen, for a machine that nobody can look at later."""
+    from contextlib import suppress
+    logs = Path(os.environ['LOCALAPPDATA']) / 'Packages' / 'Microsoft.DesktopAppInstaller_8wekyb3d8bbwe' / 'LocalState' / 'DiagOutputDir'
+    found = sorted(logs.glob('*.log'), key=lambda path: path.stat().st_mtime) if logs.is_dir() else []
+    if found:
+        print('\n'.join(found[-1].read_text(encoding='utf-8', errors='replace').splitlines()[-40:]), flush=True)
+    with suppress(OSError, ImportError):
+        from PIL import ImageGrab
+        ImageGrab.grab(all_screens=True).save(Path(os.environ['RUNNER_TEMP']) / 'winget.png')
+
+
+def winget_install_from(manifests):
+    """Windows asks before it starts a downloaded program without a signature, and nobody is here to answer.
+
+    The second try starts it as after a yes. Returns whether that was needed.
+    """
+    words = ('winget.exe', 'install', '--manifest', manifests, '--silent', '--disable-interactivity', '--skip-dependencies')
+    try:
+        command(*words, seconds=240)
+        return False
+    except subprocess.TimeoutExpired:
+        winget_log()
+        for name in ('winget.exe', 'AppInstallerCLI.exe', 'WindowsPackageManagerServer.exe'):
+            subprocess.run(['taskkill.exe', '/F', '/IM', name, '/T'], capture_output=True, timeout=30)
+    try:
+        command(*words, seconds=240, env=dict(os.environ, SEE_MASK_NOZONECHECKS='1'))
+    except subprocess.TimeoutExpired:
+        winget_log()
+        raise
+    return True
+
+
 def by_winget(tag, folder, work):
     version = tag[1:]
     setup = confirmed(tag, SETUP.format(version), folder)
@@ -102,7 +136,7 @@ def by_winget(tag, folder, work):
     command('winget.exe', 'settings', '--enable', 'LocalManifestFiles')
     product = facts['product_code']
     require(winget_install.registration(product) is None, 'The program is installed here already')
-    command('winget.exe', 'install', '--manifest', manifests, '--silent', '--disable-interactivity')
+    asked = winget_install_from(manifests)
     found = winget_install.registration(product)
     require(found and found[0] == version, f'WinGet has installed {found}')
     app = found[1]
@@ -120,7 +154,7 @@ def by_winget(tag, folder, work):
     while app.exists() and time.monotonic() < end:
         time.sleep(1)
     require(winget_install.registration(product) is None and not app.exists(), 'WinGet has left something behind')
-    return dict(validated=True, installed=version, started=True, removed_by=by)
+    return dict(validated=True, installed=version, started=True, removed_by=by, asked_by_windows=asked)
 
 
 def by_scoop(tag, folder, work):
