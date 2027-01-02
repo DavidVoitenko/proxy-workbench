@@ -9344,7 +9344,7 @@ const messages = {
     'workspace.unblock.nearby.type.media': "media player",
     'workspace.unblock.nearby.type.home': "smart home",
     'workspace.unblock.nearby.type.other': "other device",
-    'workspace.unblock.nearby.blocker.vpn_routes': "In normal whole-computer VPN mode, other apps' multicast and local IPv6 discovery still go into the VPN. Press the fix button to open local routes for this connection.",
+    'workspace.unblock.nearby.blocker.vpn_routes': "In the usual mode some programs look for devices through the VPN and find none, and local IPv6 goes there too. If a program does not see your device, press the repair button: local routes open until you disconnect.",
     'workspace.unblock.nearby.blocker.router_unknown': "This router could not be identified, so temporary home rules are not offered here.",
     'workspace.unblock.nearby.blocker.firewall': "The system firewall or local network permission blocked the request.",
     'workspace.unblock.nearby.blocker.lan_isolation': "Local routes are already open. Guest Wi-Fi, client isolation, a different Wi-Fi band/subnet, or system local network permission may still hide devices.",
@@ -12412,7 +12412,6 @@ const messages = {
     'workspace.unblock.homegw.issue.failed': "The system has refused the settings, and everything is as before. Try again, and if it repeats, write to us.",
     'workspace.unblock.printer.title': "Printer at home",
     'workspace.unblock.printer.closed': "Local access is closed, so this computer does not reach it. Press to open it",
-    'workspace.unblock.printer.search': "May not be found while the VPN is on for the whole computer. Press to check",
   },
   ru: {
     // The page with all tools
@@ -21739,7 +21738,7 @@ const messages = {
     'workspace.unblock.nearby.type.media': "проигрыватель",
     'workspace.unblock.nearby.type.home': "умный дом",
     'workspace.unblock.nearby.type.other': "другое устройство",
-    'workspace.unblock.nearby.blocker.vpn_routes': "В обычном режиме VPN для всего компьютера поиск устройств и местный IPv6 в других программах уходят в VPN. Нажмите кнопку исправления, чтобы открыть местные маршруты до отключения.",
+    'workspace.unblock.nearby.blocker.vpn_routes': "В обычном режиме часть программ ищет устройства через VPN и никого не находит, туда же уходит и местный IPv6. Если программа не видит устройство, нажмите кнопку исправления: местные маршруты откроются до отключения.",
     'workspace.unblock.nearby.blocker.router_unknown': "Не удалось определить роутер этой сети, поэтому временные домашние правила здесь не предлагаются.",
     'workspace.unblock.nearby.blocker.firewall': "Брандмауэр или разрешение системы на доступ к местной сети заблокировали запрос.",
     'workspace.unblock.nearby.blocker.lan_isolation': "Местные маршруты уже открыты. Устройства могут скрывать гостевой Wi-Fi, разделение клиентов на роутере, другая подсеть или запрет системы на доступ к местной сети.",
@@ -24807,7 +24806,6 @@ const messages = {
     'workspace.unblock.homegw.issue.failed': "Система не приняла настройки, всё осталось как было. Попробуйте ещё раз, а если повторится, напишите нам.",
     'workspace.unblock.printer.title': "Принтер дома",
     'workspace.unblock.printer.closed': "Местный доступ закрыт, поэтому компьютер до него не достаёт. Нажмите, чтобы открыть",
-    'workspace.unblock.printer.search': "Может не находиться, пока VPN включён для всего компьютера. Нажмите, чтобы проверить",
   }
 };
 
@@ -32513,19 +32511,19 @@ function createHealthPage(kit) {
 function createPurposePage(kit) {
   return {render() {}};
 }
-// One tile on the page "Internet": this computer prints on something at home, and our own rules keep the two apart.
-// `home-gateway.js` makes it with the `kit` of `unblock.js`. It appears only then, and a press leads to the card that helps.
+// One tile on the page "Internet": this computer prints on something at home, and the local access was closed once and
+// forgotten. `home-gateway.js` makes it with the `kit` of `unblock.js`. A press leads to the card that opens the access again.
 function createHomePrinter(kit) {
-  const {el, label, write, act, session, opened} = kit;
-  let why = '', asked = '', looking = false, visited = false;
+  const {el, act, session, opened} = kit;
+  let away = false, asked = '', looking = false, visited = false;
   el('tile-asking').after(el('home-printer'));
 
   async function look(mark) {
     looking = true;
     try {
-      why = (await act('nearby.status')).printer || '';
+      away = (await act('nearby.status')).printer === true;
       asked = mark;
-    } catch { why = ''; } finally { looking = false; }
+    } catch { away = false; } finally { looking = false; }
     render();
   }
   function render() {
@@ -32537,17 +32535,12 @@ function createHomePrinter(kit) {
     }
     const mark = whole ? String(now.since) : '';
     if (!whole) {
-      why = '';
+      away = false;
       asked = '';
     } else if (asked !== mark && !looking) look(mark);
-    el('home-printer').hidden = !why;
-    if (why) write(el('home-printer-text'), label('printer.' + why));
+    el('home-printer').hidden = !away;
   }
-  el('home-printer').addEventListener('click', () => {
-    // The card only reads when it opens. This press is the one that it waits for, and it says so before.
-    if (why === 'search') setTimeout(() => el('nearby-check').click());
-  });
-  return {render, language: render};
+  return {render};
 }
 // A TV or a console goes online through this computer. `kit` is described in `unblock.js`, where the cards are made.
 {

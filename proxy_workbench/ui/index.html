@@ -2545,11 +2545,11 @@
     <div hidden data-ob-part="health"></div>
     <!-- What the VPN is for, and a test call. The script of the same name puts it into its place on the page "Internet". -->
     <div hidden data-ob-part="purpose"></div>
-    <!-- A printer at home that our own rules keep away. `home-printer.js` puts it among the tiles of the page "Internet". -->
+    <!-- A printer at home while the local access is closed. `home-printer.js` puts it among the tiles of the page "Internet". -->
     <div hidden data-ob-part="home-printer">
       <button type="button" class="ob-glass" id="ob-home-printer" data-ob-open="nearby" hidden>
         <span class="ob-chip ob-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3.5h10V8M7 17H4.5A1.5 1.5 0 0 1 3 15.5v-5A2.5 2.5 0 0 1 5.5 8h13a2.5 2.5 0 0 1 2.5 2.5v5a1.5 1.5 0 0 1-1.5 1.5H17M7 14h10v6.5H7zM17.5 11h.01"/></svg></span>
-        <span class="ob-tile-text"><b data-i18n="workspace.unblock.printer.title">Printer at home</b><small id="ob-home-printer-text"></small></span>
+        <span class="ob-tile-text"><b data-i18n="workspace.unblock.printer.title">Printer at home</b><small data-i18n="workspace.unblock.printer.closed">Local access is closed, so this computer does not reach it. Press to open it</small></span>
       </button>
     </div>
     <!-- A TV or a console goes online through this computer. The script of the same name puts the two parts among the ways for a television. -->

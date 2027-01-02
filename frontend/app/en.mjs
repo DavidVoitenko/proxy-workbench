@@ -9323,7 +9323,7 @@ export default {
     'workspace.unblock.nearby.type.media': "media player",
     'workspace.unblock.nearby.type.home': "smart home",
     'workspace.unblock.nearby.type.other': "other device",
-    'workspace.unblock.nearby.blocker.vpn_routes': "In normal whole-computer VPN mode, other apps' multicast and local IPv6 discovery still go into the VPN. Press the fix button to open local routes for this connection.",
+    'workspace.unblock.nearby.blocker.vpn_routes': "In the usual mode some programs look for devices through the VPN and find none, and local IPv6 goes there too. If a program does not see your device, press the repair button: local routes open until you disconnect.",
     'workspace.unblock.nearby.blocker.router_unknown': "This router could not be identified, so temporary home rules are not offered here.",
     'workspace.unblock.nearby.blocker.firewall': "The system firewall or local network permission blocked the request.",
     'workspace.unblock.nearby.blocker.lan_isolation': "Local routes are already open. Guest Wi-Fi, client isolation, a different Wi-Fi band/subnet, or system local network permission may still hide devices.",
@@ -12391,5 +12391,4 @@ export default {
     'workspace.unblock.homegw.issue.failed': "The system has refused the settings, and everything is as before. Try again, and if it repeats, write to us.",
     'workspace.unblock.printer.title': "Printer at home",
     'workspace.unblock.printer.closed': "Local access is closed, so this computer does not reach it. Press to open it",
-    'workspace.unblock.printer.search': "May not be found while the VPN is on for the whole computer. Press to check",
   };

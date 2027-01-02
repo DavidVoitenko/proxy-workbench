@@ -144,40 +144,31 @@ class HomeGatewayPage(unittest.TestCase):
         self.assertIsNone(self.text('homegw-form'))
         self.assertTrue(self.page.locator('#ob-homegw-guide').get_attribute('href').endswith('/start/home-gateway.html'))
 
-    def test_a_printer_at_home_has_one_tile_while_our_rules_keep_it_away(self):
-        said = dict(ok=True, mode='normal', printer='')
+    def test_a_printer_at_home_has_one_tile_while_the_local_access_is_closed(self):
+        said = dict(ok=True, mode='normal', printer=False)
         self.stub.replies['nearby.status'] = lambda body: dict(said)
-        self.stub.replies['nearby.check'] = lambda body: dict(ok=True, reason='found', count=1, kinds=['printer'],
-                                                              blockers=['vpn_routes'], can_fix=True, confirm='c')
-        self.stub.replies['nearby.change'] = lambda body: said.update(mode=body['choice'], printer='') or dict(ok=True, reason=body['choice'])
+        self.stub.replies['nearby.change'] = lambda body: said.update(mode=body['choice'], printer=False) or dict(ok=True, reason=body['choice'])
         tile = self.page.locator('#ob-home-printer')
         truth.TruthPage.show(self, 'printer', session=dict(device=False))
         self.page.wait_for_timeout(2500)
         self.assertNotIn('nearby.status', self.stub.actions())              # Without the whole computer nobody asks.
         truth.TruthPage.show(self, 'printer', session=dict(device=True, since=5))
-        self.until("document.querySelector('#ob-home-printer')")
         self.sent('nearby.status')
+        self.page.wait_for_timeout(300)
         self.assertTrue(tile.is_hidden())
-        said['printer'] = 'search'
+        said.update(mode='closed', printer=True)
         truth.TruthPage.show(self, 'printer', session=dict(device=True, since=6))
-        tile.wait_for(state='visible')
-        self.assertIn('May not be found', tile.inner_text())
-        self.assertNotIn('nearby.check', self.stub.actions())
-        tile.click()
-        self.assertTrue(self.sent('nearby.check')['agree'])
-        fix = self.page.locator('#ob-nearby-home')
-        fix.wait_for(state='visible')
-        fix.click()
-        self.assertEqual(self.sent('nearby.change')['choice'], 'home')
-        self.page.keyboard.press('Escape')
-        self.until("document.querySelector('#ob-home-printer').hidden")
-        said.update(mode='closed', printer='closed')
-        truth.TruthPage.show(self, 'printer', session=dict(device=True, since=7))
         tile.wait_for(state='visible')
         self.assertIn('Local access is closed', tile.inner_text())
         tile.click()
-        self.page.locator('#ob-nearby-normal').wait_for(state='visible')
-        self.assertEqual(self.stub.actions().count('nearby.check'), 1)
+        self.page.on('dialog', lambda dialog: dialog.accept())
+        back = self.page.locator('#ob-nearby-normal')
+        back.wait_for(state='visible')
+        back.click()
+        self.assertEqual(self.sent('nearby.change')['choice'], 'normal')
+        self.page.keyboard.press('Escape')
+        self.until("document.querySelector('#ob-home-printer').hidden")
+        self.assertNotIn('nearby.check', self.stub.actions())
 
     def test_pictures(self):
         """Every state, Russian and Arabic, wide and narrow, light and dark."""

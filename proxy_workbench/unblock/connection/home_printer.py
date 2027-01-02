@@ -1,4 +1,4 @@
-"""Whether this computer prints on something in its home network, and how it finds that printer.
+"""Whether this computer prints on something in its home network.
 
 Reads the settings of the system and sends nothing. Names and addresses of printers never leave this file.
 """
@@ -15,59 +15,52 @@ import time
 from urllib.parse import urlsplit
 
 
-ADDRESS, NAME = 'address', 'name'
 _KEEP = 60.0                            # Seconds. The page asks more often than people buy printers.
-_known = (float('-inf'), frozenset())
+_known = (float('-inf'), False)
 
 
-def way(uri):
-    """`address` when the printer stands in the settings with its number, `name` when it is looked for each time, or None.
-
-    A name is asked for in the network itself, by the announcements of the devices or from the router.
-    """
+def at_home(uri):
+    """Whether CUPS reaches a printer with this address over the network."""
     with suppress(ValueError):
         parts = urlsplit(uri)
         if parts.scheme == 'dnssd':
-            return NAME
+            return True
         if parts.scheme not in ('ipp', 'ipps', 'http', 'https', 'socket', 'lpd', 'smb') or not parts.hostname:
-            return None
+            return False
         try:
-            return None if ipaddress.ip_address(parts.hostname).is_loopback else ADDRESS
+            return not ipaddress.ip_address(parts.hostname).is_loopback
         except ValueError:
-            return None if parts.hostname == 'localhost' else NAME
-    return None
+            return parts.hostname != 'localhost'
+    return False
 
 
 def _cups():
     tool = shutil.which('lpstat', path='/usr/bin:/bin:/usr/sbin')
     if tool is None:
-        return
+        return False
     with suppress(OSError, subprocess.SubprocessError):
         done = subprocess.run([tool, '-v'], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                               timeout=3, env=dict(os.environ, LC_ALL='C'))
-        for line in done.stdout[:65536].decode('utf-8', 'replace').splitlines():
-            if found := re.search(r': ([a-z]+:/\S+)$', line.strip()):
-                yield way(found[1])
+        rows = done.stdout[:65536].decode('utf-8', 'replace').splitlines()
+        return any(at_home(found[1]) for found in (re.search(r': ([a-z]+:/\S+)$', row.strip()) for row in rows) if found)
+    return False
 
 
 def _windows():
     import winreg
     base = r'SYSTEM\CurrentControlSet\Control\Print\Monitors'
-    with suppress(OSError), winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, base + r'\Standard TCP/IP Port\Ports') as ports:
-        for place in range(min(winreg.QueryInfoKey(ports)[0], 64)):
-            with suppress(OSError), winreg.OpenKey(ports, winreg.EnumKey(ports, place)) as port:
-                host = str(winreg.QueryValueEx(port, 'HostName')[0] or winreg.QueryValueEx(port, 'IPAddress')[0])
-                yield way('socket://' + (f'[{host}]' if ':' in host else host))
-    with suppress(OSError), winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, base + r'\WSD Port\Ports') as ports:
-        if winreg.QueryInfoKey(ports)[0]:
-            yield NAME
+    for ports in (r'\Standard TCP/IP Port\Ports', r'\WSD Port\Ports'):
+        with suppress(OSError), winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, base + ports) as key:
+            if winreg.QueryInfoKey(key)[0]:
+                return True
+    return False
 
 
-def ways():
-    """How the printers of this computer are found: a set of `address` and `name`. Blocks for a moment."""
+def found():
+    """Blocks for a moment, and remembers the answer."""
     global _known
-    at, found = _known
+    at, seen = _known
     if time.monotonic() - at > _KEEP:
-        found = frozenset(filter(None, _windows() if sys.platform == 'win32' else _cups()))
-        _known = time.monotonic(), found
-    return found
+        seen = _windows() if sys.platform == 'win32' else _cups()
+        _known = time.monotonic(), seen
+    return seen

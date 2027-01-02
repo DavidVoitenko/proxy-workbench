@@ -42,8 +42,12 @@ def configure(config, options):
     first = ['DST-PORT,53,REJECT']
     if options.direct_private:
         # No DIRECT rule for discovery UDP. Mihomo reuses a socket's first outbound for later destinations.
-        outside = config['tun'].setdefault('route-exclude-address', [])
-        for net in HOME_ROUTES:
+        outside, home = config['tun'].setdefault('route-exclude-address', []), HOME_ROUTES
+        if options.platform == 'linux':
+            # Without systemd-resolved the system asks its router by address. That question has to go on finding its answer
+            # in the tunnel, or no name opens any more. Everything else for the router goes past it by the rules of the wall.
+            home = profile.without(home, [host for host in options.near_dns if '%' not in host and _private(host)])
+        for net in home:
             if net not in outside:
                 outside.append(net)
     else:
@@ -256,19 +260,16 @@ def _protected(service, settings=None):
 
 
 def printer(service):
-    """Why our own rules keep a printer of this computer away now: `closed`, `search` or an empty text. Blocks for a moment.
+    """Whether a printer at home is out of reach because the person has closed the local access once. Blocks for a moment.
 
-    An address in the settings of the printer is reached in the usual mode too. A name has to be asked for in the network.
+    In the other modes printing works, by the address of the printer and by its name: packaging/native_checks/nearby_linux.py.
     """
     from . import home_printer
     connection = service.connection
     if (service.extra.get('gateway') or not connection.captured() or not connection._card or not connection.steady()
-            or connection.holding or _protected(service)):
-        return ''                               # Who has chosen more protection is not led out of it.
-    current = mode(service)
-    if current == 'closed':
-        return 'closed' if home_printer.ways() else ''
-    return 'search' if current == 'normal' and home_printer.NAME in home_printer.ways() else ''
+            or connection.holding or _protected(service) or mode(service) != 'closed'):
+        return False                            # Who has chosen more protection is not led out of it.
+    return home_printer.found()
 
 
 def option_updates(service, settings):

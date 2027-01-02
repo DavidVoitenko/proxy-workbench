@@ -1,16 +1,16 @@
-// One tile on the page "Internet": this computer prints on something at home, and our own rules keep the two apart.
-// `home-gateway.js` makes it with the `kit` of `unblock.js`. It appears only then, and a press leads to the card that helps.
+// One tile on the page "Internet": this computer prints on something at home, and the local access was closed once and
+// forgotten. `home-gateway.js` makes it with the `kit` of `unblock.js`. A press leads to the card that opens the access again.
 function createHomePrinter(kit) {
-  const {el, label, write, act, session, opened} = kit;
-  let why = '', asked = '', looking = false, visited = false;
+  const {el, act, session, opened} = kit;
+  let away = false, asked = '', looking = false, visited = false;
   el('tile-asking').after(el('home-printer'));
 
   async function look(mark) {
     looking = true;
     try {
-      why = (await act('nearby.status')).printer || '';
+      away = (await act('nearby.status')).printer === true;
       asked = mark;
-    } catch { why = ''; } finally { looking = false; }
+    } catch { away = false; } finally { looking = false; }
     render();
   }
   function render() {
@@ -22,15 +22,10 @@ function createHomePrinter(kit) {
     }
     const mark = whole ? String(now.since) : '';
     if (!whole) {
-      why = '';
+      away = false;
       asked = '';
     } else if (asked !== mark && !looking) look(mark);
-    el('home-printer').hidden = !why;
-    if (why) write(el('home-printer-text'), label('printer.' + why));
+    el('home-printer').hidden = !away;
   }
-  el('home-printer').addEventListener('click', () => {
-    // The card only reads when it opens. This press is the one that it waits for, and it says so before.
-    if (why === 'search') setTimeout(() => el('nearby-check').click());
-  });
-  return {render, language: render};
+  return {render};
 }

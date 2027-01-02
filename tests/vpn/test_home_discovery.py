@@ -154,29 +154,29 @@ class Seen(unittest.TestCase):
 
 class Printers(unittest.TestCase):
     def setUp(self):
-        self.enterContext(mock.patch.object(home_printer, '_known', (float('-inf'), frozenset())))
+        self.enterContext(mock.patch.object(home_printer, '_known', (float('-inf'), False)))
 
-    def test_how_a_printer_is_found(self):
-        for uri, wanted in (('dnssd://HP%20Laser._ipp._tcp.local/?uuid=1', 'name'), ('ipp://printer.local:631/ipp/print', 'name'),
-                            ('socket://192.168.1.70', 'address'), ('ipps://[fe80::1]/ipp', 'address'), ('lpd://192.168.1.70/queue', 'address'),
-                            ('ipp://localhost:631/x', None), ('ipp://127.0.0.1:60000/', None), ('usb://HP/Laser', None),
-                            ('file:///dev/null', None), ('ipp://', None), ('', None), ('http://[bad', None)):
+    def test_only_a_printer_behind_the_network_counts(self):
+        for uri, wanted in (('dnssd://HP%20Laser._ipp._tcp.local/?uuid=1', True), ('ipp://printer.local:631/ipp/print', True),
+                            ('socket://192.168.1.70', True), ('ipps://[fe80::1]/ipp', True), ('lpd://192.168.1.70/queue', True),
+                            ('ipp://localhost:631/x', False), ('ipp://127.0.0.1:60000/', False), ('usb://HP/Laser', False),
+                            ('file:///dev/null', False), ('ipp://', False), ('', False), ('http://[bad', False)):
             with self.subTest(uri=uri):
-                self.assertEqual(home_printer.way(uri), wanted)
+                self.assertIs(home_printer.at_home(uri), wanted)
 
     def test_cups_is_asked_once_in_a_while(self):
-        told = (b'device for Desk: usb://HP/Laser\ndevice for My printer: x: dnssd://HP%20Laser._ipp._tcp.local/?uuid=1\n'
-                b'device for Hall: socket://192.168.1.70:9100\n')
-        with mock.patch.object(home_printer.sys, 'platform', 'darwin'), mock.patch.object(
-                home_printer.shutil, 'which', return_value='/usr/bin/lpstat'), mock.patch.object(
-                home_printer.subprocess, 'run', return_value=mock.Mock(stdout=told)) as run:
-            self.assertEqual(home_printer.ways(), {'address', 'name'})
-            self.assertEqual(home_printer.ways(), {'address', 'name'})
-            self.assertEqual(run.call_count, 1)
+        for told, wanted in ((b'device for Desk: usb://HP/Laser\ndevice for My printer: x: dnssd://HP%20Laser._ipp._tcp.local/\n', True),
+                             (b'device for Desk: usb://HP/Laser\n', False), (b'', False)):
+            home_printer._known = (float('-inf'), False)
+            with mock.patch.object(home_printer.sys, 'platform', 'darwin'), mock.patch.object(
+                    home_printer.shutil, 'which', return_value='/usr/bin/lpstat'), mock.patch.object(
+                    home_printer.subprocess, 'run', return_value=mock.Mock(stdout=told)) as run:
+                self.assertEqual([home_printer.found(), home_printer.found()], [wanted, wanted])
+                self.assertEqual(run.call_count, 1)
 
     def test_no_cups_no_printer(self):
         with mock.patch.object(home_printer.sys, 'platform', 'linux'), mock.patch.object(home_printer.shutil, 'which', return_value=None):
-            self.assertEqual(home_printer.ways(), frozenset())
+            self.assertIs(home_printer.found(), False)
 
 
 if __name__ == '__main__':

@@ -168,6 +168,14 @@ class Cable(threading.Thread):
                 self.notes.setdefault('leaks', []).append(f'{target} port {port}')
 
 
+def speaker(sound, log):
+    """The receiver of AirPlay leaves after each guest here, so it is started again."""
+    while True:
+        subprocess.run(['shairport-sync', '-a', 'PWB Speaker', '-p', str(RAOP), '-o', 'stdout'], stdin=subprocess.DEVNULL,
+                       stdout=sound.open('ab'), stderr=log)
+        time.sleep(.5)
+
+
 def home(work):
     """The second namespace. Writes what its devices have got into `notes.json` until it is ended."""
     own_system('pwbhome', work)
@@ -181,8 +189,7 @@ def home(work):
     Cast(tls, notes).start()
     start(log, 'ippeveprinter', '-vv', '-d', spool, '-k', '-p', PRINTER, '-f', 'application/pdf,text/plain,image/urf,image/pwg-raster',
           'PWB Printer')
-    subprocess.Popen(['shairport-sync', '-vv', '-a', 'PWB Speaker', '-p', str(RAOP), '-o', 'stdout'], stdin=subprocess.DEVNULL,
-                     stdout=sound.open('ab'), stderr=log)
+    threading.Thread(target=speaker, args=(sound, log), daemon=True).start()
     start(log, '/usr/bin/python3', '-B', Path(__file__).resolve(), '--camera', work)
     start(log, sys.executable, '-B', Path(__file__).resolve(), '--lamp', work)
     start(log, 'avahi-publish', '-s', 'PWB Cast', '_googlecast._tcp', CAST, 'id=' + '0' * 32, 'md=Chromecast', 'fn=PWB Cast', 'ca=4101')
@@ -279,6 +286,10 @@ class Errands:
         def send():
             text = run(sys.executable, '-B', Path(__file__).resolve(), '--airplay', self.work / 'tone.wav', check=False, seconds=60)
             (self.work / 'airplay.log').write_text(text)
+        for _ in range(20):                     # It may be starting again. With closed local access nobody ever answers.
+            if answers(RAOP):
+                break
+            time.sleep(.2)
         return self._grows('sound', send, 5)
 
     def cast(self):
@@ -401,7 +412,7 @@ def computer(work):
     with ExitStack() as stack:
         data = work / 'data'
         say(printers(work))
-        require(home_printer.ways() == {'address', 'name'}, 'printer_not_noticed', str(home_printer.ways()))
+        require(home_printer.found(), 'printer_not_noticed')
         exit_ = home_gateway.Exit(split_tun.Authority(work, (whole.SERVICE,)))
         stack.callback(exit_.shutdown)
         rows = home_gateway.nodes(exit_.port, exit_.password)
@@ -466,8 +477,8 @@ def material(work):
     (work / 'cast.pem').write_text((work / 'crt.pem').read_text() + (work / 'key.pem').read_text())
 
 
-#: What has to be so. An address is always reached at home, a name only when the questions of the home get out of the tunnel.
-WANTED = {}
+#: What has to be so: everything at home works with the VPN on, and nothing of it once the local access is closed.
+WANTED = {mode: dict.fromkeys(Errands.ALL, mode != 'closed') for mode in ('usual', 'usual, kill switch', "I'm home", 'closed')}
 
 
 def all_of_it():

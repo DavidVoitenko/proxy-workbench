@@ -1,6 +1,7 @@
 """Desktop discovery with simulated interfaces, datagrams and the usual service test session."""
 import ctypes
 from dataclasses import asdict, replace
+import ipaddress
 import socket
 import struct
 import unittest
@@ -136,7 +137,11 @@ class Profiles(unittest.TestCase):
                 self.assertNotIn('192.168.0.1', str(result['dns']))
                 self.assertNotIn('system', result['dns']['direct-nameserver'])
                 routes = set(result['tun']['route-exclude-address'])
-                expected = set(nearby.HOME_ROUTES)
+                # On Linux a system may ask its router by address, and that question has to stay in the tunnel.
+                expected = set(profile.without(nearby.HOME_ROUTES, ['192.168.0.1']) if platform == 'linux' else nearby.HOME_ROUTES)
+                outside = [ipaddress.ip_network(item) for item in routes]
+                for host, past in (('192.168.0.1', platform != 'linux'), ('192.168.0.2', True), ('224.0.0.251', True)):
+                    self.assertEqual(any(ipaddress.ip_address(host) in item for item in outside), home and past, (platform, host))
                 self.assertEqual(routes, {*profile.ROUTE_PROBES, '203.0.113.9/32'} | (expected if home else set()))
                 for forbidden in ('100.64.0.0/10', '198.18.0.0/15', 'fc00::/7'):
                     self.assertNotIn(forbidden, routes)
@@ -268,7 +273,7 @@ class Actions(base.Case):
         super().setUp()
         self.link = self.enterContext(mock.patch.object(nearby, '_link', return_value=LINK))
         self.search = self.enterContext(mock.patch.object(nearby, 'discover', return_value=dict(reason='quiet')))
-        self.printers = self.enterContext(mock.patch.object(home_printer, 'ways', return_value=frozenset()))
+        self.printers = self.enterContext(mock.patch.object(home_printer, 'found', return_value=False))
 
     def connect(self, *names, **options):
         view = super().connect(*names, **options)
@@ -317,28 +322,25 @@ class Actions(base.Case):
         self.assertFalse(session.held)
         self.assertEqual(self.sessions, [session])
 
-    def test_a_printer_is_named_only_while_our_rules_keep_it_away(self):
+    def test_a_printer_is_named_only_while_the_local_access_is_closed(self):
         def said():
             return self.ok('nearby.status')['printer']
 
-        self.printers.return_value = frozenset({'name'})
-        self.assertEqual(said(), '')
+        self.printers.return_value = True
+        self.assertIs(said(), False)
         self.connect(device=True)
-        self.assertEqual(said(), 'search')
-        self.printers.return_value = frozenset({'address'})     # Reached by its number in the usual mode.
-        self.assertEqual(said(), '')
-        self.printers.return_value = frozenset({'name'})
+        self.assertIs(said(), False)                            # Printing works in the usual mode.
         self.change('home', confirm=self.check()['confirm'])
-        self.assertEqual(said(), '')
+        self.assertIs(said(), False)
         self.change('closed')
-        self.assertEqual(said(), 'closed')
-        self.printers.return_value = frozenset({'address'})
-        self.assertEqual(said(), 'closed')
-        self.printers.return_value = frozenset()
-        self.assertEqual(said(), '')
-        self.printers.return_value = frozenset({'name', 'address'})
+        self.assertIs(said(), True)
+        self.printers.return_value = False
+        self.assertIs(said(), False)
+        self.printers.return_value = True
         with mock.patch.object(nearby, '_protected', return_value=True):        # Nobody is led out of a protection.
-            self.assertEqual(said(), '')
+            self.assertIs(said(), False)
+        self.change('normal')
+        self.assertIs(said(), False)
 
     def test_closed_even_after_restart_no_discovery_no_silent_open(self):
         self.service.private.set(options={'unknown_old_setting': True, 'kill_switch': False})
