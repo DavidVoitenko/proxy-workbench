@@ -6,6 +6,6 @@
     <string name="service_country">bu ünvanın ölkəsində əlçatan deyil</string>
     <string name="service_refused">bu ünvanı qəbul etmir</string>
     <string name="service_silent">cavab vermir</string>
-    <string name="trouble_services_silent">Seçdiyiniz xidmətlərin işlədiyi server tapılmadı</string>
+    <string name="trouble_services_silent">Seçilmiş bütün xidmətlərlə işləyən server tapılmadı. “Başqa yollar” bölməsində “İstənilən server uyğundur” seçiminə toxunun və ya sonra cəhd edin.</string>
     <string name="help_any_server">İstənilən server uyğundur</string>
 </resources>

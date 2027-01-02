@@ -105,7 +105,7 @@ open:
   ways:
     heading: "حسب حاجتك"
     tv_title: "تلفاز أو جهاز ألعاب أو راوتر"
-    tv_text: "على Android TV وGoogle TV وFire TV يتثبّت التطبيق مباشرة على التلفاز ويعمل بجهاز التحكم. يمكنك مشاركة VPN من الهاتف أو الكمبيوتر إلى PlayStation وSwitch؛ ولـ Xbox عبر نقطة اتصال Windows أو كابل؛ ولـ Apple TV وSamsung وLG عبر الراوتر أو عكس الشاشة أو كابل HDMI."
+    tv_text: "على Android TV وGoogle TV وFire TV يتثبّت التطبيق مباشرة على التلفاز ويعمل بجهاز التحكم. يمكنك مشاركة VPN من الهاتف أو الكمبيوتر إلى PlayStation وSwitch؛ ولـ Xbox عبر نقطة اتصال Windows أو كابل؛ وعلى Apple TV بنظام tvOS 17 يمكنك تشغيل VPN عبر تطبيق sing-box المجاني باستخدام iPhone أو iPad؛ ولـ Samsung وLG عبر الراوتر أو عكس الشاشة أو كابل HDMI."
     tv_cta_android: "دليل Android TV"
     tv_cta_other: "تلفاز وجهاز ألعاب وراوتر"
     items:
@@ -339,7 +339,7 @@ download:
     appimage_arm: "AppImage لـ ARM64"
     wheel: "حزمة Python"
     packages_text: "على Debian وUbuntu وMint وKali اختر ملف .deb، وعلى Fedora وopenSUSE ملف .rpm. افتحه بنقرة مزدوجة: سيظهر التطبيق في القائمة ويمكن إزالته كأي تطبيق آخر."
-    wheel_text: "تتطلب الحزمة Python 3.11 أو أحدث. ثبّتها في بيئة افتراضية، ثم شغّل `proxy-workbench`."
+    wheel_text: "تتطلب حزمة .whl إصدار Python 3.11 أو أحدث. ثبّتها في بيئة افتراضية، ثم شغّل `proxy-workbench`."
     setup: "أوامر التثبيت"
     setup_path: manual
     setup_anchor: install

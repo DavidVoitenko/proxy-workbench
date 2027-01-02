@@ -105,7 +105,7 @@ open:
   ways:
     heading: "आपके काम के लिए"
     tv_title: "TV, कंसोल या राउटर"
-    tv_text: "Android TV, Google TV और Fire TV पर ऐप सीधे टीवी पर इंस्टॉल होता है और रिमोट से चलता है। PlayStation और Switch के लिए फ़ोन या कंप्यूटर से VPN शेयर करें; Xbox को Windows हॉटस्पॉट या केबल से जोड़ें; Apple TV, Samsung और LG के लिए राउटर, स्क्रीन मिररिंग या HDMI इस्तेमाल करें।"
+    tv_text: "Android TV, Google TV और Fire TV पर ऐप सीधे टीवी पर इंस्टॉल होता है और रिमोट से चलता है। PlayStation और Switch के लिए फ़ोन या कंप्यूटर से VPN शेयर करें; Xbox को Windows हॉटस्पॉट या केबल से जोड़ें; tvOS 17 वाले Apple TV पर मुफ़्त sing-box और iPhone या iPad से VPN चालू करें; Samsung और LG के लिए राउटर, स्क्रीन मिररिंग या HDMI इस्तेमाल करें।"
     tv_cta_android: "Android TV गाइड"
     tv_cta_other: "TV, कंसोल या राउटर"
     items:
@@ -339,7 +339,7 @@ download:
     appimage_arm: "ARM64 के लिए AppImage"
     wheel: "Python पैकेज"
     packages_text: "Debian, Ubuntu, Mint और Kali पर .deb फ़ाइल लें, Fedora और openSUSE पर .rpm फ़ाइल। डबल क्लिक करके खोलें: ऐप मेन्यू में जुड़ जाएगा और किसी भी अन्य ऐप की तरह हटाया जा सकता है।"
-    wheel_text: "पैकेज के लिए Python 3.11 या नया चाहिए। वर्चुअल एनवायरनमेंट में इंस्टॉल करें, फिर `proxy-workbench` चलाएँ।"
+    wheel_text: ".whl पैकेज के लिए Python 3.11 या नया चाहिए। वर्चुअल एनवायरनमेंट में इंस्टॉल करें, फिर `proxy-workbench` चलाएँ।"
     setup: "इंस्टॉल करने के कमांड"
     setup_path: manual
     setup_anchor: install

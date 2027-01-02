@@ -32,7 +32,7 @@
 
 </td></tr></table>
 
-**Що нового у 4.8**<br>[What opens now](../vpn/site-fit.md)<sup>EN</sup> · [Pause, and an icon next to the clock](https://proxyworkbench.com/start/connect.uk.html) · [The whole computer, asked once](https://proxyworkbench.com/start/whole-computer.uk.html) · [For video, calls or games](../vpn/test-call.md)<sup>EN</sup> · [A closed site on your phone](https://proxyworkbench.com/start/phone-android.uk.html) · [A TV or console through this computer](https://proxyworkbench.com/start/home-gateway.uk.html) · [A game with a friend by one invitation](https://proxyworkbench.com/start/minecraft-with-friend.uk.html) · [The VPN file you already have](https://proxyworkbench.com/start/i-have-a-key.uk.html) · [A new version from a USB stick](https://proxyworkbench.com/start/without-internet.uk.html) · [All changes](../../CHANGELOG.md)
+**Що нового у 4.8**<br>[Що відкривається зараз](../vpn/site-fit.md)<sup>EN</sup> · [Пауза і значок біля годинника](https://proxyworkbench.com/start/connect.uk.html) · [Увесь комп’ютер без зайвих запитань](https://proxyworkbench.com/start/whole-computer.uk.html) · [Для відео, дзвінків або ігор](../vpn/test-call.md)<sup>EN</sup> · [Сайт не відкрився на телефоні](https://proxyworkbench.com/start/phone-android.uk.html) · [Телевізор і приставка через комп’ютер](https://proxyworkbench.com/start/home-gateway.uk.html) · [Гра з другом за одним запрошенням](https://proxyworkbench.com/start/minecraft-with-friend.uk.html) · [Файл VPN, який у вас уже є](https://proxyworkbench.com/start/i-have-a-key.uk.html) · [Нова версія з флешки](https://proxyworkbench.com/start/without-internet.uk.html) · [Усі зміни](../../CHANGELOG.md)
 
 <a id="free-vpn"></a>
 
@@ -46,7 +46,7 @@
 2. Натисніть **Підключити** (на телефоні спершу **Почати**), погодьтеся на безкоштовні сервери й підтвердіть запит VPN.
 3. Дочекайтеся статусу **Підключено** (на комп’ютері — **Ви підключені**) й відкрийте потрібний сайт.
 
-**[Як підключитися: покрокова інструкція](https://proxyworkbench.com/start/connect.uk.html)**<br><sub>Та сама кнопка на телефоні з Android. Справжній запис версії 4.1.1 на Android, пошук скорочено.</sub>
+**[Як підключитися: покрокова інструкція](https://proxyworkbench.com/start/connect.uk.html)**<br><sub>Та сама кнопка на телефоні з Android. Справжній застосунок, дані для прикладу.</sub>
 
 <a id="free-proxies"></a>
 
@@ -148,7 +148,7 @@ Linux · `sha256sum 'FILE'`
 
 <h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-grid-dark.svg"><img src="../assets/readme/signs/chapter-grid-light.svg" width="48" alt=""></picture><br>Що вміє застосунок</h2>
 
-<a href="https://proxyworkbench.com/features.uk.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/uk/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/uk/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/uk/more-dark.webp"><img src="../assets/readme/uk/more-light.webp" alt="See which popular sites open right now, Вибрати будь-яку країну з безкоштовних списків, Перевірити швидкість, списки блокування й чи видно вашу справжню адресу" width="100%"></picture></a><br><sub>Приклад даних.</sub>
+<a href="https://proxyworkbench.com/features.uk.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/uk/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/uk/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/uk/more-dark.webp"><img src="../assets/readme/uk/more-light.webp" alt="Побачити, які популярні сайти відкриваються зараз, Вибрати будь-яку країну з безкоштовних списків, Перевірити швидкість, списки блокування й чи видно вашу справжню адресу" width="100%"></picture></a><br><sub>Приклад даних.</sub>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/grid-dark.svg"><img src="../assets/readme/signs/grid-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Основні можливості</b>&nbsp;·&nbsp;26</summary>
@@ -159,22 +159,22 @@ Linux · `sha256sum 'FILE'`
 | Вибрати будь-яку країну з безкоштовних списків | ✓ | ✓ |
 | Перевірити швидкість, списки блокування й чи видно вашу справжню адресу | ✓ | ✓ |
 | Підключатися через власний проксі | ✓ | ✓ |
-| Connect with an OpenVPN or WireGuard file | ✓ | ✓ |
+| Підключитися файлом OpenVPN або WireGuard | ✓ | ✓ |
 | Знайти адресу, яку приймають сервіси ШІ | ✓ | ✓ |
 | Знайти безкоштовні проксі за країнами й підключитися через один із них | ✓ | ✓ |
-| See which popular sites open right now | ✓ | ✓ |
+| Побачити, які популярні сайти відкриваються зараз | ✓ | ✓ |
 | Дізнатися, чому сайт не відкривається | ✓ | ✓ |
 | Залишити банк та інші програми поза VPN | ✓ | ✓ |
 | Підключатися лише через сервер, який відкриває вказані вами сайти | ✓ | ✓ |
 | Два сервери поспіль: ніхто не знає і вас, і сайти, які ви відвідуєте | ✓ | ✓ |
 | Відкинути чужий сервер, який підробляє сайти | ✓ | ✓ |
 | Блокувати рекламу й стеження | ✓ | ✓ |
-| Take a server that suits video, calls or games | ✓ | ✓ |
+| Взяти сервер, який підходить для відео, дзвінків або ігор | ✓ | ✓ |
 | Перевірити, чи працюють дзвінки та ігри | ✓ | ✓ |
 | Тримати запас робочих серверів для мереж, де відкриваються не всі сайти | ✓ | ✓ |
 | Передати застосунок без інтернету | ✓ | ✓ |
 | Підключитися знову після перезапуску | ✓ | ✓ |
-| Pause the VPN, it comes back by itself | ✓ | ✓ |
+| Поставити VPN на паузу, він повернеться сам | ✓ | ✓ |
 | Підключити ігрову приставку або телевізор | ✓ | ✓ |
 | Наш застосунок для Android TV, Google TV і Fire TV | – | ✓ |
 | Повернути Telegram без VPN-сервера | ✓ | – |
@@ -191,11 +191,11 @@ Linux · `sha256sum 'FILE'`
 - [Країна](https://proxyworkbench.com/start/choose-country.uk.html). Найшвидша або будь-яка з країн у безкоштовних списках: застосунок шукатиме там сервер і перевірить, чи сайти справді бачать цю країну.
 - [Виключити країни](../vpn/internet-connection.md)<sup>EN</sup>. Укажіть країни, у яких ви не хочете опинятися, наприклад свою.
 - [Швидкість і чиста адреса](https://proxyworkbench.com/start/check-connection.uk.html). Одна кнопка показує швидкість, як сайти бачать вашу адресу та чи щось оминає VPN.
-- [What opens now](../vpn/site-fit.md)<sup>EN</sup>. One button checks popular sites, AI services and your own ones. For a closed site it names the cause and looks for another server.
-- [What for](../vpn/test-call.md)<sup>EN</sup>. Video, calls, games or AI: the app compares several servers and takes the one that fits. A trial call shows whether a voice gets through.
+- [Що відкривається](../vpn/site-fit.md)<sup>EN</sup>. Одна кнопка перевірить популярні сайти, ШІ-сервіси та ваші сайти. Для закритого назве причину й пошукає інший сервер.
+- [Для чого](../vpn/test-call.md)<sup>EN</sup>. Відео, дзвінки, ігри або ШІ: застосунок порівняє кілька серверів і візьме відповідний. Пробний дзвінок покаже, чи дійде голос.
 - [Pause](https://proxyworkbench.com/start/connect.uk.html). For 5, 15 or 60 minutes, or switch the VPN off in an hour. On Windows, Mac and Linux an icon next to the clock does the same.
 - [Власний проксі](https://proxyworkbench.com/start/own-proxy.uk.html). Вставте рядок від продавця й натисніть **Перевірити й підключити**.
-- [Your VPN file](https://proxyworkbench.com/start/i-have-a-key.uk.html). OpenVPN (.ovpn), WireGuard and AmneziaWG (.conf): choose the file, check the server and connect.
+- [Власний файл VPN](https://proxyworkbench.com/start/i-have-a-key.uk.html). OpenVPN (.ovpn), WireGuard і AmneziaWG (.conf): виберіть файл, перевірте сервер і підключіться.
 - [Сервер перестав відповідати](https://proxyworkbench.com/start/connect.uk.html)? Застосунок перейде на наступний робочий. Якщо не відповідає жоден ваш сервер, він запитає, перш ніж під’єднатися до чужого.
 - [Увесь комп’ютер чи браузер](https://proxyworkbench.com/start/whole-computer.uk.html). Один перемикач підключає всі програми. Без нього VPN працює для браузера й більшості програм.
 - [Приставка, телевізор або роутер](https://proxyworkbench.com/start/tv-console-router.uk.html). Телефон або комп’ютер роздає VPN на PlayStation і Switch; Xbox — через точку доступу Windows або кабель; Apple TV, Samsung і LG — через роутер, повтор екрана або HDMI.
@@ -210,7 +210,7 @@ Linux · `sha256sum 'FILE'`
 - [Подвійний захист](../vpn/double-protection.md)<sup>EN</sup>. Два сервери поспіль у двох країнах: ніхто на шляху не знає і вас, і сайти, які ви відвідуєте. Це повільніше.
 - [Не виходити в інтернет, якщо зв’язок зник](https://proxyworkbench.com/start/whole-computer.uk.html). Спочатку вимкнено. Тоді сайти в браузері чекатимуть на VPN, а не відкриватимуться напряму. Щоб це діяло для всіх програм, увімкніть також **Увесь комп’ютер**.
 - [Сповіщення про втрату з’єднання](../vpn/internet-connection.md)<sup>EN</sup>, навіть коли сторінку закрито.
-- [Підключення після перезапуску](https://proxyworkbench.com/start/connect.uk.html) відновиться, якщо позначити **Підключатися під час увімкнення комп’ютера**. Якщо ввімкнено **Увесь комп’ютер**, щоразу натискайте **Підключити** самі: система проситиме дозволу.
+- [Підключення після перезавантаження](https://proxyworkbench.com/start/connect.uk.html) повернеться саме, якщо позначити **Підключатися під час увімкнення комп’ютера**. Якщо ввімкнено **Увесь комп’ютер**, дозвольте це один раз або щоразу натискайте **Підключити** самі.
 - [Telegram](https://proxyworkbench.com/start/telegram.uk.html). Повідомлення знову працюють без сервера й облікового запису.
 - [Чому сайт не відкривається](https://proxyworkbench.com/start/site-does-not-open.uk.html). Введіть адресу й дізнайтеся простими словами причину та який спосіб може допомогти.
 - [Розширення для браузера](https://proxyworkbench.com/start/extension.uk.html). Одна кнопка для Chrome, Edge, Brave, Opera та Firefox, коли не можна встановлювати програми. Архів лежить на сайті (у Firefox після кожного перезапуску потрібно завантажувати заново).
@@ -247,7 +247,7 @@ Linux · `sha256sum 'FILE'`
 - [Подвійний захист](../vpn/double-protection.md)<sup>EN</sup>. Два сервери в різних країнах: перший знає вас, але не сайти; другий — навпаки.
 - [Захист від чужих серверів](../vpn/strangers-servers.md)<sup>EN</sup>. Поки ви підключені, застосунок і далі перевіряє сертифікати відомих сайтів і відкидає сервер, який їх підробляє.
 - [Сайт не відкривається?](https://proxyworkbench.com/start/site-does-not-open.uk.html) Телефон сам знайде причину.
-- [Share a closed site](https://proxyworkbench.com/start/phone-android.uk.html). Tap “Share” in the browser and choose Workbench VPN: the app looks for the cause or for a server that opens it.
+- [Поділитися закритим сайтом](https://proxyworkbench.com/start/phone-android.uk.html). Натисніть у браузері «Поділитися» та виберіть Workbench VPN: застосунок з’ясує причину або знайде сервер, який відкриє сайт.
 - [Усе гаразд?](https://proxyworkbench.com/start/it-does-not-work.uk.html) Одне натискання перевіряє телефон, мережу й застосунок, підказує, що виправити спершу, і копіює звіт без особистих даних.
 - [Закриті мережі](https://proxyworkbench.com/start/allowed-sites-only.uk.html). Визначає, коли відкриваються лише дозволені сайти, і тримає запас до 100 серверів на такий день.
 - [Сайти, які мають відкриватися](../phone/phone-extras.md)<sup>EN</sup>. Укажіть до чотирьох сайтів, і застосунок вибере лише сервер, який відкриває їх усі.

@@ -9,9 +9,9 @@
     <string name="task_video">Video</string>
     <string name="task_video_hint">Prima i server più veloci e stabili</string>
     <string name="task_calls">Chiamate</string>
-    <string name="task_calls_hint">UDP consentito, latenza bassa e costante</string>
+    <string name="task_calls_hint">Chiamate chiare con ritardo basso e stabile</string>
     <string name="task_games">Giochi</string>
-    <string name="task_games_hint">Latenza minima e UDP tramite il server</string>
+    <string name="task_games_hint">La risposta più rapida per i giochi online</string>
     <string name="task_ai">IA</string>
     <string name="task_ai_hint">Server accettato dai servizi di IA che hai scelto</string>
     <string name="task_for_video">Per i video</string>

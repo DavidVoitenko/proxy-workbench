@@ -26,4 +26,6 @@
     <string name="card_open">GitHub-এ ওপেন সোর্স</string>
     <string name="card_mine">এখন আমার VPN: %1$s</string>
     <string name="card_about">Proxy Workbench: বিনামূল্যের ওপেন সোর্স VPN ও প্রক্সি</string>
+    <string name="card_not_saved">ছবিটি সংরক্ষণ করা যায়নি। খালি জায়গা দেখে আবার চেষ্টা করুন।</string>
+    <string name="card_wait">ছবিটি এখনো তৈরি হয়নি।</string>
 </resources>

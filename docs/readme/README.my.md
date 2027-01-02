@@ -32,7 +32,7 @@
 
 </td></tr></table>
 
-<b>ဗားရှင်း 4.8 တွင် ပါဝင်လာသည့် လုပ်ဆောင်ချက်များ</b><br>[What opens now](../vpn/site-fit.md)<sup>EN</sup> · [Pause, and an icon next to the clock](https://proxyworkbench.com/start/connect.my.html) · [The whole computer, asked once](https://proxyworkbench.com/start/whole-computer.my.html) · [For video, calls or games](../vpn/test-call.md)<sup>EN</sup> · [A closed site on your phone](https://proxyworkbench.com/start/phone-android.my.html) · [A TV or console through this computer](https://proxyworkbench.com/start/home-gateway.my.html) · [A game with a friend by one invitation](https://proxyworkbench.com/start/minecraft-with-friend.my.html) · [The VPN file you already have](https://proxyworkbench.com/start/i-have-a-key.my.html) · [A new version from a USB stick](https://proxyworkbench.com/start/without-internet.my.html) · [All changes](../../CHANGELOG.md)
+<b>ဗားရှင်း 4.8 တွင် ပါဝင်လာသည့် လုပ်ဆောင်ချက်များ</b><br>[ယခု ဘာတွေပွင့်သလဲ](../vpn/site-fit.md)<sup>EN</sup> · [ခဏရပ်ရန်နှင့် နာရီဘေးရှိ အိုင်ကွန်](https://proxyworkbench.com/start/connect.my.html) · [ကွန်ပျူတာတစ်ခုလုံး၊ တစ်ကြိမ်သာ ခွင့်ပြုရန်](https://proxyworkbench.com/start/whole-computer.my.html) · [ဗီဒီယို၊ ဖုန်းခေါ်ဆိုမှု သို့မဟုတ် ဂိမ်းအတွက်](../vpn/test-call.md)<sup>EN</sup> · [ဖုန်းပေါ်တွင် မပွင့်သည့် ဝဘ်ဆိုက်](https://proxyworkbench.com/start/phone-android.my.html) · [ဤကွန်ပျူတာမှတစ်ဆင့် တီဗီ သို့မဟုတ် ဂိမ်းစက်](https://proxyworkbench.com/start/home-gateway.my.html) · [ဖိတ်ကြားချက်တစ်ခုဖြင့် သူငယ်ချင်းနှင့် ဂိမ်းကစားရန်](https://proxyworkbench.com/start/minecraft-with-friend.my.html) · [သင့်တွင် ရှိပြီးသား VPN ဖိုင်](https://proxyworkbench.com/start/i-have-a-key.my.html) · [USB ဖလက်ရှ်ဒရိုက်မှ ဗားရှင်းအသစ်](https://proxyworkbench.com/start/without-internet.my.html) · [ပြောင်းလဲမှုအားလုံး](../../CHANGELOG.md)
 
 <a id="free-vpn"></a>
 
@@ -46,7 +46,7 @@
 2. <b>ချိတ်ဆက်ရန်</b> ကိုနှိပ်ပါ (ဖုန်းတွင် <b>စတင်ရန်</b> ကို အရင်နှိပ်ပါ)၊ အခမဲ့ဆာဗာများကို သဘောတူပြီး VPN ခွင့်ပြုချက် ပေးပါ။
 3. <b>ချိတ်ဆက်ပြီးပြီ</b> (ကွန်ပျူတာတွင် <b>ချိတ်ဆက်ပြီးပါပြီ</b>) ဟု ပြသည်အထိ စောင့်ပြီး ဝဘ်ဆိုက်ကို ဖွင့်ပါ။
 
-<b>[ချိတ်ဆက်နည်း အဆင့်ဆင့်](https://proxyworkbench.com/start/connect.my.html)</b><br><sub>Android ဖုန်းပေါ်ရှိ တူညီသောခလုတ်။ Android ပေါ်ရှိ ဗားရှင်း 4.1.1 ရဲ့ တကယ့်မှတ်တမ်းဗီဒီယို၊ ရှာဖွေမှုကို အတိုချုံ့ထားပါတယ်.</sub>
+<b>[ချိတ်ဆက်နည်း အဆင့်ဆင့်](https://proxyworkbench.com/start/connect.my.html)</b><br><sub>Android ဖုန်းပေါ်ရှိ တူညီသောခလုတ်။ တကယ့်အက်ပ်ဖြစ်ပြီး နမူနာဒေတာဖြင့် ပြထားသည်.</sub>
 
 <a id="free-proxies"></a>
 
@@ -148,7 +148,7 @@ Linux · `sha256sum 'FILE'`
 
 <h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-grid-dark.svg"><img src="../assets/readme/signs/chapter-grid-light.svg" width="48" alt=""></picture><br>လုပ်ဆောင်နိုင်သမျှ</h2>
 
-<a href="https://proxyworkbench.com/features.my.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/more-dark.webp"><img src="../assets/readme/en/more-light.webp" alt="See which popular sites open right now, အခမဲ့စာရင်းများထဲမှ မည်သည့်နိုင်ငံကိုမဆို ရွေးပါ, အမြန်နှုန်း၊ ပိတ်ဆို့စာရင်းတွေနဲ့ သင့်လိပ်စာအစစ် ပေါ်မပေါ် စစ်ဆေးပါ" width="100%"></picture></a><br><sub>နမူနာဒေတာ။</sub>
+<a href="https://proxyworkbench.com/features.my.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/more-dark.webp"><img src="../assets/readme/en/more-light.webp" alt="လူသုံးများသော ဝဘ်ဆိုက်များ ယခု ပွင့်မပွင့် ကြည့်ရန်, အခမဲ့စာရင်းများထဲမှ မည်သည့်နိုင်ငံကိုမဆို ရွေးပါ, အမြန်နှုန်း၊ ပိတ်ဆို့စာရင်းတွေနဲ့ သင့်လိပ်စာအစစ် ပေါ်မပေါ် စစ်ဆေးပါ" width="100%"></picture></a><br><sub>နမူနာဒေတာ။</sub>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/grid-dark.svg"><img src="../assets/readme/signs/grid-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>အဓိကလုပ်ဆောင်ချက်များ</b>&nbsp;·&nbsp;26</summary>
@@ -159,22 +159,22 @@ Linux · `sha256sum 'FILE'`
 | အခမဲ့စာရင်းများထဲမှ မည်သည့်နိုင်ငံကိုမဆို ရွေးပါ | ✓ | ✓ |
 | အမြန်နှုန်း၊ ပိတ်ဆို့စာရင်းတွေနဲ့ သင့်လိပ်စာအစစ် ပေါ်မပေါ် စစ်ဆေးပါ | ✓ | ✓ |
 | ကိုယ်ပိုင် ပရောက်စီမှတစ်ဆင့် ချိတ်ဆက်ပါ | ✓ | ✓ |
-| Connect with an OpenVPN or WireGuard file | ✓ | ✓ |
+| OpenVPN သို့မဟုတ် WireGuard ဖိုင်ဖြင့် ချိတ်ဆက်ရန် | ✓ | ✓ |
 | AI ဝန်ဆောင်မှုတွေ လက်ခံတဲ့ လိပ်စာတစ်ခု ရှာပါ | ✓ | ✓ |
 | နိုင်ငံအလိုက် အခမဲ့ ပရောက်စီများကို ရှာပြီး တစ်ခုမှတစ်ဆင့် ချိတ်ဆက်ပါ | ✓ | ✓ |
-| See which popular sites open right now | ✓ | ✓ |
+| လူသုံးများသော ဝဘ်ဆိုက်များ ယခု ပွင့်မပွင့် ကြည့်ရန် | ✓ | ✓ |
 | ဝဘ်ဆိုက်တစ်ခု ဘာကြောင့်မဖွင့်ရသည်ကို သိပါ | ✓ | ✓ |
 | ဘဏ်နှင့် အခြားအက်ပ်များကို VPN အပြင်တွင်ထားပါ | ✓ | ✓ |
 | သင်ဖော်ပြသော ဝဘ်ဆိုက်များကို ဖွင့်ပေးနိုင်သည့် ဆာဗာမှတစ်ဆင့်သာ ချိတ်ဆက်ပါ | ✓ | ✓ |
 | ဆာဗာနှစ်ခုကို ဆက်တိုက်သုံးပါ: သင်နှင့် သင်ဝင်ကြည့်သော ဝဘ်ဆိုက်များကို တစ်ပြိုင်တည်း မည်သူမျှ မသိနိုင်ပါ | ✓ | ✓ |
 | ဝဘ်ဆိုက်များကို အတုလုပ်သော မသိသူ၏ ဆာဗာကို ဖြတ်တောက်ပါ | ✓ | ✓ |
 | ကြော်ငြာများနှင့် ခြေရာခံမှုများကို ပိတ်ပါ | ✓ | ✓ |
-| Take a server that suits video, calls or games | ✓ | ✓ |
+| ဗီဒီယို၊ ဖုန်းခေါ်ဆိုမှု သို့မဟုတ် ဂိမ်းအတွက် သင့်တော်သော ဆာဗာရွေးရန် | ✓ | ✓ |
 | ဖုန်းခေါ်ဆိုမှုများနှင့် ဂိမ်းများ ချိတ်ဆက်ရမရ စစ်ဆေးပါ | ✓ | ✓ |
 | ဝဘ်ဆိုက်အနည်းငယ်ပဲ ဖွင့်တဲ့ ကွန်ရက်တွေအတွက် အလုပ်လုပ်တဲ့ ဆာဗာတွေကို အရန်ထားပါ | ✓ | ✓ |
 | အင်တာနက်မရှိဘဲ အက်ပ်ကို အခြားသူထံ ပေးနိုင်သည် | ✓ | ✓ |
 | ပြန်စတင်ပြီးနောက် ပြန်ချိတ်ဆက်ပါ | ✓ | ✓ |
-| Pause the VPN, it comes back by itself | ✓ | ✓ |
+| VPN ကို ခဏရပ်ထားပါ၊ အလိုအလျောက် ပြန်ဖွင့်မည် | ✓ | ✓ |
 | ဂိမ်းစက် သို့မဟုတ် တီဗီကို ချိတ်ဆက်ပါ | ✓ | ✓ |
 | Android TV၊ Google TV နှင့် Fire TV တွင် ကျွန်ုပ်တို့၏ အက်ပ် | – | ✓ |
 | VPN ဆာဗာမပါဘဲ Telegram ကို ပြန်သုံးပါ | ✓ | – |
@@ -191,11 +191,11 @@ Linux · `sha256sum 'FILE'`
 - [နိုင်ငံ](https://proxyworkbench.com/start/choose-country.my.html). အမြန်ဆုံးနိုင်ငံ သို့မဟုတ် အခမဲ့စာရင်းများထဲမှ မည်သည့်နိုင်ငံကိုမဆို ရွေးပါ။ အက်ပ်က ထိုနိုင်ငံရှိ ဆာဗာကို ရှာပြီး ဝဘ်ဆိုက်များက ထိုနိုင်ငံဟု အမှန်တကယ် မြင်ရမရ စစ်ဆေးသည်။
 - [နိုင်ငံများကို ဖယ်ထုတ်ပါ](../vpn/internet-connection.md)<sup>EN</sup>. သင့်လိပ်စာ မပေါ်စေလိုသော နိုင်ငံများကို ရွေးထားနိုင်သည်၊ ဥပမာ ကိုယ့်နိုင်ငံ။
 - [အမြန်နှုန်းနှင့် လိပ်စာလုံခြုံမှု](https://proxyworkbench.com/start/check-connection.my.html). ခလုတ်တစ်ချက်ဖြင့် အမြန်နှုန်း၊ ဝဘ်ဆိုက်များမြင်ရသော လိပ်စာနှင့် VPN ကို ကျော်ပြီး တစ်ခုခုသွားနေခြင်းရှိမရှိ ပြသည်။
-- [What opens now](../vpn/site-fit.md)<sup>EN</sup>. One button checks popular sites, AI services and your own ones. For a closed site it names the cause and looks for another server.
-- [What for](../vpn/test-call.md)<sup>EN</sup>. Video, calls, games or AI: the app compares several servers and takes the one that fits. A trial call shows whether a voice gets through.
-- [Pause](https://proxyworkbench.com/start/connect.my.html). For 5, 15 or 60 minutes, or switch the VPN off in an hour. On Windows, Mac and Linux an icon next to the clock does the same.
+- [ယခု ဘာတွေပွင့်သလဲ](../vpn/site-fit.md)<sup>EN</sup>။ ခလုတ်တစ်ခုတည်းဖြင့် လူသုံးများသော ဝဘ်ဆိုက်များ၊ AI ဝန်ဆောင်မှုများနှင့် သင့်ဝဘ်ဆိုက်များကို စစ်ဆေးနိုင်သည်။ မပွင့်သည့် ဝဘ်ဆိုက်အတွက် အကြောင်းရင်းကို ပြောပြပြီး အခြားဆာဗာ ရှာပေးမည်။
+- [ဘာအတွက်လဲ](../vpn/test-call.md)<sup>EN</sup>။ ဗီဒီယို၊ ဖုန်းခေါ်ဆိုမှု၊ ဂိမ်း သို့မဟုတ် AI: အက်ပ်က ဆာဗာအချို့ကို နှိုင်းယှဉ်ပြီး သင့်တော်သည့်ဆာဗာကို ယူပေးမည်။ စမ်းသပ်ခေါ်ဆိုမှုက အသံ ရောက်မရောက် ပြပေးမည်။
+- [ခဏရပ်ရန်](https://proxyworkbench.com/start/connect.my.html)။ 5၊ 15 သို့မဟုတ် 60 မိနစ် ခဏရပ်နိုင်သည် သို့မဟုတ် တစ်နာရီအကြာတွင် VPN ကို ပိတ်နိုင်သည်။ Windows၊ Mac နှင့် Linux ပေါ်တွင် နာရီဘေးရှိ အိုင်ကွန်ကလည်း ထိုအတိုင်း လုပ်ပေးသည်။
 - [ကိုယ်ပိုင် ပရောက်စီ](https://proxyworkbench.com/start/own-proxy.my.html). ရောင်းသူပေးသော စာကြောင်းကို ကူးထည့်ပြီး <b>စစ်ဆေးပြီး ချိတ်ဆက်ရန်</b> ကို နှိပ်ပါ။
-- [Your VPN file](https://proxyworkbench.com/start/i-have-a-key.my.html). OpenVPN (.ovpn), WireGuard and AmneziaWG (.conf): choose the file, check the server and connect.
+- [သင့် VPN ဖိုင်](https://proxyworkbench.com/start/i-have-a-key.my.html)။ OpenVPN (.ovpn)၊ WireGuard နှင့် AmneziaWG (.conf): ဖိုင်ကိုရွေး၊ ဆာဗာကိုစစ်ပြီး ချိတ်ဆက်ပါ။
 - [ဆာဗာတစ်ခု အလုပ်မလုပ်တော့လျှင်](https://proxyworkbench.com/start/connect.my.html), အက်ပ်က အလုပ်လုပ်နေသော နောက်ဆာဗာသို့ ပြောင်းပေးသည်။ သင့်ကိုယ်ပိုင်ဆာဗာများထဲမှ တစ်ခုမျှ အကြောင်းမပြန်ပါက သူစိမ်း၏ဆာဗာကို အသုံးမပြုမီ မေးမြန်းမည်။
 - [ကွန်ပျူတာတစ်ခုလုံး သို့မဟုတ် ဘရောက်ဇာ](https://proxyworkbench.com/start/whole-computer.my.html). ခလုတ်တစ်ခုဖြင့် အက်ပ်အားလုံးကို VPN မှတစ်ဆင့် သုံးနိုင်သည်။ ၎င်းကို မဖွင့်လျှင် ဘရောက်ဇာနှင့် အက်ပ်အများစုသာ VPN ကို သုံးမည်။
 - [ဂိမ်းစက်၊ တီဗီ သို့မဟုတ် ရောက်တာ](https://proxyworkbench.com/start/tv-console-router.my.html). PlayStation နှင့် Switch သို့ ဖုန်း သို့မဟုတ် ကွန်ပျူတာမှ မျှဝေပါ။ Xbox အတွက် Windows hotspot သို့မဟုတ် ကေဘယ်ကြိုး။ Apple TV၊ Samsung နှင့် LG အတွက် ရောက်တာ၊ မျက်နှာပြင်မျှဝေခြင်း သို့မဟုတ် HDMI။
@@ -210,7 +210,7 @@ Linux · `sha256sum 'FILE'`
 - [နှစ်ဆကာကွယ်မှု](../vpn/double-protection.md)<sup>EN</sup>. နိုင်ငံနှစ်ခုရှိ ဆာဗာနှစ်ခုကို ဆက်တိုက်သုံးသည်။ လမ်းကြောင်းတစ်လျှောက်ရှိ မည်သူမျှ သင်နှင့် သင်ဝင်ကြည့်သော ဝဘ်ဆိုက်များကို တစ်ပြိုင်တည်း မသိနိုင်ပါ။ အမြန်နှုန်းနှေးမည်။
 - [ချိတ်ဆက်မှုပြတ်လျှင် အင်တာနက်မသုံးပါ](https://proxyworkbench.com/start/whole-computer.my.html). အစကတည်းက ပိတ်ထားသည်။ ချိတ်ဆက်မှုပြတ်လျှင် ဘရောက်ဇာရှိ ဝဘ်ဆိုက်များက VPN ကို ကျော်ဖွင့်မည့်အစား ပြန်ချိတ်ဆက်သည်အထိ စောင့်နေမည်။ အက်ပ်အားလုံးအတွက် <b>ကွန်ပျူတာတစ်ခုလုံး</b> ကိုပါ ဖွင့်ပါ။
 - [ချိတ်ဆက်မှုပြတ်သည့်အခါ အသိပေးချက်](../vpn/internet-connection.md)<sup>EN</sup>, စာမျက်နှာပိတ်ထားချိန်တွင်လည်း ရမည်။
-- [ပြန်စတင်ပြီးနောက် ပြန်ချိတ်ဆက်ပါ](https://proxyworkbench.com/start/connect.my.html) ကို <b>ကွန်ပျူတာစတင်ချိန်တွင် ချိတ်ဆက်ရန်</b> ကို ရွေးထားလျှင် အလိုအလျောက် လုပ်ဆောင်မည်။ <b>ကွန်ပျူတာတစ်ခုလုံး</b> ဖွင့်ထားလျှင် <b>ချိတ်ဆက်ရန်</b> ကို ကိုယ်တိုင်နှိပ်ပါ။ စနစ်က အကြိမ်တိုင်း ခွင့်ပြုချက်တောင်းမည်။
+- ကွန်ပျူတာစတင်ချိန်တွင် ချိတ်ဆက်ရန် ကို အမှန်ခြစ်ထားလျှင် <b>[ပြန်စတင်ပြီးနောက် ပြန်ချိတ်ဆက်မည်](https://proxyworkbench.com/start/connect.my.html)</b>။ <b>ကွန်ပျူတာတစ်ခုလုံး</b> ဖွင့်ထားလျှင် တစ်ကြိမ် ခွင့်ပြုပါ သို့မဟုတ် အကြိမ်တိုင်း <b>ချိတ်ဆက်ရန်</b> ကို ကိုယ်တိုင်နှိပ်ပါ။
 - [Telegram](https://proxyworkbench.com/start/telegram.my.html). ဆာဗာမပါဘဲ၊ မည်သည့်နေရာတွင်မျှ အကောင့်ဖွင့်စရာမလိုဘဲ စာများပြန်ပေါ်လာမည်။
 - [ဝဘ်ဆိုက်တစ်ခု ဘာကြောင့်မဖွင့်ရသလဲ](https://proxyworkbench.com/start/site-does-not-open.my.html). လိပ်စာကို ရိုက်ထည့်ပါ။ အကြောင်းရင်းကို ရိုးရိုးစကားဖြင့် ပြပြီး ကူညီနိုင်မည့် ခလုတ်ကို ပေးမည်။
 - [ဘရောက်ဇာတိုးချဲ့ပရိုဂရမ်](https://proxyworkbench.com/start/extension.my.html). အက်ပ်ထည့်သွင်းစရာမလိုဘဲ Chrome၊ Edge၊ Brave၊ Opera သို့မဟုတ် Firefox အတွက် ခလုတ်တစ်ချက်။ ZIP ဖိုင်ကို ဝဘ်ဆိုက်တွင် ရနိုင်သည် (Firefox တွင် ပြန်ဖွင့်တိုင်း ပြန်တင်ရသည်)။
@@ -247,7 +247,7 @@ Linux · `sha256sum 'FILE'`
 - [နှစ်ဆကာကွယ်မှု](../vpn/double-protection.md)<sup>EN</sup>. နိုင်ငံနှစ်ခုရှိ ဆာဗာနှစ်ခုကို သုံးသည်။ ပထမဆာဗာက သင့်ကိုသိသော်လည်း ဝဘ်ဆိုက်များကို မသိပါ။ ဒုတိယဆာဗာကတော့ ပြောင်းပြန်ဖြစ်သည်။
 - [မသိသူ၏ ဆာဗာများမှ ကာကွယ်မှု](../vpn/strangers-servers.md)<sup>EN</sup>. ချိတ်ဆက်ထားစဉ် အက်ပ်က လူသိများသော ဝဘ်ဆိုက်များ၏ လက်မှတ်များကို ဆက်စစ်ပြီး ၎င်းတို့ကို အတုလုပ်သော ဆာဗာကို ဖြတ်တောက်သည်။
 - [ဝဘ်ဆိုက် မဖွင့်ဘူးလား?](https://proxyworkbench.com/start/site-does-not-open.my.html) ဖုန်းက အကြောင်းရင်းကို ကိုယ်တိုင်ရှာပေးသည်။
-- [Share a closed site](https://proxyworkbench.com/start/phone-android.my.html). Tap “Share” in the browser and choose Workbench VPN: the app looks for the cause or for a server that opens it.
+- [မပွင့်သည့် ဝဘ်ဆိုက်ကို မျှဝေရန်](https://proxyworkbench.com/start/phone-android.my.html)။ ဘရောက်ဇာတွင် “မျှဝေရန်” ကိုနှိပ်ပြီး Workbench VPN ကိုရွေးပါ။ အက်ပ်က အကြောင်းရင်း သို့မဟုတ် ဖွင့်နိုင်မည့် ဆာဗာကို ရှာပေးမည်။
 - [အားလုံး အဆင်ပြေရဲ့လား](https://proxyworkbench.com/start/it-does-not-work.my.html). တစ်ချက်နှိပ်ရုံဖြင့် ဖုန်း၊ ကွန်ရက်နှင့် အက်ပ်ကို စစ်ဆေးပြီး ဦးစွာပြင်ဆင်ရမည့်အရာကို ပြကာ ကိုယ်ရေးကိုယ်တာအချက်အလက်မပါသော အစီရင်ခံစာကို ကူးပေးသည်။
 - [ကန့်သတ်ကွန်ရက်များ](https://proxyworkbench.com/start/allowed-sites-only.my.html). ခွင့်ပြုထားသော ဝဘ်ဆိုက်များသာ ဖွင့်နိုင်သည့်အခါ သိရှိပြီး ထိုအချိန်အတွက် ဆာဗာ ၁၀၀ အထိ အရန်ထားပေးသည်။
 - [မဖြစ်မနေ ဖွင့်ရမည့် ဝဘ်ဆိုက်များ](../phone/phone-extras.md)<sup>EN</sup>. လေးခုအထိ ဖော်ပြပါ။ အက်ပ်က ၎င်းတို့အားလုံးကို ဖွင့်ပေးနိုင်သော ဆာဗာကိုသာ ရွေးမည်။

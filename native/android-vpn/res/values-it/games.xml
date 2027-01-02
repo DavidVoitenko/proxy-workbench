@@ -26,4 +26,5 @@
     <string name="games_honest_ping">Una VPN raramente riduce il ping. Aiuta quando un gioco o i suoi server sono bloccati.</string>
     <string name="games_honest_own">I server gratuiti cambiano spesso. Per giocare a lungo, un server tuo è più stabile.</string>
     <string name="games_own_hint">Più stabile per giocare a lungo</string>
+    <string name="games_shows_address">Tutte le altre app andranno online direttamente e i siti vedranno il tuo vero indirizzo. Usare la VPN solo per il gioco?</string>
 </resources>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="give_for">ဘယ်စက်အတွက်လဲ။</string>
+    <string name="give_phone">ဖုန်း သို့မဟုတ် တက်ဘလက်</string>
+    <string name="give_box">တီဗီ၊ TV box သို့မဟုတ် ဖုန်းဟောင်း</string>
+    <string name="give_chromebook">Chromebook</string>
+    <string name="give_other">ဤစက်တွင် ၎င်းအမျိုးအစားအတွက် ဖိုင်သာ ရှိသည်။ အခြားဖိုင်မှာ %1$s ခန့်ဖြစ်သည်။ တစ်ကြိမ်ဒေါင်းလုဒ်လုပ်ပြီး နောက်ဗားရှင်းအထိ ဤနေရာတွင် ရှိနေမည်။</string>
+    <string name="give_other_get">ဖိုင် ဒေါင်းလုဒ်လုပ်ရန်</string>
+    <string name="give_other_offline">ယခု အင်တာနက်မရှိပါ။ ဤနေရာတွင် ရှိပြီးသား ဖိုင်ကိုသာ ပေးနိုင်သည်: “%1$s”။</string>
+    <string name="give_other_full">ဖိုင်အတွက် ဤစက်တွင် နေရာလွတ် %1$s လိုအပ်သည်။</string>
+    <string name="give_space">အခြားစက်တွင် နေရာလွတ် %1$s ခန့် လိုအပ်သည်။</string>
+    <string name="page_app_other">ပထမဖိုင် မကိုက်ညီပါ သို့မဟုတ် ဖတ်မရပါဟု Android က ပြောမှသာ ဤဖိုင်ကို ယူပါ။</string>
+    <string name="page_app_space">နေရာလွတ် %1$s ခန့် လိုအပ်သည်။</string>
+    <string name="help_tree">မေးခွန်းသုံးခုဖြင့် အကူအညီ</string>
+    <string name="help_tree_hint">အင်တာနက်မပါဘဲ အလုပ်လုပ်သည်</string>
+    <string name="help_tree_guide">လမ်းညွှန်ကို အင်တာနက်ရှိမှ ဖွင့်နိုင်သည်။</string>
+    <string name="home_network_closed">Android က ဤအက်ပ်ကို သင့် Wi-Fi ထဲရှိ စက်များနှင့် မချိတ်နိုင်အောင် ပိတ်ထားသည်။ အက်ပ်ဆက်တင်ကို ဖွင့်ပြီး ခွင့်ပြုချက်များ → အနီးနားရှိ စက်များ → ခွင့်ပြုရန် ကို ရွေးပါ။ VPN သည် ယင်းမပါဘဲ အလုပ်လုပ်သည်။</string>
+</resources>

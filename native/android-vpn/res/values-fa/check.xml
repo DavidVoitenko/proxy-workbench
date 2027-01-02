@@ -78,6 +78,6 @@
     <string name="check_state_closed">بسته؛ چیزی خارج نمی‌شود</string>
     <string name="check_state_visible">قابل مشاهده</string>
     <string name="check_asked">برنامه دربارهٔ سرعت از Cloudflare یا CacheFly و دربارهٔ آدرس سرور از proxycheck.io، IPQuery، Tor Project و سه فهرست سیاه پرسید. هیچ‌چیزی برای ما فرستاده نمی‌شود.</string>
-    <string name="check_title">سرعت و آدرس</string>
+    <string name="check_title">سرعت و سلامت</string>
     <string name="check_clean_listed">در فهرست سیاه</string>
 </resources>

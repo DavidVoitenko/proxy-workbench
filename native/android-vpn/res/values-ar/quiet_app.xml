@@ -11,7 +11,7 @@
     <string name="discreet_limits_short">يظل Android يعرض الاسم الحقيقي في إعداداته، ورمز VPN أثناء الاتصال.</string>
     <string name="discreet_limits_note">يُبقي Android بعض الأمور كما هي: الاسم الحقيقي في إعدادات Android، ورمز VPN في شريط الحالة أثناء الاتصال، وإشعار النظام المطلوب.</string>
     <string name="discreet_tile_widget_note">مع رمز آخر، يكون الإشعار محايدًا ومخفيًا على شاشة القفل. ويبقى زر الإعدادات السريعة وزر الشاشة الرئيسية محايدين أيضًا، أو يمكنك إزالتهما من الشاشة.</string>
-    <string name="discreet_switch_failed">تعذّر تغيير الرمز على الشاشة الرئيسية الآن.</string>
+    <string name="discreet_switch_failed">تعذّر تغيير الرمز على الشاشة الرئيسية. حاول مجددًا بعد دقيقة.</string>
     <string name="discreet_lock_section">قفل التطبيق</string>
     <string name="discreet_lock_title">طلب قفل الهاتف لفتح التطبيق</string>
     <string name="discreet_lock_hint">بصمة الإصبع أو الوجه أو PIN أو النمط</string>

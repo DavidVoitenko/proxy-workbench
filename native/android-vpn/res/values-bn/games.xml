@@ -26,4 +26,5 @@
     <string name="games_honest_ping">VPN খুব কমই পিং কমায়। গেম বা তার সার্ভার ব্লক থাকলে এটি কাজে লাগে।</string>
     <string name="games_honest_own">বিনামূল্যের সার্ভার প্রায়ই বদলায়। অনেকক্ষণ খেলতে নিজের সার্ভার বেশি নির্ভরযোগ্য।</string>
     <string name="games_own_hint">অনেকক্ষণ খেলার জন্য বেশি নির্ভরযোগ্য</string>
+    <string name="games_shows_address">অন্য সব অ্যাপ সরাসরি ইন্টারনেটে যাবে, আর সাইটগুলো আপনার আসল ঠিকানা দেখবে। শুধু গেমের জন্যই VPN রাখবেন?</string>
 </resources>

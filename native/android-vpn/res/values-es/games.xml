@@ -26,4 +26,5 @@
     <string name="games_honest_ping">Una VPN rara vez reduce la latencia. Ayuda si el juego o sus servidores están bloqueados.</string>
     <string name="games_honest_own">Los servidores gratuitos cambian a menudo. Para jugar mucho tiempo, es más estable usar uno propio.</string>
     <string name="games_own_hint">Más estable para jugar mucho tiempo</string>
+    <string name="games_shows_address">Todas las demás aplicaciones saldrán directamente y los sitios verán su dirección real. ¿Usar la VPN solo para el juego?</string>
 </resources>

@@ -18,6 +18,7 @@
     <string name="beside_qr_desc">VPN 设置二维码</string>
     <string name="beside_address">地址</string>
     <string name="beside_port">端口</string>
+    <string name="beside_pac">自动配置（PAC）</string>
     <string name="beside_copy_hint">点击复制</string>
     <string name="beside_steps_title">在没有相机的设备上</string>
     <string name="beside_step_one">打开网络设置，连接到同一 Wi-Fi 或热点。</string>
@@ -39,6 +40,6 @@
     <string name="beside_short_on">开启 · %1$s</string>
     <string name="beside_short_ask">新设备</string>
     <string name="beside_err_no_server">请先连接服务器。</string>
-    <string name="beside_err_no_wifi">找不到本地 Wi-Fi 或热点地址。</string>
-    <string name="beside_err_port">无法打开本地端口，请重试。</string>
+    <string name="beside_err_no_wifi">手机未连接 Wi-Fi，热点也已关闭。请开启其中一项后重试。</string>
+    <string name="beside_err_port">无法开启共享。请重试，或关闭其他正在共享网络的应用。</string>
 </resources>

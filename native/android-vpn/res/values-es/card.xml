@@ -26,4 +26,6 @@
     <string name="card_open">Código abierto en GitHub</string>
     <string name="card_mine">Mi VPN ahora: %1$s</string>
     <string name="card_about">Proxy Workbench: VPN y proxies gratuitos de código abierto</string>
+    <string name="card_not_saved">No se guardó la imagen. Compruebe el espacio libre y vuelva a intentarlo.</string>
+    <string name="card_wait">La imagen aún no está lista.</string>
 </resources>

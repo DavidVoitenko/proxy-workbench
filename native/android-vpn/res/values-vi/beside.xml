@@ -18,6 +18,7 @@
     <string name="beside_qr_desc">Mã QR để cài đặt VPN</string>
     <string name="beside_address">Địa chỉ</string>
     <string name="beside_port">Cổng</string>
+    <string name="beside_pac">Cài đặt tự động (PAC)</string>
     <string name="beside_copy_hint">Chạm để sao chép</string>
     <string name="beside_steps_title">Trên thiết bị không có camera</string>
     <string name="beside_step_one">Mở cài đặt mạng và kết nối cùng Wi-Fi hoặc điểm phát sóng.</string>
@@ -39,6 +40,6 @@
     <string name="beside_short_on">Bật · %1$s</string>
     <string name="beside_short_ask">Thiết bị mới</string>
     <string name="beside_err_no_server">Hãy kết nối qua máy chủ trước.</string>
-    <string name="beside_err_no_wifi">Không tìm thấy địa chỉ Wi-Fi hoặc điểm phát sóng nội bộ.</string>
-    <string name="beside_err_port">Không mở được cổng nội bộ. Hãy thử lại.</string>
+    <string name="beside_err_no_wifi">Điện thoại chưa kết nối Wi-Fi và điểm phát sóng đang tắt. Hãy bật một trong hai rồi thử lại.</string>
+    <string name="beside_err_port">Không bật được chia sẻ. Hãy thử lại hoặc đóng các ứng dụng chia sẻ Internet khác.</string>
 </resources>

@@ -32,7 +32,7 @@
 
 </td></tr></table>
 
-**Nouveautés de la version 4.8**<br>[What opens now](../vpn/site-fit.md)<sup>EN</sup> · [Pause, and an icon next to the clock](https://proxyworkbench.com/start/connect.fr.html) · [The whole computer, asked once](https://proxyworkbench.com/start/whole-computer.fr.html) · [For video, calls or games](../vpn/test-call.md)<sup>EN</sup> · [A closed site on your phone](https://proxyworkbench.com/start/phone-android.fr.html) · [A TV or console through this computer](https://proxyworkbench.com/start/home-gateway.fr.html) · [A game with a friend by one invitation](https://proxyworkbench.com/start/minecraft-with-friend.fr.html) · [The VPN file you already have](https://proxyworkbench.com/start/i-have-a-key.fr.html) · [A new version from a USB stick](https://proxyworkbench.com/start/without-internet.fr.html) · [All changes](../../CHANGELOG.md)
+**Nouveautés de la version 4.8**<br>[Ce qui s’ouvre maintenant](../vpn/site-fit.md)<sup>EN</sup> · [Pause et icône près de l’horloge](https://proxyworkbench.com/start/connect.fr.html) · [Tout l’ordinateur, autorisé une seule fois](https://proxyworkbench.com/start/whole-computer.fr.html) · [For video, calls or games](../vpn/test-call.md)<sup>EN</sup> · [Un site bloqué sur votre téléphone](https://proxyworkbench.com/start/phone-android.fr.html) · [Un téléviseur ou une console via cet ordinateur](https://proxyworkbench.com/start/home-gateway.fr.html) · [Une partie avec un ami sur simple invitation](https://proxyworkbench.com/start/minecraft-with-friend.fr.html) · [Le fichier VPN que vous avez déjà](https://proxyworkbench.com/start/i-have-a-key.fr.html) · [Une nouvelle version sur clé USB](https://proxyworkbench.com/start/without-internet.fr.html) · [Tous les changements](../../CHANGELOG.md)
 
 <a id="free-vpn"></a>
 
@@ -46,7 +46,7 @@
 2. Appuyez sur **Se connecter** (sur téléphone, d’abord sur **Commencer**), acceptez les serveurs gratuits et autorisez le VPN.
 3. Attendez que s’affiche **Connecté** (sur ordinateur, **Vous êtes connecté**), puis ouvrez votre site.
 
-**[Comment se connecter, étape par étape](https://proxyworkbench.com/start/connect.fr.html)**<br><sub>Le même bouton sur un téléphone Android. Capture vidéo réelle de la version 4.1.1 sur Android, recherche raccourcie.</sub>
+**[Comment se connecter, étape par étape](https://proxyworkbench.com/start/connect.fr.html)**<br><sub>Le même bouton sur un téléphone Android. Vraie application, données d’exemple.</sub>
 
 <a id="free-proxies"></a>
 
@@ -148,7 +148,7 @@ Linux · `sha256sum 'FILE'`
 
 <h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-grid-dark.svg"><img src="../assets/readme/signs/chapter-grid-light.svg" width="48" alt=""></picture><br>Tout ce que l’application peut faire</h2>
 
-<a href="https://proxyworkbench.com/features.fr.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/fr/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/fr/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/fr/more-dark.webp"><img src="../assets/readme/fr/more-light.webp" alt="See which popular sites open right now, Choisir n’importe quel pays des listes gratuites, Vérifier la vitesse, les listes de blocage et si votre vraie adresse apparaît" width="100%"></picture></a><br><sub>Données d’exemple.</sub>
+<a href="https://proxyworkbench.com/features.fr.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/fr/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/fr/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/fr/more-dark.webp"><img src="../assets/readme/fr/more-light.webp" alt="Voir quels sites populaires s’ouvrent maintenant, Choisir n’importe quel pays des listes gratuites, Vérifier la vitesse, les listes de blocage et si votre vraie adresse apparaît" width="100%"></picture></a><br><sub>Données d’exemple.</sub>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/grid-dark.svg"><img src="../assets/readme/signs/grid-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Fonctions principales</b>&nbsp;·&nbsp;26</summary>
@@ -159,22 +159,22 @@ Linux · `sha256sum 'FILE'`
 | Choisir n’importe quel pays des listes gratuites | ✓ | ✓ |
 | Vérifier la vitesse, les listes de blocage et si votre vraie adresse apparaît | ✓ | ✓ |
 | Se connecter avec votre propre proxy | ✓ | ✓ |
-| Connect with an OpenVPN or WireGuard file | ✓ | ✓ |
+| Se connecter avec un fichier OpenVPN ou WireGuard | ✓ | ✓ |
 | Trouver une adresse acceptée par les services d’IA | ✓ | ✓ |
 | Trouver des proxys gratuits, par pays, et s’y connecter | ✓ | ✓ |
-| See which popular sites open right now | ✓ | ✓ |
+| Voir quels sites populaires s’ouvrent maintenant | ✓ | ✓ |
 | Comprendre pourquoi un site ne s’ouvre pas | ✓ | ✓ |
 | Laisser la banque et d’autres programmes hors du VPN | ✓ | ✓ |
 | Se connecter uniquement par un serveur qui ouvre les sites voulus | ✓ | ✓ |
 | Deux serveurs à la suite : aucun ne voit à la fois qui vous êtes et les sites visités | ✓ | ✓ |
 | Écarter un serveur inconnu qui falsifie des sites | ✓ | ✓ |
 | Bloquer les publicités et les traqueurs | ✓ | ✓ |
-| Take a server that suits video, calls or games | ✓ | ✓ |
+| Choisir un serveur pour la vidéo, les appels ou les jeux | ✓ | ✓ |
 | Vérifier si les jeux et les appels passent | ✓ | ✓ |
 | Garder en réserve des serveurs fonctionnels pour les réseaux où peu de sites s’ouvrent | ✓ | ✓ |
 | Transmettre l’application sans internet | ✓ | ✓ |
 | Se reconnecter après un redémarrage | ✓ | ✓ |
-| Pause the VPN, it comes back by itself | ✓ | ✓ |
+| Mettre le VPN en pause, il revient tout seul | ✓ | ✓ |
 | Connecter une console ou un téléviseur | ✓ | ✓ |
 | Notre application sur Android TV, Google TV et Fire TV | – | ✓ |
 | Rétablir Telegram sans serveur VPN | ✓ | – |
@@ -191,11 +191,11 @@ Linux · `sha256sum 'FILE'`
 - [Pays](https://proxyworkbench.com/start/choose-country.fr.html). Le plus rapide ou n’importe quel pays des listes gratuites : l’application cherche un serveur là-bas et vérifie que les sites voient bien ce pays.
 - [Exclure certains pays](../vpn/internet-connection.md)<sup>EN</sup>. Indiquez les pays où vous ne voulez pas apparaître, par exemple le vôtre.
 - [Vitesse et adresse propre](https://proxyworkbench.com/start/check-connection.fr.html). Un bouton indique la vitesse, la façon dont les sites voient l’adresse et si quelque chose contourne le VPN.
-- [What opens now](../vpn/site-fit.md)<sup>EN</sup>. One button checks popular sites, AI services and your own ones. For a closed site it names the cause and looks for another server.
-- [What for](../vpn/test-call.md)<sup>EN</sup>. Video, calls, games or AI: the app compares several servers and takes the one that fits. A trial call shows whether a voice gets through.
-- [Pause](https://proxyworkbench.com/start/connect.fr.html). For 5, 15 or 60 minutes, or switch the VPN off in an hour. On Windows, Mac and Linux an icon next to the clock does the same.
+- [Ce qui s’ouvre maintenant](../vpn/site-fit.md)<sup>EN</sup>. Un bouton vérifie les sites populaires, les services d’IA et vos propres sites. Pour un site bloqué, il indique la cause et cherche un autre serveur.
+- [Pour quel usage](../vpn/test-call.md)<sup>EN</sup>. Vidéo, appels, jeux ou IA : l’application compare plusieurs serveurs et choisit celui qui convient. Un appel d’essai indique si votre voix passe.
+- [Pause](https://proxyworkbench.com/start/connect.fr.html). Pour 5, 15 ou 60 minutes, ou arrêtez le VPN dans une heure. Sur Windows, Mac et Linux, une icône près de l’horloge fait de même.
 - [Votre propre proxy](https://proxyworkbench.com/start/own-proxy.fr.html). Collez la ligne du vendeur et cliquez sur **Vérifier et se connecter**.
-- [Your VPN file](https://proxyworkbench.com/start/i-have-a-key.fr.html). OpenVPN (.ovpn), WireGuard and AmneziaWG (.conf): choose the file, check the server and connect.
+- [Votre fichier VPN](https://proxyworkbench.com/start/i-have-a-key.fr.html). OpenVPN (.ovpn), WireGuard et AmneziaWG (.conf) : choisissez le fichier, vérifiez le serveur et connectez-vous.
 - [Si un serveur ne répond plus](https://proxyworkbench.com/start/connect.fr.html), l’application passe au suivant qui fonctionne. Si aucun de vos serveurs ne répond, elle vous demande avant d’en utiliser un qui appartient à quelqu’un d’autre.
 - [Tout l’ordinateur ou le navigateur](https://proxyworkbench.com/start/whole-computer.fr.html). Un interrupteur fait passer tous les programmes par le VPN. Sinon, celui-ci sert au navigateur et à la plupart des programmes.
 - [Console, télévision ou routeur](https://proxyworkbench.com/start/tv-console-router.fr.html). Partagez depuis un téléphone ou un ordinateur vers PlayStation et Switch ; Xbox via point d’accès Windows ou câble ; Apple TV, Samsung et LG via routeur, recopie d’écran ou HDMI.
@@ -210,7 +210,7 @@ Linux · `sha256sum 'FILE'`
 - [Double protection](../vpn/double-protection.md)<sup>EN</sup>. Deux serveurs successifs dans deux pays : personne sur le trajet ne connaît à la fois votre identité et les sites ouverts. C’est plus lent.
 - [Rester hors ligne si la connexion est perdue](https://proxyworkbench.com/start/whole-computer.fr.html). Désactivé au départ. Les sites du navigateur attendent alors le VPN au lieu de s’ouvrir sans lui. Pour tous les programmes, activez aussi **Tout l’ordinateur**.
 - [Alerte en cas de coupure](../vpn/internet-connection.md)<sup>EN</sup>, même lorsque la page est fermée.
-- [Se reconnecter après un redémarrage](https://proxyworkbench.com/start/connect.fr.html) si vous cochez **Se connecter au démarrage de l’ordinateur**. Si **Tout l’ordinateur** est activé, cliquez vous-même sur **Se connecter** : le système demande l’autorisation à chaque fois.
+- [Se reconnecte après un redémarrage](https://proxyworkbench.com/start/connect.fr.html) si vous cochez **Se connecter au démarrage de l’ordinateur**. Si **Tout l’ordinateur** est activé, autorisez-le une fois ou appuyez vous-même sur **Se connecter** à chaque fois.
 - [Telegram](https://proxyworkbench.com/start/telegram.fr.html). Les messages passent sans serveur et sans compte ailleurs.
 - [Pourquoi un site ne s’ouvre pas](https://proxyworkbench.com/start/site-does-not-open.fr.html). Saisissez son adresse pour obtenir une explication simple et un bouton qui peut aider.
 - [Extension de navigateur](https://proxyworkbench.com/start/extension.fr.html). Un bouton pour Chrome, Edge, Brave, Opera ou Firefox sans installer d’application. L’archive est sur le site (dans Firefox, il faut la recharger après chaque redémarrage).
@@ -247,7 +247,7 @@ Linux · `sha256sum 'FILE'`
 - [Double protection](../vpn/double-protection.md)<sup>EN</sup>. Deux serveurs dans deux pays : le premier connaît votre identité, pas les sites ; le second, l’inverse.
 - [Protection contre les serveurs d’inconnus](../vpn/strangers-servers.md)<sup>EN</sup>. Pendant la connexion, l’application vérifie les certificats de sites connus et écarte tout serveur qui les falsifie.
 - [Un site ne s’ouvre pas ?](https://proxyworkbench.com/start/site-does-not-open.fr.html) Le téléphone cherche lui-même la cause.
-- [Share a closed site](https://proxyworkbench.com/start/phone-android.fr.html). Tap “Share” in the browser and choose Workbench VPN: the app looks for the cause or for a server that opens it.
+- [Partager un site bloqué](https://proxyworkbench.com/start/phone-android.fr.html). Touchez « Partager » dans le navigateur et choisissez Workbench VPN : l’application cherche la cause ou un serveur qui l’ouvre.
 - [Tout va bien ?](https://proxyworkbench.com/start/it-does-not-work.fr.html) Un appui suffit pour vérifier le téléphone, le réseau et l’application, voir quoi corriger en premier et copier un rapport sans données personnelles.
 - [Réseaux restreints](https://proxyworkbench.com/start/allowed-sites-only.fr.html). Repère quand seuls les sites autorisés s’ouvrent et garde jusqu’à 100 serveurs en réserve pour ce jour-là.
 - [Sites à ouvrir absolument](../phone/phone-extras.md)<sup>EN</sup>. Indiquez-en jusqu’à quatre ; l’application ne choisit qu’un serveur qui les ouvre tous.

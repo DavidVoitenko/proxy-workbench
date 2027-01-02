@@ -78,6 +78,6 @@
     <string name="check_state_closed">закрито, нічого не виходить назовні</string>
     <string name="check_state_visible">видно</string>
     <string name="check_asked">Щоб перевірити швидкість, застосунок звернувся до Cloudflare або CacheFly, а щоб перевірити адресу сервера — до proxycheck.io, IPQuery, Tor Project і трьох чорних списків. Нам нічого не надсилається.</string>
-    <string name="check_title">Швидкість і адреса</string>
+    <string name="check_title">Швидкість і чистота</string>
     <string name="check_clean_listed">У чорному списку</string>
 </resources>

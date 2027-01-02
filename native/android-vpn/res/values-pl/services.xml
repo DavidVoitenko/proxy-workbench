@@ -6,6 +6,6 @@
     <string name="service_country">niedostępne w kraju tego adresu</string>
     <string name="service_refused">odrzuca ten adres</string>
     <string name="service_silent">nie odpowiada</string>
-    <string name="trouble_services_silent">Nie znaleziono serwera, z którym działają wybrane usługi</string>
+    <string name="trouble_services_silent">Nie znaleziono serwera, z którym działają wszystkie wybrane usługi. Dotknij „Może być dowolny serwer” w sekcji „Inne sposoby” albo spróbuj później.</string>
     <string name="help_any_server">Może być dowolny serwer</string>
 </resources>

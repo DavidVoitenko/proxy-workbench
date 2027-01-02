@@ -339,7 +339,7 @@ download:
     appimage_arm: "ARM64 کے لیے AppImage"
     wheel: "Python پیکیج"
     packages_text: "Debian، Ubuntu، Mint اور Kali پر .deb فائل اور Fedora و openSUSE پر .rpm فائل لیں۔ ڈبل کلک سے کھولیں: ایپ مینو میں آ جائے گی اور کسی بھی دوسری ایپ کی طرح ہٹائی جا سکتی ہے۔"
-    wheel_text: "پیکیج کو Python 3.11 یا نیا چاہیے۔ ورچوئل ماحول میں انسٹال کریں، پھر `proxy-workbench` چلائیں۔"
+    wheel_text: ".whl پیکیج کو Python 3.11 یا نیا چاہیے۔ ورچوئل ماحول میں انسٹال کریں، پھر `proxy-workbench` چلائیں۔"
     setup: "انسٹال کرنے کی کمانڈز"
     setup_path: manual
     setup_anchor: install

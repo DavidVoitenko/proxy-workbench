@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="check_title">Tezlik va manzil</string>
+    <string name="check_title">Tezlik va tozalik</string>
     <string name="check_first">Avval ulaning. Keyin bir marta bosib tezlikni, saytlar manzilingizni qanday ko‘rishini va biror narsa VPNdan tashqariga chiqayotgan-chiqmayotganini ko‘ring.</string>
     <string name="check_start">Tekshirish</string>
     <string name="check_stop">To‘xtatish</string>

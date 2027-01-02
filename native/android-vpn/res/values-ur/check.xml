@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="check_title">رفتار اور پتہ</string>
+    <string name="check_title">رفتار اور صفائی</string>
     <string name="check_first">پہلے کنیکٹ کریں۔ پھر ایک بار ٹیپ کرنے سے رفتار معلوم ہوگی، یہ پتا چلے گا کہ ویب سائٹس کو آپ کا پتہ کیسا دکھتا ہے، اور آیا کچھ VPN سے باہر جا رہا ہے۔</string>
     <string name="check_start">جانچیں</string>
     <string name="check_stop">روکیں</string>

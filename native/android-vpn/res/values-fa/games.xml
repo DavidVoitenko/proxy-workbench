@@ -26,4 +26,5 @@
     <string name="games_honest_ping">VPN به‌ندرت پینگ را کم می‌کند. وقتی بازی یا سرورهایش مسدود باشند، کمک می‌کند.</string>
     <string name="games_honest_own">سرورهای رایگان زیاد عوض می‌شوند. برای بازی طولانی، سرور شخصی پایدارتر است.</string>
     <string name="games_own_hint">پایدارتر برای بازی طولانی</string>
+    <string name="games_shows_address">بقیهٔ برنامه‌ها مستقیم به اینترنت وصل می‌شوند و سایت‌ها آدرس واقعی شما را می‌بینند. VPN فقط برای بازی بماند؟</string>
 </resources>

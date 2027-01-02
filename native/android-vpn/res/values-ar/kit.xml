@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="kit_genuine">هذا الملف من المطورين</string>
+    <string name="kit_whole">حقيبة السفر سليمة وكاملة</string>
+    <string name="kit_servers">%1$s، جُمعت %2$s</string>
+    <string name="kit_servers_old">مضى أكثر من ثلاثة أيام على الخوادم في هذا الملف. معظمها لم يعد يعمل، لذا لن تُضاف.</string>
+    <string name="kit_clock">التاريخ على هذا الهاتف أقدم من يوم جمع هذه الخوادم. اضبط الساعة ثم افتح الملف مجددًا.</string>
+    <string name="kit_withdrawn">سحب المطورون هذا الإصدار. لا تثبّته.</string>
+    <string name="kit_computers">مثبّتات لأجهزة الكمبيوتر. افتح هذا الملف هناك في البرنامج نفسه.</string>
+    <string name="kit_foreign">هذا الملف ليس من المطورين، أو أن أحدًا عدّله. لم يُؤخذ منه أي شيء.</string>
+</resources>

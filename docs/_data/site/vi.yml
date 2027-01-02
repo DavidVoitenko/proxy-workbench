@@ -105,7 +105,7 @@ open:
   ways:
     heading: "Theo nhu cầu của bạn"
     tv_title: "TV, máy chơi game hoặc router"
-    tv_text: "Trên Android TV, Google TV và Fire TV, ứng dụng cài thẳng lên TV và dùng được bằng điều khiển từ xa. Với PlayStation và Switch, bạn chia sẻ VPN từ điện thoại hoặc máy tính; với Xbox, dùng điểm phát sóng Windows hoặc cáp; với Apple TV, Samsung và LG, dùng router, phản chiếu màn hình hoặc cáp HDMI."
+    tv_text: "Trên Android TV, Google TV và Fire TV, ứng dụng cài thẳng lên TV và dùng được bằng điều khiển từ xa. Với PlayStation và Switch, bạn chia sẻ VPN từ điện thoại hoặc máy tính; với Xbox, dùng điểm phát sóng Windows hoặc cáp; trên Apple TV chạy tvOS 17, bật VPN bằng sing-box miễn phí và iPhone hoặc iPad; với Samsung và LG, dùng router, phản chiếu màn hình hoặc cáp HDMI."
     tv_cta_android: "Hướng dẫn Android TV"
     tv_cta_other: "TV, máy chơi game, router"
     items:
@@ -339,7 +339,7 @@ download:
     appimage_arm: "AppImage cho ARM64"
     wheel: "Gói Python"
     packages_text: "Trên Debian, Ubuntu, Mint và Kali lấy tệp .deb, trên Fedora và openSUSE lấy tệp .rpm. Mở bằng nhấp đúp: ứng dụng sẽ có trong menu và gỡ bỏ được như mọi ứng dụng khác."
-    wheel_text: "Gói cần Python 3.11 trở lên. Cài trong môi trường ảo rồi chạy `proxy-workbench`."
+    wheel_text: "Gói .whl cần Python 3.11 trở lên. Cài trong môi trường ảo rồi chạy `proxy-workbench`."
     setup: "Lệnh cài đặt"
     setup_path: manual
     setup_anchor: install

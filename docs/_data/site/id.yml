@@ -105,7 +105,7 @@ open:
   ways:
     heading: "Sesuai kebutuhan Anda"
     tv_title: "TV, konsol, atau router"
-    tv_text: "Di Android TV, Google TV, dan Fire TV, aplikasi dipasang langsung di TV dan dikendalikan dengan remote. Bagikan VPN dari ponsel atau komputer ke PlayStation dan Switch; hubungkan Xbox lewat hotspot Windows atau kabel; gunakan router, pencerminan layar, atau HDMI untuk Apple TV, Samsung, dan LG."
+    tv_text: "Di Android TV, Google TV, dan Fire TV, aplikasi dipasang langsung di TV dan dikendalikan dengan remote. Bagikan VPN dari ponsel atau komputer ke PlayStation dan Switch; hubungkan Xbox lewat hotspot Windows atau kabel; di Apple TV dengan tvOS 17, aktifkan VPN lewat sing-box gratis dari iPhone atau iPad; gunakan router, pencerminan layar, atau HDMI untuk Samsung dan LG."
     tv_cta_android: "Panduan Android TV"
     tv_cta_other: "TV, konsol, atau router"
     items:
@@ -339,7 +339,7 @@ download:
     appimage_arm: "AppImage untuk ARM64"
     wheel: "Paket Python"
     packages_text: "Di Debian, Ubuntu, Mint, dan Kali ambil file .deb; di Fedora dan openSUSE ambil file .rpm. Buka dengan klik ganda: aplikasi akan muncul di menu dan dapat dihapus seperti aplikasi lain."
-    wheel_text: "Paket ini memerlukan Python 3.11 atau lebih baru. Pasang di lingkungan virtual, lalu jalankan `proxy-workbench`."
+    wheel_text: "Paket .whl memerlukan Python 3.11 atau lebih baru. Pasang di lingkungan virtual, lalu jalankan `proxy-workbench`."
     setup: "Perintah untuk pemasangan"
     setup_path: manual
     setup_anchor: install

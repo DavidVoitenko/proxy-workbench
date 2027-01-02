@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="check_title">Sürət və ünvan</string>
+    <string name="check_title">Sürət və təmizlik</string>
     <string name="check_first">Əvvəlcə qoşulun. Sonra bir toxunuş sürəti, saytların ünvanınızı necə gördüyünü və VPN-dən nəyinsə yan keçib-keçmədiyini göstərir.</string>
     <string name="check_start">Yoxla</string>
     <string name="check_stop">Dayandır</string>

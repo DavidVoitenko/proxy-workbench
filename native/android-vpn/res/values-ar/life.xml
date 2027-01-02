@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string-array name="life_samsung">
+        <item>Samsung · One UI</item>
+        <item>في معلومات تطبيق Workbench VPN، افتح «البطارية» واختر «غير مقيّد».</item>
+        <item>في الإعدادات، افتح «البطارية» ← «حدود الاستخدام في الخلفية». أزِل Workbench VPN من قائمتَي السكون والسكون العميق. وإن توفّرت قائمة «التطبيقات التي لا تدخل في وضع السكون أبدًا»، فأضفه إليها.</item>
+    </string-array>
+    <string-array name="life_xiaomi">
+        <item>Xiaomi, Redmi, POCO · HyperOS / MIUI</item>
+        <item>في معلومات تطبيق Workbench VPN، افتح «موفّر البطارية» واختر «بلا قيود».</item>
+        <item>في الإعدادات، افتح «التطبيقات» ← «الأذونات» ← «التشغيل التلقائي في الخلفية» واسمح بتشغيل Workbench VPN. في بعض الهواتف، ابحث في أذونات التطبيق أو في «الأمان» ← «التشغيل التلقائي».</item>
+    </string-array>
+    <string-array name="life_huawei">
+        <item>Huawei · EMUI</item>
+        <item>في الإعدادات، افتح «البطارية» ← «تشغيل التطبيق». ابحث عن Workbench VPN وأوقف الإدارة التلقائية له فقط.</item>
+        <item>ضمن «الإدارة يدويًا»، اسمح بالتشغيل التلقائي والتشغيل الثانوي والتشغيل في الخلفية.</item>
+    </string-array>
+    <string-array name="life_oppo">
+        <item>OPPO · ColorOS</item>
+        <item>في معلومات تطبيق Workbench VPN، افتح «استخدام البطارية» واسمح بالنشاط في الخلفية.</item>
+        <item>إذا ظهر «التشغيل التلقائي» في معلومات التطبيق أو ضمن «التطبيقات»، فاسمح به لتطبيق Workbench VPN.</item>
+    </string-array>
+    <string-array name="life_vivo">
+        <item>vivo, iQOO · Funtouch OS</item>
+        <item>في الإعدادات، افتح «البطارية» ← «إدارة استهلاك الطاقة في الخلفية». اختر Workbench VPN واسمح له بالعمل في الخلفية.</item>
+        <item>ابحث في الإعدادات عن «التشغيل التلقائي» واسمح بتشغيل Workbench VPN. في الهواتف الأقدم، ابحث في iManager ← «إدارة التطبيقات».</item>
+    </string-array>
+    <string-array name="life_oneplus">
+        <item>OnePlus · OxygenOS</item>
+        <item>في معلومات تطبيق Workbench VPN، افتح «استخدام البطارية» واسمح بالنشاط في الخلفية.</item>
+        <item>في الإصدارات القديمة، افتح «البطارية» ← «تحسين البطارية» ← «جميع التطبيقات». اختر Workbench VPN ثم «عدم التحسين».</item>
+    </string-array>
+    <string-array name="life_android">
+        <item>Android</item>
+        <item>في معلومات تطبيق Workbench VPN، افتح «البطارية» واسمح بالعمل في الخلفية. إذا توفر خيار «غير مقيّد»، فاختره.</item>
+        <item>على الهواتف القديمة، افتح «إعدادات البطارية» أدناه. اختر «جميع التطبيقات» ← Workbench VPN ← «عدم التحسين».</item>
+    </string-array>
+    <string-array name="life_recovery">
+        <item>يعرض الإشعار حالة VPN. عادةً يستمر VPN في العمل إذا أغلقت نافذة التطبيق.</item>
+        <item>إذا أوقف Android التطبيق أو حدّثه، يحاول استعادة الاتصال السابق. بعد إعادة التشغيل، افتح قفل الهاتف أولًا. تتطلب المجموعة الخاصة موافقتك في كل مرة.</item>
+        <item>قد توقف بعض الهواتف التطبيق رغم ذلك. بعد «إيقاف إجباري»، افتحه مجددًا. أثناء الاستعادة، قد تمر البيانات خارج VPN ما لم تفعّل «حظر الاتصالات من دون VPN».</item>
+    </string-array>
+    <string-array name="life_shortcut">
+        <item>إضافة اختصار «ابدأ»</item>
+        <item>يشغّل الاتصال المحفوظ. الضغطة الثانية تفتح التطبيق. لإزالة الاختصار، اضغط عليه مطولًا.</item>
+        <item>لا يمكن لهذه الشاشة الرئيسية إضافة الاختصار. جرّب الأداة.</item>
+    </string-array>
+</resources>

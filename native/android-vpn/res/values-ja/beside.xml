@@ -18,6 +18,7 @@
     <string name="beside_qr_desc">VPN 設定用 QR コード</string>
     <string name="beside_address">アドレス</string>
     <string name="beside_port">ポート</string>
+    <string name="beside_pac">自動設定（PAC）</string>
     <string name="beside_copy_hint">タップしてコピー</string>
     <string name="beside_steps_title">カメラのない端末で</string>
     <string name="beside_step_one">ネットワーク設定を開き、同じWi-Fiまたはテザリングに接続します。</string>
@@ -39,6 +40,6 @@
     <string name="beside_short_on">オン · %1$s</string>
     <string name="beside_short_ask">新しい端末</string>
     <string name="beside_err_no_server">先にサーバー経由で接続してください。</string>
-    <string name="beside_err_no_wifi">Wi-Fiまたはテザリングのローカルアドレスが見つかりません。</string>
-    <string name="beside_err_port">ローカルポートを開けませんでした。もう一度お試しください。</string>
+    <string name="beside_err_no_wifi">Wi-Fiに接続されておらず、テザリングもオフです。どちらかをオンにして、もう一度お試しください。</string>
+    <string name="beside_err_port">共有を開始できませんでした。もう一度試すか、インターネットを共有しているほかのアプリを閉じてください。</string>
 </resources>

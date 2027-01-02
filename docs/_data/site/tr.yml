@@ -106,7 +106,7 @@ open:
   ways:
     heading: "İhtiyacınıza göre"
     tv_title: "Televizyon, konsol veya yönlendirici"
-    tv_text: "Android TV, Google TV ve Fire TV’de uygulama doğrudan televizyona kurulur ve kumandayla kullanılır. VPN’i telefondan veya bilgisayardan PlayStation ve Switch ile paylaşın; Xbox için Windows erişim noktası veya kablo, Apple TV, Samsung ve LG içinse yönlendirici, ekran yansıtma veya HDMI kullanın."
+    tv_text: "Android TV, Google TV ve Fire TV’de uygulama doğrudan televizyona kurulur ve kumandayla kullanılır. VPN’i telefondan veya bilgisayardan PlayStation ve Switch ile paylaşın; Xbox için Windows erişim noktası veya kablo kullanın; tvOS 17 yüklü Apple TV’de VPN’i ücretsiz sing-box ile iPhone veya iPad üzerinden açın; Samsung ve LG için yönlendirici, ekran yansıtma veya HDMI kullanın."
     tv_cta_android: "Android TV kılavuzu"
     tv_cta_other: "TV, konsol veya yönlendirici"
     items:
@@ -340,7 +340,7 @@ download:
     appimage_arm: "ARM64 için AppImage"
     wheel: "Python paketi"
     packages_text: "Debian, Ubuntu, Mint ve Kali için .deb dosyasını, Fedora ve openSUSE için .rpm dosyasını alın. Çift tıklayarak açın: uygulama menüye eklenir ve diğerleri gibi kaldırılabilir."
-    wheel_text: "Paket için Python 3.11 veya daha yenisi gerekir. Paketi bir sanal ortama kurun, sonra `proxy-workbench` komutunu çalıştırın."
+    wheel_text: ".whl paketi için Python 3.11 veya daha yenisi gerekir. Paketi bir sanal ortama kurun, sonra `proxy-workbench` komutunu çalıştırın."
     setup: "Kurulum komutları"
     setup_path: manual
     setup_anchor: install

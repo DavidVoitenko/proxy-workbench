@@ -26,4 +26,6 @@
     <string name="card_open">کد متن‌باز در GitHub</string>
     <string name="card_mine">VPN من در حال حاضر: %1$s</string>
     <string name="card_about">Proxy Workbench: VPN و پروکسی رایگان و متن‌باز</string>
+    <string name="card_not_saved">تصویر ذخیره نشد. فضای خالی را بررسی کنید و دوباره تلاش کنید.</string>
+    <string name="card_wait">تصویر هنوز آماده نیست.</string>
 </resources>

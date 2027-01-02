@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="check_title">গতি ও ঠিকানা</string>
+    <string name="check_title">গতি ও পরিচ্ছন্নতা</string>
     <string name="check_first">আগে সংযোগ করুন। তারপর একবার চাপলেই গতি, সাইটগুলো আপনার ঠিকানা কীভাবে দেখে এবং কিছু VPN এড়িয়ে যাচ্ছে কি না জানতে পারবেন।</string>
     <string name="check_start">পরীক্ষা করুন</string>
     <string name="check_stop">থামান</string>

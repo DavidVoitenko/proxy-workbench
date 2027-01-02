@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="kit_genuine">Questo file è degli sviluppatori</string>
+    <string name="kit_whole">Il kit da viaggio è integro</string>
+    <string name="kit_servers">%1$s, raccolti %2$s</string>
+    <string name="kit_servers_old">I server in questo file hanno più di tre giorni. La maggior parte non funziona più, quindi non vengono aggiunti.</string>
+    <string name="kit_clock">La data del telefono è precedente al giorno in cui sono stati raccolti questi server. Correggi l’orologio e riapri il file.</string>
+    <string name="kit_withdrawn">Gli sviluppatori hanno ritirato questa versione. Non installarla.</string>
+    <string name="kit_computers">Programmi d’installazione per computer. Apri questo file lì, nello stesso programma.</string>
+    <string name="kit_foreign">Questo file non è degli sviluppatori o qualcuno l’ha modificato. Non è stato importato nulla.</string>
+</resources>

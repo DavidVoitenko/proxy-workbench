@@ -6,6 +6,6 @@
     <string name="service_country">এই ঠিকানার দেশে পাওয়া যায় না</string>
     <string name="service_refused">এই ঠিকানা প্রত্যাখ্যান করছে</string>
     <string name="service_silent">সাড়া দিচ্ছে না</string>
-    <string name="trouble_services_silent">আপনার বেছে নেওয়া পরিষেবাগুলো চলে এমন কোনো সার্ভার পাওয়া যায়নি</string>
+    <string name="trouble_services_silent">আপনার বাছাই করা সব পরিষেবা চলে এমন কোনো সার্ভার নেই। “অন্য উপায়”-এর নিচে “যেকোনো সার্ভার ব্যবহার করুন” চাপুন বা পরে আবার চেষ্টা করুন।</string>
     <string name="help_any_server">যেকোনো সার্ভার ব্যবহার করুন</string>
 </resources>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="kit_genuine">یہ فائل ڈیولپرز کی طرف سے ہے</string>
+    <string name="kit_whole">سفری کٹ مکمل ہے</string>
+    <string name="kit_servers">%1$s، جمع کیے گئے: %2$s</string>
+    <string name="kit_servers_old">اس فائل کے سرور تین دن سے پرانے ہیں۔ زیادہ تر اب کام نہیں کرتے، اس لیے شامل نہیں کیے گئے۔</string>
+    <string name="kit_clock">اس فون کی تاریخ اس دن سے پہلے کی ہے جب یہ سرور جمع کیے گئے تھے۔ گھڑی درست کریں اور فائل دوبارہ کھولیں۔</string>
+    <string name="kit_withdrawn">ڈیولپرز نے یہ ورژن واپس لے لیا ہے۔ اسے انسٹال نہ کریں۔</string>
+    <string name="kit_computers">کمپیوٹر کے انسٹالر۔ وہاں اسی پروگرام میں یہ فائل کھولیں۔</string>
+    <string name="kit_foreign">یہ فائل ڈیولپرز کی طرف سے نہیں ہے، یا کسی نے اسے بدل دیا ہے۔ اس میں سے کچھ نہیں لیا گیا۔</string>
+</resources>

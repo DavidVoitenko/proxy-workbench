@@ -26,4 +26,5 @@
     <string name="games_honest_ping">Ein VPN senkt den Ping selten. Es hilft, wenn ein Spiel oder dessen Server gesperrt sind.</string>
     <string name="games_honest_own">Kostenlose Server wechseln oft. Für langes Spielen ist ein eigener Server zuverlässiger.</string>
     <string name="games_own_hint">Zuverlässiger bei langem Spielen</string>
+    <string name="games_shows_address">Alle anderen Apps gehen direkt online und Websites sehen Ihre echte Adresse. VPN nur für das Spiel nutzen?</string>
 </resources>

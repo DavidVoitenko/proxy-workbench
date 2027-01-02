@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string-array name="life_samsung">
+        <item>Samsung · One UI</item>
+        <item>Workbench VPN ایپ کی معلومات میں بیٹری کھولیں اور بلا پابندی منتخب کریں۔</item>
+        <item>ترتیبات میں بیٹری → پس منظر کے استعمال کی حدود کھولیں۔ Workbench VPN کو سونے والی اور گہری نیند والی ایپس سے ہٹا دیں۔ اگر دستیاب ہو تو اسے کبھی نہ سونے والی ایپس میں شامل کریں۔</item>
+    </string-array>
+    <string-array name="life_xiaomi">
+        <item>Xiaomi, Redmi, POCO · HyperOS / MIUI</item>
+        <item>Workbench VPN کی ایپ کی معلومات میں بیٹری سیور کھولیں اور “کوئی پابندی نہیں” چنیں۔</item>
+        <item>ترتیبات میں ایپس → اجازتیں → پس منظر کا خودکار آغاز کھولیں اور Workbench VPN کو اجازت دیں۔ کچھ فونز میں ایپ کی اجازتوں یا سیکیورٹی → خودکار آغاز میں دیکھیں۔</item>
+    </string-array>
+    <string-array name="life_huawei">
+        <item>Huawei · EMUI</item>
+        <item>ترتیبات میں بیٹری → ایپ لانچ کھولیں۔ Workbench VPN تلاش کریں اور اس ایپ کا خودکار انتظام بند کریں۔</item>
+        <item>دستی طور پر منظم کریں کے تحت خودکار آغاز، ثانوی آغاز اور پس منظر میں چلنے کی اجازت دیں۔</item>
+    </string-array>
+    <string-array name="life_oppo">
+        <item>OPPO · ColorOS</item>
+        <item>Workbench VPN ایپ کی معلومات میں بیٹری کا استعمال کھولیں اور پس منظر کی سرگرمی کی اجازت دیں۔</item>
+        <item>اگر ایپ کی معلومات یا ایپس میں خودکار آغاز نظر آئے تو Workbench VPN کے لیے اس کی اجازت دیں۔</item>
+    </string-array>
+    <string-array name="life_vivo">
+        <item>vivo, iQOO · Funtouch OS</item>
+        <item>ترتیبات میں بیٹری → پس منظر میں پاور کے استعمال کا انتظام کھولیں۔ Workbench VPN چنیں اور پس منظر میں چلنے کی اجازت دیں۔</item>
+        <item>ترتیبات میں خودکار آغاز تلاش کریں اور Workbench VPN کو اجازت دیں۔ پرانے فونز میں iManager → ایپ منیجر دیکھیں۔</item>
+    </string-array>
+    <string-array name="life_oneplus">
+        <item>OnePlus · OxygenOS</item>
+        <item>Workbench VPN ایپ کی معلومات میں بیٹری کا استعمال کھولیں اور پس منظر کی سرگرمی کی اجازت دیں۔</item>
+        <item>پرانے ورژن میں بیٹری → بیٹری آپٹیمائزیشن → تمام ایپس کھولیں۔ Workbench VPN چنیں اور آپٹیمائز نہ کریں منتخب کریں۔</item>
+    </string-array>
+    <string-array name="life_android">
+        <item>Android</item>
+        <item>Workbench VPN ایپ کی معلومات میں بیٹری کھولیں اور پس منظر میں استعمال کی اجازت دیں۔ اگر موجود ہو تو بلا پابندی منتخب کریں۔</item>
+        <item>پرانے فون پر نیچے بیٹری کی ترتیبات کھولیں۔ تمام ایپس → Workbench VPN → آپٹیمائز نہ کریں منتخب کریں۔</item>
+    </string-array>
+    <string-array name="life_recovery">
+        <item>اطلاع VPN کی حالت دکھاتی ہے۔ ایپ کی ونڈو بند کرنے پر عموماً VPN چلتا رہتا ہے۔</item>
+        <item>اگر Android ایپ کو روک دے یا اپ ڈیٹ کرے تو یہ پچھلا کنکشن بحال کرنے کی کوشش کرتی ہے۔ فون دوبارہ چلنے کے بعد پہلے اسے ان لاک کریں۔ ذاتی ذخیرے کے لیے ہر بار آپ کی منظوری چاہیے۔</item>
+        <item>کچھ فون پھر بھی ایپ بند کر سکتے ہیں۔ “جبراً روکیں” کے بعد اسے دوبارہ کھولیں۔ بحالی کے دوران ٹریفک VPN سے باہر جا سکتی ہے جب تک آپ “VPN کے بغیر کنکشن روکیں” آن نہ کریں۔</item>
+    </string-array>
+    <string-array name="life_shortcut">
+        <item>“شروع کریں” شارٹ کٹ شامل کریں</item>
+        <item>محفوظ کنکشن چالو کرتا ہے۔ دوسری بار دبانے سے ایپ کھلتی ہے۔ شارٹ کٹ ہٹانے کے لیے اسے دبائے رکھیں۔</item>
+        <item>اس ہوم اسکرین پر شارٹ کٹ شامل نہیں ہو سکتا۔ ویجٹ آزمائیں۔</item>
+    </string-array>
+</resources>

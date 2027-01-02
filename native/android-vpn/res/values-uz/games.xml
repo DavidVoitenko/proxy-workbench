@@ -26,4 +26,5 @@
     <string name="games_honest_ping">VPN kechikish vaqtini kamdan-kam kamaytiradi. O‘yin yoki uning serverlari bloklanganida yordam beradi.</string>
     <string name="games_honest_own">Bepul serverlar tez-tez o‘zgaradi. Uzoq o‘ynash uchun o‘z serveringiz barqarorroq.</string>
     <string name="games_own_hint">Uzoq o‘yinlar uchun barqarorroq</string>
+    <string name="games_shows_address">Qolgan barcha ilovalar internetga to‘g‘ridan-to‘g‘ri chiqadi va saytlar haqiqiy manzilingizni ko‘radi. VPN faqat o‘yin uchun qoldirilsinmi?</string>
 </resources>

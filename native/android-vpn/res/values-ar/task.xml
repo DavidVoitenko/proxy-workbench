@@ -9,9 +9,9 @@
     <string name="task_video">فيديو</string>
     <string name="task_video_hint">الأولوية لسرعة تنزيل أعلى وخوادم مستقرة</string>
     <string name="task_calls">مكالمات</string>
-    <string name="task_calls_hint">يدعم UDP وتأخير منخفض وثابت</string>
+    <string name="task_calls_hint">مكالمات واضحة بتأخير منخفض وثابت</string>
     <string name="task_games">ألعاب</string>
-    <string name="task_games_hint">أقل تأخير ومرور UDP عبر الخادم</string>
+    <string name="task_games_hint">أسرع استجابة للألعاب عبر الإنترنت</string>
     <string name="task_ai">الذكاء الاصطناعي</string>
     <string name="task_ai_hint">خادم تقبله خدمات الذكاء الاصطناعي التي اخترتها</string>
     <string name="task_for_video">للفيديو</string>

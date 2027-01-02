@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="give_for">برای کدام دستگاه است؟</string>
+    <string name="give_phone">گوشی یا تبلت</string>
+    <string name="give_box">تلویزیون، تی‌وی‌باکس یا گوشی قدیمی</string>
+    <string name="give_chromebook">Chromebook</string>
+    <string name="give_other">این دستگاه فقط فایل مخصوص خودش را دارد. فایل دیگر حدود %1$s است. یک بار دانلود می‌شود و تا نسخهٔ بعدی همین‌جا می‌ماند.</string>
+    <string name="give_other_get">دانلود فایل</string>
+    <string name="give_other_offline">اکنون اینترنت نیست. فقط می‌توانید فایلی را که همین‌جا هست بدهید: «%1$s».</string>
+    <string name="give_other_full">این فایل به %1$s فضای خالی روی این دستگاه نیاز دارد.</string>
+    <string name="give_space">دستگاه دیگر به حدود %1$s فضای خالی نیاز دارد.</string>
+    <string name="page_app_other">این فایل را فقط وقتی بردارید که Android بگوید فایل اول مناسب نیست یا خوانده نمی‌شود.</string>
+    <string name="page_app_space">به حدود %1$s فضای خالی نیاز دارد.</string>
+    <string name="help_tree">راهنمایی با سه پرسش</string>
+    <string name="help_tree_hint">بدون اینترنت کار می‌کند</string>
+    <string name="help_tree_guide">راهنما فقط با اینترنت باز می‌شود.</string>
+    <string name="home_network_closed">Android دسترسی این برنامه به دستگاه‌های داخل Wi-Fi شما را بسته است. تنظیمات برنامه را باز کنید، سپس «مجوزها» ← «دستگاه‌های نزدیک» ← «مجاز کردن». VPN بدون آن هم کار می‌کند.</string>
+</resources>

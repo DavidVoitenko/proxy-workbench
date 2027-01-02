@@ -105,7 +105,7 @@ open:
   ways:
     heading: "আপনার প্রয়োজন অনুযায়ী"
     tv_title: "টিভি, কনসোল বা রাউটার"
-    tv_text: "Android TV, Google TV ও Fire TV-তে অ্যাপটি সরাসরি টিভিতে ইনস্টল হয় ও রিমোট দিয়ে চলে। PlayStation ও Switch-এ ফোন বা কম্পিউটার থেকে VPN শেয়ার করা যায়; Xbox-এ Windows হটস্পট বা কেবল লাগে; Apple TV, Samsung ও LG-তে রাউটার, স্ক্রিন মিররিং বা HDMI ব্যবহার করুন।"
+    tv_text: "Android TV, Google TV ও Fire TV-তে অ্যাপটি সরাসরি টিভিতে ইনস্টল হয় ও রিমোট দিয়ে চলে। PlayStation ও Switch-এ ফোন বা কম্পিউটার থেকে VPN শেয়ার করা যায়; Xbox-এ Windows হটস্পট বা কেবল লাগে; tvOS 17 থাকা Apple TV-তে বিনামূল্যের sing-box এবং iPhone বা iPad দিয়ে VPN চালু করুন; Samsung ও LG-তে রাউটার, স্ক্রিন মিররিং বা HDMI ব্যবহার করুন।"
     tv_cta_android: "Android TV নির্দেশিকা"
     tv_cta_other: "টিভি, কনসোল বা রাউটার"
     items:
@@ -339,7 +339,7 @@ download:
     appimage_arm: "ARM64-এর AppImage"
     wheel: "Python প্যাকেজ"
     packages_text: "Debian, Ubuntu, Mint ও Kali-এর জন্য .deb ফাইল, আর Fedora ও openSUSE-এর জন্য .rpm ফাইল নিন। দুইবার ক্লিক করে খুলুন: অ্যাপটি মেনুতে যুক্ত হবে এবং অন্য যেকোনো অ্যাপের মতো সরানো যাবে।"
-    wheel_text: "প্যাকেজটির জন্য Python 3.11 বা নতুন সংস্করণ লাগবে। ভার্চুয়াল এনভায়রনমেন্টে ইনস্টল করে `proxy-workbench` চালান।"
+    wheel_text: ".whl প্যাকেজটির জন্য Python 3.11 বা নতুন সংস্করণ লাগবে। ভার্চুয়াল এনভায়রনমেন্টে ইনস্টল করে `proxy-workbench` চালান।"
     setup: "ইনস্টল করার কমান্ড"
     setup_path: manual
     setup_anchor: install
