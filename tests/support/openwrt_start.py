@@ -332,6 +332,7 @@ class Home:
             if address:
                 run('ip', '-n', name, 'addr', 'add', f'{address}/24', 'dev', f'{name}0')
                 run('ip', '-n', name, 'route', 'add', 'default', 'via', address.rsplit('.', 1)[0] + '.1')
+            assert DEVICES[name][1] in run('ip', '-n', name, 'link', 'show', f'{name}0'), f'{name} has another card'
         for name, last in (('phone', 50), ('tv', 51)):
             # One address for each, so that the pages know them. The router offers others.
             run('ip', 'netns', 'exec', name, 'sysctl', '-qw', f'net.ipv6.conf.{name}0.accept_ra=0')
@@ -357,9 +358,8 @@ class Home:
     def cable(end, place, bridge, card=None):
         """From a bridge into a namespace: its name or the number of a process there."""
         run('ip', 'link', 'del', f'h-{end}', ok=False)              # The old cable may still hang there.
-        run('ip', 'link', 'add', f'h-{end}', 'type', 'veth', 'peer', 'name', end)
-        if card:
-            run('ip', 'link', 'set', end, 'address', card)
+        # The address belongs to the birth of the card. Later this machine may have given it one of its own (udev).
+        run('ip', 'link', 'add', f'h-{end}', 'type', 'veth', 'peer', 'name', end, *(('address', card) if card else ()))
         run('ip', 'link', 'set', f'h-{end}', 'master', bridge, 'up')
         run('ip', 'link', 'set', end, 'netns', place)
 
@@ -882,7 +882,7 @@ class Home:
 
     def trouble(self):
         print(self.router('''cat /tmp/run/proxy-workbench-vpn/state.json; ls -la /tmp/run/proxy-workbench-vpn /etc/rc.d; ps w
-            ip -4 rule; ip -4 route show table all; ip -6 rule; ip -6 route show table all; ip addr
+            ip neigh; ip -4 rule; ip -4 route show table all; ip -6 rule; ip -6 route show table all; ip addr
             nft list ruleset; cat /tmp/resolv.conf.d/resolv.conf.auto; ubus call service list | grep -A40 proxy-workbench
             logread | tail -n 80''', ok=False))
         print(run('docker', 'exec', 'internet', 'tail', '-n', '30', '/tmp/vpn.log', ok=False))
