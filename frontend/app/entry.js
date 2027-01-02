@@ -63,6 +63,8 @@ const messages = {
 // @include open-kit.js
 // @include open-link.js
 // @include desk-controls.js
+// @include usual.js
+// @include session-end.js
 
 // @include safe.js
 
@@ -116,6 +118,7 @@ const messages = {
 // @include ux-audit.js
 // @include program-export.js
 // @include open-network.js
+// @include program-closed.js
 
 // ---------------------------------------------------------------------------
 // The background layer

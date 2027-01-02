@@ -1065,6 +1065,24 @@ const messages = {
     'error.app': 'Application error',
     'error.timeout': 'The request took too long; the operation may still finish in the background.',
     'error.network': 'The server is unreachable. Is the application still running?',
+    'programClosed.title': "Proxy Workbench is closed",
+    'programClosed.lead': "This tab works while the program is running. Open the program, and the tab comes back by itself.",
+    'programClosed.where.windows': "Press Start and type Proxy Workbench. Open the portable version from its folder.",
+    'programClosed.where.mac': "Press ⌘ and the space bar, type Proxy Workbench and press Return.",
+    'programClosed.where.linux': "Find Proxy Workbench in the menu of apps, or open the file you downloaded.",
+    'programClosed.wait': "Waiting for the program…",
+    'programClosed.look': "Check now",
+    'programClosed.sites': "Other sites do not open either?",
+    'programClosed.sites.again': "Open Proxy Workbench once more. At the start it puts the earlier internet settings back.",
+    'programClosed.sites.windows': "The program is gone from the computer? Open Settings → Network & internet → Proxy. Beside “Use a proxy server”, press “Set up” and turn it off.",
+    'programClosed.sites.mac': "The program is gone from the computer? Open System Settings → Network, your connection, Details → Proxies, and turn off what is on.",
+    'programClosed.sites.linux': "The program is gone from the computer? Open the network settings of your desktop and turn the proxy off.",
+    'programClosed.forget': "I have removed the program, do not show this again",
+    'programClosed.forgotten': "Done. You can close this tab and delete the bookmark.",
+    'programClosed.back': "The program runs again",
+    'programClosed.back.text': "There is text of yours on this page. Copy it if you need it, then reload the page.",
+    'programClosed.back.reload': "Reload the page",
+    'programClosed.back.copy': "Copy the text first",
     'error.langPack': 'This language pack failed to load.',
     'error.maxTargets': 'Maximum 20 services.',
     'error.needTarget': 'At least one service is required.',
@@ -9352,6 +9370,79 @@ const messages = {
     'workspace.unblock.nearby.blocker.router_unknown': "This router could not be identified, so temporary home rules are not offered here.",
     'workspace.unblock.nearby.blocker.firewall': "The system firewall or local network permission blocked the request.",
     'workspace.unblock.nearby.blocker.lan_isolation': "Local routes are already open. Guest Wi-Fi, client isolation, a different Wi-Fi band/subnet, or system local network permission may still hide devices.",
+    'workspace.unblock.ended.title': "{time} on the VPN",
+    'workspace.unblock.ended.share': "Tell a friend",
+    'workspace.unblock.ended.close': "Hide",
+    'workspace.unblock.ended.robots': "The servers themselves work: {count} or more answered our robot {ago}. So this network is probably in the way.",
+    'workspace.unblock.ended.old': "The fresh list of servers could not be downloaded here. Connect to another network for a minute, and the program will take a new one.",
+    'workspace.unblock.usual.title': "What you have changed",
+    'workspace.unblock.usual.lead': "Only what differs from the usual settings of the Internet tab.",
+    'workspace.unblock.usual.none': "Everything is as usual. You have changed nothing here.",
+    'workspace.unblock.usual.reading': "Reading the settings…",
+    'workspace.unblock.usual.count': "Settings that differ: {count}",
+    'workspace.unblock.usual.back': "Back to usual",
+    'workspace.unblock.usual.show': "Show",
+    'workspace.unblock.usual.all': "Back to the usual settings",
+    'workspace.unblock.usual.done': "Done. The usual settings are back.",
+    'workspace.unblock.usual.undo': "Undo",
+    'workspace.unblock.usual.stays': "Your servers, keys and permissions stay as they are.",
+    'workspace.unblock.usual.copy': "Copy the list for help",
+    'workspace.unblock.usual.promises': "Protection",
+    'workspace.unblock.usual.promisesHint': "It is switched off only where it was switched on.",
+    'workspace.unblock.usual.row.country': "Country: {country}",
+    'workspace.unblock.usual.was.country': "Usually: the fastest one",
+    'workspace.unblock.usual.row.server': "One server is chosen",
+    'workspace.unblock.usual.was.server': "Usually: the program chooses by itself",
+    'workspace.unblock.usual.row.strategy': "Choice of a server: {way}",
+    'workspace.unblock.usual.was.strategy': "Usually: the fastest one",
+    'workspace.unblock.usual.row.mode.blocked': "Only the sites of your list go through the VPN: {count}",
+    'workspace.unblock.usual.row.mode.except': "The sites of your list go past the VPN: {count}",
+    'workspace.unblock.usual.was.mode': "Usually: all sites go through it",
+    'workspace.unblock.usual.row.device': "The VPN works for the whole computer",
+    'workspace.unblock.usual.was.device': "Usually: for the browser and most programs",
+    'workspace.unblock.usual.care.device': "Without it some programs go past the VPN, and sites see your address.",
+    'workspace.unblock.usual.row.by_hand': "The VPN works only in programs where you have entered its address",
+    'workspace.unblock.usual.was.by_hand': "Usually: the browser uses it by itself",
+    'workspace.unblock.usual.row.must_open': "The server has to open your sites: {count}",
+    'workspace.unblock.usual.was.must_open': "Usually: any working server will do",
+    'workspace.unblock.usual.row.avoid': "The program avoids countries: {countries}",
+    'workspace.unblock.usual.was.avoid': "Usually: any country will do",
+    'workspace.unblock.usual.care.avoid': "Without it a server can be found there too.",
+    'workspace.unblock.usual.row.site_countries': "Some sites have a country of their own: {count}",
+    'workspace.unblock.usual.was.site_countries': "Usually: one country for all",
+    'workspace.unblock.usual.row.programs.direct': "The programs of your list go past the VPN: {count}",
+    'workspace.unblock.usual.row.programs.only': "Only the programs of your list go through the VPN: {count}",
+    'workspace.unblock.usual.was.programs': "Usually: there is no such list. It will be emptied.",
+    'workspace.unblock.usual.row.desync': "Sites open without a server where that is enough",
+    'workspace.unblock.usual.was.desync': "Usually: through a server",
+    'workspace.unblock.usual.row.first_way': "The direct way and the VPN are compared for new sites",
+    'workspace.unblock.usual.was.first_way': "Usually: nothing is compared",
+    'workspace.unblock.usual.row.game': "“Game” mode is on",
+    'workspace.unblock.usual.was.game': "Usually: off",
+    'workspace.unblock.usual.row.weak': "“Weak connection” is on",
+    'workspace.unblock.usual.was.weak': "Usually: off",
+    'workspace.unblock.usual.row.strict': "“Strict network” is on",
+    'workspace.unblock.usual.was.strict': "Usually: off",
+    'workspace.unblock.usual.row.two_paths': "“Two paths” is on",
+    'workspace.unblock.usual.was.two_paths': "Usually: off",
+    'workspace.unblock.usual.row.strange': "In networks of others the VPN comes on by itself",
+    'workspace.unblock.usual.was.strange': "Usually: you switch it on",
+    'workspace.unblock.usual.care.strange': "Without it, think of the VPN yourself in every cafe and hotel.",
+    'workspace.unblock.usual.row.home_off': "In your own network the VPN goes off",
+    'workspace.unblock.usual.was.home_off': "Usually: it stays on",
+    'workspace.unblock.usual.row.silent': "You are not told when the VPN is lost",
+    'workspace.unblock.usual.was.silent': "Usually: a message appears on the screen",
+    'workspace.unblock.usual.row.ads': "Ads and trackers are blocked",
+    'workspace.unblock.usual.was.ads': "Usually: they are not",
+    'workspace.unblock.usual.row.minecraft': "Minecraft goes past the VPN",
+    'workspace.unblock.usual.was.minecraft': "Usually: through the VPN",
+    'workspace.unblock.usual.row.hide': "Your address is always hidden",
+    'workspace.unblock.usual.row.shield.sealed': "The sealed protection is on",
+    'workspace.unblock.usual.row.shield.two': "The double protection is on",
+    'workspace.unblock.usual.row.shield.tor': "The protection through Tor is on",
+    'workspace.unblock.usual.row.chain': "The double protection uses two servers of your choice",
+    'workspace.unblock.usual.row.kill': "Without the VPN the internet is closed",
+    'workspace.unblock.usual.row.checked': "Only servers whose identity is proved",
     'workspace.unblock.repair.title': "Fix internet after a VPN",
     'workspace.unblock.repair.lead': "Turned off a VPN and lost access? Inspect settings on this computer without changing anything or opening sites. App names are clues, the cause may be different.",
     'workspace.unblock.repair.code': "Windows VPN error code",
@@ -14093,6 +14184,24 @@ const messages = {
     'error.app': 'Ошибка приложения',
     'error.timeout': 'Запрос длился слишком долго; операция может ещё завершиться в фоне.',
     'error.network': 'Сервер недоступен. Приложение ещё запущено?',
+    'programClosed.title': "Proxy Workbench закрыт",
+    'programClosed.lead': "Вкладка работает, пока запущена программа. Откройте программу, и вкладка вернётся сама.",
+    'programClosed.where.windows': "Нажмите «Пуск» и введите Proxy Workbench. Переносимую версию откройте из её папки.",
+    'programClosed.where.mac': "Нажмите ⌘ и пробел, введите Proxy Workbench и нажмите Return.",
+    'programClosed.where.linux': "Найдите Proxy Workbench в меню приложений или откройте файл, который вы скачали.",
+    'programClosed.wait': "Ждём программу…",
+    'programClosed.look': "Проверить сейчас",
+    'programClosed.sites': "Другие сайты тоже не открываются?",
+    'programClosed.sites.again': "Откройте Proxy Workbench ещё раз. При запуске он вернёт прежние настройки интернета.",
+    'programClosed.sites.windows': "Программы на компьютере уже нет? Откройте Параметры → Сеть и Интернет → Прокси-сервер. Рядом со строкой «Использовать прокси-сервер» нажмите «Настройка» и выключите переключатель.",
+    'programClosed.sites.mac': "Программы на компьютере уже нет? Откройте Системные настройки → Сеть, ваше подключение, Подробнее → Прокси и выключите всё, что включено.",
+    'programClosed.sites.linux': "Программы на компьютере уже нет? Откройте настройки сети и выключите прокси.",
+    'programClosed.forget': "Я удалил программу, больше не показывать",
+    'programClosed.forgotten': "Готово. Закройте вкладку, закладку можно удалить.",
+    'programClosed.back': "Программа снова работает",
+    'programClosed.back.text': "На странице остался ваш текст. Скопируйте его, если он нужен, и обновите страницу.",
+    'programClosed.back.reload': "Обновить страницу",
+    'programClosed.back.copy': "Сначала скопировать текст",
     'error.langPack': 'Не удалось загрузить этот языковой пакет.',
     'error.maxTargets': 'Максимум 20 сервисов.',
     'error.needTarget': 'Нужен хотя бы один сервис.',
@@ -22380,6 +22489,79 @@ const messages = {
     'workspace.unblock.nearby.blocker.router_unknown': "Не удалось определить роутер этой сети, поэтому временные домашние правила здесь не предлагаются.",
     'workspace.unblock.nearby.blocker.firewall': "Брандмауэр или разрешение системы на доступ к местной сети заблокировали запрос.",
     'workspace.unblock.nearby.blocker.lan_isolation': "Местные маршруты уже открыты. Устройства могут скрывать гостевой Wi-Fi, разделение клиентов на роутере, другая подсеть или запрет системы на доступ к местной сети.",
+    'workspace.unblock.ended.title': "{time} в сети через VPN",
+    'workspace.unblock.ended.share': "Рассказать другу",
+    'workspace.unblock.ended.close': "Скрыть",
+    'workspace.unblock.ended.robots': "Сами серверы работают: {ago} нашему роботу ответили не меньше {count}. Похоже, мешает эта сеть.",
+    'workspace.unblock.ended.old': "Свежий список серверов здесь не скачался. Подключитесь на минуту к другой сети, и программа возьмёт новый.",
+    'workspace.unblock.usual.title': "Что вы меняли",
+    'workspace.unblock.usual.lead': "Только то, что отличается от обычных настроек вкладки «Интернет».",
+    'workspace.unblock.usual.none': "Всё как обычно. Здесь вы ничего не меняли.",
+    'workspace.unblock.usual.reading': "Читаем настройки…",
+    'workspace.unblock.usual.count': "Отличается настроек: {count}",
+    'workspace.unblock.usual.back': "Вернуть обычное",
+    'workspace.unblock.usual.show': "Показать",
+    'workspace.unblock.usual.all': "Вернуть обычные настройки",
+    'workspace.unblock.usual.done': "Готово. Обычные настройки вернулись.",
+    'workspace.unblock.usual.undo': "Отменить",
+    'workspace.unblock.usual.stays': "Ваши серверы, ключи и разрешения останутся.",
+    'workspace.unblock.usual.copy': "Скопировать список для помощи",
+    'workspace.unblock.usual.promises': "Защита",
+    'workspace.unblock.usual.promisesHint': "Её выключают только там, где включили.",
+    'workspace.unblock.usual.row.country': "Страна: {country}",
+    'workspace.unblock.usual.was.country': "Обычно: самая быстрая",
+    'workspace.unblock.usual.row.server': "Выбран один сервер",
+    'workspace.unblock.usual.was.server': "Обычно: программа выбирает сама",
+    'workspace.unblock.usual.row.strategy': "Выбор сервера: {way}",
+    'workspace.unblock.usual.was.strategy': "Обычно: самый быстрый",
+    'workspace.unblock.usual.row.mode.blocked': "Через VPN идут только сайты из вашего списка: {count}",
+    'workspace.unblock.usual.row.mode.except': "Мимо VPN идут сайты из вашего списка: {count}",
+    'workspace.unblock.usual.was.mode': "Обычно: через VPN идут все сайты",
+    'workspace.unblock.usual.row.device': "VPN работает для всего компьютера",
+    'workspace.unblock.usual.was.device': "Обычно: для браузера и большинства программ",
+    'workspace.unblock.usual.care.device': "Без этого часть программ пойдёт мимо VPN, и сайты увидят ваш адрес.",
+    'workspace.unblock.usual.row.by_hand': "VPN работает только в программах, где вы сами указали адрес",
+    'workspace.unblock.usual.was.by_hand': "Обычно: браузер подключается сам",
+    'workspace.unblock.usual.row.must_open': "Сервер подбирается под ваши сайты: {count}",
+    'workspace.unblock.usual.was.must_open': "Обычно: подойдёт любой рабочий сервер",
+    'workspace.unblock.usual.row.avoid': "Программа обходит страны: {countries}",
+    'workspace.unblock.usual.was.avoid': "Обычно: подойдёт любая страна",
+    'workspace.unblock.usual.care.avoid': "Без этого сервер может найтись и там.",
+    'workspace.unblock.usual.row.site_countries': "У части сайтов своя страна: {count}",
+    'workspace.unblock.usual.was.site_countries': "Обычно: одна страна для всех",
+    'workspace.unblock.usual.row.programs.direct': "Мимо VPN идут программы из вашего списка: {count}",
+    'workspace.unblock.usual.row.programs.only': "Через VPN идут только программы из вашего списка: {count}",
+    'workspace.unblock.usual.was.programs': "Обычно: такого списка нет. Он очистится.",
+    'workspace.unblock.usual.row.desync': "Сайты открываются без сервера, когда этого хватает",
+    'workspace.unblock.usual.was.desync': "Обычно: через сервер",
+    'workspace.unblock.usual.row.first_way': "Для новых сайтов сравниваются прямой путь и VPN",
+    'workspace.unblock.usual.was.first_way': "Обычно: без сравнения",
+    'workspace.unblock.usual.row.game': "Включён режим «Игра»",
+    'workspace.unblock.usual.was.game': "Обычно: выключен",
+    'workspace.unblock.usual.row.weak': "Включена «Слабая связь»",
+    'workspace.unblock.usual.was.weak': "Обычно: выключена",
+    'workspace.unblock.usual.row.strict': "Включена «Строгая сеть»",
+    'workspace.unblock.usual.was.strict': "Обычно: выключена",
+    'workspace.unblock.usual.row.two_paths': "Включены «Два пути»",
+    'workspace.unblock.usual.was.two_paths': "Обычно: выключены",
+    'workspace.unblock.usual.row.strange': "В чужих сетях VPN включается сам",
+    'workspace.unblock.usual.was.strange': "Обычно: вы включаете его сами",
+    'workspace.unblock.usual.care.strange': "Без этого в каждом кафе и отеле придётся помнить о VPN самому.",
+    'workspace.unblock.usual.row.home_off': "В вашей сети VPN выключается",
+    'workspace.unblock.usual.was.home_off': "Обычно: остаётся включённым",
+    'workspace.unblock.usual.row.silent': "О пропавшем VPN программа не сообщает",
+    'workspace.unblock.usual.was.silent': "Обычно: на экране появляется сообщение",
+    'workspace.unblock.usual.row.ads': "Реклама и слежка блокируются",
+    'workspace.unblock.usual.was.ads': "Обычно: нет",
+    'workspace.unblock.usual.row.minecraft': "Minecraft идёт мимо VPN",
+    'workspace.unblock.usual.was.minecraft': "Обычно: через VPN",
+    'workspace.unblock.usual.row.hide': "Ваш адрес всегда скрыт",
+    'workspace.unblock.usual.row.shield.sealed': "Включена закрытая защита",
+    'workspace.unblock.usual.row.shield.two': "Включена двойная защита",
+    'workspace.unblock.usual.row.shield.tor': "Включена защита через Tor",
+    'workspace.unblock.usual.row.chain': "Двойная защита идёт через два выбранных вами сервера",
+    'workspace.unblock.usual.row.kill': "Без VPN интернет закрыт",
+    'workspace.unblock.usual.row.checked': "Только серверы с проверенной подлинностью",
     'workspace.unblock.repair.title': "Вернуть интернет после VPN",
     'workspace.unblock.repair.lead': "Выключили VPN, а сайты не открываются? Осмотр проверит настройки этого компьютера. Он ничего не меняет и не открывает сайты. Названия программ дают подсказку, причина может быть другой.",
     'workspace.unblock.repair.code': "Код ошибки VPN в Windows",
@@ -26657,8 +26839,14 @@ const guiFetch = (() => {
   const marker = {'X-Workbench-Request': 'gui'};
   let session;
 
+  // No answer at all, neither a refusal nor a limit of time: perhaps the program is closed.
+  const ask = (path, options) => fetch(path, options).catch(error => {
+    if (error instanceof TypeError && typeof programClosed === 'object') programClosed.suspect();
+    throw error;
+  });
+
   async function openSession() {
-    const response = await fetch('/api/session', {
+    const response = await ask('/api/session', {
       ...local, method: 'POST', headers: marker, signal: AbortSignal.timeout(10000)
     });
     const data = response.ok && await response.json();
@@ -26675,7 +26863,7 @@ const guiFetch = (() => {
     // The menu of the computer speaks the language of the page.
     const language = globalThis.document?.documentElement?.lang;
     const headers = {...options.headers, ...marker, 'X-Workbench-Session': pass, ...(language && {'X-Workbench-Language': language})};
-    return fetch(path, {...options, ...local, headers});
+    return ask(path, {...options, ...local, headers});
   };
 })();
 
@@ -35889,6 +36077,153 @@ function createDeskControls(kit) {
     renderTray();
   }
   return {render, icon: {shown: () => tray?.status === 'running'}};
+}
+// What differs from the usual settings of the page "Internet", and the way back, one by one or together.
+// The service (unblock/service/controls/usual.py) names the rows and the ordinary requests that take a choice back or bring it again.
+function createUsual(kit) {
+  const {el, node, button, act, task, work, notice, copy, list, countryName, part} = kit;
+  const label = (key, values) => kit.label('usual.' + key, values);
+  const own = part('usual');
+  if (!own) return {render() {}};
+  const sheet = el('usual');
+  let rows = null, asked = false, undo = [];
+  document.querySelector('.ob-tiles [data-ob-open="repair"]')?.after(el('usual-tile'));
+  el('helps').append(el('help-usual'));
+  el('panel-body').append(sheet);
+
+  const countries = codes => list(codes).slice(0, 6).map(countryName).join(', ') + (list(codes).length > 6 ? '…' : '');
+  const variant = row => ({mode: row.value, programs: row.value, shield: row.value}[row.name]);
+  function name(row) {
+    const key = 'row.' + row.name + (variant(row) ? '.' + variant(row) : '');
+    return label(key, {count: row.count ?? 0, country: row.name === 'country' ? countryName(row.value) : '', countries: countries(row.countries),
+      way: row.name === 'strategy' ? kit.label('strategy.' + row.value) : ''});
+  }
+  /** Connected, a new setting needs a new start, and the page knows how. Otherwise it is only saved. */
+  function request({action, ...fields}) {
+    if (action === 'save_options') return act(kit.running() ? 'start' : action, fields);
+    return action === 'ads.block' ? task(action, fields) : act(action, fields);
+  }
+  // Only a look: nothing has changed, so the state need not be read again.
+  async function look() {
+    const reply = await api('/api/unblock', {action: 'usual'});
+    if (reply?.ok !== true) throw kit.fault(reply?.code);
+    return list(reply.rows);
+  }
+  async function read() {
+    asked = true;
+    rows = await look();
+    draw();
+  }
+  function change(chosen) {
+    return work('usual', async () => {
+      notice('usual', null);
+      for (const row of chosen) await request(row.back);
+      undo = chosen;
+      await read();
+      notice('usual', {key: 'usual.done', tone: 'good', buttons: [['usual.undo', again]]});
+    });
+  }
+  function again() {
+    return work('usual', async () => {
+      for (const row of undo) await request(row.now);
+      undo = [];
+      notice('usual', null);
+      await read();
+    });
+  }
+
+  function line(row) {
+    const item = node('li'), words = node('div'), actions = node('div', 'ob-usual-acts');
+    words.append(node('b', '', name(row)), node('small', '', row.promise ? '' : label('was.' + row.name)));
+    if (row.alone) words.append(node('small', 'ob-usual-care', label('care.' + row.name)));
+    if (row.back) actions.append(button('usual.back', () => change([row]), 'button light compact'));
+    const show = button('usual.show', null, 'ob-quiet ob-usual-show');
+    show.dataset.obOpen = row.open;
+    actions.append(show);
+    for (const press of actions.children) press.setAttribute('aria-label', press.textContent + ': ' + name(row));
+    item.append(words, actions);
+    return item;
+  }
+  const together = () => list(rows).filter(row => row.back && !row.alone);
+  function draw() {
+    const all = list(rows), kept = all.filter(row => row.promise), free = all.filter(row => !row.promise);
+    el('usual-lead').textContent = label(all.length ? 'lead' : rows ? 'none' : 'reading');
+    el('usual-list').replaceChildren(...free.map(line));
+    el('usual-promises').replaceChildren(...kept.map(line));
+    el('usual-kept').hidden = !kept.length;
+    el('usual-all').hidden = together().length < 2;
+    el('usual-copy').hidden = el('usual-stays').hidden = !all.length;
+    drawHelp();
+  }
+  function drawHelp() {
+    const count = list(rows).length;
+    el('help-usual').hidden = !count;
+    el('help-usual-count').textContent = count ? label('count', {count}) : '';
+  }
+
+  el('usual-all').onclick = () => change(together());
+  el('usual-copy').onclick = () => copy('usual', list(rows).map(row => '– ' + name(row)).join('\n'));
+  sheet.addEventListener('toggle', () => {
+    if (!sheet.open) return;
+    notice('usual', null);
+    undo = [];
+    work('usual', read);
+  });
+  return {
+    // "Not yet" is the moment when a forgotten setting matters. It is looked up once for every time these words appear.
+    render() {
+      const trouble = !el('helps').hidden;
+      if (!trouble && !sheet.open) asked = false;
+      else if (trouble && !asked) { asked = true; look().then(found => { rows = found; drawHelp(); }, () => {}); }
+    },
+    language() { if (rows) draw(); },
+  };
+}
+// Two lines of the first page. After a connection: how long it was, through which country and how much came and went.
+// After a search that has found nothing: whether the servers themselves work. Both answers are on this computer already.
+function createSessionEnd(kit) {
+  const {el, act, countryName, size, span, part, session, auto, state} = kit;
+  const label = (key, values) => kit.label('ended.' + key, values);
+  if (!part('session-end')) return {render() {}};
+  const card = el('ended'), robots = el('robots');
+  const HOUR = 3600;                            // As in service/controls/ended.py: after that it is no news any more.
+  let lists = null, asked = '', old = null, closed = 0;
+  const last = () => state()?.ended?.at === closed ? null : state()?.ended;
+  el('tile-country').after(card);
+  el('helps').before(robots);
+
+  const ago = stamp => {
+    const minutes = Math.max(1, Math.round((Date.now() / 1000 - stamp) / 60)), words = new Intl.RelativeTimeFormat(lang, {numeric: 'always'});
+    return minutes < 60 ? words.format(-minutes, 'minute') : words.format(-Math.round(minutes / 60), 'hour');
+  };
+  function draw() {
+    const quiet = session().phase === 'stopped' && !auto().running && el('helps').hidden;
+    const ended = last();
+    card.hidden = !(quiet && ended && Date.now() / 1000 - ended.at < HOUR);
+    clearTimeout(old);                          // Nobody asks the program while nothing happens, so the page ends the line itself.
+    if (!card.hidden) {
+      old = setTimeout(draw, (ended.at + HOUR) * 1000 - Date.now() + 1000);
+      el('ended-title').textContent = label('title', {time: span(ended.seconds)});
+      el('ended-more').textContent = [ended.country && countryName(ended.country), ended.bytes >= 1e6 && size(ended.bytes)].filter(Boolean).join(' · ');
+    }
+    // Another network, a wrong clock or a list of the person's own explain it better, and each has its own words.
+    const silent = !el('helps').hidden && auto().code === 'nothing_worked' && auto().network !== 'limited' && !session().reason && kit.options().allow_public === true;
+    robots.hidden = !(silent && lists);
+    if (!robots.hidden) robots.textContent = lists.recent ? label('robots', {count: lists.count, ago: ago(lists.at)}) : label('old');
+    return silent;
+  }
+  el('ended-close').onclick = () => { closed = last()?.at ?? 0; draw(); act('session.forget').catch(() => {}); el('connect').focus(); };
+  return {
+    render() {
+      // One question at every end of a search, and none while the page only repeats itself.
+      const silent = draw(), now = [session().phase, auto().running, auto().code].join();
+      if (now === asked) return;
+      asked = now;
+      // Only a look: nothing has changed, so the state need not be read again.
+      if (silent) api('/api/unblock', {action: 'lists.robots'}).then(reply => { if (reply?.ok) { lists = reply; draw(); } }, () => {});
+    },
+    language: draw,
+  };
 }
 
 // "How safe is it?": who sees what with every kind of server, what protects the person, what nobody can promise, and
@@ -48487,6 +48822,156 @@ function setupDiagnosticsListeners() {
   }
   document.addEventListener?.('pwb:state', render);
   document.addEventListener?.('pwb:language', render);
+})();
+// ---------------------------------------------------------------------------
+// The program is closed
+// ---------------------------------------------------------------------------
+// The page lives only while the program runs. When nobody answers any more, it says so, waits and comes back by itself.
+// A small worker shows the same picture to a bookmark or a restored tab, where a browser would only say that
+// 127.0.0.1 refused to connect. The worker keeps three files: this picture, its style and its script. Nothing of the person.
+const programClosed = (() => {
+  const own = location.protocol === 'http:' && location.hostname === '127.0.0.1' && location.pathname === '/';
+  const platform = String(navigator.userAgentData?.platform || navigator.platform || '');
+  const system = /win/i.test(platform) ? 'windows' : /mac/i.test(platform) ? 'mac' : 'linux';
+  const say = key => t('programClosed.' + key);
+  const typed = new Set();
+  let screen = null, looking = false, quiet = !own, title = '', wake = null;
+
+  const make = (tag, kind, text) => {
+    const node = document.createElement(tag);
+    if (kind) node.className = kind;
+    if (text) node.textContent = text;
+    return node;
+  };
+  const press = (kind, text, run) => {
+    const button = make('button', kind, text);
+    button.type = 'button';
+    if (run) button.onclick = run;
+    return button;
+  };
+
+  function card(bookmark) {
+    const box = make('div', 'gone-card'), head = make('h1', '', say('title')), state = make('p', 'gone-wait');
+    const more = make('details'), sign = make('span', 'gone-sign');
+    sign.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v8"/><path d="M6.8 6.6a7.5 7.5 0 1 0 10.4 0"/></svg>';
+    head.tabIndex = -1;
+    state.setAttribute('role', 'status');
+    state.append(make('i'), make('span', '', say('wait')));
+    more.append(make('summary', '', say('sites')), make('p', '', say('sites.again')), make('p', '', say('sites.' + system)));
+    box.append(sign, head, make('p', 'gone-lead', say('lead')), make('p', 'gone-where', say('where.' + system)), state,
+      press('gone-look', say('look'), () => wake?.()), more);
+    if (bookmark) {
+      const bye = press('gone-forget', say('forget'));
+      bye.dataset.done = say('forgotten');
+      box.append(bye);
+    }
+    return box;
+  }
+
+  // Our program, an older or a newer start of it. Another program on this port is not meant.
+  async function answers() {
+    try {
+      const reply = await fetch('/bootstrap.js', {cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(4000)});
+      return String(reply.headers.get('Server')).startsWith('ProxyWorkbench/');
+    } catch { return false; }
+  }
+  const rest = time => new Promise(resolve => { wake = resolve; setTimeout(resolve, time); });
+
+  // One request without an answer can be a closed lid or a busy second. Only three of them mean that nobody is there.
+  async function suspect() {
+    if (quiet || looking || screen) return;
+    looking = true;
+    try {
+      for (const pause of [400, 1200]) {
+        await new Promise(resolve => setTimeout(resolve, pause));
+        if (await answers()) return;
+      }
+      if (!quiet) show();
+    } finally { looking = false; }
+  }
+
+  function show() {
+    screen = make('dialog', 'gone');
+    screen.append(card(false));
+    screen.oncancel = event => event.preventDefault();
+    screen.setAttribute('aria-label', say('title'));
+    document.body.append(screen);
+    screen.showModal();
+    screen.querySelector('h1').focus();
+    title = document.title;
+    document.title = say('title');
+    waiting(screen);
+  }
+  async function waiting(mine) {
+    for (let turn = 0; screen === mine; turn++) {
+      await rest(turn < 60 ? 1500 : 5000);
+      if (screen === mine && await answers()) return back();
+    }
+  }
+  function hide() {
+    screen?.remove();
+    screen = null;
+    if (title) document.title = title;
+  }
+  async function back() {
+    // The same run was only slow: the page goes on where it was. A new run does not know this page any more.
+    const same = await guiFetch('/api/defaults').then(reply => reply.ok, () => false);
+    if (same) return hide();
+    const draft = [...typed].some(field => field.isConnected && field.value?.trim());
+    if (!draft) return location.reload();
+    const box = screen.querySelector('.gone-card'), head = make('h1', '', say('back'));
+    head.tabIndex = -1;
+    box.replaceChildren(head, make('p', 'gone-lead', say('back.text')), press('gone-look', say('back.reload'), () => location.reload()),
+      press('gone-forget', say('back.copy'), hide));
+    head.focus();
+  }
+
+  // ---- For a bookmark -----------------------------------------------------------
+
+  // The rules of the page itself, so that there is one style and not two.
+  function style() {
+    const found = [], walk = rules => {
+      for (const rule of rules) if (/\.gone\b|@keyframes gone-/.test(rule.cssText)) rule instanceof CSSLayerBlockRule ? walk(rule.cssRules) : found.push(rule.cssText);
+    };
+    for (const sheet of document.styleSheets) try { walk(sheet.cssRules); } catch { /* Not a sheet of ours. */ }
+    return found.join('\n');
+  }
+  function picture() {
+    const page = document.implementation.createHTMLDocument(say('title')), root = page.documentElement, from = document.documentElement;
+    root.lang = from.lang;
+    root.dir = from.dir || 'ltr';
+    root.dataset.theme = from.dataset.theme || 'dark';
+    page.head.insertAdjacentHTML('beforeend', '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+      + '<link rel="stylesheet" href="/program-closed.css"><script src="/program-closed-page.js" defer></' + 'script>');
+    page.body.className = 'gone';
+    page.body.append(page.importNode(card(true), true));
+    return '<!doctype html>' + root.outerHTML;
+  }
+  async function keep() {
+    if (quiet || screen || !navigator.serviceWorker) return;
+    try {
+      await navigator.serviceWorker.register('/program-closed-worker.js', {updateViaCache: 'none'});
+      (await navigator.serviceWorker.ready).active.postMessage({page: picture(), style: style()});
+    } catch { /* A private window has no workers. The open page still says that the program is closed. */ }
+  }
+  async function forget() {
+    quiet = true;
+    try {
+      for (const one of await navigator.serviceWorker.getRegistrations()) await one.unregister();
+      await caches.delete('program-closed');
+    } catch { /* There was nothing. */ }
+  }
+
+  if (own) {
+    let timer;
+    const later = time => { clearTimeout(timer); timer = setTimeout(keep, time); };
+    document.addEventListener('input', event => { if (event.isTrusted && event.target.matches?.('textarea, input:not([type]), input[type=text], input[type=url]')) typed.add(event.target); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) wake?.(); });
+    document.addEventListener('pwb:language', () => later(1500));
+    new MutationObserver(() => later(1500)).observe(document.documentElement, {attributeFilter: ['data-theme']});
+    addEventListener('load', () => later(3000));
+  }
+  return {suspect, forget, expected: () => { quiet = true; }};
 })();
 
 // ---------------------------------------------------------------------------

@@ -2338,5 +2338,18 @@
   "where_en": "Download page → Check the file",
   "guide": "docs/program/download-warnings.ru.md",
   "guide_ok": true
+ },
+ {
+  "id": "closed-program-page",
+  "group": "Помощь",
+  "level": "simple",
+  "ru": "Вернуться на страницу после закрытия программы",
+  "en": "Return to the page after closing the program",
+  "what_ru": "Вкладка и закладка говорят, что программа закрыта, подсказывают, как её открыть, и возвращаются сами.",
+  "what_en": "A tab or a bookmark says that the program is closed, tells how to open it and comes back by itself.",
+  "where": "Открытая вкладка или закладка, когда программа закрыта",
+  "where_en": "An open tab or a bookmark while the program is closed",
+  "guide": "docs/program/everyday-help.ru.md",
+  "guide_ok": true
  }
 ]

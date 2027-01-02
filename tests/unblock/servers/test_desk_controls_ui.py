@@ -25,7 +25,8 @@ class Source(unittest.TestCase):
         script = (web_support.ROOT / 'proxy_workbench' / 'ui' / 'unblock.js').read_text(encoding='utf-8')
         app = (web_support.ROOT / 'proxy_workbench' / 'ui' / 'app.js').read_text(encoding='utf-8')
         cards = re.findall(r"'(create\w+)'", re.search(r'cards\.push\(desk, (.*?)\)\.filter', script, re.S)[1])
-        self.assertEqual(cards, ['createStayAllowed', 'createSiteDoctor', 'createHealthPage', 'createPurposePage', 'createHomeGateway', 'createOpenKit'])
+        self.assertEqual(cards, ['createStayAllowed', 'createSiteDoctor', 'createHealthPage', 'createPurposePage', 'createHomeGateway', 'createOpenKit',
+                                 'createUsual', 'createSessionEnd'])
         for name in (*cards, 'createDeskControls'):
             self.assertIn(f'\nfunction {name}(kit)', app, 'the page leaves out a card that it does not find')
         for part, slot in (('stay-allowed', 'stay-allowed'), ('site-doctor', 'sites'), ('health', 'health'), ('purpose', 'purpose'),

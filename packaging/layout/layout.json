@@ -692,8 +692,8 @@
     }
    },
    "unblock/service/controls": {
-    "en": "What a person presses during a connection: a pause, the previous server, the last countries",
-    "ru": "Что нажимают во время подключения: пауза, прежний сервер, последние страны",
+    "en": "What a person presses around a connection: a pause, the previous server, the last countries, back to the usual settings, how long it was",
+    "ru": "Что нажимают до, во время и после подключения: пауза, прежний сервер, последние страны, возврат обычных настроек, сколько оно длилось",
     "modules": {}
    },
    "unblock/service/one_site": {

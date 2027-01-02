@@ -509,6 +509,7 @@ Native clients, optional dependencies and system services have separate installa
 - [Результаты и экспорт через API](automation/api-results.ru.md) · [Results and export over the API](automation/api-results.md)
 - [Автозапуск, значок и сообщения](program/start-and-background.ru.md) · [Start by itself, tray icon, messages](program/start-and-background.md)
 - [Вид, язык и удобство чтения](program/look-and-reading.ru.md) · [Look, language, reading aids](program/look-and-reading.md)
+- [Подсказки на странице «Интернет»](program/everyday-help.ru.md) · [Small help on the page Internet](program/everyday-help.md)
 - [Если сломались данные или кончилось место](program/when-something-breaks.ru.md) · [When data or the disk fail](program/when-something-breaks.md)
 - [Комплекты без интернета и безопасность страницы](program/kits-and-safety.ru.md) · [Kits without internet and the safety of the page](program/kits-and-safety.md)
 - [Свои серверы на телефоне](phone/phone-servers.ru.md) · [Your servers on the phone](phone/phone-servers.md)

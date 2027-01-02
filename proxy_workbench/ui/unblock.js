@@ -9252,7 +9252,8 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   Object.assign(kit, {putFlag, withSize, place: () => sheet, connectAdded: connectAddedWg, clearConf: () => clearWgConf(true)});
   const desk = createDeskControls(kit);
   // By name: a card that is not in this build must not take the whole page with it.
-  cards.push(desk, ...['createStayAllowed', 'createSiteDoctor', 'createHealthPage', 'createPurposePage', 'createHomeGateway', 'createOpenKit', 'createOpenLink']
+  cards.push(desk, ...['createStayAllowed', 'createSiteDoctor', 'createHealthPage', 'createPurposePage', 'createHomeGateway', 'createOpenKit',
+    'createOpenLink', 'createUsual', 'createSessionEnd']
     .map(name => window[name]?.(kit)).filter(Boolean));
   trayIcon = desk.icon;
   // The results page leads here with the proxies that the application has found.

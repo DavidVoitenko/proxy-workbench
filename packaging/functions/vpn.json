@@ -5784,5 +5784,44 @@
   "where_en": "Internet, the line below What for",
   "guide": "docs/vpn/test-call.ru.md",
   "guide_ok": true
+ },
+ {
+  "id": "changed-settings",
+  "group": "Подключение",
+  "level": "simple",
+  "ru": "Посмотреть, что вы меняли, и вернуть обычные настройки",
+  "en": "See what you have changed and go back to the usual settings",
+  "what_ru": "Показывает только то, что отличается от обычных настроек, возвращает по одной или вместе и не трогает защиту.",
+  "what_en": "Shows only what differs from the usual settings, takes it back one by one or together and leaves the protection alone.",
+  "where": "Интернет → Все способы и настройки → Что вы меняли",
+  "where_en": "Internet → All ways and settings → What you have changed",
+  "guide": "docs/program/everyday-help.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "last-connection",
+  "group": "Подключение",
+  "level": "simple",
+  "ru": "Узнать, сколько длилось подключение",
+  "en": "See how long the connection lasted",
+  "what_ru": "После отключения называет время, проверенную страну и объём данных. Числа остаются в памяти.",
+  "what_en": "After a disconnection it names the time, the checked country and the amount of data. The numbers stay in memory.",
+  "where": "Интернет, после кнопки «Отключить»",
+  "where_en": "Internet, after Disconnect",
+  "guide": "docs/program/everyday-help.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "servers-or-me",
+  "group": "Диагностика VPN",
+  "level": "simple",
+  "ru": "Понять, мешает сеть или не работают серверы",
+  "en": "Learn whether the network or the servers are to blame",
+  "what_ru": "Если сервер не нашёлся, программа смотрит в подписанный список: отвечали ли серверы роботам проекта.",
+  "what_en": "When no server was found, the program looks into the signed list: whether the servers answered the robots of the project.",
+  "where": "Интернет, под словами «Пока не получилось»",
+  "where_en": "Internet, below “Not yet”",
+  "guide": "docs/program/everyday-help.ru.md",
+  "guide_ok": true
  }
 ]
