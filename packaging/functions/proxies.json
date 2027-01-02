@@ -4821,5 +4821,57 @@
   "where_en": "proxy-workbench polite-check --help",
   "guide": "docs/automation/polite-data.ru.md",
   "guide_ok": true
+ },
+ {
+  "id": "proxies-48-program-export",
+  "group": "Результаты",
+  "level": "simple",
+  "ru": "Выгрузить найденные прокси сразу для другой программы",
+  "en": "Export found proxies directly for another program",
+  "what_ru": "Одно меню готовит файлы для 14 программ (3proxy, Squid, nginx stream, Glider, Xray, ProxyChains, Surge, Quantumult X, Playwright, Prometheus, ZeroOmega, curl, Telegram, Markdown), показывает пропущенные адреса и не выходит напрямую при пустом списке.",
+  "what_en": "One menu builds files for 14 programs (3proxy, Squid, nginx stream, Glider, Xray, ProxyChains, Surge, Quantumult X, Playwright, Prometheus, ZeroOmega, curl, Telegram, Markdown), reports skipped addresses and fails closed on an empty list.",
+  "where": "Результаты → Для другой программы",
+  "where_en": "Results → For another program",
+  "guide": "docs/proxies/export-formats.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "proxies-48-abandoned-lists",
+  "group": "Источники",
+  "level": "simple",
+  "ru": "Заметить и выключить остановившиеся списки прокси",
+  "en": "Notice and switch off stopped proxy lists",
+  "what_ru": "Программа запоминает отпечаток и день последнего изменения (локально и из proxy-lists.json), пишет «Не менялся N дн.» и предлагает выключить такие списки, не меняя ваш выбор сама.",
+  "what_en": "The app records a fingerprint and the last-changed day (locally and from proxy-lists.json), shows 'Has not changed for N days' and offers to pause them without changing your choice on its own.",
+  "where": "Источники → Каталог источников → Выключить остановившиеся",
+  "where_en": "Sources → Source catalog → Switch off the ones that stopped",
+  "guide": "docs/proxies/proxy-sources.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "proxies-48-open-network",
+  "group": "Настройки проверки",
+  "level": "simple",
+  "ru": "Предупредить о сети, где «открывается» любой адрес",
+  "en": "Warn when a network appears to open every address",
+  "what_ru": "Перед большой проверкой программа пробует три недоступных адреса; если они открылись, она предупреждает, выключает быстрый TCP-фильтр для этого запуска и подсказывает, что делать.",
+  "what_en": "Before a large check the app tries three unreachable addresses; if they open, it warns, turns off the quick TCP filter for that run and suggests what to do.",
+  "where": "Проверка → Найти и проверить",
+  "where_en": "Scan → Find and check",
+  "guide": "docs/proxies/check-services.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "proxies-48-whatsapp-linkedin",
+  "group": "Сервисы",
+  "level": "simple",
+  "ru": "Готовые проверки WhatsApp и LinkedIn",
+  "en": "Ready checks for WhatsApp and LinkedIn",
+  "what_ru": "В каталоге сервисов появились проверки главных страниц WhatsApp и LinkedIn с оговоркой, что открытая страница не доказывает работу звонков.",
+  "what_en": "The service catalog adds homepage checks for WhatsApp and LinkedIn with a note that an opened page does not prove calls.",
+  "where": "Проверка → Каталог сервисов",
+  "where_en": "Scan → Service catalog",
+  "guide": "docs/proxies/check-services.ru.md",
+  "guide_ok": true
  }
 ]

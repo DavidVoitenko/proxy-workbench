@@ -3,8 +3,8 @@
     python packaging/fresh_proxy_lists.py --engine BINARY --out-dir DIR [--prev-dir DIR]
 
 Runs the existing engine binary (`--proxies` flag) once per repository from the project's
-default source catalogue (`proxy_workbench/source-catalog.json`). Stores only neutral counts
-and the UTC check timestamp in `proxy-lists.json` — no human ratings, no raw proxy addresses,
+default source catalogue (`proxy_workbench/source-catalog.json`). Stores neutral counts,
+content fingerprints and UTC dates in `proxy-lists.json` — no human ratings, no raw proxy addresses,
 and no multi-day history.
 """
 from __future__ import annotations
@@ -13,6 +13,7 @@ import argparse
 import asyncio
 from collections import defaultdict
 import datetime
+import hashlib
 import importlib.util
 import json
 from pathlib import Path
@@ -21,13 +22,15 @@ import subprocess
 import sys
 import tempfile
 import time
-from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from proxy_workbench.proxies.sources import catalog as source_catalog  # noqa: E402
+from proxy_workbench.proxies.sources.abandoned import (  # noqa: E402
+    _parse_day, content_fingerprint, extract_github_repo, valid_repo as _valid_repo,
+)
 
 
 def _load_sibling(name: str, filename: str):
@@ -55,24 +58,8 @@ DEFAULT_BUDGET = 420.0
 DEFAULT_MAX_AGE_DAYS = 7
 _MIN_REPO_BUDGET = 10.0
 
-_REPO_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_.-]{0,38}/[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$')
 _TIME_RE = re.compile(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$')
 _TOTALS_RE = re.compile(r'tested=([0-9]{1,8}) forged=([0-9]{1,8})')
-_GITHUB_HOSTS = frozenset({'github.com', 'raw.githubusercontent.com'})
-
-
-def _valid_repo(value) -> str | None:
-    if not isinstance(value, str):
-        return None
-    repo = value.strip()
-    if not repo or '..' in repo or '\\' in repo:
-        return None
-    if _REPO_RE.fullmatch(repo) is None:
-        return None
-    owner, name = repo.split('/', 1)
-    if owner in ('.', '..') or name in ('.', '..'):
-        return None
-    return repo
 
 
 def _parse_utc(value) -> datetime.datetime | None:
@@ -93,39 +80,6 @@ def _format_utc(dt: datetime.datetime) -> str:
 
 def _is_int(value, *, low: int, high: int) -> bool:
     return type(value) is int and low <= value <= high
-
-
-def extract_github_repo(source: dict) -> str | None:
-    """Extract a validated `owner/repo` string from a catalogue source record."""
-    if not isinstance(source, dict):
-        return None
-    urls: list[str] = []
-    homepage = source.get('homepage')
-    if isinstance(homepage, str) and homepage:
-        urls.append(homepage)
-    for field in ('data_urls', 'fallback_urls'):
-        items = source.get(field)
-        if isinstance(items, (list, tuple)):
-            urls.extend(u for u in items if isinstance(u, str) and u)
-    for raw_url in urls:
-        try:
-            parsed = urlsplit(raw_url.strip())
-        except ValueError:
-            continue
-        if parsed.scheme.lower() not in ('http', 'https'):
-            continue
-        if parsed.netloc.lower() not in _GITHUB_HOSTS:
-            continue
-        parts = [part for part in parsed.path.split('/') if part]
-        if len(parts) < 2:
-            continue
-        owner, name = parts[0], parts[1]
-        if parsed.netloc.lower() == 'github.com' and name.lower().endswith('.git'):
-            name = name[:-4]
-        candidate = _valid_repo(f'{owner}/{name}')
-        if candidate is not None:
-            return candidate
-    return None
 
 
 def github_proxy_sources(catalog_doc: dict | None = None) -> list[tuple[str, list[dict]]]:
@@ -314,6 +268,8 @@ def measure_repo_lists(
         if tested == 0:
             continue
         listed = min(len(candidates), MAX_LISTED)
+        addresses = '\n'.join(sorted({row.address for row in candidates}))
+        fingerprint = hashlib.sha256(addresses.encode('utf-8')).hexdigest()
         rows.append({
             'repo': clean_repo,
             'listed': listed,
@@ -321,6 +277,8 @@ def measure_repo_lists(
             'alive': alive,
             'forged': forged,
             'checked_at': stamp,
+            'fingerprint': fingerprint,
+            'last_changed': stamp[:10],
         })
         if len(rows) >= MAX_LISTS:
             break
@@ -355,7 +313,7 @@ def _sanitize_row(raw, *, allowed_map: dict[str, str] | None, max_dt: datetime.d
             and _is_int(forged, low=0, high=checked)
             and alive + forged <= checked):
         return None
-    return {
+    row = {
         'repo': repo,
         'listed': listed,
         'checked': checked,
@@ -363,6 +321,17 @@ def _sanitize_row(raw, *, allowed_map: dict[str, str] | None, max_dt: datetime.d
         'forged': forged,
         'checked_at': stamp,
     }
+    if 'fingerprint' in raw:
+        fingerprint = content_fingerprint(body_sha256=raw['fingerprint'])
+        if fingerprint is None:
+            return None
+        row['fingerprint'] = fingerprint
+    if 'last_changed' in raw:
+        day = _parse_day(raw['last_changed'])
+        if day is None or (max_dt is not None and (day - max_dt.date()).days > 1):
+            return None
+        row['last_changed'] = day.isoformat()
+    return row
 
 
 def _normalize_now(now) -> datetime.datetime | None:
@@ -439,15 +408,19 @@ def merge_proxy_lists(
         ref_dt = max(stamps) if stamps else datetime.datetime.now(datetime.timezone.utc)
     cutoff = ref_dt - datetime.timedelta(days=max(0, int(max_age_days)))
 
-    merged: dict[str, dict] = {}
-    if clean_prev is not None:
-        for row in clean_prev['lists']:
-            dt = _parse_utc(row['checked_at'])
-            if dt is not None and dt >= cutoff:
-                merged[row['repo'].lower()] = row
+    previous = {row['repo'].lower(): row for row in clean_prev['lists']} if clean_prev else {}
+    # Expire unmeasured rows, but a newly confirmed fingerprint can carry an older change date.
+    merged = {key: row for key, row in previous.items() if _parse_utc(row['checked_at']) >= cutoff}
     if clean_new is not None:
         for row in clean_new['lists']:
-            merged[row['repo'].lower()] = row
+            key = row['repo'].lower()
+            prev = previous.get(key, {})
+            if row.get('fingerprint'):
+                if row['fingerprint'] == prev.get('fingerprint') and prev.get('last_changed'):
+                    row['last_changed'] = prev['last_changed']
+                else:
+                    row.setdefault('last_changed', row['checked_at'][:10])
+            merged[key] = row
     if not merged:
         return None
 

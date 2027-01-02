@@ -1,0 +1,88 @@
+name: Verify program exports
+
+'on':
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'proxy_workbench/proxies/export/**'
+      - 'examples/**'
+      - '.github/workflows/export-real.yml'
+  push:
+    paths:
+      - 'proxy_workbench/proxies/export/**'
+      - 'examples/**'
+      - '.github/workflows/export-real.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHON_KEYRING_BACKEND: keyring.backends.null.Keyring
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4.4.0
+        with:
+          node-version: '20'
+
+      - name: Install system programs and client runtimes
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential curl unzip squid nginx \
+            libnginx-mod-stream proxychains4 openjdk-21-jdk dotnet-sdk-8.0 php-cli php-curl
+          sudo systemctl stop squid nginx
+          echo /usr/lib/jvm/java-21-openjdk-amd64/bin >> "$GITHUB_PATH"
+
+      - name: Verify pinned downloads and build 3proxy
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          fetch() {
+            curl --disable --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+              --retry 2 --max-time 120 --output "$1" "$2"
+            printf '%s  %s\n' "$3" "$1" | sha256sum --check -
+          }
+          mkdir -p bin zeroomega
+          fetch 3proxy.tar.gz https://codeload.github.com/3proxy/3proxy/tar.gz/refs/tags/0.9.5 \
+            6f6da51d9bba93231e12acd707bb6cf86a1ab9491dc6dd0c79750cb3641541a3
+          tar -xzf 3proxy.tar.gz
+          make -C 3proxy-0.9.5 -f Makefile.Linux
+          install -m 755 3proxy-0.9.5/bin/3proxy bin/3proxy
+          fetch glider.tar.gz https://github.com/nadoo/glider/releases/download/v0.16.4/glider_0.16.4_linux_amd64.tar.gz \
+            2b0f42d581b21545e27d5641caeb18896795620f25217f1b5d9fe2f02c685ea4
+          tar -xzf glider.tar.gz -O glider_0.16.4_linux_amd64/glider > bin/glider
+          fetch xray.zip https://github.com/XTLS/Xray-core/releases/download/v26.12.22/Xray-linux-64.zip \
+            70d9c5eaee8950b117c1a00ee118ae1e65d3bfd4217c7447a4b37b0cb9d7d34e
+          unzip -p xray.zip xray > bin/xray
+          fetch prometheus.tar.gz https://github.com/prometheus/prometheus/releases/download/v3.17.0/prometheus-3.17.0.linux-amd64.tar.gz \
+            9a73a05033c76ccec9dba2285eabdd897d347186908fa79417356f915fdb9427
+          tar -xzf prometheus.tar.gz -O prometheus-3.17.0.linux-amd64/promtool > bin/promtool
+          chmod 755 bin/glider bin/xray bin/promtool
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          fetch zeroomega.zip https://github.com/zero-peak/ZeroOmega/releases/download/v3.5.2/chromium-release.zip \
+            8e662c1ebc5b4ddb63e65a7c8664709c15cedf27c933c8ba8ff6d99b0c037ab0
+          unzip -q zeroomega.zip -d zeroomega
+          test -f zeroomega/manifest.json
+
+      - name: Install Python dependencies and browsers
+        run: |
+          python -m pip install -r requirements.txt playwright==1.66.0
+          python -m playwright install --with-deps chromium
+          cd "$RUNNER_TEMP"
+          npm install --no-save puppeteer@24.31.0
+
+      - name: Verify all programs and clients on loopback
+        run: |
+          python examples/verify_export_real.py --forms --parity --binaries --playwright \
+            --zeroomega --zeroomega-dir "$RUNNER_TEMP/zeroomega" --gateway-clients --require-all

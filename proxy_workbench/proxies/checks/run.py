@@ -6,6 +6,7 @@ selection, scheduling, measurements and storage separately for every run.
 from __future__ import annotations
 
 import hashlib
+from itertools import islice
 import json
 import random
 import sqlite3
@@ -16,6 +17,10 @@ from proxy_workbench.network import pace
 from proxy_workbench.base.storage import db as schema
 from proxy_workbench.base.i18n import tr
 from . import probe_transport
+from .open_network import (
+    CANARY_MIN_CANDIDATES, CANARY_PROXIES, CANARY_TIMEOUT_S, check_open_network,
+    has_public_candidates, warning_text,
+)
 from .pipeline import MeasurementDeferred
 from .probe_results import _config_needs_cert_check, check_proxy
 from .probe_runtime import _CheckRun
@@ -106,7 +111,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                open_job=None, service_limits=None, include_finished=False, on_checkpoint=None,
                _batches=None, _gui_progress=False, _finished_only=False, _after_item_rowid=None,
                _scheduled_quarantine=False, site_guard=None, _recovery_run=None,
-               check_certificates=None):
+               check_certificates=None, canary_proxies=None, canary_min_candidates=CANARY_MIN_CANDIDATES):
     """Check every pending candidate of the profile.
 
     The run *is* the chain of ``proxies/checks/pipeline.py`` — the same ``Pipeline``,
@@ -471,6 +476,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     total = 0
     initial = 0
     source_bytes = 0
+    pending_sample = None
     queue = [] if open_job is not None and job_id is None else None
     unfiltered = (only is None and queue is None and protocol in (None, 'all')
                   and not exclude_hosting and not exclude_socks4 and not countries and not getattr(criterion, 'active', False))
@@ -488,6 +494,10 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
             "WHERE m.collection_id=? AND e.canonical>''", (collection_id,)).fetchone()
     else:
         scope_addresses = frozen_candidates if frozen_candidates is not None else candidate_pages(db, collection_id)
+        # Reuse the filtered pass so completed or out-of-scope addresses
+        # cannot trigger external probes for a loopback-only scan.
+        if prefilter and canary_proxies is None:
+            pending_sample = []
         for proxy in scope_addresses:
             if (only is not None and proxy not in only) or not selected(proxy):
                 continue
@@ -496,6 +506,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                 initial += 1
                 continue
             source_bytes += _candidate_line_bytes(proxy)
+            if pending_sample is not None and len(pending_sample) < 50:
+                pending_sample.append(proxy)
             if queue is not None:
                 queue.append(proxy)
     if queue is not None:
@@ -543,17 +555,43 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     unreachable = 0
     started = last_commit = time.monotonic()
 
+    pending_count = total - initial if needs_more else 0
+    effective_prefilter = prefilter
+    open_network_info = None
+    if prefilter > 0 and needs_more and pending_count >= canary_min_candidates:
+        if canary_proxies is None and pending_sample is None:
+            # The two unfiltered count shortcuts above don't build a sample.
+            if frozen_candidates is not None:
+                pending_sample = islice((proxy for proxy in frozen_candidates if proxy not in done), 50)
+            else:
+                pending_sample = [row[0] for row in db.execute(
+                    "SELECT e.canonical FROM membership m CROSS JOIN endpoints e ON e.id=m.endpoint_id "
+                    "WHERE m.collection_id=? AND e.canonical>'' LIMIT 50", (collection_id,))]
+        if canary_proxies is not None or has_public_candidates(pending_sample):
+            try:
+                open_net = await check_open_network(reachable, canaries=canary_proxies or CANARY_PROXIES,
+                                                    timeout=min(prefilter_timeout, CANARY_TIMEOUT_S))
+            except Exception:
+                # A failed diagnostic is not evidence of TCP interception.
+                open_net = {'detected': False}
+            if open_net['detected']:
+                effective_prefilter = 0
+                open_network_info = open_net
+                if run_state is not None:
+                    run_state['open_network'] = open_net
+                if progress:
+                    print(warning_text(open_net), file=sys.stderr, flush=True)
+
     # The budgets of the run.  ``--workers`` is the ceiling the user asks for, not
     # the number of workers: the chain derives its own from the descriptors the
     # process really has and from the RAM each in-flight measurement may hold,
     # and moves that number with the observed success rate.  ``--max-requests``
     # and ``--run-max-bytes`` are the totals a stage is charged against, and the
     # probes reserve every request and its body allowance before I/O.
-    pending_count = total - initial if needs_more else 0
     workers = _check_workers(workers, pending_count, config.get('targets') or (), max_per_host, min_host_interval_s)
     budgets = _check_budgets(config, workers, source_bytes=source_bytes,
                              max_requests=max_requests, max_bytes=max_bytes, deadline_s=deadline_s,
-                             connects=max(0, min(int(prefilter), pending_count)))
+                             connects=max(0, min(int(effective_prefilter), pending_count)))
     # One target: the expensive stage's.  The judge is somebody else's service
     # and the bandwidth test reads a body, so the share it may take is bounded
     # separately from the run's own total.
@@ -979,7 +1017,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         """
         proxy = item.endpoint
         limiter.check()
-        if not prefilter:
+        if not effective_prefilter:
             denied = reject_local(proxy, stage)
             if denied is not None:
                 return denied
@@ -1112,11 +1150,11 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         # not measured again, so the chain cannot count them a second time.
         initial_met=seeded,
         initial_ips=frozenset(unique_ips), initial_exit_ips=frozenset(unique_exits),
-        runners=chain.Runners(cheap=cheap_stage if prefilter else None,
+        runners=chain.Runners(cheap=cheap_stage if effective_prefilter else None,
                                basic=basic_stage,
                                expensive=expensive_stage if expensive_probe is not None else None),
         normalize=_already_canonical, parse=chain.parse_lines,
-        run_cheap=bool(prefilter), run_basic=True,
+        run_cheap=bool(effective_prefilter), run_basic=True,
         run_expensive=expensive_probe is not None,
         # Deliberate decision, not a default: every proxy this run is willing to
         # publish pays for the expensive stage.
@@ -1231,6 +1269,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
             snapshot_state, stop_reason = 'partial', 'E_DATA_WRITE'
         metrics = engine.live_metrics()
         target_info = {k: v for k, v in limiter.backoff.items() if k != 'stop_reason'}
+        if open_network_info is not None:
+            target_info['open_network'] = open_network_info
         if run_state is not None and not file_only:
             run_state.update(profile=profile, state=snapshot_state, stop_reason=stop_reason,
                              chain_stop=reason, chain_state=state,

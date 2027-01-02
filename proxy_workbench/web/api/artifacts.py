@@ -1,11 +1,13 @@
 """Create and serve export artifacts from a permitted, recorded generation."""
 from __future__ import annotations
 
+import hashlib
 import json
 import sqlite3
+from pathlib import Path
 
 from . import v1 as apiv1
-from proxy_workbench.proxies.export import service as exportsvc
+from proxy_workbench.proxies.export import programs, service as exportsvc
 from .collections import _close, _endpoint_values, schema_public_collection
 from proxy_workbench.base.i18n import tr
 
@@ -21,6 +23,7 @@ EXPORT_FORMAT_FILES = {
     'pac': 'proxy.pac',
     'clash': 'clash.yaml',
     'singbox': 'singbox.json',
+    **{key: programs.resolve_program(key).filename for key in programs.PROGRAM_FORMAT_KEYS},
 }
 
 
@@ -33,7 +36,27 @@ ARTIFACT_CONTENT_TYPES = {
     'ranked.csv': 'text/csv; charset=utf-8',
     'proxy.pac': 'application/x-ns-proxy-autoconfig; charset=utf-8',
     'clash.yaml': 'text/yaml; charset=utf-8',
+    **{spec.filename: spec.content_type for spec in programs.PROGRAM_SPECS},
 }
+
+
+def _program_rows(directory, *, recorded=None):
+    """Derive program files only from the generation's own ranked rows."""
+    target = directory / 'ranked.json'
+    try:
+        if not target.is_file() or target.resolve().parent != directory.resolve():
+            raise ValueError
+        data = target.read_bytes()
+        if recorded is not None:
+            entry = recorded.get('ranked.json')
+            if not isinstance(entry, dict) or hashlib.sha256(data).hexdigest() != entry.get('sha256'):
+                raise ValueError
+        rows = json.loads(data)
+        if not isinstance(rows, list):
+            raise ValueError
+        return rows
+    except (OSError, ValueError):
+        raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404, details={'name': 'ranked.json'}) from None
 
 
 def _artifact_content_type(name):
@@ -87,8 +110,8 @@ class ArtifactOperationsMixin:
         directory, so the directory is derived from the generation the export
         published.  Reading ``artifact['directory']`` here raised a ``KeyError``
         and the download answered 500 for every artifact the API had just
-        written.  The manifest recorded in the same row is the allow-list: a
-        name that is not in it is a 404 even if a file of that name exists.
+        written. Only recorded files and program views of a verified
+        recorded ranking are available.
         """
         artifact = self._guarded_artifact(call, call.params.get('id'))
         generation = str(artifact.get('generation') or '')
@@ -99,6 +122,11 @@ class ArtifactOperationsMixin:
         name = str(call.params.get('name') or '')
         recorded = (artifact.get('manifest_json') or {})
         if name not in recorded:
+            if name in programs.PROGRAM_FILENAMES and 'ranked.json' in recorded:
+                rows = _program_rows(directory, recorded=recorded)
+                res = programs.render_program_by_filename(name, rows)
+                return {'data': res.content.encode('utf-8'), 'filename': res.filename,
+                        'content_type': res.content_type, 'secrets': _artifact_is_secret(directory, name)}
             raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404,
                                  details={'name': name, 'files': sorted(recorded)})
         target = directory / name
@@ -172,7 +200,8 @@ class ArtifactOperationsMixin:
                     if call.principal is not None else None) if wants_secrets else None,
                 active_profile_path=None if kind == 'selection' else workbench.data / 'last-profile.txt')
             written = list(report.get('files') or ())
-            if client_target:
+            spec = programs.resolve_program(client_target)
+            if client_target and spec is None:
                 wanted = EXPORT_FORMAT_FILES.get(client_target)
                 if wanted is None or wanted not in written:
                     raise apiv1.ApiError(
@@ -188,6 +217,9 @@ class ArtifactOperationsMixin:
                       if key in report}
             answer['format'] = client_target or 'txt'
             answer['file'] = EXPORT_FORMAT_FILES.get(client_target or 'txt')
+            if spec is not None:
+                rows = _program_rows(Path(report['directory']))
+                answer['program_export'] = programs.render_program(client_target, rows).meta()
             answer['artifact_id'] = self._artifact_id_of(report)
             answer['job_id'] = self._record_job(workbench, f'export:{kind}', collection,
                                                 int(report.get('exported') or 0))

@@ -1,7 +1,8 @@
-"""Static checks and Node syntax validation for local gateway client examples."""
+"""Validate gateway client examples and exercise proxy authentication locally."""
 from __future__ import annotations
 
 import base64
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 import re
 import shutil
@@ -46,16 +47,70 @@ class GatewayClientExamplesTests(unittest.TestCase):
                 self.assertIn('127.0.0.1:8899', text)
                 self.assertIn('PROXY_WORKBENCH_GATEWAY', text)
                 self.assertIn('PROXY_WORKBENCH_GATEWAY_TOKEN', text)
+                self.assertIn('PROXY_WORKBENCH_TEST_URL', text)
+                self.assertIn('https://example.com/', text)
+                self.assertRegex(text, r"""['"]workbench:?['"]""")
+                self.assertNotRegex(text, r"""['"]user:?['"]""")
                 for pattern in FORBIDDEN_PATTERNS:
                     self.assertIsNone(pattern.search(text), f'{name} matched {pattern.pattern}')
 
     def test_java_authenticator_checks_proxy_type_and_endpoint_before_answering(self):
         source = (EXAMPLES / 'GatewayClient.java').read_text(encoding='utf-8')
+        setting = 'System.setProperty("jdk.http.auth.tunneling.disabledSchemes", "");'
+        self.assertIn(setting, source)
+        self.assertLess(source.index(setting), source.index('HttpClient.newBuilder()'))
         handler = source.split('getPasswordAuthentication()', 1)[1].split('new PasswordAuthentication', 1)[0]
         self.assertIn('getRequestorType() != RequestorType.PROXY', handler)
         self.assertIn('getRequestingHost()', handler)
         self.assertIn('getRequestingPort()', handler)
         self.assertIn('return null', handler)
+
+    def test_java_uses_workbench_basic_and_fails_on_repeated_407(self):
+        jbr = Path('/Applications/PyCharm.app/Contents/jbr/Contents/Home/bin/java')
+        java = str(jbr) if jbr.is_file() else shutil.which('java')
+        if not java:
+            self.skipTest('Java is not installed')
+        target = 'http://127.0.0.1:1/local-test'
+        attempts = []
+
+        class Proxy(BaseHTTPRequestHandler):
+            def do_GET(self):
+                header = self.headers.get('Proxy-Authorization')
+                attempts.append((self.path, header))
+                if header == 'Basic ' + base64.b64encode(b'workbench:fixture').decode():
+                    self.send_response(200)
+                else:
+                    self.send_response(407)
+                    self.send_header('Proxy-Authenticate', 'Basic realm="test"')
+                self.send_header('Content-Length', '0')
+                self.end_headers()
+
+            def log_message(self, *args):
+                pass
+
+        with HTTPServer(('127.0.0.1', 0), Proxy) as server:
+            thread = threading.Thread(target=server.serve_forever, args=(0.02,), daemon=True)
+            thread.start()
+            try:
+                for password in ('fixture', 'wrong'):
+                    with self.subTest(correct=password == 'fixture'):
+                        attempts.clear()
+                        env = {'PROXY_WORKBENCH_GATEWAY': f'http://127.0.0.1:{server.server_port}',
+                               'PROXY_WORKBENCH_GATEWAY_TOKEN': password, 'PROXY_WORKBENCH_TEST_URL': target}
+                        result = subprocess.run([java, str(EXAMPLES / 'GatewayClient.java')], env=env,
+                                                capture_output=True, timeout=30, text=True)
+                        self.assertGreaterEqual(len(attempts), 2)
+                        self.assertEqual(attempts[0], (target, None))
+                        login = base64.b64encode(f'workbench:{password}'.encode()).decode()
+                        self.assertTrue(all(item == (target, 'Basic ' + login) for item in attempts[1:]))
+                        if password == 'fixture':
+                            self.assertEqual(result.returncode, 0, result.stderr)
+                            self.assertIn('HTTP 200', result.stdout)
+                        else:
+                            self.assertNotEqual(result.returncode, 0)
+            finally:
+                server.shutdown()
+                thread.join(2)
 
     def test_puppeteer_only_answers_one_challenge_from_the_configured_proxy(self):
         example = (EXAMPLES / 'puppeteer.mjs').read_text(encoding='utf-8')
@@ -66,7 +121,14 @@ class GatewayClientExamplesTests(unittest.TestCase):
           const session = {
             on(name, fn) { events[name] = fn; },
             async send(method, params) {
-              if (method === 'Fetch.continueWithAuth') answers.push(params.authChallengeResponse.response);
+              if (method === 'Fetch.continueWithAuth') {
+                const answer = params.authChallengeResponse;
+                if (answer.response === 'ProvideCredentials') {
+                  assert.equal(answer.username, 'workbench');
+                  assert.equal(answer.password, 'fixture');
+                }
+                answers.push(answer.response);
+              }
             },
           };
           const page = {
@@ -79,7 +141,7 @@ class GatewayClientExamplesTests(unittest.TestCase):
               ]) {
                 await events['Fetch.authRequired']({requestId: origin, authChallenge: {source, origin}});
               }
-              return null;
+              return {status: () => 200};
             },
           };
           const puppeteer = { launch: async () => ({newPage: async () => page, close: async () => {}}) };

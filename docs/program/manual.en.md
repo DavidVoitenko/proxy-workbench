@@ -370,6 +370,8 @@ From 4.0.0 on, the desktop app opens in a simple view. At the first start it ask
 
 ![The page Proxies: each address with how fast it answers, its kind and its country](../assets/screenshots/open/proxies.webp)
 
+In **Scan → Service catalog**, ready checks now include **WhatsApp** and **LinkedIn**; an opened page does not prove voice or video calls. Before a large check with the quick TCP prefilter on, the app tries three unreachable test addresses and warns if they open (turning off the quick filter for that run and suggesting `--prefilter 0`). [Service checks and open-network warning](../proxies/check-services.md).
+
 In **Proxies → [One page from many countries](../proxies/page-from-countries.md)**, above the list, paste a public link and press **Compare**. Choose **Watch this page** to get updates about prices and availability while the app runs.
 
 The tools stand in groups with a name. In **Proxies** these are **Find in the list**, **Filters**, **Save or use the list** and **Reports and comparisons**. In **Gateway**: **Connect an app**, **Change of address and ports**, **What goes through the gateway** and **For administrators and developers**. In **Sources**: **Lists of addresses**, **Your proxies and providers**, **Catalogue of public lists** and **Databases and further tools**.
@@ -979,7 +981,7 @@ In the [private WireGuard panel](../gateway/wireguard-port.md#schedule-profiles-
 
 To use your VPN or gateway in git, npm, pip, Docker, VS Code or an AI tool, run `proxy-workbench tools on`; `tools off` gives back what was there. [Proxy for developer tools](../automation/developer-tools.md). Also available: `tools docker` ([Docker](../automation/docker.md)), `tools scope` and `tools winhttp` ([PowerShell, WinHTTP and Excel](../automation/shells-winhttp-excel.md)), `tools check-proxy` ([HTTP 407 NTLM/Negotiate check](../automation/windows-proxy-407.md)), `tools emulator` ([Android emulator](../automation/android-emulator.md)) and `tools run --watch` ([see which hosts a program contacts](../automation/watch-ai-traffic.md)). Ready examples cover [Playwright, Selenium and Scrapy](../automation/browsers-and-scrapers.md) and the [keyless free proxy list](../automation/free-proxy-list-api.md).
 
-In the rotating gateway you can enable safe-method retry (including `407`), view the saved paid-traffic counter ([gateway rotation](../gateway/gateway-rotation.md)) and keep images, video and fonts off the paid tier ([media budget](../gateway/media-budget.md)). Minimal [client examples in Java, C#, PHP and Puppeteer](../gateway/gateway-clients.md) are also included.
+In the rotating gateway you can enable safe-method retry (including `407`), view the saved paid-traffic counter ([gateway rotation](../gateway/gateway-rotation.md)) and keep images, video and fonts off the paid tier ([media budget](../gateway/media-budget.md)). Minimal [client examples in Java, C#, PHP and Puppeteer](../gateway/gateway-clients.md) are also included; all four send username `workbench` with `PROXY_WORKBENCH_GATEWAY_TOKEN`, support `PROXY_WORKBENCH_TEST_URL`, and Java clears `jdk.http.auth.tunneling.disabledSchemes` for HTTPS proxy tunneling.
 
 An owner can [let one phone choose a country](../phone/phone-control.md#choose-a-country) from approved exits for that device. The client must refresh its subscription after the change. To check a file before importing it, [verify it with your installed client](../phone/device-bundle.md#check-with-installed-clients).
 
@@ -1276,7 +1278,7 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 
 The button **To an antidetect browser** [prepares proxies for AdsPower, Dolphin{anty}, Octo Browser and others](../gateway/antidetect.md): as a file or through the browser's API. In the CLI use `antidetect`.
 
-Extra export formats cover [Playwright, Prometheus `file_sd`, Surge, 3proxy and nginx stream](../proxies/export-formats.md), plus [scheduled CSV/TSV table writes and allowlisted post-export commands](../proxies/scheduled-export.md).
+In the **For another program** menu beside the existing download buttons, choose **3proxy**, **Squid**, **nginx stream**, **Glider**, **Xray-core**, **ProxyChains**, **Surge**, **Quantumult X**, **Playwright**, **Prometheus**, **ZeroOmega**, **curl**, **Telegram** or **Markdown**. The same format key works in `proxy-workbench get --format <key>` and both APIs; the app reports skipped addresses and why, empty lists never go out directly, and Surge and Quantumult X are checked by form only. Existing download buttons are unchanged, and running a command after export is not set in the window. [Export proxies for another program](../proxies/export-formats.md), plus [scheduled CSV/TSV table writes and allowlisted post-export commands](../proxies/scheduled-export.md).
 
 <details markdown="1">
 <summary>Other formats and sharing settings</summary>
@@ -1445,7 +1447,7 @@ The Android app has the same choices under **More → Protection**.
 
 ### How do I suggest a source?
 
-A new installation reads 93 of the 118 lists that the app can read. The other 25 are off because their files have not changed for a long time; [you can switch any of them on](../proxies/proxy-sources.md#why-some-lists-are-off). 18 of those that are on had no working proxy of their own in a check, or take up to a minute to read. They are read last and do not delay the first results. [How the search orders addresses](guide.md#-faq).
+A new installation reads 93 of the 118 lists that the app can read. The other 25 are off because their files have not changed for a long time; [you can switch any of them on](../proxies/proxy-sources.md#why-some-lists-are-off). 18 of those that are on had no working proxy of their own in a check, or take up to a minute to read. They are read last and do not delay the first results. The app also remembers a fingerprint and the day each list last changed (locally and from GitHub `proxy-lists.json`), shows **Has not changed for N days** and offers **Switch off the ones that stopped** without touching your choice on its own. [How the search orders addresses](guide.md#-faq).
 
 Open **Sources → Suggest a source**. Check the catalog first. Review the counts and submit only a link you have permission to share. If the source already exists, you can enable it for the next collection. [Source formats and submission](../development/source-proposal.md)
 

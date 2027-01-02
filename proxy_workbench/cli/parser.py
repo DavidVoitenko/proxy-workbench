@@ -228,7 +228,8 @@ def parser(*, defaults=True):
                            'clear-data: delete results'))
     p.add_argument('items', nargs='*', metavar='PROXY',
                    help=tr('test — адреса для проверки в формате схема://хост:порт', 'test — addresses to check in scheme://host:port format'))
-    p.add_argument('--format', choices=['txt', 'hostport', 'json'], default='txt',
+    from proxy_workbench.proxies.export.programs import PROGRAM_FORMAT_KEYS
+    p.add_argument('--format', choices=['txt', 'hostport', 'json', *PROGRAM_FORMAT_KEYS], default='txt',
                    help=tr('формат get и test, hostport для test требует --passed-only',
                            'get and test format, use hostport with test --passed-only'))
     p.add_argument('--passed-only', action='store_true',

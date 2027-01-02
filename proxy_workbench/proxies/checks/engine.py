@@ -773,6 +773,8 @@ def _dispatch(p, args, resources=None):
     export_now = cli_export.prepare_export(p, args, countries=countries, country_exclude=country_exclude,
                                            country_basis=country_basis, country_unknown=country_unknown)
     if args.command == 'test':
+        if args.format not in ('txt', 'hostport', 'json'):
+            p.reject(tr('Формат test: txt, hostport или json.', 'test format must be txt, hostport or json.'))
         return test_proxies(args)
     os.umask(0o077)
     project_sign.use(args.data)
@@ -792,6 +794,28 @@ def _dispatch(p, args, resources=None):
     if args.command == 'gateway':
         return run_gateway(args, countries)
     if args.command == 'get':
+        if args.format not in ('txt', 'hostport', 'json'):
+            from proxy_workbench.proxies.export import programs
+            from proxy_workbench.web.api import server as api
+
+            if args.format not in programs.PROGRAM_FORMAT_KEYS:
+                p.reject(tr('Неизвестный формат get.', 'Unknown get format.'))
+            rows, _ = api.Exports(args.data / 'exports').load()
+            query = {
+                'protocol': args.protocol, 'countries': countries, 'anonymity': args.min_anonymity,
+                'max_latency': args.max_latency, 'min_mbps': 0, 'hosting': '0' if args.no_hosting else '',
+            }
+            selected = api.select(rows, query)
+            if args.random:
+                random.shuffle(selected)
+            if args.top:
+                selected = selected[:args.top]
+            # Even an empty selection must leave redirected output fail-closed.
+            res = programs.render_program(args.format, selected)
+            print(res.content, end='' if res.content.endswith('\n') else '\n')
+            if not selected or res.skipped > 0 or res.verification == 'form_only':
+                print(tr(res.summary_ru, res.summary_en), file=sys.stderr)
+            return 0 if selected else 1
         return print_proxies(args, countries)
     if args.command == 'bench':
         return bench_chain(args)
