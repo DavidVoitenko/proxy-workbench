@@ -3,8 +3,8 @@
 Two ways, and nothing of either happens before the person has started it:
 
 * `everything`: the whole computer is behind the VPN, and its system passes the packets of the chosen devices into it, see
-  `unblock.connection.elevated_home`. Games and voice work too. The VPN may end, come back or change its server: until it
-  works again the devices have no internet, and then they get it back by themselves.
+  `unblock.connection.elevated_home`. Games and voice work too. The VPN may end, pause, come back or change its server: until
+  it works again the devices have no internet, and then they get it back by themselves.
 * `web`: pages and video. An ordinary program answers here on the ports 53, 80 and 443 and sends what comes through the
   fixed port of an own server, see `desktop`. It needs neither rights nor the VPN for the whole computer.
 
@@ -33,19 +33,34 @@ EVERYTHING, WEB = 'everything', 'web'
 NAME = 'home_gateway'                   # Of the tool, of the saved choice and of the actions.
 LOOK = 2.0                              # Seconds between two looks at the way of the devices.
 BLANK = 5                               # Looks in a row that see no router, before this may be another network.
+RARELY = 30.0                           # Seconds between two looks at IPv6, which a router can begin to give out any day.
 #: The devices ask this address for names. Nothing goes there: the VPN of this computer answers such questions itself.
 DNS = '1.1.1.1'
 PORTS = (53, 80, 443)
 
 
-def home():
-    """(own address, card) in the home network, or (None, None)."""
-    cards = lan.interfaces()
+def homes():
+    """[(own address, card)] of the home networks of this computer. The first one leads to the internet."""
+    cards, found = lan.interfaces(), []
     for row in share_page.addresses():
         card = cards.get(row['host'])
         if card and share_page._is_home(row['host']) and not share_page._VIRTUAL.search(card.name):
-            return row['host'], card
-    return None, None
+            found.append((row['host'], card))
+    return found
+
+
+def _inside(card, *addresses):
+    """Whether all of these are addresses of the network of this card."""
+    with suppress(ValueError):
+        network = ipaddress.IPv4Network(card.network)
+        return all(ipaddress.IPv4Address(item) in network for item in addresses)
+    return False
+
+
+def home(devices=()):
+    """(own address, card) of the home network with these devices, else of the first one, or (None, None)."""
+    found = homes()
+    return next((row for row in found if _inside(row[1], *devices)), found[0] if found else (None, None))
 
 
 def numbers(own, card, device, mode):
@@ -73,14 +88,15 @@ class Manager:
 
     def __init__(self, service):
         self._service, self._turn = service, asyncio.Lock()
-        self._task = self._gateway = self._added = None
+        self._task, self._gateway, self._lent = None, None, False
         self._clear()
 
     def _clear(self):
         self.on, self.mode, self.devices, self.server = False, None, (), None
         self.own = self.card = self.sign = None
-        self.strangers, self.open, self.reason = False, False, ''
-        self._blank, self._seen, self._read = 0, {}, {}
+        self.strangers, self.open, self.reason, self.ipv6_off, self.ipv6 = False, False, '', False, False
+        self._seen, self._read, self._past = {}, {}, {}
+        self._blank, self._shared, self._due, self._ours = 0, 0, 0.0, False     # The last one: our way is there, open or not.
 
     # What the page shows
 
@@ -92,8 +108,9 @@ class Manager:
         on = on and card is not None
         for device in self.devices if on else ():
             at = (gateway.seen if gateway else self._seen).get(device)
-            rows.append(dict(numbers(own, card, device, mode), seen=None if at is None else max(0, int(time.monotonic() - at))))
-        return dict(on=on, mode=mode, open=self.open, reason=self.reason, devices=rows, server=self.server,
+            rows.append(dict(numbers(own, card, device, mode), past=at is None and device in self._past,
+                             seen=None if at is None else max(0, int(time.monotonic() - at))))
+        return dict(on=on, mode=mode, open=self.open, reason=self.reason, devices=rows, server=self.server, ipv6=self.ipv6,
                     everything=elevated_home.supported(), web=sys.platform != 'linux', captured=connection.captured(),
                     protected=bool(nearby._protected(self._service)), strangers=self._strangers(),
                     servers=own_servers(self._service),
@@ -104,14 +121,22 @@ class Manager:
         return connection.captured() and bool((connection.settings or {}).get('allow_public'))
 
     def discover(self, stopped):
-        """Who is in this home network. Asks the table of neighbours, and the devices themselves with one question."""
-        own, card = home()
-        if own is None:
+        """Who is in the home networks. Asks the table of neighbours, and the devices themselves with one question.
+
+        In a network of strangers nobody is asked and nobody is shown.
+        """
+        places, found, issues = homes(), {}, []
+        if not places:
             return dict(devices=[], issues=[dict(code='no_home_network')])
-        router = default_gateways().get(4)
-        found = [row for row in discovery.discover_devices(own, card.network, card.name, probe_lan=True, stopped=stopped)
-                 if row['address'] != router]
-        return dict(devices=found, issues=self._network_issues(own, card))
+        others = {default_gateways().get(4), *(own for own, _ in places)}
+        for own, card in places:
+            if strange := self._network_issues(own, card):
+                issues += strange
+                continue
+            for row in discovery.discover_devices(own, card.network, card.name, probe_lan=True, stopped=stopped):
+                if row['address'] not in others:
+                    found.setdefault(row['address'], row)
+        return dict(devices=list(found.values()), issues=issues if len(issues) == len(places) else [])
 
     @staticmethod
     def _network_issues(own, card):
@@ -125,16 +150,20 @@ class Manager:
         if own is None:
             return [dict(code='no_home_network')]
         issues = self._network_issues(own, card)
-        router = default_gateways().get(4)
+        router, mine = default_gateways().get(4), lan.interfaces()
         for device in devices:
             try:
                 numbers(own, card, device, mode)
                 if device == router:
                     issues.append(dict(code='device_is_router'))
+                elif device in mine:
+                    raise ValueError
             except ValueError:
                 issues.append(dict(code='invalid_device'))
-        if not 1 <= len(devices) <= elevated_home.MAX_DEVICES:
+        if not devices:
             issues.append(dict(code='invalid_device'))
+        elif len(devices) > elevated_home.MAX_DEVICES:
+            issues.append(dict(code='too_many_devices'))
         # The router tells a device about IPv6 by itself, and that way does not lead through this computer.
         if not ipv6_off and discovery.check_ipv6_on(card):
             issues.append(dict(code='ipv6_enabled'))
@@ -150,13 +179,20 @@ class Manager:
         connection = self._service.connection
         if not elevated_home.supported():
             return [dict(code='system')]
-        if not connection.captured() or not connection.steady():
+        if not connection.captured() or not connection.steady() or self._direct():
             return [dict(code='vpn_needed')]
         if (connection.settings or {}).get('without_server'):
             return [dict(code='vpn_needed')]
+        if connection._card and elevated_home.past(connection._card):
+            return [dict(code='only_programs')]
         if not (connection._card and connection._card.direct_private):
             return [dict(code='home_closed')]
         return [dict(code='stranger_server')] if self._strangers() and not accept else []
+
+    def _direct(self):
+        """Whether the core leads everything past the servers: in a pause, and when an ordinary connection has lost them all."""
+        session = self._service.connection.session
+        return session is not None and bool(session.paused or session.forsaken or session.state()['direct'])
 
     def _web_issues(self, card, own, server):
         if self._service.connection.captured():
@@ -178,13 +214,13 @@ class Manager:
         devices = tuple(dict.fromkeys(item.strip() for item in devices if type(item) is str and item.strip()))
         async with self._turn:
             await self._end()
-            own, card = await blocking(home)
+            own, card = await blocking(home, devices)
             issues = await blocking(self._hindrances, own, card, devices, mode, server, ipv6_off, accept_strangers)
             if issues:
                 return dict(started=False, issues=issues)
             self.own, self.card, self.devices, self.mode, self.server = own, card, devices, mode, server
-            self.strangers = bool(accept_strangers)
-            self.sign = await blocking(self._sign)
+            self.strangers, self.ipv6_off = bool(accept_strangers), bool(ipv6_off)
+            self.sign = None if await blocking(self._elsewhere) else await blocking(self._sign)
             try:
                 if mode == EVERYTHING:
                     await self._ask('home.open', host=own, devices=list(devices))
@@ -192,6 +228,8 @@ class Manager:
                     await self._open_pages()
             except (UnblockError, OSError) as exc:
                 await self._end()
+                if mode == WEB and isinstance(exc, UnblockError):
+                    raise                       # Such as a component that is not here yet. The page knows these words.
                 code = 'forwarding_on' if getattr(exc, 'detail', None) == 'forwarding' else (
                     'vpn_needed' if getattr(exc, 'code', '') == 'controller_unavailable' else 'failed')
                 return dict(started=False, issues=[dict(code=code)])
@@ -216,20 +254,24 @@ class Manager:
         place = self._service.strange.read()
         return place.sign if place.snapshot is not None else None
 
+    def _elsewhere(self):
+        """Whether the way to the internet leads through another card. Its router tells nothing about the home network then."""
+        router = default_gateways().get(4)
+        return router is not None and not _inside(self.card, router)
+
     async def _open_pages(self):
-        ports = self._service.many.ports
-        known = {row['id'] for row in ports.saved()}
-        row = await blocking(ports.add, self.server)
-        self._added = None if self.server in known else self.server
-        try:
-            desktop._server(await blocking(self._state), row['port'], False)
-        except ValueError:
-            raise UnblockError('controller_unavailable') from None
+        self._lent = True
+        row = await blocking(self._service.many.ports.lend, self.server)
+        if not await blocking(self._served, row['port']):
+            raise UnblockError('no_working_node')
         self._gateway = desktop.Gateway(desktop.Home(self.own, self.devices, row['port']))
         await self._gateway.open()
 
-    def _state(self):
-        return dict(self._service.state(), ok=True)
+    def _served(self, port):
+        """Whether the fixed port leads to the chosen server. It has a core of its own and no other way out, so whatever the
+        connection of this computer does meanwhile changes nothing for it."""
+        return self.server in {row['id'] for row in own_servers(self._service)} and any(
+            (row['id'], row['port'], row['state']) == (self.server, port, 'on') for row in self._service.many.ports.view()['rows'])
 
     # While it runs
 
@@ -245,6 +287,8 @@ class Manager:
                     report(exc, 'home_gateway.watch')
                     self.reason = 'failed'
                 self.open = not self.reason
+                with suppress(OSError):         # Two lines of the page depend on it, and nothing else.
+                    await self._look_around()
                 if self.reason and self.mode == WEB:
                     # The ports belong to other programs again. What was told on the page stays there.
                     reason = self.reason
@@ -252,24 +296,49 @@ class Manager:
                     self.reason = reason
                     return
 
+    async def _look_around(self):
+        """What a person has to know, although nothing here can be closed for it: IPv6 past this computer, and another program
+        that lets the system pass packets on while our way is closed."""
+        now = time.monotonic()
+        if now >= self._due:
+            self._due = now + RARELY
+            self.ipv6 = not self.ipv6_off and await blocking(discovery.check_ipv6_on, self.card)
+        if self.mode == EVERYTHING:
+            # Our own permission can still be there for a moment.
+            passing = not self._ours and await blocking(desktop._forwarding, self.card)
+            self._shared = self._shared + 1 if passing else 0
+            if self._shared > 2:
+                self.reason = 'forwarding_on'
+
     async def _same_network(self):
-        own, card = await blocking(home)
+        card = (await blocking(lan.interfaces)).get(self.own)
         # The rest of the marker of a card changes with every route, also with one that is not of this network.
-        if own != self.own or (card.name, card.network, card.marker[0]) != (self.card.name, self.card.network, self.card.marker[0]):
+        if card is None or (card.name, card.network, card.marker[0]) != (self.card.name, self.card.network, self.card.marker[0]):
             return False
         sign = await blocking(self._sign)
+        if sign is not None and sign == self.sign:
+            self._blank = 0
+            return True
+        if await blocking(self._elsewhere):     # A cable to another network, for example. This one is still there.
+            self._blank = 0
+            return True
+        if self.sign is None:                   # Nobody knew the router at the start.
+            self.sign = sign
+            return True
         self._blank = self._blank + 1 if sign is None else 0    # The system forgets the router for a moment now and then.
-        return self.sign is None or sign == self.sign or 0 < self._blank < BLANK
+        return 0 < self._blank < BLANK
 
     async def _look_everything(self):
         """Why the devices have no way at this moment, or an empty text. Opens it as soon as nothing speaks against it."""
-        connection = self._service.connection
+        connection, self._ours = self._service.connection, False
         if not connection.captured():           # The session is over, and its end has closed the way.
             return 'vpn_needed'
         if nearby._protected(self._service):
             reason = 'protected'
-        elif (connection.settings or {}).get('without_server'):
+        elif (connection.settings or {}).get('without_server') or self._direct():
             reason = 'vpn_needed'
+        elif connection._card and elevated_home.past(connection._card):
+            reason = 'only_programs'
         elif not (connection._card and connection._card.direct_private):
             reason = 'home_closed'
         elif self._strangers() and not self.strangers:
@@ -284,6 +353,7 @@ class Manager:
             except UnblockError as exc:
                 return 'forwarding_on' if exc.detail == 'forwarding' else 'vpn_needed' if (
                     exc.code == 'controller_unavailable') else 'failed'
+            self._ours = bool(answer.get('known') or answer.get('open'))
             # While the server changes, the way stays: the core refuses what it cannot send.
             if not answer.get('open') or not connection.steady():
                 return 'vpn_needed'
@@ -295,25 +365,28 @@ class Manager:
         return reason
 
     def _notice_traffic(self):
-        """Who has received something through the VPN since the last look: by the connections of the core itself."""
+        """Who has received something through the VPN since the last look, and who only past it, as the rules of the person for
+        sites want it: by the connections of the core itself."""
         core = getattr(self._service.connection.session, '_core', None)
-        found = core.controller.received(self.devices) if core is not None else {}
+        found, past = core.controller.received(self.devices) if core is not None else ({}, {})
         for device, now in found.items():
             if now != self._read.get(device):
                 self._seen[device] = time.monotonic()
-        self._read = found
+        self._read, self._past = found, {**self._past, **past}
 
     async def _look_pages(self):
         if nearby._protected(self._service):
             return 'protected'
         if not await self._same_network():
             return 'other_network'
+        if self._service.connection.captured():
+            return 'use_everything'             # The other way carries the games too, and two of them only hinder each other.
         try:
             if await blocking(desktop._forwarding, self.card):
                 return 'forwarding_on'
-            if desktop._server(await blocking(self._state), self._gateway.home.port, False) != self.server:
-                return 'server_gone'
-        except (ValueError, OSError, AttributeError):
+        except (OSError, AttributeError):       # Not known is not closed.
+            return 'forwarding_on'
+        if not await blocking(self._served, self._gateway.home.port):
             return 'server_gone'
         self._gateway.questions.expire()
         return ''
@@ -321,10 +394,17 @@ class Manager:
     # The end
 
     async def stop(self):
-        """Everything on this computer is as before. The devices need their own settings back, and the page says so."""
+        """Everything on this computer is as before. The devices need their own settings back, and the page says so.
+
+        `passing`: another program has begun to let the system pass packets on meanwhile, so they have a way past the VPN.
+        """
         async with self._turn:
+            card = self.card if self.mode == EVERYTHING else None
             await self._end()
-        return dict(stopped=True)
+            passing = False
+            with suppress(OSError, AttributeError):
+                passing = card is not None and await blocking(desktop._forwarding, card)
+        return dict(stopped=True, passing=passing)
 
     async def _end(self, task=True):
         self._service.tools.pop(NAME, None)     # First: whoever registers the next one would close this and wait for ever.
@@ -339,10 +419,10 @@ class Manager:
         elif self.mode == EVERYTHING:
             with suppress(UnblockError):
                 await self._ask('home.close')
-        added, self._added = self._added, None
-        if added is not None:                   # A port that this gateway has opened for itself.
+        lent, self._lent = self._lent, False
+        if lent:
             with suppress(UnblockError):
-                await blocking(self._service.many.ports.remove, added)
+                await blocking(self._service.many.ports.give_back)
         self._clear()
 
 

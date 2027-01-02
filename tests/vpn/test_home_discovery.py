@@ -143,13 +143,16 @@ class LowPorts(unittest.TestCase):
 
 class Seen(unittest.TestCase):
     def test_connections_of_the_devices_only_and_only_with_an_answer(self):
-        rows = [dict(id='c1', download=70, metadata=dict(sourceIP='192.168.1.60')),
+        rows = [dict(id='c1', download=70, metadata=dict(sourceIP='192.168.1.60'), chains=['own', 'Open']),
+                dict(id='c6', download=9, metadata=dict(sourceIP='192.168.1.60'), chains=['DIRECT']),     # A rule for a site.
+                dict(id='c7', download=5, metadata=dict(sourceIP='192.168.1.61'), chains=['DIRECT', 'Open']),
                 dict(id='c2', download=0, metadata=dict(sourceIP='192.168.1.60')),
                 dict(id='c3', download=70, metadata=dict(sourceIP='192.168.1.99')),
                 dict(id='c4', download='70', metadata=dict(sourceIP='192.168.1.61')), dict(id='c5'), 'x', None]
         core = controller.Controller.__new__(controller.Controller)
         with mock.patch.object(controller.Controller, '_object', lambda *_: dict(connections=rows)):
-            self.assertEqual(core.received(('192.168.1.60', '192.168.1.61')), {'192.168.1.60': {'c1': 70}})
+            self.assertEqual(core.received(('192.168.1.60', '192.168.1.61')), (
+                {'192.168.1.60': {'c1': 70}}, {'192.168.1.60': {'c6': 9}, '192.168.1.61': {'c7': 5}}))
 
 
 class Printers(unittest.TestCase):
