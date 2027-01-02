@@ -123,10 +123,10 @@ def front(title):
     user.EnumWindows(look, 0)
     if not found:
         return False
-    user.keybd_event(0x12, 0, 0, 0)
-    user.keybd_event(0x12, 0, 2, 0)
-    user.ShowWindow(found[0], 3)
-    user.SetForegroundWindow(found[0])
+    if user.GetForegroundWindow() != found[0]:
+        for flags in (0, 2):                # F15 does nothing anywhere. Alt would open the menu of the browser.
+            user.keybd_event(0x7E, 0, flags, 0)
+        user.SetForegroundWindow(found[0])
     return user.GetForegroundWindow() == found[0]
 
 
@@ -140,8 +140,9 @@ def listen(program, language, folder):
             reader.ready()
             browser = subprocess.Popen([str(chrome()), f'--user-data-dir={work / "chrome"}', '--no-first-run', '--no-default-browser-check',
                                         '--disable-sync', '--disable-background-networking', '--disable-component-update',
-                                        f'--lang={language}', '--start-maximized', '--no-proxy-server', way.url])
+                                        f'--lang={language}', '--window-size=1280,900', '--no-proxy-server', f'--app={way.url}'])
             wait(lambda: front('Proxy Workbench'), 'browser_not_in_front', 60, .5)
+            time.sleep(3)
             return screen_reader.go(reader, way, language)
         except BaseException:
             picture = ('Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b=[Windows.Forms.SystemInformation]::VirtualScreen;'
