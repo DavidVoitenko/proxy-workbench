@@ -58,7 +58,8 @@ public final class Usage {
 
     private static long day(long ms, ZoneId zone) { return Instant.ofEpochMilli(ms).atZone(zone).toLocalDate().toEpochDay(); }
 
-    public LocalDate today(long now) { return LocalDate.ofEpochDay(day(now, zone)); }
+    /** Before the clock is set, the day of the last look. Otherwise every day since then would stand there as today. */
+    public LocalDate today(long now) { return LocalDate.ofEpochDay(day(now < BORN && at > 0 ? at : now, zone)); }
 
     /**
      * One look. `total`: bytes of this app since the start of the phone, negative where Android does not count them. `mobile`: the

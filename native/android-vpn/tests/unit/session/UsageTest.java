@@ -79,6 +79,7 @@ public final class UsageTest {
         Usage again = Usage.read(usage.save(), ZONE);
         expect(!again.look(2 * MB, true, at("2019-01-01T00:01"), true) && !again.look(5 * MB, true, at("2019-01-01T00:02"), true), "The clock is not set yet");
         sum(again, "2026-12-01", 34 * MB, 0);
+        expect(again.today(at("2019-01-01T00:02")).equals(LocalDate.parse("2026-12-29")), "Two months are not one day");
         again.look(6 * MB, true, at("2026-12-29T09:00"), false);     // and now it is: nothing was lost, and nothing was counted twice
         sum(again, "2026-12-01", 40 * MB, 0);
         // 00:40 in Kyiv is still the evening before in New York.
