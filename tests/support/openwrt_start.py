@@ -912,7 +912,7 @@ class Machine(Home):
         print(self.router('cat /etc/openwrt_release; uname -a; free; df -h /'))
 
     def ready(self):
-        self.wait('the start of the router', lambda: 'up' in run(*self.SSH, 'ubus -t 1 wait_for network.interface.lan dnsmasq && echo up', ok=False), 120)
+        self.wait('the start of the router', lambda: 'awake' in run(*self.SSH, 'ubus -t 1 wait_for network.interface.lan && echo awake', ok=False), 120)
         self.names_ready()
 
     def new_start(self):

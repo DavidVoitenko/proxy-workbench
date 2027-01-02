@@ -186,7 +186,11 @@ jobs:
           ADD *.tar.gz /
           ARG OPENWRT_VERSION
           ARG INSTALL
-          RUN mkdir -p /var/lock && eval "$INSTALL" && openssl version && ip -V && sing-box version
+          # The server sometimes breaks off. Its second address has the same signed lists.
+          RUN mkdir -p /var/lock && for turn in 1 2 3 4 5 6; do \
+                if eval "$INSTALL"; then break; fi; sleep 10; \
+                sed -i 's#//downloads[.a-z]*openwrt.org#//downloads.cdn.openwrt.org#' $(grep -rl openwrt.org /etc/opkg /etc/apk 2>/dev/null); \
+              done; openssl version && ip -V && sing-box version
           DOCKERFILE
       - name: Install, start, check status and remove the package offline
         if: matrix.router == 'container'
@@ -252,7 +256,13 @@ jobs:
           name="luci-app-proxy-workbench_$old-r1_all.ipk"
           mkdir "$RUNNER_TEMP/old"
           docker run --rm -v "$RUNNER_TEMP/old:/old" openwrt-smoke:ci /bin/sh -euc '
-            cd /tmp && wget "$1" && wget "$1.sha256" && sha256sum -c "$2.sha256" && cp "$2" /old/' - \
+            cd /tmp
+            for turn in 1 2 3 4 5; do
+              rm -f ./"$2"*
+              if wget "$1" && wget "$1.sha256"; then break; fi
+              sleep 10
+            done
+            sha256sum -c "$2.sha256" && cp "$2" /old/' - \
             "https://github.com/DavidVoitenko/proxy-workbench/releases/download/v$old/$name" "$name"
           echo "OLD=--old $RUNNER_TEMP/old/$name" >> "$GITHUB_ENV"
       - name: Make a disk with the official system for the virtual machine
@@ -268,8 +278,13 @@ jobs:
           sudo ssh-keygen -q -t ed25519 -N '' -f /root/.ssh/router-of-the-test
           sudo cat /root/.ssh/router-of-the-test.pub > key.pub
           python "$GITHUB_WORKSPACE/tests/support/openwrt_start.py" files "$RUNNER_TEMP/files" key.pub
-          make -C "$NAME" image PROFILE=generic FILES="$RUNNER_TEMP/files" ROOTFS_PARTSIZE=400 \
-            PACKAGES="luci sing-box ip-full openssl-util" > image.log 2>&1 || { tail -n 60 image.log; exit 1; }
+          for turn in 1 2 3 4 5; do
+            if make -C "$NAME" image PROFILE=generic FILES="$RUNNER_TEMP/files" ROOTFS_PARTSIZE=400 \
+              PACKAGES="luci sing-box ip-full openssl-util" > image.log 2>&1; then break; fi
+            tail -n 30 image.log
+            sed -i 's#//downloads[.a-z]*openwrt.org#//downloads.cdn.openwrt.org#' "$NAME"/repositories*
+            sleep 10
+          done
           gunzip -c "$NAME"/bin/targets/x86/64/*-generic-ext4-combined.img.gz > router.img || [ $? -eq 2 ]
           ls -l router.img
           echo "DISK=--disk $RUNNER_TEMP/router.img" >> "$GITHUB_ENV"
