@@ -208,7 +208,10 @@ class Phone(Device):
         self.begin("power guide and initial open session")
         result = await self.adb("shell", "am", "instrument", "-w", "-e", "tv", "yes" if self.tv else "no", RUNNER + "/.LifeSetup", timeout=75)
         require("INSTRUMENTATION_RESULT: setup=ready" in result.splitlines(), "Setup failed: " + result[:160])
-        # Instrumentation stops its target on exit. Start the regular app once, then leave it alone.
+        # Instrumentation stops its target on exit, on a slow machine a second later. Start the regular app once after that.
+        async with asyncio.timeout(30):
+            while await self.pid():
+                await asyncio.sleep(1)
         await self.shell("am", "start", "-W", "-n", f"{APP}/{MAIN}")
         self.begin("start shortcut")
         await self.press()
