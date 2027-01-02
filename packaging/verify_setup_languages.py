@@ -16,10 +16,10 @@ from ctypes import wintypes as w
 import os
 from pathlib import Path
 import re
+import struct
 import subprocess
 import sys
 import tempfile
-import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'native_checks'))
@@ -99,14 +99,31 @@ def wizard(setup, language, folder):
 
 
 def photograph(form, path):
-    """A picture helps a person to judge the letters. Without a screen the check goes on."""
-    from PIL import ImageGrab
-    user, box = c.WinDLL('user32'), w.RECT()
-    user.SetForegroundWindow(w.HWND(form))
-    time.sleep(.4)
-    user.GetWindowRect(w.HWND(form), c.byref(box))
-    with suppress(OSError):
-        ImageGrab.grab((box.left, box.top, box.right, box.bottom), all_screens=True).save(path)
+    """A picture helps a person to judge the letters. The window draws itself, so nothing in front of it can hide it."""
+    from PIL import Image
+    user, gdi, box = c.WinDLL('user32'), c.WinDLL('gdi32'), w.RECT()
+    for library, name, arguments in ((user, 'GetWindowRect', [w.HWND, c.c_void_p]), (user, 'GetWindowDC', [w.HWND]),
+                                     (user, 'PrintWindow', [w.HWND, w.HDC, w.UINT]), (user, 'ReleaseDC', [w.HWND, w.HDC]),
+                                     (gdi, 'CreateCompatibleDC', [w.HDC]), (gdi, 'CreateCompatibleBitmap', [w.HDC, c.c_int, c.c_int]),
+                                     (gdi, 'SelectObject', [w.HDC, w.HANDLE]), (gdi, 'DeleteObject', [w.HANDLE]), (gdi, 'DeleteDC', [w.HDC]),
+                                     (gdi, 'GetDIBits', [w.HDC, w.HANDLE, w.UINT, w.UINT, c.c_void_p, c.c_void_p, w.UINT])):
+        getattr(library, name).argtypes = arguments
+    for function in (user.GetWindowDC, gdi.CreateCompatibleDC, gdi.CreateCompatibleBitmap, gdi.SelectObject):
+        function.restype = w.HANDLE
+    user.GetWindowRect(form, c.byref(box))
+    width, height = box.right - box.left, box.bottom - box.top
+    screen = user.GetWindowDC(form)
+    memory, bitmap = gdi.CreateCompatibleDC(screen), gdi.CreateCompatibleBitmap(screen, width, height)
+    before = gdi.SelectObject(memory, bitmap)
+    user.PrintWindow(form, memory, 2)                                   # PW_RENDERFULLCONTENT
+    gdi.SelectObject(memory, before)
+    header = struct.pack('<IiiHHIIiiII', 40, width, -height, 1, 32, 0, 0, 0, 0, 0, 0)       # BITMAPINFOHEADER, from the top down
+    pixels = c.create_string_buffer(width * height * 4)
+    gdi.GetDIBits(screen, bitmap, 0, height, pixels, c.create_string_buffer(header, 44), 0)
+    gdi.DeleteObject(bitmap)
+    gdi.DeleteDC(memory)
+    user.ReleaseDC(form, screen)
+    Image.frombuffer('RGB', (width, height), pixels, 'raw', 'BGRX', 0, 1).save(path)
 
 
 def page(form):
