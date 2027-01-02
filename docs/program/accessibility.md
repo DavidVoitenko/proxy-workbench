@@ -1,5 +1,44 @@
 # Desktop accessibility checks
 
+[Русский](accessibility.ru.md)
+
+Two kinds of checks: real screen readers that go through the page, and an
+automated audit of every important view.
+
+## Real screen readers
+
+Every night [NVDA](https://www.nvaccess.org) with Chrome on Windows and
+VoiceOver with Safari on macOS go the same way with real keys: the first
+start, the page **Internet**, **Connect**, another country, a network that
+closes every server, **Try again** and **Disconnect**. They do this in
+English and in Russian. The page is the real one, the connection is made up.
+
+The check compares what was spoken with the texts of the app. An
+announcement that is missing fails it, and so does one that is read twice.
+The job **Screen reader** of [Native checks](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/native-checks.yml)
+keeps everything that was heard in the file `heard.md`.
+
+The same way runs in Chrome without a window in every change:
+
+```sh
+PROXY_WORKBENCH_TEST_CHROME=1 python -m unittest tests.web.test_spoken_way
+```
+
+This does not replace people. Do you use the app with a screen reader?
+[Tell us](https://github.com/DavidVoitenko/proxy-workbench/discussions) what
+is missing or in the way.
+
+## What the readers have found
+
+- **Connected** was read three times in a row. Now it is read once.
+- The button **Disconnect** was also called pressed, as if the connection
+  were already off. Now only its word is read.
+- When a connection broke, the button with the focus disappeared and the next
+  Tab began at the top of the page. Now the focus is on **Try again**.
+- The link with the logo had no name.
+
+## The automated audit
+
 Run the audit from the repository root in an environment with the project
 dependencies, Playwright for Python and Google Chrome. The audit uses
 `axe.min.js` from the npm package `axe-core@4.14.1`. Supply a verified
@@ -16,15 +55,17 @@ Chrome.
 python -B packaging/verify_accessibility.py --axe /path/to/axe.min.js --output accessibility.json
 ```
 
-The default run checks **Scan**, **Results**, **Gateway** and **Sources**
-in both light and dark themes, in English and Russian. This gives 16
+The default run checks **Scan**, **Results**, **Gateway** and **Sources**,
+and the tab **Internet** in five states: the question of the first start,
+before the connection, connected, the list of countries, and after a break.
+With light and dark themes, in English and Russian, this gives 36
 views at 1400 × 980 CSS pixels. The runner uses a temporary database with
 two synthetic measurements and a disposable Chrome profile. The desktop
 server listens on loopback. The browser receives the verified script
 directly from the runner. The application does not ship or download axe.
 
 For a focused check, append options such as
-`--tabs scan results --themes light --languages ru`. Use the default
+`--tabs scan internet --themes light --languages ru`. Use the default
 matrix for acceptance. Each pass audits the whole visible page so that
 shared controls, navigation and the footer are included. Scan opens the
 quick start form, Results waits for populated rows, Gateway shows a
@@ -79,13 +120,11 @@ the whole keyboard and label suite.
 Review `incomplete` separately. For example, axe may need a human to check
 contrast over a gradient or compare visible text with a control's spoken
 name. A successful automated check covers only the tested states. Also
-check open dialogs, other languages, smaller windows and the main workflow
-with a screen reader on each supported platform.
+check open dialogs, other languages and smaller windows.
 
 ## Coverage verified in Chrome
 
-Chrome 159.0.8154.59 on macOS and axe-core 4.14.1 reported zero violations
-in the 16 views above. The keyboard and label suite passed. In a separate
+AXE_LINE The keyboard and label suite passed. In a separate
 English and Russian browser check, pressing Tab after the source comparison
 button focused the named results region. Right Arrow scrolled the wide
 table horizontally. Contrast and accessible name checks still have

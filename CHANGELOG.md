@@ -4,6 +4,9 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- **[Экранный диктор читает главное один раз и не теряет место](docs/program/accessibility.ru.md).** NVDA и VoiceOver каждую ночь сами проходят путь от первого запуска до отключения. Слово «Подключено» больше не звучит трижды, а после обрыва фокус сразу на кнопке «Попробовать ещё раз». [Сутки непрерывной работы](docs/development/day-check.ru.md) показали: программа не замедляется и не копит память. [Ссылки и файлы от незнакомых людей](SECURITY.md#check-ru) мы каждую ночь портим миллионами способов и чиним всё, что от этого ломается. Испорченный набор в дорогу и файл с другого компьютера теперь получают ясный отказ.
+- **[A screen reader says the main thing once and does not lose its place](docs/program/accessibility.md).** Every night NVDA and VoiceOver go the way from the first start to the end of a connection by themselves. "Connected" is not read three times any more, and after a break the focus is on **Try again**. [A day without a stop](docs/development/day-check.md) has shown that the app does not slow down and does not pile up memory. Every night we damage [links and files of strangers](SECURITY.md#check) in millions of ways and repair whatever breaks. A damaged kit for a trip and a damaged file from another computer now get a clear refusal.
+
 ## [4.7.0] — 2026-12-30
 
 **Домашний интернет в поездке, набор в дорогу, помощь за три вопроса и приложение для Android 8. Новые функции выключены или ждут, пока вы сами их выберете.**

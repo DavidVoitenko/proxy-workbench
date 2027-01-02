@@ -32,7 +32,7 @@ Nobody independent has examined the program yet. What follows is done by the pro
 
 | What | How often | Last result |
 | --- | --- | --- |
-| [Damaged and hostile input](tests/fuzz) for 32 readers: server links, subscriptions, WireGuard files, files from another computer, kits for a trip, proxy lists, answers of DNS servers, routers and STUN, connections to the local ports | a second for each in every change, 100 minutes every night | 2 January 2027: 27.8 million inputs. Four mistakes were found and repaired. In each of them the program stopped with an unclear error instead of a clear refusal. None of them gave anybody access |
+| [Damaged and hostile input](tests/fuzz) for 32 readers: server links, subscriptions, WireGuard files, files from another computer, kits for a trip, proxy lists, answers of DNS servers, routers and STUN, connections to the local ports | a second for each in every change, 100 minutes every night | 2 January 2027: 27.8 million inputs. Five mistakes were found and repaired. In each of them the program stopped with an unclear error instead of a clear refusal. None of them gave anybody access |
 | CodeQL reads the whole code in Python, JavaScript, Java, Go and the workflows | after every merge and every night | CODEQL_EN |
 | The VPN of the whole computer on real Linux, macOS and Windows: what goes past it, what happens when a part of it is killed, whether the settings come back | every night | [list of runs](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/native-checks.yml) |
 | The tests of the program may not open a connection to the outside. An attempt fails the test | every change | [list of runs](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml) |
@@ -60,7 +60,7 @@ The app opens blocked sites and checks proxies. It contains no exploits and take
 
 | Что | Как часто | Последний результат |
 | --- | --- | --- |
-| [Испорченные и враждебные данные](tests/fuzz) для 32 мест, где программа читает чужое: ссылки на серверы, подписки, файлы WireGuard, файлы с другого компьютера, наборы в дорогу, списки прокси, ответы DNS, роутера и STUN, соединения с локальными портами | по секунде на каждое при любом изменении, 100 минут каждую ночь | 2 января 2027 года: 27,8 млн вариантов. Найдены и исправлены четыре ошибки. В каждой из них программа останавливалась с непонятной ошибкой вместо ясного отказа. Доступа ни одна из них не давала |
+| [Испорченные и враждебные данные](tests/fuzz) для 32 мест, где программа читает чужое: ссылки на серверы, подписки, файлы WireGuard, файлы с другого компьютера, наборы в дорогу, списки прокси, ответы DNS, роутера и STUN, соединения с локальными портами | по секунде на каждое при любом изменении, 100 минут каждую ночь | 2 января 2027 года: 27,8 млн вариантов. Найдены и исправлены пять ошибок. В каждой из них программа останавливалась с непонятной ошибкой вместо ясного отказа. Доступа ни одна из них не давала |
 | CodeQL читает весь код на Python, JavaScript, Java, Go и сценарии сборки | после каждого слияния и каждую ночь | CODEQL_RU |
 | VPN всего компьютера на настоящих Linux, macOS и Windows: что идёт мимо него, что будет, если убить одну из его частей, возвращаются ли настройки | каждую ночь | [список запусков](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/native-checks.yml) |
 | Тестам программы нельзя открывать соединение наружу. Попытка — это проваленный тест | при каждом изменении | [список запусков](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml) |
