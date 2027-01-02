@@ -62,6 +62,8 @@ LE_PACKAGES = ('certbot',)
 _CA_DAYS = 3650
 # Apple rejects leaf server certificates valid for more than 825 days (support.apple.com/103229).
 _LEAF_DAYS = 820
+#: In the last days of the server certificate the next installation makes a new one.
+RENEW_DAYS = 90
 _USERNAME = re.compile(r'^[a-z0-9][a-z0-9._-]{2,62}$')
 _TOKEN = re.compile(r'^[A-Za-z0-9_-]{16,128}$')
 
@@ -442,6 +444,16 @@ def revoke_device(plan, name):
     removed = plan.device(name)
     left = tuple(item for item in plan.devices if item.name != removed.name)
     return replace(plan, devices=left), removed
+
+
+def days_left(plan, *, now=None):
+    """Days until the server certificate made here ends. None with Let's Encrypt, which renews its own."""
+    from cryptography import x509
+
+    if plan.cert_mode != 'ca':
+        return None
+    end = x509.load_pem_x509_certificate(plan.server_certificate.encode('ascii')).not_valid_after_utc.timestamp()
+    return int((end - (time.time() if now is None else now)) // 86400)
 
 
 def renew_certificate(plan, *, now=None):

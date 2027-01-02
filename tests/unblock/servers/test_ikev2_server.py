@@ -11,6 +11,8 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
+from types import SimpleNamespace
 import unittest
 from unittest.mock import AsyncMock, patch
 
@@ -867,6 +869,18 @@ class CliIntegrationTests(terminal.Case):
             self.assertIn('The IKEv2 server works.', self.run_cli('ikev2', 'status')[0])
             ikev2_install.status.return_value = dict(installed=True, active=True, listening=True, firewall=False)
             self.assertIn('firewall rules are missing', self.run_cli('ikev2', 'status')[0])
+
+            # Two years later: the next installation makes a new certificate for the same profiles.
+            place, later = self.data / 'unblock/ikev2.json', time.time() + 760 * 86400
+            old = ikev2.load_plan(place)
+            ikev2_install.status.return_value = dict(installed=True, active=True, listening=True, firewall=True)
+            with patch.object(ikev2, 'time', SimpleNamespace(time=lambda: later)):
+                self.assertIn('certificate ends: 5', self.run_cli('ikev2', 'status')[0])
+                self.json('ikev2', 'install', *base_args, '--yes')
+                self.assertIn('The IKEv2 server works.\n', self.run_cli('ikev2', 'status')[0])
+            new = ikev2.load_plan(place)
+            self.assertEqual((new.ca_certificate, new.devices), (old.ca_certificate, old.devices))
+            self.assertEqual(ikev2.days_left(new, now=later), 818)
 
             added = self.json('ikev2', 'add', 'iPad', '--platform', 'ipad', '--output', str(ipad_out))
             self.assertEqual(added['device']['name'], 'iPad')

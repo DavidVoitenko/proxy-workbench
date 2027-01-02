@@ -78,6 +78,8 @@ Check that strongSwan is running and listening on UDP 500 and 4500:
 proxy-workbench unblock ikev2 status
 ```
 
+The certificate of `--cert ca` lasts 820 days. During its last three months `status` tells you how many days are left. Run the `install` command from step 1 once more, and the server gets a new one. Your devices and profiles stay as they are.
+
 Remove the configuration, firewall and NAT rules, restore forwarding, and uninstall only the packages added by this command:
 
 ```sh
