@@ -28747,7 +28747,7 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
   const part = id => el('family-' + id), panel = el('family'), source = part('source');
   el('ways').querySelector('[data-ob-open="phone"]').after(part('open'));
   el('help').before(panel);
-  el('help-form').after(el('help-met'), el('help-meeting'));
+  el('help-review').after(el('help-met'), el('help-meeting'));     // The review stays right below the button that opens it.
   const text = (key, values) => label('family.' + key, values);
   const clear = box => { box.replaceChildren(); box.hidden = true; };
   const show = (box, ...items) => { box.replaceChildren(...items); box.hidden = false; };

@@ -145,6 +145,7 @@ class MeetingTests(unittest.TestCase):
         self.stub.replies['sharing.preview'] = dict(ok=True, confirm='token', ports=['50000/udp'], router=[], computer=['50000/udp'], sees=[], blocked=[],
                                                     meeting='realm.hy2.io', warnings=['you_answer_for_guests', 'guests_see_address'])
         area.locator('#ob-help-preview').click()
+        expect(area.locator('#ob-help-agree')).to_be_in_viewport()          # Not below the open part about the meeting point.
         expect(area.locator('#ob-help-ports')).to_contain_text('realm.hy2.io')
         expect(area.locator('#ob-help-ports')).to_contain_text('50000/udp')
         expect(area.locator('#ob-help-warnings')).to_contain_text('Your guests and the sites they open will see it')
