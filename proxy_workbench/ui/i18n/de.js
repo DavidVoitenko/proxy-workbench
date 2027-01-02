@@ -13227,7 +13227,7 @@
     'workspace.unblock.asked.vpn': "über VPN",
     'workspace.unblock.asked.count': "×{count}",
     'workspace.unblock.asked.more': "Weitere Website-Namen über dem Limit (nicht gezeigt): {count}",
-    'workspace.unblock.asked.coreNote': "Der VPN-Kern (Mihomo) läuft separat. Ihr Datenverkehr geht darüber, und der Kern prüft den Server selbst über {host}.",
+    'workspace.unblock.asked.coreNote': "Der VPN-Kern läuft separat. Ihr Datenverkehr geht darüber, und der Kern prüft den Server selbst über {host}.",
     'workspace.unblock.asked.ipNote': "Proxys und Server, die nur über ihre Zahlenadresse (IP) geprüft werden, stehen hier nicht.",
     'workspace.unblock.asked.searchExcluded': "Die Proxy-Suche ist hier nicht enthalten; ihre Quellen stehen im Bereich „Quellen“.",
     'workspace.unblock.asked.reason.lists': "Server- und Proxy-Listen",

@@ -9505,7 +9505,7 @@ export default {
     'workspace.unblock.asked.vpn': "через VPN",
     'workspace.unblock.asked.count': "×{count}",
     'workspace.unblock.asked.more': "Ещё имён сверх лимита (не показаны): {count}",
-    'workspace.unblock.asked.coreNote': "Ядро VPN (Mihomo) работает отдельно. Через него идёт ваш трафик, а само оно проверяет сервер через {host}.",
+    'workspace.unblock.asked.coreNote': "Ядро VPN работает отдельно. Через него идёт ваш трафик, а само оно проверяет сервер через {host}.",
     'workspace.unblock.asked.ipNote': "Прокси и серверы, которые проверяются только по цифровому адресу (IP), в этом списке не показаны.",
     'workspace.unblock.asked.searchExcluded': "Поиск прокси здесь не учтён, его источники стоят в разделе «Источники».",
     'workspace.unblock.asked.reason.lists': "Списки серверов и прокси",

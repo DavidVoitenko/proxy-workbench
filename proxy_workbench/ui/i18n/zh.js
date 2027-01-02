@@ -13227,7 +13227,7 @@
     'workspace.unblock.asked.vpn': "通过 VPN",
     'workspace.unblock.asked.count': "×{count}",
     'workspace.unblock.asked.more': "超出上限未显示的主机名：{count}",
-    'workspace.unblock.asked.coreNote': "VPN 核心（Mihomo）独立运行。您的流量经过它，核心本身会通过 {host} 检查服务器。",
+    'workspace.unblock.asked.coreNote': "VPN 核心独立运行。您的流量经过它，核心本身会通过 {host} 检查服务器。",
     'workspace.unblock.asked.ipNote': "仅通过数字 IP 地址检查的代理和服务器不会列在此处。",
     'workspace.unblock.asked.searchExcluded': "此处不含代理搜索，其来源位于“来源”板块。",
     'workspace.unblock.asked.reason.lists': "服务器与代理列表",

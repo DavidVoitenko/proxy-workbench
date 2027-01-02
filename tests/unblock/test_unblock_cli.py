@@ -231,11 +231,14 @@ class CommandTests(Case):
         self.run_cli('add', stdin=ONE)
         ident = self.json('list')['nodes'][0]['id']
         self.assertEqual(self.json('share', ident, '--advise', '--country', 'ru')['clients'][0]['id'], 'karing')
-        self.assertIn('ss://', self.run_cli('share', '--group', 'own')[0])
+        shared = json.loads(self.run_cli('share', '--group', 'own')[0])
+        self.assertTrue(any(row.get('type') == 'shadowsocks' and row.get('password') == 'very-secret-password'
+                            for row in shared.get('outbounds', [])))
         out, _ = self.run_cli('share')              # the applications and the next step, never the keys
         self.assertIn('Karing', out)
         self.assertIn('--page', out)
         self.assertNotIn('ss://', out)
+        self.assertNotIn('very-secret-password', out)
 
     def test_the_wizard_shows_its_buttons(self):
         out, _ = self.run_cli('relay', 'status')

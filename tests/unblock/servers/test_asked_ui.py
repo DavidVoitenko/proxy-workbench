@@ -56,7 +56,7 @@ class AskedUiTests(unittest.TestCase):
         expect(groups.nth(2)).to_contain_text('×4')
 
         expect(sheet.locator('#ob-asked-more')).to_contain_text('3')
-        expect(sheet.locator('#ob-asked-core-note')).to_contain_text('Ядро VPN (Mihomo) работает отдельно.')
+        expect(sheet.locator('#ob-asked-core-note')).to_contain_text('Ядро VPN работает отдельно.')
         expect(sheet.locator('#ob-asked-core-note bdi')).to_have_text('www.gstatic.com')
         expect(sheet.locator('#ob-asked-core-note bdi')).to_have_attribute('dir', 'ltr')
         expect(sheet.locator('#ob-asked-search-note')).to_be_hidden()

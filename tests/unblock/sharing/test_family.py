@@ -351,6 +351,7 @@ class FamilyUi(unittest.TestCase):
         web_support.node_ok(r"""
 const assert = require('node:assert/strict');
 let lang = 'en';
+const wordsNow = () => lang;
 const elements = new Map();
 function makeEl(id) {
   const listeners = new Map();

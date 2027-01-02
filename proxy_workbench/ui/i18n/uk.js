@@ -13227,7 +13227,7 @@
     'workspace.unblock.asked.vpn': "через VPN",
     'workspace.unblock.asked.count': "×{count}",
     'workspace.unblock.asked.more': "Ще імен понад ліміт (не показано): {count}",
-    'workspace.unblock.asked.coreNote': "Ядро VPN (Mihomo) працює окремо. Через нього йде ваш трафік, а саме ядро перевіряє сервер через {host}.",
+    'workspace.unblock.asked.coreNote': "Ядро VPN працює окремо. Через нього йде ваш трафік, а саме ядро перевіряє сервер через {host}.",
     'workspace.unblock.asked.ipNote': "Проксі й сервери, які перевіряються лише за цифровою адресою (IP), у цьому списку не показано.",
     'workspace.unblock.asked.searchExcluded': "Пошук проксі тут не враховано — його джерела в розділі «Джерела».",
     'workspace.unblock.asked.reason.lists': "Списки серверів і проксі",

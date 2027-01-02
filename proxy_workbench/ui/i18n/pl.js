@@ -13227,7 +13227,7 @@
     'workspace.unblock.asked.vpn': "przez VPN",
     'workspace.unblock.asked.count': "×{count}",
     'workspace.unblock.asked.more': "Dodatkowe nazwy stron ponad limit (ukryte): {count}",
-    'workspace.unblock.asked.coreNote': "Rdzeń VPN (Mihomo) działa osobno. Przez niego idzie Twój ruch, a sam rdzeń sprawdza serwer przez {host}.",
+    'workspace.unblock.asked.coreNote': "Rdzeń VPN działa osobno. Przez niego idzie Twój ruch, a sam rdzeń sprawdza serwer przez {host}.",
     'workspace.unblock.asked.ipNote': "Proxy i serwery sprawdzane wyłącznie po cyfrowym adresie IP nie są tu pokazane.",
     'workspace.unblock.asked.searchExcluded': "Wyszukiwanie proxy nie jest tu uwzględnione; jego źródła znajdziesz w sekcji „Źródła”.",
     'workspace.unblock.asked.reason.lists': "Listy serwerów i proxy",

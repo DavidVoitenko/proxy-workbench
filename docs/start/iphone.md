@@ -86,9 +86,9 @@ Works for all apps on iPhone and iPad with no computer needed. The list refreshe
 
 3. In sing-box, tap **Import**, then **Create**.
 4. The first time, tap **Install Network Extension**, then **Allow**, and enter your iPhone passcode. You only do this once.
-5. Select the new profile and tap the start button (**▶︎**).
+5. Select the new profile and tap the start button (▶︎).
 
-If the one-tap link does not open, open the [free VPN on iPhone page](https://proxyworkbench.com/iphone.html), expand **Button did not work?**, copy the profile link, and add it inside sing-box as a remote profile.
+If the one-tap link does not open, open the [free VPN on iPhone page](https://proxyworkbench.com/iphone.html), expand “Button did not work?”, copy the profile link, and add it inside sing-box as a remote profile.
 
 <div class="caution" role="note"><p>Strangers run these free servers and see which sites you open. Do not type passwords or open your bank through them.</p></div>
 

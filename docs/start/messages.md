@@ -702,7 +702,7 @@ Find the words that you see. Next to them is what to do.
 - **Connection refused**<br>Nothing listens on that port. Check the source port or leave the address for a later round.
 - **Connection reset**<br>The address resets right after accept. Retry later or exclude it.
 - **Target did not answer in time**<br>Raise the timeout or try another target: the current one may be slow or unreachable.
-- **Proxy handshake failed**<br>The scheme does not match the address. Check http/socks and try the other scheme.
+- **The proxy speaks another protocol**<br>The scheme does not match the address. Check http/socks and try the other scheme.
 - **TLS error**<br>Check the system clock and the certificate chain; a custom CA is available for a trusted scope.
 - **TLS certificate did not validate**<br>Check the server name against the certificate, the device clock, the validity dates and the chain of trust. Keep TLS verification enabled.
 - **Forges websites: shows a false certificate**<br>Do not use this proxy for sensitive sites: it replaces TLS certificates. For a personal or corporate proxy, check whether a company filter is in place.
@@ -716,7 +716,7 @@ Find the words that you see. Next to them is what to do.
 - **JSON check failed**<br>Check the JSON format and the rules for required fields.
 - **Response text did not match the rule**<br>The target served different content. Update the assertion or choose another target.
 - **Response hash did not match**<br>Content changed or was substituted. Refresh the expected hash if that is intended.
-- **Reputation screen gave no verdict**<br>DNSBL was unavailable or errored. The verdict stays unknown; the address is not marked bad.
+- **The reputation of the address could not be checked**<br>DNSBL was unavailable or errored. The verdict stays unknown; the address is not marked bad.
 - **No DNSBL zones configured**<br>Configure DNSBL zones in the profile or turn off the strict reputation mode.
 - **Proxy rejected the credentials**<br>Check the access login and password and rotate it: an old check result is not carried over.
 - **Secret store is locked**<br>Unlock the store in the app and retry: without access no password is substituted.

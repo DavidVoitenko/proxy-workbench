@@ -13227,7 +13227,7 @@
     'workspace.unblock.asked.vpn': "via VPN",
     'workspace.unblock.asked.count': "×{count}",
     'workspace.unblock.asked.more': "Altri nomi host oltre il limite (non mostrati): {count}",
-    'workspace.unblock.asked.coreNote': "Il motore VPN (Mihomo) funziona a parte. Il tuo traffico passa da lì e il motore verifica il server tramite {host}.",
+    'workspace.unblock.asked.coreNote': "Il motore VPN funziona a parte. Il tuo traffico passa da lì e il motore verifica il server tramite {host}.",
     'workspace.unblock.asked.ipNote': "I proxy e i server verificati solo tramite il loro indirizzo IP numerico non compaiono qui.",
     'workspace.unblock.asked.searchExcluded': "La ricerca proxy non è inclusa qui: trovi le sue fonti nella sezione «Fonti».",
     'workspace.unblock.asked.reason.lists': "Elenchi di server e proxy",

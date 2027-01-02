@@ -1369,6 +1369,9 @@ class Auto(Double, Steps, FarWays):
             self._spawn(self._go_back)
             return
         current = connection.session.state()['current'] if state == 'on' else None
+        if not busy and current and current['id'] == self._exit[0] and self._elsewhere():
+            self._spawn(self._follow)
+            return
         if current and current['id'] != self._exit[0]:
             self._learn = [now + pause for pause in LEARN]      # One lost answer must not leave a server without its country.
         if not busy and current and self._learn and now >= self._learn[0]:

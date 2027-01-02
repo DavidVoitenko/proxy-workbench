@@ -9505,7 +9505,7 @@ export default {
     'workspace.unblock.asked.vpn': "via VPN",
     'workspace.unblock.asked.count': "×{count}",
     'workspace.unblock.asked.more': "More host names above the limit (not shown): {count}",
-    'workspace.unblock.asked.coreNote': "The VPN core (Mihomo) runs separately. Your traffic goes through it, and the core itself checks the server via {host}.",
+    'workspace.unblock.asked.coreNote': "The VPN core runs separately. Your traffic goes through it, and the core itself checks the server via {host}.",
     'workspace.unblock.asked.ipNote': "Proxies and servers that are tested only by their numeric IP address are not listed here.",
     'workspace.unblock.asked.searchExcluded': "Proxy search is not included here; its sources are in the Sources section.",
     'workspace.unblock.asked.reason.lists': "Server and proxy lists",

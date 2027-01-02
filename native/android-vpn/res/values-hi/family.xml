@@ -2,7 +2,7 @@
 <!-- Made by packaging/family_words.py from the texts of the computer: edit those. -->
 <resources>
     <string name="family_title">परिवार और दोस्त</string>
-    <string name="family_share">घर के वाई-फ़ाई पर मिले सर्वर साझा करें</string>
+    <string name="family_share">घर के वाई-फ़ाई पर मुफ़्त सर्वर भेजें</string>
     <string name="family_local">सिर्फ़ अपने वाई-फ़ाई पर इस्तेमाल करें। दोनों डिवाइसों पर सार्वजनिक सर्वर की अनुमति होनी चाहिए। डेटा सीधे वाई-फ़ाई पर VPN के बाहर जाता है। निजी सर्वर नहीं भेजे जाते।</string>
     <string name="family_how">पिछले 24 घंटों में जाँच में सफल रहे ज़्यादा से ज़्यादा 8 सार्वजनिक सर्वर की सूची 5 मिनट के लिए साझा करें। एक बार इस्तेमाल होने वाला कोड सिर्फ़ अपने दूसरे डिवाइस पर डालें।</string>
     <string name="family_offer">एक बार साझा करें</string>
@@ -22,6 +22,6 @@
     <string name="family_move_undo">पुराना पता वापस लाएँ</string>
     <string name="family_move_undone">पुराना पता वापस आ गया।</string>
     <string name="family_move_old">यह संदेश पुराना है। आपके पास पहले से नया पता है।</string>
-    <string name="family_move_foreign">यह संदेश आपके सर्वर के बारे में नहीं है या आपकी पहुँच ख़त्म हो गई है। मालिक से नया बुलावा माँगें।</string>
+    <string name="family_move_foreign">यह संदेश आपके सर्वर के बारे में नहीं है या आपकी पहुँच ख़त्म हो गई है। मालिक से नया आमंत्रण माँगें।</string>
     <string name="family_need_public">मिले हुए सर्वर साझा करने के लिए दोनों डिवाइसों पर सार्वजनिक सर्वर की अनुमति दें।</string>
 </resources>

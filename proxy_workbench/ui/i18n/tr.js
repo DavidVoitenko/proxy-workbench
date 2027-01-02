@@ -13227,7 +13227,7 @@
     'workspace.unblock.asked.vpn': "VPN ile",
     'workspace.unblock.asked.count': "×{count}",
     'workspace.unblock.asked.more': "Sınırın üstündeki diğer site adları (gösterilmedi): {count}",
-    'workspace.unblock.asked.coreNote': "VPN çekirdeği (Mihomo) ayrı çalışır. Trafiğiniz onun üzerinden geçer; çekirdek sunucuyu {host} ile kontrol eder.",
+    'workspace.unblock.asked.coreNote': "VPN çekirdeği ayrı çalışır. Trafiğiniz onun üzerinden geçer; çekirdek sunucuyu {host} ile kontrol eder.",
     'workspace.unblock.asked.ipNote': "Yalnızca sayısal IP adresiyle kontrol edilen proxy’ler ve sunucular bu listede gösterilmez.",
     'workspace.unblock.asked.searchExcluded': "Proxy araması buraya dahil değildir; kaynakları “Kaynaklar” bölümündedir.",
     'workspace.unblock.asked.reason.lists': "Sunucu ve proxy listeleri",

@@ -2,7 +2,7 @@
 <!-- Made by packaging/family_words.py from the texts of the computer: edit those. -->
 <resources>
     <string name="family_title">পরিবার ও বন্ধুরা</string>
-    <string name="family_share">বাড়ির Wi-Fi দিয়ে খুঁজে পাওয়া সার্ভার শেয়ার করুন</string>
+    <string name="family_share">বাড়ির Wi-Fi দিয়ে বিনামূল্যের সার্ভার পাঠান</string>
     <string name="family_local">শুধু নিজের Wi-Fi-তে ব্যবহার করুন। দুই ডিভাইসেই পাবলিক সার্ভারের অনুমতি থাকতে হবে। তথ্য সরাসরি Wi-Fi দিয়ে VPN-এর বাইরে পাঠানো হয়। ব্যক্তিগত সার্ভার পাঠানো হয় না।</string>
     <string name="family_how">গত ২৪ ঘণ্টায় পরীক্ষায় উত্তীর্ণ সর্বোচ্চ ৮টি পাবলিক সার্ভারের তালিকা ৫ মিনিটের জন্য শেয়ার করুন। একবার ব্যবহারযোগ্য কোডটি শুধু আপনার অন্য ডিভাইসে দিন।</string>
     <string name="family_offer">একবার শেয়ার করুন</string>

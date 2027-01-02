@@ -98,7 +98,11 @@ class MainThreadAndCaches(unittest.TestCase):
         safety = (SRC / 'check' / 'Safety.java').read_text(encoding='utf-8')
         self.assertIn('FILES.execute(() -> memory(app).edit().putString(BAD, joined).apply());', safety)
         where = (SRC / 'search' / 'Where.java').read_text(encoding='utf-8')
-        self.assertIn('FILES.execute(() -> memory(app).edit().putString("learned", saved).apply());', where)
+        save = where[where.index('private static synchronized void save('):where.index('private static Network trustedIn;')]
+        self.assertIn('FILES.execute(() -> {', save)
+        self.assertIn('memory(app).edit().putString("learned", saved)', save)
+        self.assertIn('putString("hosts", savedHosts)', save)
+        self.assertIn('.apply()', save)
         crash = (SRC / 'state' / 'Crash.java').read_text(encoding='utf-8')
         self.assertIn('WeakReference<MainActivity>', crash)
         self.assertIn('"crash-check"', crash)
