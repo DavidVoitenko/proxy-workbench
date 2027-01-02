@@ -16,6 +16,7 @@ from .test_modern_live import DATA, LOCAL, Loopback
 from .test_openvpn import trust
 
 RAW = serialization.Encoding.Raw
+FAR = '198.51.100.7'
 
 
 def curve():
@@ -28,30 +29,25 @@ def curve():
 
 @unittest.skipUnless(DATA, 'requires PROXY_WORKBENCH_TEST_CORE_DATA')
 class Newest(Loopback):
-    def through(self, node, listener, datagrams=True):
-        """One core is the server, and the document of a connection with this node is the client."""
-        core, site = str(resolve_pinned(Path(DATA))[0]), self.add(lab.Server('inside'))
-        server = {'log-level': 'silent', 'mode': 'rule', 'rules': ['MATCH,DIRECT'],
-                  'listeners': [{'name': 'door', 'listen': LOCAL, 'port': node.port, **listener}]}
-        self.launch(core, '-d', str(self.root), '-f', self.write(server))
-        document = profile.build([node], profile.Options(direct_private=False), mixed_port=self.port)
+    def through(self, node, listener, seconds=40):
+        """One core is the server, and the document of a connection with this node is the client.
+
+        The address asked for exists nowhere. Only the server sends it on to `inside`, which answers pages and datagrams.
+        """
+        core, inside = str(resolve_pinned(Path(DATA))[0]), self.add(lab.Socks('inside'))
+        self.launch(core, '-d', str(self.root), '-f', self.write({
+            'log-level': 'silent', 'mode': 'rule', 'proxies': [inside.node().outbound('inside')], 'rules': ['MATCH,inside'],
+            'listeners': [{'name': 'door', 'listen': LOCAL, 'port': node.port, **listener}]}))
         folder = self.root / 'client'
         folder.mkdir()
-        (folder / 'config.yaml').write_bytes(profile.encode(document))
+        (folder / 'config.yaml').write_bytes(profile.encode(profile.build([node], profile.Options(), mixed_port=self.port)))
         self.launch(core, '-d', str(folder), '-f', str(folder / 'config.yaml'))
-        self.until(lambda: self.get(LOCAL, site.port) is not None)
-        self.assertTrue(self.get(LOCAL, site.port).startswith('inside'))
-        self.assertGreater(site.served, 0)
-        if datagrams:
-            found, port = self.sink()
-            self.until(lambda: self.datagram(LOCAL, port) or self.heard(found))
-
-    @staticmethod
-    def heard(sock):
         try:
-            return sock.recv(100) == b'hello'
-        except OSError:
-            return False
+            self.until(lambda: self.get(FAR) == f'inside {FAR}', seconds)
+        finally:
+            self.asked = list(inside.seen)
+        self.until(lambda: self.datagram(FAR, 5000), seconds)
+        self.assertTrue(inside.packets[0].endswith(b'hello'))
 
     def pem(self):
         pem = self.certificate()
@@ -105,9 +101,9 @@ class Newest(Loopback):
         keys, pin, _ = self.pem()
         node = options.make({'type': 'trusttunnel', 'server': LOCAL, 'port': self.free_port(), 'username': 'me', 'password': 'other',
                              'sni': 's.example', 'fingerprint': pin})
-        with self.assertRaises(AssertionError), mock.patch.object(
-                self, 'until', lambda check, seconds=8: Loopback.until(self, check, 8)):
-            self.through(node, {'type': 'trusttunnel', 'users': [{'username': 'me', 'password': 'word'}], **keys}, datagrams=False)
+        with self.assertRaisesRegex(AssertionError, 'in time'):
+            self.through(node, {'type': 'trusttunnel', 'users': [{'username': 'me', 'password': 'word'}], **keys}, seconds=12)
+        self.assertEqual(self.asked, [])
 
 
 if __name__ == '__main__':

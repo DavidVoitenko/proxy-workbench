@@ -43,21 +43,21 @@ jobs:
         shell: bash
       - name: The other new kinds of servers, inside the core
         env:
-          PROXY_WORKBENCH_TEST_CORE_DATA: ${{ env.CORE }}
+          PROXY_WORKBENCH_TEST_CORE_DATA: ${{ github.workspace }}/pinned-core
         run: python -m unittest -v tests.unblock.nodes.test_newest_live
       - name: Linux
-        if: runner.os == 'Linux'
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
         run: |
           sudo apt-get update --quiet
           sudo apt-get install --yes --no-install-recommends openvpn
           sudo GITHUB_ACTIONS=true "$(which python)" packaging/native_checks/openvpn_real.py --core "$CORE"
       - name: macOS
-        if: runner.os == 'macOS'
+        if: ${{ !cancelled() && runner.os == 'macOS' }}
         run: |
           brew install --quiet openvpn
           sudo GITHUB_ACTIONS=true "$(which python)" packaging/native_checks/openvpn_real.py --core "$CORE" --openvpn "$(brew --prefix openvpn)/sbin/openvpn"
       - name: Windows
-        if: runner.os == 'Windows'
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
         run: |
           choco install openvpn --yes --no-progress
           netsh advfirewall set allprofiles state off
