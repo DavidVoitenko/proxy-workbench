@@ -53,10 +53,17 @@ class FirstMinutes(unittest.TestCase):
         self.show()
         expect(scope).to_contain_text('The whole computer goes through the VPN')
         expect(scope.get_by_role('button')).to_have_count(0)
-        # Only some sites go through it: that is said above, and this line would say something else.
-        self.connected(mode='blocked', domains=['example.org'])
+        # Only some sites go through it, or all but some: that is said above, and this line would say something else.
+        for rule in (dict(mode='blocked', domains=['example.org']), dict(mode='except', direct_domains=['bank.example'])):
+            with self.subTest(**rule):
+                self.connected(**rule)
+                self.show()
+                expect(scope).to_be_hidden()
+        # One sentence stands on the page once.
+        self.connected(mode='all', code='not_ready')
         self.show()
-        expect(scope).to_be_hidden()
+        hero = self.page.locator('#ob-hero').inner_text()
+        self.assertEqual(hero.count('The browser and most programs go through the VPN'), 1, hero)
 
     def test_a_stronger_protection_does_not_look_complete_while_programs_go_past_it(self):
         from playwright.sync_api import expect

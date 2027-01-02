@@ -4178,10 +4178,11 @@
     write(el('address-state'), past ? label('guard.direct') : seen === null ? asked ? label(asked) : '' : part ? label('guard.calls.text') : seen === false ? label(addressOpen() ? 'ev.addressOpen' : 'home.visible') :
       code ? label('home.seen', {country: seenName(countryName(code))}) : label(session().device ? 'home.hidden' : 'home.hiddenPages'));
     // How far it reaches, and one press to the whole computer. With rules for programs or chosen sites the texts above say it.
-    const whole = session().device === true, reach = on && !past && !bypassing() && ['all', 'except'].includes(session().mode) && appsMode() === 'direct' && !list(rules()?.programs).length;
-    el('scope').hidden = !reach;
-    write(el('scope-text'), part ? '' : label(whole ? 'reach.onDevice' : 'reach.onSystem'));
+    const whole = session().device === true, scope = label(whole ? 'reach.onDevice' : 'reach.onSystem');
+    write(el('scope-text'), part || text.includes(scope.replace(/\.$/, '')) ? '' : scope);
     el('scope-whole').hidden = whole || view?.capabilities?.device !== true;
+    el('scope').hidden = !on || past || bypassing() || session().mode !== 'all' || appsMode() !== 'direct' || list(rules()?.programs).length > 0 ||
+      el('scope-whole').hidden && !el('scope-text').textContent;
     renderCalls(on);
     renderTorrents();
     write(el('country-now'), wantedCountry() ? countryName(wantedCountry()) : label('home.fastest'));
