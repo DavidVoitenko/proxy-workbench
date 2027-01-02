@@ -4,13 +4,13 @@ A real day in parts that hand their folder over is in soak_day.py."""
 from __future__ import annotations
 
 import argparse
+import asyncio
 from concurrent.futures import ThreadPoolExecutor
 import gc
 import json
 import os
 from pathlib import Path
 import re
-import socket
 import stat
 import statistics
 import subprocess
@@ -220,11 +220,22 @@ def process_snapshot():
 
 
 def warm_up():
-    """What the system opens once for a process and keeps, such as its sockets on Windows, does not belong to the work."""
+    """What the system opens once for a process and keeps does not belong to the work.
+
+    Windows keeps \\Device\\Nsi after the first question about connections, \\Device\\Afd after the first connection of asyncio
+    and \\Device\\NamedPipe after the first pipe to a program. A second round of the same opens nothing more.
+    """
+    async def talk():
+        server = await asyncio.start_server(lambda reader, writer: writer.close(), '127.0.0.1', 0)
+        async with server:
+            reader, writer = await asyncio.open_connection(*server.sockets[0].getsockname())
+            await reader.read()
+            writer.close()
+            await writer.wait_closed()
+
     process_snapshot()
-    with socket.create_server(('127.0.0.1', 0)) as server, socket.create_connection(server.getsockname()):
-        pass
-    subprocess.run([sys.executable, '-S', '-c', ''], check=True, timeout=60)
+    asyncio.run(talk())
+    subprocess.run([sys.executable, '-S', '-c', ''], check=True, timeout=60, stdout=subprocess.PIPE, stdin=subprocess.PIPE)
 
 
 def growth(samples, limits=LIMITS, minutes=MINUTES):
