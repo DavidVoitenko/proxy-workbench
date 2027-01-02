@@ -34,7 +34,7 @@ To let you choose apps, the VPN asks Android which apps are installed. Their nam
 
 ## Android 17: a page says that Android keeps the app away from your Wi-Fi
 
-The permission **Nearby devices** is off. Press **Open the Android settings** on that page, then **Permissions → Nearby devices → Allow**. If you do not hand anything over and do not share the VPN, leave it off: connecting, countries and checks work the same.
+The permission “Nearby devices” is off. Press **Open the Android settings** on that page, then “Permissions”, “Nearby devices” and “Allow” there. If you do not hand anything over and do not share the VPN, leave it off: connecting, countries and checks work the same.
 
 ## If a prompt looks unfamiliar
 

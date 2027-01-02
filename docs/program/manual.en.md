@@ -325,7 +325,7 @@ You do not need any of this to begin. Most of it is under **All ways and setting
 
 In a terminal, all of this is under `proxy-workbench unblock --help`, for example `proxy-workbench unblock up --auto`. Guides: [terminal control](../start/terminal-control.md), [all of Linux](../start/linux-whole-system.md), and [WireGuard on Linux with a window](../start/wireguard-linux-window.md).
 
-If something fails, open **How it works → Three questions, one step**: choose the device, the words that you see and the network. The answer is one step, with a button that opens the right place. **Every message of the app** finds a message by its words, also without internet. The same questions are on the page [It does not work](../start/it-does-not-work.md), and the messages of the computer and of the Android app are in [Every message of the app](../start/messages.md). The Android app has the same questions, also on a TV and without internet: **More → Help → [Help in three questions](../start/android-tv.md#help)**.
+If something fails, open **How it works → Three questions, one step**: choose the device, the words that you see and the network. The answer is one step, with a button that opens the right place. **Every message of the app** finds a message by its words, also without internet. The same questions are on the page [It does not work](../start/it-does-not-work.md), and the messages of the computer and of the Android app are in [Every message of the app](../start/messages.md). The Android app has the same questions, also on a TV and without internet: **More → Help → Help in three questions** ([how it works on a TV](../start/android-tv.md#help)).
 
 ### Check your connection
 
