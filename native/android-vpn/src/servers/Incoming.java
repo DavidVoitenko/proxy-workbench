@@ -5,6 +5,7 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.proxyworkbench.vpn.check.EntryTask;
+import org.proxyworkbench.vpn.check.SiteCheck;
 import org.proxyworkbench.vpn.qr.QrSeries;
 
 /** What a scanned code, an opened link or a pasted text is. The screen then calls the class in the comment. */
@@ -20,7 +21,8 @@ public enum Incoming {
     UNKNOWN;
 
     private static final Pattern KEY = Pattern.compile("(?i)(?<![a-z0-9])(?:vless|vmess|trojan|ss|hysteria2|hy2|tuic|anytls|wireguard)://[^\\s<>\"]+"),
-        TASK_LINK = Pattern.compile("(?:" + EntryTask.TASK + "|" + EntryTask.RESULT + ")[A-Za-z0-9_-]+"), PAGE_LINK = Pattern.compile("https?://[^\\s<>\"]+");
+        TASK_LINK = Pattern.compile("(?:" + EntryTask.TASK + "|" + EntryTask.RESULT + ")[A-Za-z0-9_-]+"), PAGE_LINK = Pattern.compile("https?://[^\\s<>\"]+"),
+        SHARED_LINK = Pattern.compile("(?i)(?<![a-z0-9])https?://[^\\s<>\"]+");
 
     /** The links inside a message with other words around them, or an empty text. */
     public static String inside(String message) {
@@ -34,6 +36,23 @@ public enum Incoming {
         Matcher page = PAGE_LINK.matcher(message);
         String first = page.find() ? end(page.group()) : "";
         return page.find() ? "" : first; // of two addresses the person has to choose
+    }
+
+    /**
+     * The site of a text that another app shares, or null. A browser sends the title and the address of a page, some apps only
+     * the address without "https". Several links to one site are one site, and between two sites the person has to choose.
+     */
+    public static String site(String message) {
+        String line = message.trim(), found = null;
+        if (line.length() > 8192) return null;
+        Matcher page = SHARED_LINK.matcher(line);
+        while (page.find()) {
+            String host = SiteCheck.site(end(page.group()));
+            if (host == null || found != null && !found.equals(host)) return null;
+            found = host;
+        }
+        if (found != null || !line.matches("(?U)[\\p{L}\\p{N}-]+(?:\\.[\\p{L}\\p{N}-]+)+/?")) return found;
+        return SiteCheck.site(line);
     }
 
     /** Without the punctuation of the sentence. */

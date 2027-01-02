@@ -59,9 +59,12 @@ import org.proxyworkbench.vpn.session.LinkCallback;
 import org.proxyworkbench.vpn.session.PowerBudget;
 import org.proxyworkbench.vpn.session.Recovery;
 import org.proxyworkbench.vpn.session.TunnelRoutes;
+import org.proxyworkbench.vpn.session.UsageStore;
 import org.proxyworkbench.vpn.session.VpnRequest;
 import org.proxyworkbench.vpn.state.Crash;
 import org.proxyworkbench.vpn.state.Discreet;
+import org.proxyworkbench.vpn.state.Events;
+import org.proxyworkbench.vpn.state.EventsStore;
 import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.state.Locales;
 import org.proxyworkbench.vpn.state.OldAndroid;
@@ -83,6 +86,7 @@ public final class TunnelService extends VpnService {
     static final String BARE = "vpn.bare";
     static final String TRUST = "vpn.trust"; // the same for an own server in doubt, see AutoRun.trust()
     static final String OTHER = "vpn.other";
+    static final String BACK = "vpn.back"; // to the server before a change by hand, for two minutes
     static final String PAUSE = "vpn.pause";
     static final String STOP_PAUSED = "vpn.stop.paused";
     static final String PAUSE_TOKEN = "vpn.pause.token";
@@ -546,6 +550,7 @@ public final class TunnelService extends VpnService {
             if (Intent.ACTION_SCREEN_OFF.equals(action)) {
                 if (!screenOn) return;
                 screenOn = false;
+                UsageStore.look(TunnelService.this, true);
                 darkSince = SystemClock.elapsedRealtime();
                 sharingAwake = sharing();
                 if (connection != null && connection.session != null) connection.session.screen(sharingAwake);
@@ -710,6 +715,9 @@ public final class TunnelService extends VpnService {
     /** WARP has taken the place of a server that hid the address, and it does not promise the same. */
     public static void warp(Context context) { visible(context, "note_warp", "note_warp_more"); }
 
+    /** Sites see a country that the person has left out, and nobody else answers. The connection stays, so the person has to know. */
+    public static void away(Context context) { visible(context, "daily_away_kept", "trouble_avoided"); }
+
     /** The core has moved to a server that shares the address of this phone, such as one at home. */
     public static void home(Context context) { visible(context, "note_visible_home"); }
 
@@ -808,7 +816,7 @@ public final class TunnelService extends VpnService {
         Notification.Action.Builder button = new Notification.Action.Builder(null, Lang.t(words), PendingIntent.getService(context, 0,
             new Intent(context, TunnelService.class).setAction(name), PendingIntent.FLAG_IMMUTABLE));
         // As with the button of the quick settings: whoever finds the locked phone must not expose its owner. Another server does not.
-        if (Build.VERSION.SDK_INT >= 31 && !OTHER.equals(name)) button.setAuthenticationRequired(true);
+        if (Build.VERSION.SDK_INT >= 31 && !OTHER.equals(name) && !BACK.equals(name)) button.setAuthenticationRequired(true);
         return button.build();
     }
 
@@ -871,7 +879,9 @@ public final class TunnelService extends VpnService {
                 if (quiet) builder.addAction(action(this, "discreet_act_next", OTHER));
                 else builder.addAction(action(this, "face_other", OTHER));
             }
-            if (PauseTimer.canPause(true, true, locks())) {
+            // A notification shows three buttons, so for two minutes this one has the place of the pause.
+            if (!quiet && AutoRun.previousLeft(this) > 0) builder.addAction(action(this, "daily_back", BACK));
+            else if (PauseTimer.canPause(true, true, locks())) {
                 if (connection.nodes != null && (connection.nodes.hide || protectsSession(this))) {
                     PendingIntent ask = PendingIntent.getActivity(this, 3,
                         new Intent(this, MainActivity.class).setAction(PauseAlarm.ASK_PAUSE).putExtra(PAUSE_TOKEN, pauseNonce),
@@ -892,7 +902,7 @@ public final class TunnelService extends VpnService {
         boolean hide = connection != null && connection.nodes != null && (connection.nodes.hide || protectsSession(this));
         Discreet.Appearance appearance = DiscreetStore.appearance(this);
         String body = appearance.disguised() ? Discreet.neutralNotificationKey(active >= 0, health.state) : message;
-        return appearance.id + "|" + body + "|" + canOther + "|" + canPause + "|" + hide;
+        return appearance.id + "|" + body + "|" + canOther + "|" + canPause + "|" + hide + "|" + (good && AutoRun.previousLeft(this) > 0);
     }
 
     private void notifyStatus() {
@@ -901,6 +911,12 @@ public final class TunnelService extends VpnService {
         if (key.equals(lastNotification)) return;
         lastNotification = key;
         getSystemService(NotificationManager.class).notify(1, notification(message));
+    }
+
+    /** The buttons of the notification may be others now, although the state is the same. */
+    public static void renotify() {
+        TunnelService service = instance;
+        if (service != null && service.foreground && active >= 0) service.notifyStatus();
     }
 
     private void enterForeground(String message) {
@@ -997,6 +1013,10 @@ public final class TunnelService extends VpnService {
         }
         if (OTHER.equals(action) && connection != null && connection.request.open && health.good() && !alone()) {
             AutoRun.otherBackground(getApplication());
+            return kept();
+        }
+        if (BACK.equals(action) && connection != null && connection.request.open && health.good()) {
+            AutoRun.goBack(this);
             return kept();
         }
         if (PAUSE.equals(action) && connection != null && connection.request.open && health.good()
@@ -1262,7 +1282,10 @@ public final class TunnelService extends VpnService {
         }
         usesBackup = usesCellularOnly = false;
         Safety.ended(this);
-        if (stopped[0].equals(IDLE) && !QuickStore.timer(this).paused(System.currentTimeMillis())) {
+        UsageStore.look(this, true);
+        boolean resting = QuickStore.timer(this).paused(System.currentTimeMillis());
+        EventsStore.ended(this, !stopped[0].equals(IDLE) ? Events.What.ENDED : resting ? Events.What.PAUSED : Events.What.OFF);
+        if (stopped[0].equals(IDLE) && !resting) {
             sessionSummary.disconnected(SystemClock.elapsedRealtime(), uidBytes());
         } else {
             sessionSummary.abort();
@@ -1328,6 +1351,7 @@ public final class TunnelService extends VpnService {
         // outside the callback after Android's ordered events have run.
         private final Runnable reconcile = () -> {
             if (live != Connection.this || revoked) return;
+            UsageStore.look(TunnelService.this, false); // what has gone through until now belongs to the network before
             boolean checkBeside = checkBesidePending;
             checkBesidePending = false;
             recheck();
@@ -1675,6 +1699,8 @@ public final class TunnelService extends VpnService {
                         && SystemClock.elapsedRealtime() >= retryBesideAt) checkBesideNow();
             }
             Safety.state(TunnelService.this, health, tellsLockdown() ? locks() : null);
+            if (nodes != null) record();
+            UsageStore.look(TunnelService.this, false);
             recheck();
             updateRotate();
             publish(index, words);
@@ -1686,6 +1712,26 @@ public final class TunnelService extends VpnService {
                 }
             }
             notifyStatus();
+        }
+
+        /** One moment for the list "What happened". Names and addresses are only compared there, see Events. */
+        private void record() {
+            Events.Facts facts = new Events.Facts();
+            boolean server = health.state == Health.State.CONNECTED && report != null;
+            facts.state = health.state;
+            facts.ordinary = health.ordinary;
+            if (server) {
+                facts.key = nodes.used().get(report.now).key;
+                facts.country = exit != null && exit.country != null ? exit.country : health.stranger || health.pair ? null : Flag.code(health.server);
+                facts.hidden = nodes.everything && exit != null ? exit.hidden : null;
+            }
+            if (phase() != Phase.WAITING && asked != null) {
+                facts.link = asked.toString();
+                NetworkCapabilities caps = networks.getNetworkCapabilities(asked);
+                if (caps != null) facts.kind = cellular(caps) ? Events.Why.MOBILE : caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ? Events.Why.WIFI : Events.Why.OTHER;
+            }
+            facts.cause = AutoRun.cause();
+            EventsStore.step(TunnelService.this, facts);
         }
 
         boolean update(OpenNodes next) {

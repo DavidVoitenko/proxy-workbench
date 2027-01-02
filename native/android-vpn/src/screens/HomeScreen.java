@@ -335,7 +335,7 @@ public final class HomeScreen extends Screen {
         offered = on && !pool && !Remote.tv(app) ? PassingStore.offered(app, app.state(), now.others) : java.util.Collections.emptyList();
         String key = (pool ? TunnelService.status() : "") + Safety.notice() + now.state + ":" + code + ":" + stepKey + ":" + now.reason + ":" + now.help + ":" +
             (now.exit == null ? null : now.exit.address + now.exit.hidden) + ":" + Model.apart(app) + ":" + Model.past(app) + ":" + TunnelService.apart() + ":" + now.hidden + ":" + now.server + ":" + now.serverless + ":" + now.others + ":" + now.cut + ":" +
-            Countries.Speed.of(now.ms) + ":" + Shield.version(app) + ":" + Calls.text(now.calls,AutoRun.callsMissed()) + ":" + Must.text(Model.mustOpen(app),ServiceDesk.answers(app)) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut() + ":" + services(now.services) + ":" + Model.askingServices() + ":" + offer() + ":" + now.service + ":" + unproven() + ":" + canSwitch() + ":" + pauseTimer.kind + ":" + pauseTimer.untilMs + ":" + QuickStore.recentKey(app, code) + ":" + rotateMin + ":" + Model.summaryKey() + ":" + hotspot + ":" + offered + ":" + shared() + ":" + spared() + ":" + TaskStore.get(app).id + ":" + AutoRun.taskMissed(app) + ":" + TunnelService.roadNames() + ":" + halted + ":" + net;
+            Countries.Speed.of(now.ms) + ":" + Shield.version(app) + ":" + Calls.text(now.calls,AutoRun.callsMissed()) + ":" + Must.text(Model.mustOpen(app),ServiceDesk.answers(app)) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut() + ":" + services(now.services) + ":" + Model.askingServices() + ":" + offer() + ":" + now.service + ":" + unproven() + ":" + canSwitch() + ":" + pauseTimer.kind + ":" + pauseTimer.untilMs + ":" + QuickStore.recentKey(app, code) + ":" + rotateMin + ":" + Model.summaryKey() + ":" + hotspot + ":" + offered + ":" + shared() + ":" + spared() + ":" + TaskStore.get(app).id + ":" + AutoRun.taskMissed(app) + ":" + TunnelService.roadNames() + ":" + halted + ":" + net + ":" + (on && AutoRun.previousLeft(app) > 0);
         if (!key.equals(content)) {
             content = key;
             if (stepTrack != null) stepTrack.stop();
@@ -386,6 +386,8 @@ public final class HomeScreen extends Screen {
         if (active && pauseTimer.active(nowMs)) {
             delay = Math.min(delay, Math.min(60_000L, pauseTimer.remainingMs(nowMs) + 250L));
         }
+        long previousMs = active && on ? AutoRun.previousLeft(app) : 0;
+        if (previousMs > 0) delay = Math.min(delay, previousMs + 250L);
         if (active && rotateRemMs > 0L) {
             long toNextMin = ((rotateRemMs - 1L) % Rotate.MINUTE_MS) + 1L + 250L;
             delay = Math.min(delay, Math.min(60_000L, toNextMin));
@@ -532,6 +534,7 @@ public final class HomeScreen extends Screen {
         } else if (canPause) {
             actionChip(foot, "clock", t("quick_pause"), () -> PauseSheet.show(app));
         }
+        if (AutoRun.previousLeft(app) > 0) actionChip(foot, "back", t("daily_back"), () -> AutoRun.goBack(app)).setTooltipText(t("daily_back_hint"));
         PauseTimer timer = PauseAlarm.current(app);
         if (timer.autoOff(System.currentTimeMillis())) {
             String text = PauseTimer.autoOffLabel(QuickStore.formatClock(app, timer.untilMs));

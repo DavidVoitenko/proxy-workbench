@@ -5,6 +5,7 @@ import android.view.Gravity;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import org.proxyworkbench.vpn.search.AutoRun;
 import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.state.Model;
 import org.proxyworkbench.vpn.ui.Face;
@@ -13,6 +14,12 @@ import org.proxyworkbench.vpn.ui.Ui;
 
 /** A dismissal is not an answer. Only a tap saves the choice and starts a connection. */
 public final class FirstScreen extends Screen {
+    private final String site;  // the search is for a server that opens this one, or null
+
+    public FirstScreen() { this(null); }
+
+    FirstScreen(String site) { this.site = site; }
+
     @Override public String title() { return Face.word("way_title"); }
     @Override public void turned() { redraw(); }
 
@@ -34,6 +41,11 @@ public final class FirstScreen extends Screen {
             if (!app.idle()) { app.home(t("error_busy"),Ui.WAIT); return; }
             boolean first = !Model.asked(app);
             app.home("",Ui.IDLE);
+            if (site != null) {
+                AutoRun.strangers(app,others);
+                Model.seekSite(app,site);
+                return;
+            }
             Model.agree(app,others);
             if (!first) Model.press(app);
         });
