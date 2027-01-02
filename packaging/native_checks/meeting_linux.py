@@ -238,8 +238,9 @@ def home(data, store):
                 answer = dict(state=found['state'], why=found['why'], meeting=meeting.look(where)['state'])
             elif name in ('port', 'start'):     # A port of the router is always tried first.
                 shown = service.terms(name='Phone', point=where if name == 'start' else None, autostart=True)
-                invite, = service.start(shown['confirm'])['invites']
-                answer = dict(guest=invite['guest'], link=invite['link'])
+                service.start(shown['confirm'])
+                ident = service.view()['devices'][0]['id']      # A device that is known already keeps its key and gets another link.
+                answer = dict(guest=ident, link=service.invite(ident)['link'])
             elif name == 'add':
                 ident = service.add_guest('Laptop')
                 answer = dict(guest=ident, link=service.invite(ident)['link'])
