@@ -8,7 +8,7 @@ service, the session, the core and the datagrams through it. Nothing leaves the 
 
     sudo GITHUB_ACTIONS=true python3 packaging/native_checks/calls_linux.py --core DATA --out report.json
 
-Needs root, iproute2, nftables, iptables and openssl. With `--go TEST_BINARY` the core of the Android app chooses among the same
+Needs root, iproute2, nftables, iptables, ethtool and openssl. With `--go TEST_BINARY` the core of the Android app chooses among the same
 servers: TEST_BINARY is that of native/android-vpn/engine with the file that `--phone-test` prints. With `--chromium` a
 browser talks through the VPN with a browser at the friend. DATA is a folder where
 `python -m proxy_workbench.vpn_distribution` installed the core. The check refuses to run outside GitHub Actions.
@@ -108,6 +108,8 @@ def network():
         run('ip', '-n', NET, 'link', 'add', peer, 'type', 'veth', 'peer', 'name', 'eth0', 'netns', space)
         run('ip', '-n', NET, 'link', 'set', peer, 'master', 'br0', 'up')
         run('ip', '-n', space, 'link', 'set', 'eth0', 'up')
+        for where, card in ((space, 'eth0'), (NET, peer)):      # Packets as on a real cable, and not 64 KB at once.
+            run('ip', 'netns', 'exec', where, 'ethtool', '-K', card, 'tso', 'off', 'gso', 'off', 'gro', 'off')
         # The person is behind a router, as at home. Else the friend would be a neighbour, and those are never asked through a VPN.
         run('ip', '-n', space, 'address', 'add', address + ('/32' if space == ME else '/24'), 'dev', 'eth0')
         if space == ME:
@@ -152,10 +154,13 @@ def certificates(folder):
     """An authority that this machine trusts for the time of the check, and one certificate for all names."""
     authority, key = folder / 'ca.pem', folder / 'key.pem'
     run('openssl', 'req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes', '-days', '2', '-subj', '/CN=pwb calls check',
-        '-keyout', str(folder / 'ca.key'), '-out', str(authority), '-addext', 'basicConstraints=critical,CA:TRUE')
+        '-keyout', str(folder / 'ca.key'), '-out', str(authority), '-addext', 'basicConstraints=critical,CA:TRUE',
+        '-addext', 'keyUsage=critical,keyCertSign,cRLSign')
     run('openssl', 'req', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes', '-subj', '/CN=site', '-keyout', str(key), '-out', str(folder / 'site.csr'))
     known = [*(f'DNS:{name}' for name in names()), *(f'IP:{address}' for address in (SITE, *RESOLVERS))]
-    (folder / 'more').write_text('subjectAltName=' + ','.join(known) + '\nbasicConstraints=CA:FALSE\n')
+    # Newer versions of Python accept nothing less than that.
+    (folder / 'more').write_text('subjectAltName=' + ','.join(known) + '\nbasicConstraints=critical,CA:FALSE\nsubjectKeyIdentifier=hash\n'
+                                 'authorityKeyIdentifier=keyid\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=serverAuth\n')
     run('openssl', 'x509', '-req', '-in', str(folder / 'site.csr'), '-CA', str(authority), '-CAkey', str(folder / 'ca.key'),
         '-CAcreateserial', '-days', '2', '-extfile', str(folder / 'more'), '-out', str(folder / 'site.pem'))
     shutil.copy(authority, '/usr/local/share/ca-certificates/pwb-calls-check.crt')
@@ -780,8 +785,15 @@ def part_chromium(folder, core, log):
     far = Path(folder) / 'browser-of-the-friend'
     far.write_text(f'#!/bin/sh\nexec ip netns exec {FRIEND} {chrome} "$@"\n')
     far.chmod(0o755)
+    for address in (MINE, *(SERVERS[name]['ip'] for name in ('calm', 'wide'))):
+        run('ip', 'netns', 'exec', FRIEND, 'iptables', '-A', 'INPUT', '-p', 'udp', '-s', address)
+
+    def reached():
+        """Datagrams at the friend by who has sent them. The browser itself does not tell the address of the other side."""
+        rows = [line.split() for line in run('ip', 'netns', 'exec', FRIEND, 'iptables', '-nvxL', 'INPUT').splitlines()[2:]]
+        return {next(part for part in row if part.startswith('9.9.9.')): int(row[0]) for row in rows}
     for name, loss in (('calm', 0), ('wide', 5)):
-        person = Person(folder, core, log, (name,))
+        before, person = reached(), Person(folder, core, log, (name,))
         try:
             person.connect(device=True)
             time.sleep(4)
@@ -809,9 +821,11 @@ def part_chromium(folder, core, log):
                            trial={key: trial[key] for key in ('verdict', 'mode', 'loss_pct', 'delay_ms', 'jitter_ms')})
                 one.close()
                 two.close()
+            row['reached'] = {address: number - before[address] for address, number in reached().items()}
             found[name] = row
             say(f'{name}: {json.dumps(row)}')
-            require(row['there']['address'] == SERVERS[name]['ip'], 'the friend does not see the server', row)
+            # The voice comes from the server. Straight from this computer come at most the first questions of the browser.
+            require(row['reached'][SERVERS[name]['ip']] > 400 and row['reached'][MINE] < 100, 'the voice has gone past the server', row)
             for side in ('here', 'there'):
                 heard = row[side]
                 share = 100 * heard['lost'] / max(1, heard['got'] + heard['lost'])
