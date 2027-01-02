@@ -740,7 +740,7 @@ class ConfigurationTests(unittest.TestCase):
         service = SimpleNamespace(connection=SimpleNamespace(session=None, settings={}))
         for password, code in (('twelve-signs', None), ('x' * 255, None), ('x' * 256, 'weak_secret'), ('eleven-sign', 'weak_secret'),
                                ('a blank in it', 'weak_secret'), ('двенадцать-букв', 'weak_secret'), ('tab\tin-the-middle', 'weak_secret'),
-                               ('', 'lan_needs_password'), (None, 'lan_needs_password')):
+                               (123456789012, 'weak_secret'), ('', 'lan_needs_password'), (None, 'lan_needs_password')):
             found = []
             for check in (lambda: host.configuration(self.message(options=dict(lan=True), password=password)),
                           lambda: auto.reached(service, dict(device=False, kill_switch=False), None, dict(port=8080, password=password)),
@@ -756,6 +756,12 @@ class ConfigurationTests(unittest.TestCase):
                           lambda: profile.encode(dict(text='x' * 3000))):
                 with self.assertRaises(UnblockError) as caught:
                     check()
+                self.assertEqual(caught.exception.code, 'profile_too_large')
+            tiny = node('a')
+            with mock.patch.object(profile, 'guests', side_effect=AssertionError('built too much')):
+                with self.assertRaises(UnblockError) as caught:
+                    profile.build([tiny], profile.Options(guests=tuple(f'guest-{i:08d}>{tiny.key}' for i in range(15))),
+                                  mixed_port=8080)
                 self.assertEqual(caught.exception.code, 'profile_too_large')
 
     def test_nothing_can_name_a_file(self):

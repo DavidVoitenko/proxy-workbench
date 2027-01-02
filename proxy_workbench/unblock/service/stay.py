@@ -89,10 +89,9 @@ def forgotten(service):
 async def retire(service):
     """At the start of the application: a helper with a fault that this version knows about goes at once, without a question.
     Waiting for the next connection would leave it to every other program of this account until then."""
-    if not _away(service) and await blocking(elevated_helper.outdated):
+    if not _away(service) and await blocking(elevated_helper.retire):
         with suppress(UnblockError):
             await blocking(lambda: service.private.set(stay_renew=True))
-        await blocking(elevated_helper.retire)
 
 
 def with_search(service, reply):

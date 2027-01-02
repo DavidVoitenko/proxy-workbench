@@ -56,10 +56,13 @@ class CopyTests(unittest.TestCase):
         info = os.stat(self.source / 'z')
         fields = {name: getattr(info, name) for name in dir(info) if name.startswith('st_')}
         helper._plain(SimpleNamespace(**fields), {info.st_uid})
-        for changes in (dict(st_uid=info.st_uid + 1), dict(st_nlink=2), dict(st_mode=stat.S_IFIFO | 0o644), dict(st_mode=stat.S_IFREG | 0o640)):
+        for changes in (dict(st_uid=info.st_uid + 1), dict(st_nlink=2), dict(st_mode=stat.S_IFIFO | 0o644), dict(st_mode=stat.S_IFREG | 0o640),
+                        dict(st_mode=stat.S_IFDIR | 0o704)):
             with self.assertRaises(UnblockError, msg=changes):
                 helper._plain(SimpleNamespace(**{**fields, **changes}), {info.st_uid})
         helper._plain(SimpleNamespace(**{**fields, 'st_mode': stat.S_IFREG | 0o600}), {info.st_uid}, info.st_uid)    # His own one.
+        helper._plain(SimpleNamespace(**{**fields, 'st_mode': stat.S_IFDIR | 0o704}), {info.st_uid}, info.st_uid)    # His own folder.
+        helper._plain(SimpleNamespace(**{**fields, 'st_mode': stat.S_IFDIR | 0o755}), {info.st_uid})
 
     def test_a_folder_that_becomes_a_link_meanwhile_leads_nowhere(self):
         def change():

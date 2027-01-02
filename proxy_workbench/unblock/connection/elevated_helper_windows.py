@@ -354,6 +354,8 @@ class Windows(helper.Place):
     def remove(self, keep=None):
         if self.exists() and not self.idle():       # As on the other systems.
             raise UnblockError('device_busy')
+        with suppress(OSError):                     # Marks the folder as being removed, so a reinstall is never deleted.
+            os.unlink(self.folder / helper.RECORD)
         self.unregister()
         if self._own:
             return self._later()
@@ -368,8 +370,10 @@ class Windows(helper.Place):
 
     def _end_others(self, keep=None):
         """No session runs, so a process of our files only waits for an answer that nobody can give, see above."""
-        kernel, tool = windows._dll('kernel32'), windows.system() / 'System32' / 'taskkill.exe'
+        kernel, tool, own = windows._dll('kernel32'), windows.system() / 'System32' / 'taskkill.exe', os.getpid()
         for number in windows._parents():
+            if number == own:
+                continue
             process = kernel.OpenProcess(0x1000, False, number)     # Only to ask about it. Windows gives its number to
             if not process:                                         # nobody else as long as this handle is open.
                 continue
@@ -391,7 +395,8 @@ class Windows(helper.Place):
         if not process:
             return
         with suppress(OSError):
-            if _image(process) == _image(-1) and _begun(process) <= _begun(-1):
+            own = _image(-1)
+            if own is not None and _image(process) == own and _begun(process) <= _begun(-1):
                 limits = windows._Limits(flags=0x2000)
                 self._job = windows._check(kernel.CreateJobObjectW(None, None))
                 windows._check(kernel.SetInformationJobObject(self._job, 9, c.byref(limits), c.sizeof(limits)))
@@ -405,6 +410,7 @@ class Windows(helper.Place):
             raise UnblockError('helper_left')
         self._end_outer()
         line = (f'ping -n 3 127.0.0.1 & for /l %i in (1,1,60) do @if exist "{folder}\\" '
+                f'if not exist "{folder}\\{helper.RECORD}" '
                 f'(rd /s /q "{folder}" & if exist "{folder}\\" ping -n 2 127.0.0.1)')
         system = windows.system() / 'System32'
         subprocess.Popen(f'"{system / "cmd.exe"}" /d /c "{line}"', executable=str(system / 'cmd.exe'), cwd=str(system),
@@ -497,5 +503,4 @@ class Windows(helper.Place):
             if token.value:
                 windows._dll('kernel32').CloseHandle(token)
         return found and windows._sid(c.c_void_p.from_buffer(data)) == owner
-
 

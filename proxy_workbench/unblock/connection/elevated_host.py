@@ -263,7 +263,9 @@ def configuration(message):
         raise UnblockError('invalid_option', 'gateway')
     if options.geoip:
         raise UnblockError('device_without_geoip')      # The database would be a file from the user.
-    if password is not None and (type(password) is not str or not options.lan and not 0 < len(password) <= 256):
+    if options.lan:
+        profile.lan_password(password)
+    elif password is not None and (type(password) is not str or not 0 < len(password) <= 256):
         raise UnblockError('invalid_secret')
     port = _port(message.get('port'))
     nodes = []

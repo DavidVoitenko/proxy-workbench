@@ -127,7 +127,8 @@ def _plain(info, owners, asker=None):
     """
     if not (stat.S_ISREG(info.st_mode) or stat.S_ISDIR(info.st_mode)):
         raise _bad('neither a file nor a folder')
-    if info.st_uid not in owners or info.st_uid != asker and not info.st_mode & 0o004:
+    need = 0o005 if stat.S_ISDIR(info.st_mode) else 0o004
+    if info.st_uid not in owners or info.st_uid != asker and info.st_mode & need != need:
         raise _bad('a file of another account')
     if info.st_nlink != 1 and not stat.S_ISDIR(info.st_mode):
         raise _bad('a file with a second name')
@@ -168,6 +169,8 @@ def _opened(path, asker):
         folder, steps = None, [path]
     else:
         folder, steps = os.open('/', _WAY), [name for name in path.split('/') if name]
+    if not steps:
+        raise _bad('invalid path')
     try:
         for name in steps[:-1]:
             deeper = os.open(name, _WAY, dir_fd=folder)

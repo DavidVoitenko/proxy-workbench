@@ -44,8 +44,11 @@ class Helper:
         self._change('forget', 'absent')
 
     def retire(self):
+        if not self.old or self.now == 'other':
+            return False
         self.old = False
         self._change('retire', 'absent')
+        return True
 
 
 def quiet(service):
@@ -115,6 +118,12 @@ class OfferTests(base.Case):
         self.assertEqual((session.renew(), self.look()['state']), (False, 'ready'))
         self.service.private.set(stay_renew=True)
         self.job('stay.forget')                         # Who does not want it any more is not asked about it either.
+        self.assertFalse(stay.renews(self.service))
+
+    def test_an_outdated_helper_of_another_account_does_not_mark_renewal(self):
+        self.helper.now, self.helper.works, self.helper.old = 'other', False, True
+        self.service.loop.run(stay.retire(self.service), 20)
+        self.assertEqual((self.helper.log, self.helper.now), ([], 'other'))
         self.assertFalse(stay.renews(self.service))
 
     def test_a_helper_that_does_not_answer_is_called_ready_by_nobody(self):

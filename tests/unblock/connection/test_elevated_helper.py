@@ -809,16 +809,31 @@ class WindowsRulesTests(unittest.TestCase):
 
     def test_the_helper_ends_its_outer_process_by_a_handle_and_nobody_by_a_name(self):
         image = rf'C:\Program Files\proxy-workbench-helper\bin\{self.windows.PROGRAM}'
-        for outer, started, wanted in ((image, 4, [('job', 99, 3)]), (r'C:\Windows\System32\services.exe', 4, []), (image, 6, [])):
-            log = self.system({7: image, 3: outer}, {7: 5, 3: started})      # 6: a later program has got the number of the outer one.
+        cases = ((image, image, 4, [('job', 99, 3)]), (image, r'C:\Windows\System32\services.exe', 4, []),
+                 (image, image, 6, []), ('', '', 4, []))
+        for own, outer, started, wanted in cases:
+            log = self.system({7: own, 3: outer}, {7: 5, 3: started})        # 6: a later program has got the number of the outer one.
             here = self.windows.Windows()
             with mock.patch.object(self.windows.windows, '_parents', lambda: {7: 3}), mock.patch.object(self.windows.os, 'getpid', lambda: 7):
                 here._later()
-            self.assertEqual([row for row in log if row[0] == 'job'], wanted, (outer, started))
+            self.assertEqual([row for row in log if row[0] == 'job'], wanted, (own, outer, started))
             line = next(row for row in log if type(row) is str)
             self.assertNotIn('taskkill', line)
             self.assertNotIn('/im', line)
+            self.assertIn(rf'if not exist "C:\Program Files\proxy-workbench-helper\{helper.RECORD}"', line)
             self.assertIn(r'rd /s /q "C:\Program Files\proxy-workbench-helper"', line)
+
+    def test_windows_remove_unlinks_record_before_delayed_delete(self):
+        order, here = [], self.windows.Windows()
+        here._own = True
+        with mock.patch.object(type(here), 'folder', PureWindowsPath(r'C:\Program Files\proxy-workbench-helper')), \
+                mock.patch.object(here, 'exists', lambda: True), mock.patch.object(here, 'idle', lambda: True), \
+                mock.patch.object(self.windows.os, 'unlink', lambda path: order.append(('unlink', str(path)))), \
+                mock.patch.object(here, 'unregister', lambda: order.append(('unregister',))), \
+                mock.patch.object(here, '_later', lambda: order.append(('later',))):
+            here.remove()
+        self.assertEqual(order, [('unlink', rf'C:\Program Files\proxy-workbench-helper\{helper.RECORD}'),
+                                 ('unregister',), ('later',)])
 
     def test_the_last_command_names_only_a_plain_folder(self):
         here = self.windows.Windows()
