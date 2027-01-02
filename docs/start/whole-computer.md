@@ -29,7 +29,7 @@ While the switch is on, the app uses only ways through a server. Turn it off, an
 
 ## Connect without a question each time
 
-After you have used **Entire computer** once, the same page offers **Do not ask any more**. Then the VPN for all programs turns on by itself, also after a restart of the computer.
+After you have used **Entire computer** once, the same page offers **Do not ask any more**. Accept it, and the VPN for all programs turns on by itself, also after a restart of the computer.
 
 1. Press **All ways and settings**, then **Do not ask any more**.
 2. Read what will change and press **Allow**.
