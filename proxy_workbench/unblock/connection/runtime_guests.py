@@ -106,7 +106,8 @@ class Guests:
         self._site_exits = {}
         with self._lock:
             # Without the visitors. Else the next look at the rule takes them for a change of a wish and sends them away.
-            self._loaded, self._locked = self._without_guests(strict), closes
+            strict = self._without_guests(strict)
+            self._loaded, self._locked = strict, closes
         core.listen(self.port)
         current = self._current if self._current and self._still(self._current, options) else None
         if current or self.closes:
