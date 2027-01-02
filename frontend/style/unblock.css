@@ -919,6 +919,7 @@ html[data-theme="light"] #page-unblock .badge.fail { color: #be123c; }
 #page-unblock #ob-own-else > summary { width: fit-content; padding: 8px 0; font-size: 17px; font-weight: 600; color: var(--pw-muted); cursor: pointer; }
 #page-unblock #ob-own-else > p { margin: 4px 0 14px; font-size: 16px; }
 #page-unblock #ob-own-more { flex-direction: column; align-items: stretch; gap: 10px; }
+#page-unblock #ob-own-else > :is(.ob-inline, .ob-inline + .ob-actions) { margin-top: 14px; }
 #page-unblock #ob-own-answer:not(:empty) { margin-top: 18px; }
 #page-unblock #ob-own-answer :is(p, li, dd, dt) { font-size: 17px !important; line-height: 1.45 !important; }
 #page-unblock #ob-experts > summary { display: flex; align-items: center; gap: 12px; width: fit-content; padding: 10px 0; cursor: pointer; list-style: none; }
@@ -1479,9 +1480,10 @@ html[data-theme="light"] #page-unblock .ob-net-card .ob-facts dd[data-tone="bad"
 .ob-site-countries-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
 .ob-site-countries-add input { flex: 1 1 180px; min-width: 140px; }
 .ob-site-countries-add select { flex: 1 1 150px; min-width: 130px; }
-.ob-site-countries-list li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ob-programs.ob-site-countries-list li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .ob-site-countries-list .ob-site-country-status { display: inline-flex; gap: 6px; align-items: center; flex: 1 1 auto; min-width: 140px; }
 .ob-site-countries-list .ob-site-country-actions { display: inline-flex; gap: 6px; align-items: center; margin-inline-start: auto; }
+.ob-site-countries-list .ob-flag { width: 28px; height: 28px; }
 #page-unblock #ob-game .ob-game-card { margin-top: 12px; }
 #page-unblock .ob-game-silent {
   display: flex; flex-direction: column; gap: 10px;
