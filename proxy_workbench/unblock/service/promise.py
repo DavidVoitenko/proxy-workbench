@@ -116,6 +116,8 @@ class Promise:
             from ..sharing import homepc as service_homepc
             service_homepc.enforce_protection(service)
         service.pause.wished()
+        from ..sharing import meeting_actions
+        meeting_actions.protected(service)      # An open way home stays, but its owner is told.
         connection = service.connection
         connection.look()
         if connection.session is not None or connection.starting or not self.disconnected:

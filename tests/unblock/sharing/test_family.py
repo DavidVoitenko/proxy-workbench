@@ -346,7 +346,8 @@ class Home(fixture.Case):
 @unittest.skipUnless(shutil.which('node'), 'node is not installed')
 class FamilyUi(unittest.TestCase):
     def test_ui_guest_limits_report_apply_undo_lan_and_errors(self):
-        source = (Path(__file__).resolve().parents[3] / 'frontend' / 'app' / 'family.js').read_text(encoding='utf-8')
+        folder = Path(__file__).resolve().parents[3] / 'frontend' / 'app'
+        source = ''.join((folder / name).read_text(encoding='utf-8') for name in ('meeting.js', 'family.js'))
         web_support.node_ok(r"""
 const assert = require('node:assert/strict');
 let lang = 'en';
@@ -354,7 +355,7 @@ const elements = new Map();
 function makeEl(id) {
   const listeners = new Map();
   const node = {
-    id, value: '', textContent: '', hidden: false, open: false, disabled: false, files: [], children: [],
+    id, value: '', textContent: '', hidden: false, open: false, disabled: false, files: [], children: [], dataset: {}, setAttribute() {}, dispatchEvent(event) { this.dispatch(event.type); },
     addEventListener(type, fn) { listeners.set(type, [...(listeners.get(type) || []), fn]); },
     dispatch(type, extra = {}) {
       const event = {preventDefault() {}, ...extra};
@@ -382,7 +383,7 @@ const button = (key, run, cls) => {
   return item;
 };
 const calls = [], notices = [], copies = [], saved = [];
-let guestStatus = 'expired', limitsCalls = 0, nextError = null;
+let guestStatus = 'expired', limitsCalls = 0, nextError = null, saved_nodes = [], meets = [], because = 'home_away';
 const task = async (action, args = {}) => {
   calls.push([action, args]);
   if (nextError) { const err = nextError; nextError = null; throw err; }
@@ -391,6 +392,8 @@ const task = async (action, args = {}) => {
   }
   if (action === 'family.limits') { limitsCalls++; guestStatus = 'active'; return {}; }
   if (action === 'family.restore') { limitsCalls = 0; return {}; }
+  if (action === 'family.homes') return {homes: meets};
+  if (action === 'family.why') return {state: because, host: 'realm.hy2.io'};
   if (action === 'family.report') return {phase: 'blocked', issue: 'server', enabled: 2, checked: 2, passed: 0};
   if (action === 'family.preview' && args.text.startsWith('PWADDR1-')) return {servers: [{kind: 'vless', server: 'next.example.org', port: 443}], skipped: 0, public: false, confirm: 'tok-move', move: {old: ['old.example.org'], new: 'next.example.org:443', at: 5}};
   if (action === 'family.address') return {text: 'PWADDR1-ALL', guests: 2, left: 0, qr_svg: '<svg></svg>'};
@@ -418,7 +421,7 @@ globalThis.window = { confirm: () => true };
 """ + source + r"""
 const page = createFamilyPage({
   el, label, node, button, picture: (svg, alt) => node('img', '', alt),
-  nameOf: row => row.name, named: s => s, nodes: () => [], tools, task, work,
+  nameOf: row => row.name, named: s => s, nodes: () => saved_nodes, tools, task, work,
   notice, copy, saveFile, openSection() {}, day: ts => '2027-01-01'
 });
 const flush = () => new Promise(resolve => setImmediate(resolve));
@@ -566,5 +569,29 @@ const flush = () => new Promise(resolve => setImmediate(resolve));
   el('family').dispatch('toggle');
   await flush();
   assert.ok(calls.some(([a]) => a === 'family.stop'));
+
+  // A home that is reached through a meeting point says why it does not answer. Without one there is no such part.
+  assert.equal(el('family-homes').hidden, true);
+  saved_nodes = [{id: 'n1', name: 'Home', kind: 'hysteria2', enabled: true, source: 'personal'}, {id: 'n2', name: 'Other', kind: 'vless', enabled: true, source: 'personal'}];
+  meets = ['n1'];
+  el('family').open = true;
+  el('family').dispatch('toggle');
+  await flush();
+  assert.deepEqual([el('family-homes').hidden, el('family-home').children.map(item => item.value)], [false, ['n1']]);
+  el('family-home').value = 'n1';
+  el('family-why').dispatch('submit');
+  await flush();
+  assert.deepEqual(calls.at(-1), ['family.why', {id: 'n1'}]);
+  assert.deepEqual([el('family-because').hidden, el('family-because').textContent], [false, 'err.homeAway']);
+  because = 'ready';
+  el('family-why').dispatch('submit');
+  await flush();
+  assert.equal(el('family-because').textContent, 'family.whyReady');
+  because = 'same_address';
+  el('family-why').dispatch('submit');
+  await flush();
+  assert.equal(el('family-because').textContent, 'family.whySame');
+  page.render();
+  assert.equal(el('family-because').hidden, false);
 })().catch(err => { console.error(err); process.exit(1); });
 """)

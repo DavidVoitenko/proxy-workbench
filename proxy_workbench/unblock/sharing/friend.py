@@ -6,7 +6,8 @@ server on 127.0.0.1. The relay resolves the name, refuses the home network and
 mail port 25, counts, limits the speed and then connects. So there is one place
 through which a guest's traffic can leave, and a limit cannot be bypassed.
 
-Visited addresses are never stored or shown. `portmap` opens the router port.
+Visited addresses are never stored or shown. `portmap` opens the router port. A home that has none can wait at a
+meeting point instead, see `meeting`: only when its owner has chosen that, with Hysteria 2 alone and no open port.
 """
 from __future__ import annotations
 
@@ -35,6 +36,7 @@ from ..nodes import links
 from ..servers import portmap, server
 from ..nodes.model import UnblockError, host as _host, port as _port
 from ..servers.portmap import allowed
+from . import meeting
 
 
 SCHEMA = 1
@@ -466,11 +468,13 @@ class _Datagrams:
             self.core.sendto(head + source[1].to_bytes(2, 'big') + data, self.peer)
 
 
-def core_config(plan, accounts, relay_port, internal):
-    """The server document of `server.render_server` with its exits replaced by the relay."""
+def core_config(plan, accounts, relay_port, internal, point=None):
+    """The server document of `server.render_server` with its exits replaced by the relay. `point`: where to wait for guests."""
     config = json.loads(server.render_server(plan)['config.yaml'])
     for listener in config['listeners']:
-        listener['port'] = internal['udp' if listener['type'] == 'hysteria2' else 'tcp']
+        listener['port'] = internal.get('udp' if listener['type'] == 'hysteria2' else 'tcp')
+    if point is not None:
+        meeting.listen(config, point, internal['udp'])
     config['proxies'] = [dict(name=a.id, type='socks5', server=_LOOPBACK, port=relay_port, username=a.id,
                               password=a.password, udp=True) for a in accounts]
     # Literal home addresses stop here already. Names are resolved once, by the relay.
@@ -484,13 +488,15 @@ def core_config(plan, accounts, relay_port, internal):
 class Sharing:
     """The whole service. `preview` → `start(confirm)` → `invite(guest)`; `stop` closes the port."""
 
-    def __init__(self, data, *, ports=None, relay=None, core=None, clock=time.time, tick=2.0):
+    def __init__(self, data, *, ports=None, relay=None, core=None, clock=time.time, tick=2.0, door=meeting.Door):
         self.data, self.path = Path(data), Path(data) / 'unblock' / 'friend.json'
-        self.ports = ports or portmap.PortMap(self.data / 'unblock' / 'ports.json', stun=STUN)
+        self.ports = self._router = ports or portmap.PortMap(self.data / 'unblock' / 'ports.json', stun=STUN)
+        self._new_door, self._door = door, None
         self._new_relay, self._new_core = relay or Relay, core or _start_core
         self.clock, self._tick = clock, tick
         self._lock, self._ended, self._stopping = threading.RLock(), None, threading.Event()
         self._events, self._offer, self._outside, self._last = deque(maxlen=50), None, None, None
+        self._loaded = self._choice = self._kept = None
         self._earlier = {}                  # Guest: the limits and the term before the last change, and until when.
         self._reset()
         self._read()
@@ -512,14 +518,36 @@ class Sharing:
             self.internal = {key: _port(inside[key]) for key in ('tcp', 'udp') if key in inside}
             self.enabled = saved.get('enabled') is True
             self.guests = {row['id']: dict(row, limits=Limits(**row['limits'])) for row in saved.get('guests', ())}
+            # In a file of its own: an earlier version does not know it and simply asks the router.
+            self.point, self.meets = self._kept = meeting.load(self.path.with_name('meeting.json'))
         except (AttributeError, KeyError, TypeError, ValueError, UnblockError):
             raise UnblockError('storage_failed') from None
+
+    @property
+    def _met(self):
+        """The meeting point in use, None while a port of the router is."""
+        return self.point if self.meets else None
+
+    @property
+    def next_point(self):
+        """The meeting point of the next `preview`, None for a port of the router."""
+        return self._choice[0] if self._choice else self._met
+
+    def meet(self, point):
+        """The way in of the next `preview`: this meeting point, or None for a port of the router. Not saved before a start."""
+        with self._lock:
+            if self._stack is not None:
+                raise UnblockError('already_running')
+            self._offer, self._choice = None, (point,)
 
     def _save(self):
         for account in (self._relay.accounts.values() if self._relay else ()):
             if account.id in self.guests:
                 self.guests[account.id].update(used=account.used, total=account.total, seen=account.seen)
         self._written = time.monotonic()
+        if self.point is not None and (self.point, self.meets) != self._kept:
+            meeting.save(self.path.with_name('meeting.json'), self.point, self.meets)
+            self._kept = self.point, self.meets
         portmap.save_private(self.path, dict(
             # An earlier version refuses a field that it does not know, so this one is written only where it is used.
             schema=SCHEMA, enabled=self.enabled, settings=self.settings and {
@@ -537,17 +565,22 @@ class Sharing:
         settings = settings or self.settings or Settings()
         with self._lock:
             self._stopping.clear()
-            protocols = ('tcp', 'udp') if settings.hysteria else ('tcp',)
+            point = self.next_point
+            protocols = ('udp',) if point else ('tcp', 'udp') if settings.hysteria else ('tcp',)
             self.internal = {p: portmap.free_port(p) for p in protocols} | self.internal
             # The token belongs to this answer only: another preview replaces it.
-            self._offer = settings, secrets.token_urlsafe(24)
+            self._offer = settings, secrets.token_urlsafe(24), point
             return dict(
-                confirm=self._offer[1], settings=asdict(settings), sees=_SEES,
+                confirm=self._offer[1], settings=asdict(settings), sees=_SEES if point is None else [
+                    *(row for row in _SEES if row['who'] not in ('port_scanner', 'stun_server')),
+                    *(dict(who='stun_server', sees=['your_ip'], name=name.rpartition(':')[0]) for name in point.stun),
+                    dict(who='meeting_point', sees=['your_ip', 'guest_ip', 'time_online'], name=point.place[0])],
                 blocked=['home_network', 'this_computer', 'mail_port_25'],
                 ports=[dict(where=where, protocol=p, port=settings.port if where == 'router' else self.internal[p])
-                       for where in ('router', 'this_computer') for p in protocols],
+                       for where in (('this_computer',) if point else ('router', 'this_computer')) for p in protocols],
                 guests=[row['name'] for row in self.guests.values()] or list(settings.guests),
-                warnings=[*_WARNINGS, *(['starts_with_application'] if settings.autostart else [])])
+                warnings=[*(name for name in _WARNINGS if not (point and name == 'router_rule')),
+                          *(['starts_with_application'] if settings.autostart else [])])
 
     def start(self, confirm):
         """Open the port and accept guests. Returns `state()` with `invites` for the guests created now."""
@@ -557,17 +590,27 @@ class Sharing:
                 raise UnblockError('confirmation_required')
             if self._stack is not None:
                 raise UnblockError('already_running')
-            before = self.settings, self.plan, dict(self.guests), dict(self.internal)
+            before = self.settings, self.plan, dict(self.guests), dict(self.internal), self.point, self.meets
             self.settings, last = offer[0], self.settings
+            self.point, self.meets = offer[2] or self.point, offer[2] is not None
             if last and self.settings.cover != last.cover:
                 self.plan = None                # The cover name is inside every link and certificate.
             # Keep the port of earlier links unless the owner asked for another one.
             self._outside = self.settings.port if last and self.settings.port != last.port else None
             try:
-                return self._start()
-            except BaseException:               # The keys behind earlier links must survive a failed attempt.
-                self.settings, self.plan, self.guests, self.internal = before
+                found = self._start()
+            except BaseException as exc:        # The keys behind earlier links must survive a failed attempt.
+                self.settings, self.plan, self.guests, self.internal, self.point, self.meets = before
+                if getattr(exc, 'code', None) == 'meeting_taken' and self.point is not None and (
+                        self.point.url, self.point.name) == (offer[2].url, offer[2].name):
+                    # Somebody else has the name, so no code leads here any more. The next attempt takes another one.
+                    self.point = meeting.renamed(offer[2])
+                    self._choice = (self.point,)
+                    with suppress(UnblockError):
+                        self._save()
                 raise
+            self._choice = None
+            return found
 
     def resume(self):
         """At application start: continue only when the owner agreed to `autostart` in a preview."""
@@ -592,6 +635,8 @@ class Sharing:
         except RuntimeError:
             raise UnblockError('already_running') from None
         try:
+            if self.ports is self._door:
+                self.ports = self._router       # It also takes back a rule that a crash has left.
             self._phase, self._relay = 'starting', self._new_relay()
             stack.callback(self._relay.close)
             self._relay.start()
@@ -601,8 +646,9 @@ class Sharing:
             self._open()
             self._proceed()
             self._core = self._new_core(self.data)
-            stack.callback(lambda: self._core and self._core.close())
+            stack.callback(self._end_core)
             self._load()
+            self._prove()
             self._proceed()
             self._stack, self._phase, self.enabled, self._ended = stack, 'running', True, threading.Event()
             self._save()
@@ -619,9 +665,12 @@ class Sharing:
         return dict(self.state(), invites=invites)
 
     def _open(self):
-        """Ask the router for the ports."""
+        """Ask the router for the ports, or the meeting point for a place."""
         wanted, plan = [], self.plan
-        for protocol in ('tcp', 'udp') if self.settings.hysteria else ('tcp',):
+        if self.meets:
+            self.ports = self._door = self._new_door(self.point)
+            self._proceed()                     # A cancel in this moment has only reached the router.
+        for protocol in ('udp',) if self.meets else ('tcp', 'udp') if self.settings.hysteria else ('tcp',):
             if self._core is None:              # A running core holds these ports itself.
                 self.internal[protocol] = portmap.free_port(protocol, (self.internal.get(protocol),))
             last = plan and (plan.port if protocol == 'tcp' else plan.hysteria_port)
@@ -640,9 +689,17 @@ class Sharing:
             # needs no other listener, and Hysteria 2 sessions of the others go on.
             self.plan = server.create_plan(address, cover=self.settings.cover,
                                            users=[*self.guests, *(_ident() for _ in range(_RESERVE))])
-        self.plan = replace(self.plan, address=address, port=outside['tcp'], hysteria_port=outside.get('udp'))
+        if self.meets:                          # The links for a port of the router stay as they were.
+            self.plan = replace(self.plan, hysteria_port=self.plan.hysteria_port or self.plan.port)
+        else:
+            self.plan = replace(self.plan, address=address, port=outside['tcp'], hysteria_port=outside.get('udp'))
         self._relay.own = portmap.own_networks(self._opened.address)
-        self._look = time.monotonic() + 300
+        self._look = time.monotonic() + self._pace
+
+    @property
+    def _pace(self):
+        """Seconds between two looks at the way in."""
+        return getattr(self.ports, 'pace', 300)
 
     def _close_ports(self):
         if self.ports.close():
@@ -663,7 +720,8 @@ class Sharing:
         if ':' in self._opened.address and ':' not in plan.address:
             plan = replace(plan, address='::')  # A DNS name, but the listener must accept IPv6.
         try:
-            self._core.load(core_config(plan, list(accounts.values()), self._relay.port, self.internal))
+            self._loaded = core_config(plan, list(accounts.values()), self._relay.port, self.internal, self._met)
+            self._core.load(self._loaded)
             deadline = time.monotonic() + _PROOF
             while not self._listening():
                 if time.monotonic() >= deadline:
@@ -673,6 +731,22 @@ class Sharing:
             self._drop_core()
             raise
 
+    def _prove(self):
+        """A home that waits at a meeting point is open only when it can be found there."""
+        if self.meets:
+            self.ports.prove()
+
+    def _leave(self):
+        """Tell the meeting point that the home is gone. Without that it keeps the address for one more minute."""
+        if self.meets and self._core is not None and self._loaded:
+            with suppress(UnblockError):
+                self._core.load(json.dumps(dict(json.loads(self._loaded), listeners=[])).encode())
+
+    def _end_core(self):
+        self._leave()
+        if self._core is not None:
+            self._core.close()
+
     def _drop_core(self):
         core, self._core, self._phase = self._core, None, 'restarting'
         self._devices.clear()
@@ -681,10 +755,11 @@ class Sharing:
 
     def _listening(self):
         """The core only logs a listener that could not start, so look at the ports themselves."""
-        with socket.socket() as probe:
-            probe.settimeout(1)
-            if probe.connect_ex((_LOOPBACK, self.internal['tcp'])):
-                return False
+        if not self.meets:
+            with socket.socket() as probe:
+                probe.settimeout(1)
+                if probe.connect_ex((_LOOPBACK, self.internal['tcp'])):
+                    return False
         if not self.plan.hysteria_port:
             return True
         if sys.platform == 'win32':             # No guess there: Windows names the process that has the port.
@@ -763,7 +838,14 @@ class Sharing:
             self._earlier.pop(ident, None)
             if self.plan is not None:
                 self.plan = server.remove_user(server.add_user(self.plan, _ident()), ident)
+            if self.point is not None and not self.guests:
+                self._rename()                  # Nobody needs the old name, and whoever had it cannot ask for the home.
             self._apply()
+
+    def _rename(self):
+        self.point = meeting.renamed(self.point)
+        if self.meets and self._stack is not None:
+            self.ports.point = self.point
 
     def invite(self, ident):
         """Links for one guest. Whoever has a link has the access: send it over a private channel."""
@@ -771,8 +853,9 @@ class Sharing:
             row = self._guest(ident)
             if self.plan is None:
                 raise UnblockError('not_started_yet')
-            nodes = [node.replace(name=self.settings.title + ('' if node.kind == 'vless' else ' UDP'))
-                     for node in server.client_nodes(self.plan, ident)]
+            nodes = [meeting.node(self.point, self.plan, ident).replace(name=self.settings.title)] if self.meets else [
+                node.replace(name=self.settings.title + ('' if node.kind == 'vless' else ' UDP'))
+                for node in server.client_nodes(self.plan, ident)]
             row['invited'] = self._place()
             self._save()
             texts = [links.to_link(node) for node in nodes]
@@ -785,6 +868,8 @@ class Sharing:
         with self._lock:
             if self.plan is None or self._stack is None:
                 raise UnblockError('not_started_yet')
+            if self.meets:                      # The links do not hold the address of the home.
+                raise UnblockError('nothing_to_share')
             place = self._place()
             # A message moves the address. Another cover or other keys need a new invitation.
             rows = [row for row in self.guests.values() if row['invited'] and list(row['invited'][3:]) == place[3:]
@@ -797,6 +882,9 @@ class Sharing:
 
     def _place(self):
         """What a link depends on. When it changes, earlier links stop working."""
+        if self.meets:
+            return [self.point.url, self.point.name, self.point.token,
+                    *(getattr(self.plan, name) for name in ('cover', 'rotation', 'created'))]
         return [getattr(self.plan, name) for name in
                 ('address', 'port', 'hysteria_port', 'cover', 'rotation', 'created')]
 
@@ -845,7 +933,10 @@ class Sharing:
             self._look = time.monotonic() + 30  # A failed attempt is repeated sooner.
             if self.ports.moved():
                 self._reopen()
-            self._look = time.monotonic() + 300
+            elif self._phase == 'reconnecting' and getattr(self.ports, 'met', False):
+                self._phase = 'running'         # The home is at the meeting point after all, later than `_prove` has waited.
+                self._event('ports_reopened')
+            self._look = time.monotonic() + self._pace
         if time.monotonic() - self._written > 30:
             self._save()
 
@@ -880,11 +971,13 @@ class Sharing:
     def _reopen(self):
         """This computer moved to another network, or the router lost the rule."""
         address = self._opened.address
+        self._leave()                           # An unchanged listener would not begin again.
         self._close_ports()
         self._away.clear()
         self._phase = 'reconnecting'
         self._open()
         self._load()
+        self._prove()
         self._phase = 'running'
         self._event('address_changed' if self._opened.address != address else 'ports_reopened')
         self._save()
@@ -978,8 +1071,9 @@ class Sharing:
                 invite_outdated=bool(row['invited'] and place and row['invited'] != place),
                 undo=self._regret(ident) is not None))
         return dict(
-            running=running, phase=self._phase, address=self.plan.address if running and self.plan else None,
-            ports=[rule.public() for rule in opened.mappings] if opened else [],
+            running=running, phase=self._phase,
+            address=(opened.address if self.meets and opened else self.plan.address) if running and self.plan else None,
+            meeting=meeting.shown(self), ports=[rule.public() for rule in opened.mappings] if opened else [],
             notes=list(opened.notes) if opened else [], guests=guests,
             online=sum(bool(guest['devices']) for guest in guests),
             used=sum(guest['used_today'] for guest in guests), events=list(self._events))

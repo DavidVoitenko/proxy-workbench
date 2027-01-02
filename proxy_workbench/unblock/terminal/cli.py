@@ -263,6 +263,8 @@ def _parser():
     item.add_argument('--days', type=int, default=30)
     item.add_argument('--guests', type=int, default=1)
     item.add_argument('--yes', action='store_true', help=yes)
+    item.add_argument('--agree', action='store_true', help=tr(
+        'делиться, хотя вы выбрали скрывать свой адрес', 'share although you have chosen to hide your address'))
     command('add', 'новое приглашение вместо отозванного', 'a new invitation in the place of a revoked one', sub).add_argument(
         '--name', help=tr('имя гостя', 'name of the guest'))
     command('stop', 'перестать делиться', 'stop sharing', sub)
@@ -1029,13 +1031,22 @@ def _sharing(args):
         with Client(args, control=True) as client:
             _component(client, args)
             shown = client.act('sharing.preview', limit_mb=args.limit_mb, days=args.days, guests=args.guests)
+            hidden = 'guests_see_address' in shown['warnings']
             if not client.json:
                 print(tr('Всё, что гости делают в сети, будет выглядеть как ваше. Делитесь только с теми, кому доверяете.',
                          'Everything guests do online will look as if you did it. Share only with people you trust.'))
-                print(tr('Порты на роутере: ', 'Ports on the router: ') + ', '.join(shown['router']))
+                if shown['meeting']:
+                    print(tr('Порт на роутере не откроется. Гости найдут этот компьютер через точку встречи ',
+                             'No port opens on the router. Guests find this computer through the meeting point ') + shown['meeting'])
+                else:
+                    print(tr('Порты на роутере: ', 'Ports on the router: ') + ', '.join(shown['router']))
                 print(tr('Порты на этом компьютере: ', 'Ports on this computer: ') + ', '.join(shown['computer']), flush=True)
+                if hidden:
+                    print(tr('Вы выбрали скрывать свой адрес. Ваши гости и сайты, которые они открывают, его увидят.',
+                             'You have chosen to hide your address. Your guests and the sites they open will see it.'), flush=True)
             agree(args, tr('Начать делиться?', 'Start sharing?'))
-            reply = client.act('sharing.start', confirm=shown['confirm'])
+            # `--yes` says yes to sharing in general. Whoever hides his address answers the question above or adds `--agree`.
+            reply = client.act('sharing.start', confirm=shown['confirm'], agree=hidden and (args.agree or not args.yes))
             client.show(dict(invites=reply['invites']), tr('Приглашение. Отправьте его личным сообщением:',
                                                            'The invitation. Send it in a private message:'),
                         reply['invite'], tr('Перестать делиться: Ctrl+C.', 'Stop sharing: Ctrl+C.'))

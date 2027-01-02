@@ -5500,6 +5500,45 @@
   "guide_ok": true
  },
  {
+  "id": "vpn-48-home-meeting",
+  "group": "Домашние устройства",
+  "level": "simple",
+  "ru": "Выходить через свой дом без открытого порта на роутере",
+  "en": "Go online through your home without an open port on the router",
+  "what_ru": "Если провайдер не даёт дому своего адреса, компьютер и телефон находят друг друга через точку встречи и дальше общаются напрямую. Сменился адрес дома, а код остаётся прежним. Точка встречи узнаёт адреса обеих сторон, но не видит трафик.",
+  "what_en": "If the provider gives your home no address of its own, the computer and the phone find each other through a meeting point and then talk directly. When the address of the home changes, the code stays the same. The meeting point learns the addresses of both sides but does not see the traffic.",
+  "where": "Интернет → Все способы и настройки → Для опытных → Выход через свой дом в поездке → Проверить домашнюю сеть → Проверить этот путь",
+  "where_en": "Internet → All ways and settings → For experienced people → Exit through your home while travelling → Check my home network → Check this way",
+  "guide": "docs/start/home-exit.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-48-home-why",
+  "group": "Домашние устройства",
+  "level": "simple",
+  "ru": "Узнать в дороге, почему дом не отвечает",
+  "en": "Find out on the way why your home does not answer",
+  "what_ru": "Программа отличит выключенный дом от сети, которая не пропускает UDP или не может встретиться с вашим домом, и от точки встречи, которая не отвечает.",
+  "what_en": "The app tells apart a home that is off, a network that lets no UDP through or cannot meet your home, and a meeting point that does not answer.",
+  "where": "Интернет → Все способы и настройки → Близкие → Дом, который не отвечает → Узнать причину",
+  "where_en": "Internet → All ways and settings → Family and friends → A home that does not answer → Find out why",
+  "guide": "docs/start/home-exit.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-48-share-meeting",
+  "group": "Доступ для других",
+  "level": "simple",
+  "ru": "Поделиться интернетом с близким без открытого порта",
+  "en": "Share your internet with someone close without an open port",
+  "what_ru": "Когда провайдер не даёт подключиться снаружи, гость и ваш компьютер находят друг друга через точку встречи. Можно указать свою.",
+  "what_en": "When the provider lets nobody in from outside, your guest and your computer find each other through a meeting point. You can enter one of your own.",
+  "where": "Интернет → Все способы и настройки → С другими людьми → Поделиться интернетом с близким → Без открытого порта: через точку встречи",
+  "where_en": "Internet → All ways and settings → With other people → Share internet with someone close → Without an open port: through a meeting point",
+  "guide": "docs/vpn/access-for-others.ru.md",
+  "guide_ok": true
+ },
+ {
   "id": "vpn-46-peer-home",
   "group": "Домашние устройства",
   "level": "expert",

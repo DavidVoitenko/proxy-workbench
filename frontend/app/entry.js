@@ -35,6 +35,7 @@ const messages = {
 // @include services.js
 
 // @include shield.js
+// @include meeting.js
 // @include family.js
 // @include home-exit.js
 // @include home-door.js

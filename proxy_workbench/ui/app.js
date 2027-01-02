@@ -9739,11 +9739,14 @@ const messages = {
     'workspace.unblock.homeexit.why.shared': "Your provider keeps many homes behind one address (CGNAT). A connection from outside cannot find yours.",
     'workspace.unblock.homeexit.why.private': "Your router stands behind one more router or the provider’s modem (double NAT), and the outer one lets nobody in.",
     'workspace.unblock.homeexit.why.none': "Your provider gives the router no IPv4 address of its own.",
+    'workspace.unblock.homeexit.why.behind': "Your router has no public address of its own. It stands behind one more router or behind the address of your provider.",
     'workspace.unblock.homeexit.why.translated': "Your provider replaces the address of your router on the way.",
+    'workspace.unblock.homeexit.do.meet': "The easiest way is right below: through a meeting point you change nothing on the router or at your provider.",
     'workspace.unblock.homeexit.do.upnp': "Turn on UPnP or NAT-PMP on the settings page of the router and check again.",
     'workspace.unblock.homeexit.do.forward': "Or open port {port} (TCP and UDP) there for this computer, {computer}, and tick “I have opened the port on the router myself”.",
     'workspace.unblock.homeexit.do.compare': "Look at the internet address (WAN) on the same page. If it is not {address}, your provider has put the home behind its own address, and an open port will not help.",
     'workspace.unblock.homeexit.do.bridge': "Switch the outer device to bridge mode, or open the port on both devices.",
+    'workspace.unblock.homeexit.do.behind': "If there is a second router or modem in front of it at home, switch that one to bridge mode or open the port on both. If not, ask your provider for a public IPv4 address.",
     'workspace.unblock.homeexit.do.provider': "Ask your provider for a public IPv4 address of your own.",
     'workspace.unblock.homeexit.do.other': "What works without that: Tailscale, which gets through such networks by itself, or a server of your own. The guide below shows both.",
     'workspace.unblock.homeexit.myself': "I have opened the port on the router myself",
@@ -9766,6 +9769,57 @@ const messages = {
     'workspace.unblock.homeexit.codeHow': "On the phone, scan the code in Workbench VPN or another VPN app that knows VLESS. For a laptop, copy the invitation and add it in Proxy Workbench as your own key. Whoever has the code can use your home internet, so show it to nobody.",
     'workspace.unblock.homeexit.place': "Home",
     'workspace.unblock.homeexit.guide': "How it works, step by step",
+    'workspace.unblock.homeexit.meetingOn': "The home waits for its devices at the meeting point {host}. No port is open on the router.",
+    'workspace.unblock.homeexit.meetingSilent': "The meeting point {host} does not answer now. Devices that are connected go on, new ones have to wait.",
+    'workspace.unblock.homeexit.notMet': "If the phone does not connect over mobile internet, that network and your home probably cannot meet. Try one more network before you leave.",
+    'workspace.unblock.homeexit.meetingPorts': "No port opens on the router. This computer waits on {ports}.",
+    'workspace.unblock.homeexit.codeMet': "On the phone, scan the code in Workbench VPN. For a laptop, copy the invitation and add it in Proxy Workbench as your own key. Another VPN app fits only if it knows Hysteria 2 with a meeting point (Realms). Whoever has the code can use your home internet, so show it to nobody.",
+    'workspace.unblock.homeexit.removeMet': "It can still learn the address of your home from the meeting point, but it does not get in. To end that too, remove all devices and add the others again.",
+    'workspace.unblock.homeexit.removeLast': "It is the last one, so the home also gets a new name at the meeting point.",
+    'workspace.unblock.homeexit.openAsk': "You have chosen to hide your address. While this exit is open, the address of your home is visible to:",
+    'workspace.unblock.homeexit.openDevices': "your devices and anyone who has one of their codes",
+    'workspace.unblock.homeexit.openSites': "the sites that these devices open",
+    'workspace.unblock.homeexit.openMeeting': "the meeting point {host} and the servers stun.cloudflare.com and stun.nextcloud.com",
+    'workspace.unblock.homeexit.openStun': "the server stun.cloudflare.com, which tells the app this address",
+    'workspace.unblock.homeexit.openRest': "Everything else on this computer stays protected as before. Your answer is remembered for this exit until you turn it off.",
+    'workspace.unblock.homeexit.openAnyway': "Open anyway",
+    'workspace.unblock.homeexit.leaveClosed': "Leave closed",
+    'workspace.unblock.homeexit.leaveOpen': "Leave it open",
+    'workspace.unblock.homeexit.openLater': "You have chosen to hide your address, but this exit is open: your devices and the sites they open see the address of your home.",
+    'workspace.unblock.homeexit.openCloses': "Without an answer it will stay closed after the next restart.",
+    'workspace.unblock.homeexit.openWaits': "The exit has not opened after the restart, because you have chosen to hide your address. If you open it, your devices and the sites they open will see the address of your home.",
+    'workspace.unblock.homeexit.openKnown': "Your address is hidden, but not in this exit. You have allowed that.",
+    'workspace.unblock.help.addressOpen': "You have chosen to hide your address. Your guests and the sites they open will see it.",
+    'workspace.unblock.ev.doorOpen': "You chose to hide your address, but others still go online through this computer and show it",
+    'workspace.unblock.meeting.title': "Without an open port: through a meeting point",
+    'workspace.unblock.meeting.how': "A meeting point introduces this computer and the other device to each other. After that they talk directly, and it neither carries nor sees your traffic.",
+    'workspace.unblock.meeting.sees': "It learns the addresses of both sides and when they connect. The servers stun.cloudflare.com and stun.nextcloud.com, which tell a network its own address, learn them too.",
+    'workspace.unblock.meeting.public': "The public one, realm.hy2.io, belongs to the authors of Hysteria. It is free and promises nothing, so it may stop at any time. It accepts two homes at most from one address, and a provider can keep many homes behind one.",
+    'workspace.unblock.meeting.needs': "Both networks have to let UDP through. A network that uses a new port for every connection, as some mobile providers do, usually cannot be met.",
+    'workspace.unblock.meeting.own': "I have a meeting point of my own",
+    'workspace.unblock.meeting.address': "Its address",
+    'workspace.unblock.meeting.token': "Its key",
+    'workspace.unblock.meeting.ownHint': "For example, meet.example.org:8443. Only over HTTPS. If you leave the key empty, the saved one is used. The key goes into every code, so do not use one that opens anything else.",
+    'workspace.unblock.meeting.check': "Check this way",
+    'workspace.unblock.meeting.checkHint': "The app asks these servers and opens nothing yet.",
+    'workspace.unblock.meeting.next': "The next step is the form above: press “See what will change”. Guests will come through {host}.",
+    'workspace.unblock.meeting.router': "Back to a port on the router",
+    'workspace.unblock.meeting.s.ready': "This network can do it. You need no open port, and when the address of your home changes, the codes stay good.",
+    'workspace.unblock.meeting.s.ipv6': "This network can do it, but only together with networks that have IPv6. You need no open port, and when the address of your home changes, the codes stay good.",
+    'workspace.unblock.err.meetingRandom': "This network uses a new port for every connection, so the home and the device cannot find each other. Try it from another network. Tailscale or a server of your own works here too.",
+    'workspace.unblock.err.meetingUdp': "This network does not let UDP through, and without it the two sides cannot meet. Try another network.",
+    'workspace.unblock.err.meetingSilent': "The meeting point does not answer. Try again later or enter one of your own.",
+    'workspace.unblock.err.meetingDenied': "The meeting point does not accept this key. Check the key.",
+    'workspace.unblock.err.meetingFull': "The meeting point takes no more homes from your address. This happens when the provider keeps many homes behind one. Try later or enter a meeting point of your own.",
+    'workspace.unblock.err.meetingTaken': "The name of this home is taken at the meeting point, for example by a second copy of this app. Turn it on once more: the home gets a new name, and every device needs a new code.",
+    'workspace.unblock.err.invalidMeeting': "This does not look like the address of a meeting point. It should be like meet.example.org:8443.",
+    'workspace.unblock.err.homeAway': "The home is not at the meeting point. The computer there is off, asleep or without internet, or the exit is turned off. If everything is on there, try again in two minutes: after a change of its address the home needs a moment. If that does not help, ask for a new code.",
+    'workspace.unblock.family.homes': "A home that does not answer",
+    'workspace.unblock.family.homesHint': "For homes that you reach through a meeting point. The app asks the servers named in the code, so they learn the address of this network.",
+    'workspace.unblock.family.homesWhich': "Which home",
+    'workspace.unblock.family.why': "Find out why",
+    'workspace.unblock.family.whyReady': "The home is at the meeting point, and this network can reach it. Connect again.",
+    'workspace.unblock.family.whySame': "The home is at the meeting point, but it has the same internet address as this network, as if you were at home. Many routers let no such connection through. Try another network, for example mobile internet with Wi-Fi turned off.",
     'workspace.unblock.family.moveHint': "If the address of the shared server changes, one message is enough for everyone. It holds no keys, and only current guests can open it, so you can send it to a shared chat.",
     'workspace.unblock.family.moveMake': "Make a message with the new address",
     'workspace.unblock.family.moveCount': "Guests who can use this message: {guests}. Need a new invitation: {left}.",
@@ -9782,7 +9836,7 @@ const messages = {
     'workspace.unblock.family.onPhoneHint': "Scan the code with the camera. For 15 minutes one device on this Wi-Fi can see the guests, their traffic and limits, and change them. The browser will warn about the certificate of this computer. That is expected.",
     'workspace.unblock.help.title': "Help someone close: share your internet",
     'workspace.unblock.help.hint': "For those who live where sites open freely. Your relative goes online through this computer while it is on.",
-    'workspace.unblock.help.risk': "Everything your guests do online will look as if you did it. Share only with people you trust. Check that your provider allows it. The app opens a port on your router.",
+    'workspace.unblock.help.risk': "Everything your guests do online will look as if you did it. Share only with people you trust. Check that your provider allows it. The app opens a port on your router, unless the guests come through a meeting point.",
     'workspace.unblock.help.limit': "Traffic per day, MB",
     'workspace.unblock.help.days': "For how many days",
     'workspace.unblock.help.guests': "Number of people",
@@ -22446,11 +22500,14 @@ const messages = {
     'workspace.unblock.homeexit.why.shared': "Провайдер держит много домов за одним адресом (CGNAT). Соединение снаружи не найдёт именно ваш.",
     'workspace.unblock.homeexit.why.private': "Ваш роутер стоит за ещё одним роутером или модемом провайдера (двойной NAT), и внешний никого не пропускает.",
     'workspace.unblock.homeexit.why.none': "Провайдер не даёт роутеру собственного адреса IPv4.",
+    'workspace.unblock.homeexit.why.behind': "У вашего роутера нет своего публичного адреса. Он стоит за ещё одним роутером или за адресом провайдера.",
     'workspace.unblock.homeexit.why.translated': "Провайдер подменяет адрес вашего роутера по пути.",
+    'workspace.unblock.homeexit.do.meet': "Проще всего способ ниже: через точку встречи не нужно ничего менять ни в роутере, ни у провайдера.",
     'workspace.unblock.homeexit.do.upnp': "Включите UPnP или NAT-PMP в настройках роутера и проверьте ещё раз.",
     'workspace.unblock.homeexit.do.forward': "Или откройте там порт {port} (TCP и UDP) для этого компьютера, {computer}, и отметьте «Порт на роутере открыт вручную».",
     'workspace.unblock.homeexit.do.compare': "Посмотрите там же адрес интернета (WAN). Если это не {address}, провайдер спрятал дом за своим адресом, и открытый порт не поможет.",
     'workspace.unblock.homeexit.do.bridge': "Переведите внешнее устройство в режим моста или откройте порт на обоих.",
+    'workspace.unblock.homeexit.do.behind': "Если перед ним дома стоит ещё один роутер или модем, переведите тот в режим моста или откройте порт на обоих. Если нет, попросите у провайдера публичный адрес IPv4.",
     'workspace.unblock.homeexit.do.provider': "Попросите у провайдера собственный публичный адрес IPv4.",
     'workspace.unblock.homeexit.do.other': "Что работает и без этого: Tailscale, он сам проходит через такие сети, или свой сервер. Оба пути описаны в инструкции ниже.",
     'workspace.unblock.homeexit.myself': "Порт на роутере открыт вручную",
@@ -22473,6 +22530,57 @@ const messages = {
     'workspace.unblock.homeexit.codeHow': "На телефоне отсканируйте код в Workbench VPN или другом VPN-приложении с поддержкой VLESS. Для ноутбука скопируйте приглашение и добавьте его в Proxy Workbench как свой ключ. С этим кодом любой сможет пользоваться вашим домашним интернетом, поэтому никому его не показывайте.",
     'workspace.unblock.homeexit.place': "Дом",
     'workspace.unblock.homeexit.guide': "Как это работает, по шагам",
+    'workspace.unblock.homeexit.meetingOn': "Дом ждёт свои устройства у точки встречи {host}. Порт на роутере не открыт.",
+    'workspace.unblock.homeexit.meetingSilent': "Точка встречи {host} сейчас не отвечает. Подключённые устройства работают дальше, новым придётся подождать.",
+    'workspace.unblock.homeexit.notMet': "Если телефон не подключится через мобильный интернет, скорее всего, эта сеть и ваш дом встретиться не могут. Проверьте до отъезда ещё одну сеть.",
+    'workspace.unblock.homeexit.meetingPorts': "На роутере порт не открывается. Этот компьютер ждёт на {ports}.",
+    'workspace.unblock.homeexit.codeMet': "На телефоне отсканируйте код в Workbench VPN. Для ноутбука скопируйте приглашение и добавьте его в Proxy Workbench как свой ключ. Другое VPN-приложение подойдёт, только если оно умеет Hysteria 2 с точкой встречи (Realms). С этим кодом любой сможет пользоваться вашим домашним интернетом, поэтому никому его не показывайте.",
+    'workspace.unblock.homeexit.removeMet': "Оно ещё сможет узнать у точки встречи адрес вашего дома, но войти не сможет. Чтобы закрыть и это, уберите все устройства и добавьте нужные заново.",
+    'workspace.unblock.homeexit.removeLast': "Это последнее устройство, поэтому дом получит у точки встречи новое имя.",
+    'workspace.unblock.homeexit.openAsk': "Вы выбрали скрывать свой адрес. Пока этот выход открыт, адрес вашего дома видят:",
+    'workspace.unblock.homeexit.openDevices': "ваши устройства и каждый, у кого есть их код",
+    'workspace.unblock.homeexit.openSites': "сайты, которые открывают эти устройства",
+    'workspace.unblock.homeexit.openMeeting': "точка встречи {host} и серверы stun.cloudflare.com и stun.nextcloud.com",
+    'workspace.unblock.homeexit.openStun': "сервер stun.cloudflare.com, который сообщает программе этот адрес",
+    'workspace.unblock.homeexit.openRest': "Всё остальное на этом компьютере защищено, как раньше. Ответ запомнится для этого выхода, пока вы его не выключите.",
+    'workspace.unblock.homeexit.openAnyway': "Всё равно открыть",
+    'workspace.unblock.homeexit.leaveClosed': "Оставить закрытым",
+    'workspace.unblock.homeexit.leaveOpen': "Оставить открытым",
+    'workspace.unblock.homeexit.openLater': "Вы выбрали скрывать свой адрес, но этот выход открыт: ваши устройства и сайты, которые они открывают, видят адрес вашего дома.",
+    'workspace.unblock.homeexit.openCloses': "Без ответа после следующего перезапуска он останется закрытым.",
+    'workspace.unblock.homeexit.openWaits': "После перезапуска выход не открылся: вы выбрали скрывать свой адрес. Если открыть его, ваши устройства и сайты, которые они открывают, увидят адрес вашего дома.",
+    'workspace.unblock.homeexit.openKnown': "Ваш адрес скрыт, но не в этом выходе. Вы это разрешили.",
+    'workspace.unblock.help.addressOpen': "Вы выбрали скрывать свой адрес. Ваши гости и сайты, которые они открывают, его увидят.",
+    'workspace.unblock.ev.doorOpen': "Вы выбрали скрывать адрес, но через этот компьютер ещё выходят в интернет другие устройства и показывают его",
+    'workspace.unblock.meeting.title': "Без открытого порта: через точку встречи",
+    'workspace.unblock.meeting.how': "Точка встречи знакомит этот компьютер с другим устройством. Дальше они общаются напрямую: ваш трафик через неё не идёт, и она его не видит.",
+    'workspace.unblock.meeting.sees': "Она узнаёт адреса обеих сторон и время подключения. Адреса узнают и серверы stun.cloudflare.com и stun.nextcloud.com, которые сообщают сети её собственный адрес.",
+    'workspace.unblock.meeting.public': "Общая точка realm.hy2.io принадлежит авторам Hysteria. Она бесплатная и ничего не обещает, поэтому может перестать работать в любой день. С одного адреса она принимает не больше двух домов, а провайдер может держать за одним адресом много домов.",
+    'workspace.unblock.meeting.needs': "Обе сети должны пропускать UDP. Сеть, которая берёт новый порт для каждого соединения, как у некоторых мобильных операторов, обычно встретиться не может.",
+    'workspace.unblock.meeting.own': "У меня есть своя точка встречи",
+    'workspace.unblock.meeting.address': "Её адрес",
+    'workspace.unblock.meeting.token': "Её ключ",
+    'workspace.unblock.meeting.ownHint': "Например, meet.example.org:8443. Только по HTTPS. Если оставить ключ пустым, возьмётся сохранённый. Ключ попадёт в каждый код, поэтому не берите тот, который открывает что-то ещё.",
+    'workspace.unblock.meeting.check': "Проверить этот путь",
+    'workspace.unblock.meeting.checkHint': "Программа спросит эти серверы и пока ничего не откроет.",
+    'workspace.unblock.meeting.next': "Дальше форма выше: нажмите «Посмотреть, что изменится». Гости будут входить через {host}.",
+    'workspace.unblock.meeting.router': "Вернуться к порту на роутере",
+    'workspace.unblock.meeting.s.ready': "Эта сеть подходит. Открытый порт не нужен, а если адрес дома сменится, коды продолжат работать.",
+    'workspace.unblock.meeting.s.ipv6': "Эта сеть подходит, но только вместе с сетями, где есть IPv6. Открытый порт не нужен, а если адрес дома сменится, коды продолжат работать.",
+    'workspace.unblock.err.meetingRandom': "Эта сеть берёт новый порт для каждого соединения, поэтому дом и устройство не найдут друг друга. Попробуйте из другой сети. Здесь также работают Tailscale или свой сервер.",
+    'workspace.unblock.err.meetingUdp': "Эта сеть не пропускает UDP, а без него стороны не встретятся. Попробуйте другую сеть.",
+    'workspace.unblock.err.meetingSilent': "Точка встречи не отвечает. Попробуйте позже или укажите свою.",
+    'workspace.unblock.err.meetingDenied': "Точка встречи не принимает этот ключ. Проверьте его.",
+    'workspace.unblock.err.meetingFull': "Точка встречи больше не принимает дома с вашего адреса. Так бывает, когда провайдер держит за одним адресом много домов. Попробуйте позже или укажите свою точку встречи.",
+    'workspace.unblock.err.meetingTaken': "Имя этого дома у точки встречи занято, например второй копией программы. Включите ещё раз: дом получит новое имя, и каждому устройству понадобится новый код.",
+    'workspace.unblock.err.invalidMeeting': "Это не похоже на адрес точки встречи. Он выглядит так: meet.example.org:8443.",
+    'workspace.unblock.err.homeAway': "Дома нет у точки встречи. Компьютер там выключен, спит или остался без интернета, либо выход выключен. Если там всё включено, повторите через пару минут: после смены адреса дому нужно время. Если не поможет, нужен новый код.",
+    'workspace.unblock.family.homes': "Дом, который не отвечает",
+    'workspace.unblock.family.homesHint': "Для домов, до которых вы добираетесь через точку встречи. Программа спросит серверы из кода, и они узнают адрес этой сети.",
+    'workspace.unblock.family.homesWhich': "Какой дом",
+    'workspace.unblock.family.why': "Узнать причину",
+    'workspace.unblock.family.whyReady': "Дом ждёт у точки встречи, и из этой сети до него можно добраться. Подключитесь ещё раз.",
+    'workspace.unblock.family.whySame': "Дом ждёт у точки встречи, но у него тот же адрес в интернете, что и у этой сети, как будто вы дома. Многие роутеры такое соединение не пропускают. Попробуйте из другой сети, например через мобильный интернет с выключенным Wi-Fi.",
     'workspace.unblock.family.moveHint': "Если адрес общего сервера сменился, хватит одного сообщения для всех. В нём нет ключей, и открыть его смогут только нынешние гости. Его можно отправить в общий чат.",
     'workspace.unblock.family.moveMake': "Создать сообщение с новым адресом",
     'workspace.unblock.family.moveCount': "Гостей, которым подойдёт это сообщение: {guests}. Новое приглашение нужно: {left}.",
@@ -22489,7 +22597,7 @@ const messages = {
     'workspace.unblock.family.onPhoneHint': "Наведите камеру на код. Одно устройство в этой сети Wi-Fi в течение 15 минут увидит гостей, их трафик и лимиты и сможет их изменить. Браузер предупредит о сертификате этого компьютера. Так и должно быть.",
     'workspace.unblock.help.title': "Помочь близкому: поделиться своим интернетом",
     'workspace.unblock.help.hint': "Для тех, у кого сайты открываются свободно. Близкий человек выходит в интернет через этот компьютер, пока он включён.",
-    'workspace.unblock.help.risk': "Всё, что гости делают в интернете, будет выглядеть так, будто это делаете вы. Делитесь только с теми, кому доверяете. Проверьте, что это разрешает провайдер. Приложение откроет порт на роутере.",
+    'workspace.unblock.help.risk': "Всё, что гости делают в интернете, будет выглядеть так, будто это делаете вы. Делитесь только с теми, кому доверяете. Проверьте, что это разрешает провайдер. Приложение откроет порт на роутере, если гости входят не через точку встречи.",
     'workspace.unblock.help.limit': "Трафик в сутки, МБ",
     'workspace.unblock.help.days': "На сколько дней",
     'workspace.unblock.help.guests': "Сколько человек",
@@ -29387,12 +29495,72 @@ function createShieldPage({el, label, state, options, act, work, notice, strange
   const refuse = () => { open('guard'); notice('guard', {key: 'err.shieldOn', tone: 'bad'}); };
   return {home, render, load, level, refuse, another, paired: () => Boolean(pair())};
 }
+// The way in without an open port: the offer of a meeting point, one for the way home and one for sharing.
+// Nothing is asked of any server before the person has pressed the button of this box.
+function createMeetingBox({box, action, label, node, button, write, task, run, ready, titled = true}) {
+  const text = (key, values) => label('meeting.' + key, values);
+  const say = (tag, cls, key) => {
+    const item = node(tag, cls, text(key));
+    item.dataset.i18n = 'workspace.unblock.meeting.' + key;     // The page translates it again with everything else.
+    return item;
+  };
+  const field = (key, type) => {
+    const line = node('label'), input = node('input');
+    Object.assign(input, {type, dir: 'ltr', maxLength: 256, spellcheck: false, autocomplete: 'off'});
+    input.setAttribute('autocapitalize', 'off');
+    line.append(say('span', '', key), input);
+    return [line, input];
+  };
+  const [placeLine, place] = field('address', 'text'), [keyLine, key] = field('token', 'password');
+  const facts = node('ul'), own = node('details'), fieldLines = node('div', 'ob-lines'), said = node('p'), actions = node('div', 'ob-actions');
+  facts.append(...['sees', 'public', 'needs'].map(name => say('li', '', name)));
+  own.dataset.toolExclude = '';
+  fieldLines.append(placeLine, keyLine, say('p', 'hint', 'ownHint'));
+  own.append(say('summary', '', 'own'), fieldLines);
+  said.setAttribute('role', 'status');
+  const check = button('meeting.check', () => run(async () => {
+    found = null;
+    draw();
+    found = await task(action, fields());
+    draw();
+    if (found.state === 'ready') await ready?.(found);
+  }), 'button primary');
+  check.dataset.i18n = 'workspace.unblock.meeting.check';
+  actions.append(check);
+  if (titled) box.append(say('strong', '', 'title'));       // A part that folds has it in its first line already.
+  box.append(say('p', 'hint', 'how'), facts, own, actions, say('p', 'hint', 'checkHint'), said);
+  let found = null;
+
+  const fields = () => ({address: place.value.trim(), token: key.value.trim()});
+  const words = state => state === 'ready' ? text(found.only_ipv6 ? 's.ipv6' : 's.ready') :
+    label('err.' + state.replace(/_(.)/g, (_, letter) => letter.toUpperCase()));
+  function draw() {
+    write(said, found ? words(found.state) : '');
+    said.hidden = !found;
+  }
+  // Another meeting point is another question.
+  for (const input of [place, key]) input.addEventListener('input', () => { found = null; draw(); });
+  draw();
+  return {
+    draw, fields,
+    get usable() { return found?.state === 'ready'; },
+    forget() { found = null; key.value = ''; draw(); },
+    /** The own meeting point of the last time. Its token stays with the service, an empty field means the same one. */
+    fill(saved) {
+      if (saved?.own && !place.value) {
+        place.value = saved.own;
+        own.open = true;
+      }
+    }
+  };
+}
 // Links, pairing codes and confirmations live only in this window.
 function createFamilyPage({el, label, node, button, picture, nameOf, named, nodes, tools, task, work,
                            notice, copy, saveFile, openSection, day}) {
   const part = id => el('family-' + id), panel = el('family'), source = part('source');
   el('ways').querySelector('[data-ob-open="phone"]').after(part('open'));
   el('help').before(panel);
+  el('help-review').after(el('help-met'), el('help-meeting'));     // The review stays right below the button that opens it.
   const text = (key, values) => label('family.' + key, values);
   const clear = box => { box.replaceChildren(); box.hidden = true; };
   const show = (box, ...items) => { box.replaceChildren(...items); box.hidden = false; };
@@ -29554,6 +29722,63 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
       if (made.limits) showLimits(made);
     });
   });
+  // Sharing without an open port. The form above stays the same, only its next review is about the meeting point.
+  const meeting = createMeetingBox({box: el('help-meeting-box'), action: 'sharing.meeting', label, node, button,
+    write: (item, value) => { if (item.textContent !== value) item.textContent = value; }, task, run: fn => work('help', fn), ready: showWay, titled: false});
+  async function showWay() {
+    const way = await task('sharing.way');
+    meeting.fill(way);
+    el('help-form').dispatchEvent(new Event('input'));      // A review of the other way is out of date.
+    el('help-meeting-next').textContent = way.next ? label('meeting.next', {host: way.next.host}) : '';
+    el('help-meeting-back').hidden = !way.next;
+  }
+  el('help-meeting').addEventListener('toggle', () => {
+    if (el('help-meeting').open) work('help', showWay);
+    else meeting.forget();
+  });
+  el('help-meeting-back').addEventListener('click', () => work('help', async () => {
+    await task('sharing.router');
+    meeting.forget();
+    await showWay();
+  }));
+  function renderWay() {
+    const {running, meeting: point, hidden} = tools().sharing || {};
+    const lines = !running ? [] : [point && label('homeexit.' + (point.silent ? 'meetingSilent' : 'meetingOn'), {host: point.host}),
+      hidden && label('help.addressOpen')].filter(Boolean);
+    el('help-meeting').hidden = Boolean(running);
+    el('help-met').hidden = !lines.length;
+    if (el('help-met').textContent !== lines.join(' ')) el('help-met').textContent = lines.join(' ');
+    part('move').hidden = Boolean(point);       // The address is not in such a link, so there is nothing to tell.
+    part('move-hint').hidden = Boolean(point);
+  }
+
+  // The other side: a home that is saved here and does not answer.
+  let homes = [], homesDrawn = '';
+  const readHomes = () => task('family.homes').then(found => { homes = found.homes || []; renderHomes(); }, () => {});
+  function renderHomes() {
+    const rows = nodes().filter(row => homes.includes(row.id)).map(row => [row.id, nameOf(row)]);
+    part('homes').hidden = !rows.length;
+    const signature = JSON.stringify([lang, rows]), select = part('home'), current = select.value;
+    if (signature === homesDrawn) return;
+    homesDrawn = signature;
+    select.replaceChildren(...rows.map(([id, name]) => new Option(name, id)));
+    if (rows.some(row => row[0] === current)) select.value = current;
+    clear(part('because'));
+  }
+  part('home').addEventListener('change', () => clear(part('because')));
+  submit('why', () => {
+    const id = part('home').value;
+    clear(part('because'));
+    if (!id) return;
+    run(async () => {
+      const {state} = await task('family.why', {id});
+      if (!panel.open || part('home').value !== id) return;
+      part('because').textContent = ['ready', 'same_address'].includes(state) ? text(state === 'ready' ? 'whyReady' : 'whySame') :
+        label('err.' + state.replace(/_(.)/g, (_, letter) => letter.toUpperCase()));
+      part('because').hidden = false;
+    });
+  });
+
   submit('limits', () => {
     const selected = guest();
     if (!selected || !window.confirm(text('confirmLimits', {name: named(selected.name)}))) return;
@@ -29658,8 +29883,12 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     closeMembers();
   });
   panel.addEventListener('toggle', () => {
-    if (panel.open) return render();
+    if (panel.open) {
+      render();
+      return readHomes();
+    }
     closeLan();
+    clear(part('because'));
     closeMembers();
     forget();
     cancel();
@@ -29668,6 +29897,7 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     notice('family');
   });
   function render() {
+    renderWay();
     if (!panel.open) return;
     const guests = tools().sharing?.list || [];
     const items = [...guests.map(row => ['guest:' + row.id, named(row.name)]),
@@ -29685,6 +29915,7 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     }
     part('make').disabled = !source.value;
     if (part('send-empty')) part('send-empty').hidden = items.length > 0;
+    renderHomes();
     part('outdated').hidden = !guest()?.outdated;
     if (guest()?.outdated && !part('output').hidden) forget();
     part('guests').hidden = !guests.length;
@@ -29716,7 +29947,10 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
   const click = (id, run) => part(id).addEventListener('click', run);
   // The switch itself found out what the check would have said, so the check explains it.
   const closed = new Set(['carrier_nat', 'port_map_failed', 'no_public_address']);
-  let found = null, saved = null, confirm = '', code = null, codeLang = '', codeFresh = false, drawn = '', listed = '', noted = '', wasOn = false;
+  const meeting = createMeetingBox({box: part('meeting'), action: 'homeexit.meeting', label, node, button, write, task,
+    run: run => work('homeexit', run), ready: () => { forgetReview(); drawVerdict(); }});
+  let found = null, saved = null, confirm = '', code = null, codeLang = '', codeFresh = false, drawn = '', listed = '', noted = '', wasOn = false,
+    asked = false, questioned = '';
 
   function forgetReview() {
     confirm = '';
@@ -29734,7 +29968,7 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
     codeLang = lang;
     codeFresh = fresh;
     part('code').replaceChildren(...[node('strong', '', made.name), made.qr_svg && picture(made.qr_svg, label('family.qr')),
-      node('p', 'hint', text('codeHow'))].filter(Boolean));
+      node('p', 'hint', text(/^hysteria2\+realm:/.test(made.link || '') ? 'codeMet' : 'codeHow'))].filter(Boolean));
     const actions = node('div', 'ob-actions');
     actions.append(button('help.copy', () => copy('homeexit', made.invite)), button('phone.hide', hideCode));
     part('code').append(actions);
@@ -29742,19 +29976,25 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
     if (scroll) part('code').scrollIntoView({block: 'nearest'});
   }
 
+  /** A port can still be opened by hand there, on both of them. */
+  const twoRouters = why => why === 'private' || why === 'behind';
   /** What to do about the answer of the check, the most promising first. */
   function advice({state, why, port, computer, address}) {
     if (['ready', 'vpn', 'offline'].includes(state)) return [];
-    if (state === 'by_hand') return [text('do.upnp'), port && computer && text('do.forward', {port, computer}), address && text('do.compare', {address}), text('do.other')].filter(Boolean);
-    if (why === 'private') return [text('do.bridge'), port && computer && text('do.forward', {port, computer}), text('do.other')].filter(Boolean);
-    return [text('do.provider'), text('do.other')];
+    if (state === 'by_hand') return [text('do.meet'), text('do.upnp'), port && computer && text('do.forward', {port, computer}), address && text('do.compare', {address}), text('do.other')].filter(Boolean);
+    if (twoRouters(why)) return [text('do.meet'), text(why === 'private' ? 'do.bridge' : 'do.behind'), port && computer && text('do.forward', {port, computer}), text('do.other')].filter(Boolean);
+    return [text('do.meet'), text('do.provider'), text('do.other')];
   }
-  const byHand = () => found?.state === 'by_hand' || found?.why === 'private' || Boolean(saved?.forwarded);
+  const byHand = () => !meeting.usable && (found?.state === 'by_hand' || twoRouters(found?.why) || Boolean(saved?.forwarded));
+  /** The port comes first: this is offered when it cannot be opened, and it stays for a home that has gone this way before. */
+  const offered = () => found ? ['by_hand', 'ipv6', 'no'].includes(found.state) : Boolean(saved?.meeting?.on);
+  /** Whether the review is about the meeting point: the person has checked it, or has used it the last time. */
+  const met = () => offered() && (meeting.usable || !found && Boolean(saved?.meeting?.on));
   function drawVerdict() {
-    const signature = lang + JSON.stringify([found, saved]);
+    const signature = lang + JSON.stringify([found, saved, meeting.usable]);
     if (signature === drawn) return;
     drawn = signature;
-    const box = part('verdict'), known = saved?.devices || [], usable = found && (['ready', 'by_hand', 'ipv6'].includes(found.state) || found.why === 'private');
+    const box = part('verdict'), known = saved?.devices || [], usable = found && (['ready', 'by_hand', 'ipv6'].includes(found.state) || twoRouters(found.why));
     box.hidden = !found;
     if (found) {
       const rows = node('ul');
@@ -29766,14 +30006,19 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
         box.append(actions);
       }
     }
-    part('form').hidden = found ? !usable : !known.length;
+    part('meeting').hidden = !offered();
+    meeting.draw();
+    part('form').hidden = found ? !usable && !met() : !known.length;
+    part('host-box').hidden = met();
     part('name-box').hidden = known.length > 0;
     part('name').required = !known.length;
     part('known').hidden = !known.length;
-    write(part('known'), known.length ? text('devices', {names: known.join(', ')}) : '');
+    // A code is for one of the two ways. After a change of the way every device needs the other one.
+    write(part('known'), !known.length ? '' : met() === Boolean(saved?.meeting?.on) ? text('devices', {names: known.join(', ')}) :
+      known.join(', ') + ': ' + label('help.outdated'));
     part('myself-box').hidden = !byHand();
     // Without this the switch would only fail: the router has just said that it does not open the port.
-    part('myself').required = (found?.state === 'by_hand' || found?.state === 'no' && found.why === 'private') && !found.ipv6;
+    part('myself').required = !met() && (found?.state === 'by_hand' || found?.state === 'no' && twoRouters(found.why)) && !found.ipv6;
   }
   const check = async () => {
     found = await task('homeexit.check');
@@ -29782,37 +30027,76 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
 
   click('check', () => {
     forgetReview();
+    meeting.forget();
     return work('homeexit', check);
   });
   submit('form', () => {
     forgetReview();
     return work('homeexit', async () => {
       const shown = await task('homeexit.preview', {name: part('name').value.trim() || label('devices.aPhone'), title: text('place'),
-        forwarded: byHand() && part('myself').checked, autostart: part('auto').checked, host: part('host').value.trim()});
+        forwarded: byHand() && part('myself').checked, autostart: part('auto').checked, host: met() ? '' : part('host').value.trim(),
+        ...(met() && {meeting: true, ...meeting.fields()})});
       confirm = shown.confirm;
-      write(part('ports'), [shown.computer.length && label('help.computer', {ports: '\u2066' + shown.computer.join(', ') + '\u2069'}),
+      asked = Boolean(shown.open);
+      drawOpen(part('open'), shown.meeting || '');
+      part('open').hidden = !asked;
+      part('start').dataset.i18n = 'workspace.unblock.' + (asked ? 'homeexit.openAnyway' : 'turnOn');
+      write(part('start'), asked ? text('openAnyway') : label('turnOn'));
+      part('leave').hidden = !asked;
+      write(part('ports'), shown.meeting ? text('meetingPorts', {ports: '\u2066' + shown.computer.join(', ') + '\u2069'}) : [shown.computer.length && label('help.computer', {ports: '\u2066' + shown.computer.join(', ') + '\u2069'}),
         shown.router.length && label('help.router', {ports: '\u2066' + shown.router.join(', ') + '\u2069'})].filter(Boolean).join(' '));
       part('review').hidden = false;
       part('start').focus({preventScroll: true});
+      part('review').scrollIntoView({block: 'nearest'});
     });
   });
   part('form').addEventListener('input', forgetReview);
+  click('leave', forgetReview);
+  /** Who will see the address of the home, for somebody who has chosen to hide it. */
+  function drawOpen(box, host) {
+    const rows = node('ul');
+    rows.append(...[text('openDevices'), text('openSites'), host ? text('openMeeting', {host}) : text('openStun')].map(line => node('li', '', line)));
+    box.replaceChildren(node('p', '', text('openAsk')), rows, node('p', '', text('openRest')));
+  }
+  /** The same choice after the fact: the wish came later, or the computer has started again. */
+  function drawQuestion(home) {
+    const waits = !home.running && home.waiting && saved?.asks, kind = home.running && home.asks ? 'openLater' : waits ? 'openWaits' : '';
+    const words = [kind, kind === 'openLater' && home.closes && 'openCloses'].filter(Boolean);
+    if (questioned === lang + words) return;
+    questioned = lang + words;
+    part('question').hidden = !kind;
+    if (!kind) return part('question').replaceChildren();
+    const actions = node('div', 'ob-actions');
+    actions.append(button(waits ? 'homeexit.openAnyway' : 'homeexit.leaveOpen', () => work('homeexit', async () => {
+      await task('homeexit.answer', {open: true});
+      await remember();
+    })), button(waits ? 'homeexit.leaveClosed' : 'turnOff', turnOff));
+    part('question').replaceChildren(node('p', '', words.map(key => text(key)).join(' ')), actions);
+  }
   click('start', () => work('homeexit', async () => {
     const offer = confirm;
     forgetReview();
     try {
-      const reply = await task('homeexit.start', {confirm: offer});
+      const reply = await task('homeexit.start', {confirm: offer, ...(asked && {agree: true})});
       if (reply.code) showCode(reply.code);
     } catch (error) {
-      if (closed.has(error.code)) await check();
+      if (closed.has(error.code)) {
+        await check();
+        // Some routers promise a port and only then turn out to have no public address. The check alone would say "ready" again.
+        if (found.state === 'ready') {
+          found = {...found, ...(error.code === 'carrier_nat' ? {state: 'no', why: 'behind'} : {state: 'by_hand', why: null})};
+          drawVerdict();
+        }
+      }
       throw error;
     }
   }));
-  click('stop', () => work('homeexit', async () => {
+  const turnOff = () => work('homeexit', async () => {
     hideCode();
     await task('homeexit.stop');
     await remember();
-  }));
+  });
+  click('stop', turnOff);
   submit('add', () => work('homeexit', async () => {
     const name = part('more').value.trim();
     if (!name) return;
@@ -29826,7 +30110,9 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
     part('auto').checked = saved.autostart;
     part('myself').checked = saved.forwarded;
     part('host').value = saved.host || '';
+    meeting.fill(saved.meeting);
     drawVerdict();
+    render();
   }
   panel.addEventListener('toggle', () => {
     if (panel.open) {
@@ -29837,6 +30123,7 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
     hideCode();
     forgetReview();
     found = null;
+    meeting.forget();
     drawVerdict();
     notice('homeexit');
   });
@@ -29849,7 +30136,8 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
       const line = node('li', 'ob-guest'), name = node('strong', 'ob-name', device.name);
       const show = button('phone.show', () => work('homeexit', async () => showCode(await task('homeexit.code', {device: device.id}))), 'button light compact');
       const remove = button('devices.remove', () => {
-        if (!window.confirm(text('confirmRemove', {name: device.name}))) return;
+        const last = [text('confirmRemove', {name: device.name}), tools().homeexit?.meeting && text(devices.length > 1 ? 'removeMet' : 'removeLast')];
+        if (!window.confirm(last.filter(Boolean).join(' '))) return;
         return work('homeexit', async () => {
           await task('homeexit.remove', {device: device.id});
           if (code?.device === device.id) hideCode();
@@ -29870,8 +30158,11 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
     part('setup').hidden = on || home.waiting === true;
     part('live').hidden = !part('setup').hidden;
     part('add').hidden = !on;
-    write(part('now'), on ? home.phase === 'running' ? text('on', {count: home.online || 0}) : text('restoring') : home.waiting ? text('waiting') : '');
-    const notes = !on ? [] : [home.vpn && text('vpnOn'), home.only_ipv6 && text('s.ipv6'), text(home.away ? 'away' : 'notAway')].filter(Boolean);
+    write(part('now'), on ? home.phase === 'running' ? text('on', {count: home.online || 0}) : text('restoring') : home.waiting && !saved?.asks ? text('waiting') : '');
+    const point = home.meeting, notes = !on ? [] : [home.vpn && text('vpnOn'),
+      point && text(point.silent ? 'meetingSilent' : 'meetingOn', {host: point.host}), home.only_ipv6 && text('s.ipv6'),
+      text(home.away ? 'away' : 'notAway'), point && !home.away && text('notMet'), home.hidden && !home.asks && text('openKnown')].filter(Boolean);
+    drawQuestion(home);
     if (noted !== notes.join('\n')) {
       noted = notes.join('\n');
       part('notes').replaceChildren(...notes.map(line => node('p', 'hint', line)));
@@ -35586,6 +35877,7 @@ const HELP_TREE = {
 {"id": "entry", "name": "#own-entry-server", "guide": "own-entry-server", "at": "#ob-entry > summary", "keys": "~entry.c.network_not_checked ~entry.c.entry_not_needed ~entry.c.whitelist_off ~entry.c.network_unclear ~entry.c.exit_needed ~entry.c.owner_identified ~entry.c.choose_hosting ~entry.c.address_not_checked ~entry.c.whitelist_off_now ~entry.c.server_silent ~entry.c.greeting_lost ~entry.c.address_silent ~entry.c.entry_blocked ~entry.c.compare_fingerprint ~entry.c.review_needed ~entry.c.review_changes ~entry.c.chain_not_checked ~entry.c.check_from_limited_network ~entry.c.entry_passes ~entry.c.chain_works ~entry.c.entry_down ~entry.c.name_rejected ~entry.c.waiting_for_phone ~entry.c.address_unsure ~entry.c.exit_down ~entry.w.clock_skew ~entry.w.firewall_failed ~entry.w.exit_not_verified"},
 {"id": "new-address", "name": "alltools.changeip.title", "guide": "own-server", "tool": "changeip", "keys": "~err.link ~err.linkHttp ~err.modemReach ~err.modemLogin ~err.modemKind ~err.modemLost ~err.modemOnly ~err.cloudToken ~err.keychain ~err.cloudServer ~err.cloudAddress ~err.cloudLimit ~err.cloudBusy ~err.cloudFailed ~renew.unchanged ~renew.unverified ~renew.refused ~renew.unreachable"},
 {"id": "share", "name": "alltools.share.title", "guide": "help-relatives", "tool": "share", "keys": "~err.carrierNat ~err.port ~help.outdated ~help.full"},
+{"id": "homeexit", "name": "alltools.homeexit.title", "guide": "home-exit", "tool": "homeexit", "keys": "~err.meetingRandom ~err.meetingUdp ~err.meetingSilent ~err.meetingDenied ~err.meetingFull ~err.meetingTaken ~err.invalidMeeting ~err.homeAway ~ev.doorOpen ~help.addressOpen"},
 {"id": "devices", "name": "alltools.devices.title", "guide": "tv-console-router", "tool": "devices", "keys": "~err.manyDevices ~err.deviceGone ~err.wifiNone ~devices.noServer ~devices.noWireguard ~devices.masked ~devices.w.over ~tvinstall.refused ~tvinstall.unsafe ~tvinstall.unknown ~apple.failed ~apple.shield ~apple.ended ~apple.cancelFailed ~winhot.admin ~winhot.adapter ~winhot.busy ~winhot.failed"},
 {"id": "cable", "name": "~cable.title", "guide": "phone-android", "tool": "phone", "keys": "~cable.err.incompatible_update ~cable.err.insufficient_storage ~cable.err.downgrade_refused ~cable.err.device_policy_refused ~cable.err.installation_cancelled ~cable.err.android_verification_failed ~cable.err.invalid_apk ~cable.err.android_install_refused ~cable.err.installation_unconfirmed ~cable.err.device_changed ~cable.err.device_offline ~cable.err.primary_user_required ~cable.err.unsupported_abi ~cable.err.unsupported_adb ~cable.err.adb_server_version_mismatch ~cable.err.adb_server_required ~cable.err.adb_command_failed ~cable.err.android_tools_changed ~cable.err.package_state_unavailable ~cable.err.retained_package_or_state_changed ~cable.err.signer_mismatch ~cable.err.apk_signature_failed ~cable.err.altered ~cable.err.unverified ~cable.err.mirrors_failed ~cable.err.tool_timeout ~cable.err.confirm_expired ~cable.err.cancelled ~cable.err.fallback ~cable.state.no_adb ~cable.state.android_too_old"},
 {"id": "files", "name": "~receive.title", "guide": "without-internet", "tool": "handoff", "keys": "~tripkit.err.invalidCountry ~tripkit.err.noServers ~err.component ~err.mirrors ~err.badFile ~err.noFile ~err.upload ~err.notInFile ~err.wrongPassword ~err.needPassword ~err.nothingToShare ~err.bigCodes ~err.diskFull ~err.storage ~err.folder ~err.noDialog ~err.browserMissing ~undo.f.port_map_failed ~undo.f.session_busy ~undo.f.other error.fileNotReady error.fileTooLarge error.storage error.logHidden"},
