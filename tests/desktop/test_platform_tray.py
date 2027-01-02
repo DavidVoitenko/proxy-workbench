@@ -224,6 +224,23 @@ class ProtocolTests(TrayTestCase):
         self.assertTrue(status['reason'])
         self.assertIn('platform_tray.lost', [entry['event'] for entry in desktop.read_journal(self.layout)])
 
+    def test_the_menu_follows_a_connection_on_its_way_more_often(self):
+        state, asked = dict(phase='checking'), []
+
+        def answer(request):
+            asked.append(time.monotonic())
+            return dict(host_status(), open_internet=dict(state))
+        self.instance.handler = answer
+        tray = self.make(FakeBackend(), self.instance.address, self.instance.server.token, poll_s=60)
+        with mock.patch.object(pt, 'BUSY_POLL_S', .05):
+            tray.start(wait_s=5)
+            self.assertTrue(wait_for(lambda: len(asked) > 5))
+            state.update(phase='connected')
+            self.assertTrue(wait_for(lambda: tray.last_status['open_internet']['phase'] == 'connected'))
+            count = len(asked)
+            time.sleep(.4)
+            self.assertLessEqual(len(asked) - count, 1, 'a quiet connection is asked about in the usual time')
+
     def test_wrong_token_is_not_treated_as_a_working_tray(self):
         backend = FakeBackend()
         tray = self.make(backend, self.instance.address, 'wrong-token')

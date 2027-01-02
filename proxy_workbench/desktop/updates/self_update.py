@@ -727,7 +727,7 @@ def connection_port(app):
                 or service.marks.get('system_proxy')):
             raise Problem('offline')
         return None
-    if view['phase'] != 'connected' or not view['port']:
+    if view['phase'] not in ('connected', 'paused') or not view['port']:
         raise Problem('offline')
     return view['port']
 

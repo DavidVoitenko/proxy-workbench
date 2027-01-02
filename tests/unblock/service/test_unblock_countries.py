@@ -15,7 +15,7 @@ from proxy_workbench.unblock.service import (
 from proxy_workbench.unblock.nodes.links import parse_link
 from proxy_workbench.unblock.nodes.model import Node, UnblockError
 from tests.unblock.service import test_unblock_auto as auto
-from tests.unblock.service.test_unblock_service import Case, link, until
+from tests.unblock.service.test_unblock_service import Case, Session, link, until
 
 
 class Countries(Case):
@@ -67,6 +67,23 @@ class Countries(Case):
         self.ok('save_options', country='')
         self.assertEqual(len(self.service.usable(True)), 4)
         self.assertEqual(self.act('save_options', country='Germany')['code'], 'invalid_country')
+
+    def test_another_country_leaves_the_server_that_was_picked_by_hand(self):
+        Session.alive = {'Germany', 'Netherlands'}
+        self.connect('Germany', 'Netherlands')
+        current = lambda: (self.view()['current'] or {}).get('name')        # noqa: E731
+        for way in ('start', 'save_options'):
+            with self.subTest(way=way):
+                self.ok('select', id=self.ident('Germany'))
+                until(lambda: current() == 'Germany')
+                self.ok(way, country='NL')
+                self.ok('start')
+                until(lambda: current() == 'Netherlands')
+                self.ok('select', id=self.ident('Netherlands'))
+                self.ok('start', country='NL')
+                self.assertEqual(self.view()['selected'], self.ident('Netherlands'), 'the same country changes nothing')
+                self.ok('start', country='')
+                until(lambda: self.view()['phase'] == 'connected' and self.view()['selected'] is None)
 
     def test_another_country_is_another_address(self):
         options = self.service.options()

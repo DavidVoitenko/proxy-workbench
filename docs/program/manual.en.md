@@ -233,6 +233,8 @@ If the [first launch after an update](../development/update-preflight.md#first-l
 
 [The same with every step explained](../start/connect.md) · [Not sure where to begin?](../start/choose.md)
 
+Does a bank or a shop refuse VPN? Press **Pause** and choose 5, 15 or 60 minutes: sites see your address, and then the VPN [comes back by itself](../start/connect.md#pause). The [icon next to the clock](../start/connect.md#clock-icon) shows the VPN without an open page: it has the pause, the country and the previous server. On Windows and Linux the app offers it after you connect.
+
 You have closed the program, and the tab is still there? It says so and [comes back by itself](everyday-help.md#closed) when you open Proxy Workbench again. You do not remember what you have switched? Open **All ways and settings → [What you have changed](everyday-help.md#changed)** and go back to the usual settings.
 
 In Internet, choose **Simple view** for one large button and safety messages. **Full view** brings the other controls back.

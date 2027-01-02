@@ -229,6 +229,7 @@ class Strange:
         """Whether something is connected, is being connected, or keeps the internet closed."""
         service, connection = self._service, self._service.connection
         return bool(connection.session is not None or connection.starting or connection.stopping or service.auto.active
+                    or service.pause.active
                     or service.auto.hoping or service.returning is not None or service.coming or service.restoring)
 
     async def _decide(self, now):

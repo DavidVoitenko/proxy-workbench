@@ -27019,7 +27019,14 @@ html[data-theme="light"] #page-unblock #ob-game .ob-facts dd[data-tone="bad"] { 
 /* What the VPN is for, and a test call */
 /* A TV or a console goes online through this computer */
 /* A kit from a USB stick: is it real, fresh and for these systems */
-/* Pause, the server from before and the icon next to the clock */
+/* The small round buttons of the first page stand in one row: the server from before, the pause, the speed. */
+.ob-pills { display: flex; flex-wrap: wrap; gap: 10px 12px; }
+.ob-pills:not(:has(> :not([hidden]))) { display: none; }
+#page-unblock .ob-hero-text > #ob-silent { width: 100%; }
+@media (width < 768px) {
+  .ob-hero-text > .ob-pills { width: 100%; justify-content: center; margin-bottom: 14px; }
+  .ob-hero-text > #ob-silent { justify-self: stretch; margin-bottom: 14px; text-align: start; }
+}
 /* What differs from the usual settings */
 #page-unblock .ob-usual-list li { align-items: start; padding: 14px 0; }
 #page-unblock .ob-usual-list :is(b, small) { display: block; }
@@ -31095,7 +31102,6 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   .ob-check-facts > div { font-size: 15.5px; }
 }
 @media (width < 768px) {
-  .ob-hero-text > .ob-check-open { justify-self: center; align-self: center; margin-bottom: 14px; }
   #page-unblock .ob-check-text { flex-direction: column; align-items: flex-start; gap: 1px; }
   #page-unblock .ob-check-open small { padding: 0; border: 0; font-size: 14.5px; }
 }

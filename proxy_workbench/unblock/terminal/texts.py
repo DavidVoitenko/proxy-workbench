@@ -361,6 +361,7 @@ PHASES = {
     'reconnecting': ('Связь прервалась, подбираем другой ключ…', 'Connection lost, looking for another key…'),
     'blocked': ('Ни один ключ не отвечает. Интернет приостановлен, как вы просили.',
                 'No key answers. The internet is paused, as you asked.'),
+    'paused': ('Пауза. Сайты видят ваш адрес, VPN включится сам.', 'Paused. Sites can see your address, the VPN comes back by itself.'),
 }
 
 FINDINGS = {
