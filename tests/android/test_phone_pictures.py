@@ -36,7 +36,9 @@ class PhonePictures(unittest.TestCase):
         invented = (PHONE / 'tests/pictures/Invented.java').read_text(encoding='utf-8')
         self.assertIn('ADDRESS = "192.0.2.30"', invented)          # RFC 5737, for documentation
         self.assertIn('".example.net"', invented)                  # RFC 2606
-        self.assertIn('airplane-mode', (PHONE / 'tests/pictures/take.py').read_text(encoding='utf-8'))
+        take = (PHONE / 'tests/pictures/take.py').read_text(encoding='utf-8')
+        self.assertIn('"iptables", "ip6tables"', take)             # not one packet leaves the phone
+        self.assertLess(take.index('"REJECT"'), take.index('"install"'))
         self.assertIn('FLAG_TEST_ONLY', SHOW)
         self.assertNotIn('Show.java', (PHONE / 'build.sh').read_text(encoding='utf-8'))
 

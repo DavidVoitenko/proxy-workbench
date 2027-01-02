@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Take the pictures of the phone app in every language, on an emulator without a network.
+"""Take the pictures of the phone app in every language, on an emulator that cannot send anything.
 
     take.py build APK WORK              pair the x86_64 package of `build.sh --test-only` with Show.java, which puts it into its states
     take.py shoot WORK SERIAL OUT [CODE ...]    write OUT/<language of the website>/<state>.png, all languages when none is named
@@ -69,20 +69,29 @@ def shoot(work, serial, folder, codes):
         return adb("shell", *args, check=check, timeout=timeout)
 
     require("1" in (shell("getprop", "ro.boot.qemu"), shell("getprop", "ro.kernel.qemu")), "Only a disposable emulator")
-    # Nothing in these pictures comes from a network, and no server of anybody is asked while they are taken.
-    shell("cmd", "connectivity", "airplane-mode", "enable")
+    # Nothing in these pictures comes from a network, and no server of anybody is asked while they are taken. The phone sees its
+    # Wi-Fi, or every page would say that there is no internet, and not one packet leaves it. adb does not use this road.
+    adb("root")
+    adb("wait-for-device")
+    time.sleep(3)
+    for table in ("iptables", "ip6tables"):
+        rule = ("OUTPUT", "!", "-o", "lo", "-j", "REJECT")
+        shell(table, "-I", *rule)
+        shell(table, "-C", *rule)
     shell("wm", "size", f"{SIZE[0]}x{SIZE[1]}")
     shell("wm", "density", DENSITY)
     shell("cmd", "uimode", "night", "yes")
     shell("cmd", "overlay", "enable", "com.android.internal.systemui.navbar.gestural", check=False)
     shell("settings", "put", "global", "sysui_demo_allowed", "1")
+    shell("settings", "put", "system", "time_12_24", "24")
+    # Only the clock and the battery stay in the bar of the system: it has signs for an emulator that no phone shows.
+    shell("settings", "put", "secure", "icon_blacklist", "wifi,mobile,airplane,ethernet,vpn,volume,bluetooth,alarm_clock,rotate,cast,hotspot,location,zen,data_saver")
     for name, path in ((APP, "app.apk"), (RUNNER, "runner.apk")):
         shell("pm", "uninstall", name, check=False)
         require("Success" in adb("install", "-t", "-g", work / path, timeout=240), f"{name} was not installed")
     time.sleep(5)
     for line in (("enter",), ("clock", "-e", "hhmm", "1200"), ("battery", "-e", "level", "100", "-e", "plugged", "false"),
-                 ("network", "-e", "airplane", "hide", "-e", "mobile", "hide", "-e", "wifi", "show", "-e", "level", "4", "-e", "fully", "true"),
-                 ("notifications", "-e", "visible", "false"), ("status", "-e", "volume", "hide", "-e", "bluetooth", "hide", "-e", "alarm", "hide")):
+                 ("network", "-e", "airplane", "hide", "-e", "mobile", "hide", "-e", "wifi", "hide"), ("notifications", "-e", "visible", "false")):
         shell(*DEMO, *line)
     place = f"/sdcard/Android/data/{APP}/files/pictures"
     failed = []

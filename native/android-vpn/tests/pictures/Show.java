@@ -35,7 +35,7 @@ import org.proxyworkbench.vpn.state.Progress;
 /**
  * Takes the pictures of the website and of README inside the real app, in one language.
  *
- * The phone has no network. What a connection would have told the pages is put into the same fields by hand, see Invented. So
+ * Nothing leaves the phone. What a connection would have told the pages is put into the same fields by hand, see Invented. So
  * the pictures are the same each time, no server of anybody is asked, and nobody's address is ever in a picture. Only the test
  * package lets this in, see take.py.
  *
@@ -125,10 +125,10 @@ public final class Show extends Instrumentation {
         today(app.getWindow().getDecorView());
     }
 
-    /** "Today 0 MB" is true here and looks like a fault beside a speed. */
+    /** "Today: quiet" is true here and looks like a fault beside a speed. */
     private static boolean today(View view) {
-        String word = Lang.t("ui_today");
-        if (view instanceof TextView && ((TextView) view).getText().toString().startsWith(word + " ")) {
+        String word = Lang.t("ui_today"), text = view instanceof TextView ? ((TextView) view).getText().toString() : "";
+        if (text.contains(word) && text.indexOf('\u00B7') > 0) {
             ((TextView) view).setText(word + " \u00B7 " + Lang.size(412L << 20));
             return true;
         }
@@ -136,8 +136,15 @@ public final class Show extends Instrumentation {
         return false;
     }
 
+    /** The bar that shows how far a page is scrolled fades away on a phone, and stays where nothing may move. */
+    private static void still(View view) {
+        view.setVerticalScrollBarEnabled(false);
+        if (view instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) view).getChildCount(); i++) still(((ViewGroup) view).getChildAt(i));
+    }
+
     private void take(String name) throws Exception {
         waitForIdleSync();
+        main(() -> still(app.getWindow().getDecorView()));
         SystemClock.sleep(450);
         Bitmap seen = null;
         for (int attempt = 0; attempt < 5 && seen == null; attempt++) {
@@ -159,6 +166,7 @@ public final class Show extends Instrumentation {
         // The first page and the question about shared servers have been answered.
         context.getSharedPreferences("screen", Context.MODE_PRIVATE).edit().putBoolean("welcome", true).putBoolean("strangers", true).putString("theme", "dark").commit();
         main(Show::rest);
+        put(Known.class, null, "warmNext", Long.MAX_VALUE); // the lists are not to be read while the pictures are taken
         app = (MainActivity) startActivitySync(new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         main(() -> {
             // Nobody but this test draws the pages anew, and the window may be seen here.
