@@ -28,6 +28,7 @@ STATIC = CHECKSUMS | {
     'proxy_workbench/source-catalog.json', 'proxy_workbench/sources.json', 'proxy_workbench/contributors.json',
     'proxy_workbench/vpn-cores.json', 'proxy_workbench/data/exit-regions.json',
     'proxy_workbench/data/service_sets.json', 'proxy_workbench/data/dns-regions.json',
+    'proxy_workbench/data/whats-new.json',
     'proxy_workbench/tray/app-icon.png', 'proxy_workbench/tray/tray-icon.png', 'proxy_workbench/tray/countries.json',
     'proxy_workbench/unblock/public_sources.json', 'proxy_workbench/unblock/whitelist_data.json',
     'proxy_workbench/unblock/seed_servers.json',
@@ -69,6 +70,7 @@ REQUIRED = {bundle_name(name) for name in STATIC} | {
 ADDED = {
     'proxy_workbench/contributors.json': 'proxy_workbench/web/project_desk.py',
     'proxy_workbench/data/dns-regions.json': 'proxy_workbench/network/dns/system.py',
+    'proxy_workbench/data/whats-new.json': 'proxy_workbench/web/assets.py',
     'proxy_workbench/unblock/public_sources.json': 'proxy_workbench/unblock/nodes/public_nodes.py',
     'proxy_workbench/unblock/whitelist_data.json': 'proxy_workbench/unblock/ways/whitelist.py',
     'proxy_workbench/unblock/seed_servers.json': 'proxy_workbench/unblock/nodes/seed.py',

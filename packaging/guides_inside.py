@@ -114,7 +114,7 @@ IPHONE_DECORATION_RE = re.compile(
 BQ_RE = re.compile(r'^>\s?(.*)$')
 
 # Allowed URL schemes for links.
-ALLOWED_SCHEMES = frozenset({'https', 'http', 'hiddify'})
+ALLOWED_SCHEMES = frozenset({'https', 'http', 'hiddify', 'sing-box'})
 UNSAFE_URL_RE = re.compile(r'[\x00-\x1f\x7f\s"\'<>\\]')
 TAG_LIKE_RE = re.compile(r'</?[A-Za-z!][A-Za-z0-9-]*(?:\s[^<>]*?)?/?>')
 

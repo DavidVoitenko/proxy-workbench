@@ -200,7 +200,7 @@
   function safeHref(raw) {
     if (typeof raw !== 'string' || !raw || UNSAFE_HREF_RE.test(raw)) return '';
     if (raw.startsWith('/guide/') || raw.startsWith('#')) return raw;
-    if (raw.startsWith('https://') || raw.startsWith('http://') || raw.startsWith('hiddify://')) return raw;
+    if (raw.startsWith('https://') || raw.startsWith('http://') || raw.startsWith('hiddify://') || raw.startsWith('sing-box://')) return raw;
     return '';
   }
 

@@ -212,6 +212,40 @@ class GuidesPackTests(unittest.TestCase):
             self.assertNotIn(forbidden, code)
         self.assertIn('textContent', code)
 
+    def test_allowed_app_link_schemes_in_parser_and_reader(self):
+        sample = (
+            '# App links\n\n'
+            '<p class="actions"><a class="button" href="sing-box://import-remote-profile?url=https%3A%2F%2Fexample.com%2Fprofile.json#Workbench">Add</a></p>\n\n'
+            '<p class="actions"><a class="button" href="hiddify://import/https://example.com/fresh.txt">Add</a></p>\n'
+        )
+        parsed = TOOL['parse_markdown'](sample, path='sample.md', strict=True)
+        hrefs = [
+            node['href']
+            for b in parsed['blocks']
+            for node in b.get('in', ())
+            if node.get('t') == 'link' and node.get('ext')
+        ]
+        self.assertEqual(len(hrefs), 2)
+        self.assertTrue(hrefs[0].startswith('sing-box://'))
+        self.assertTrue(hrefs[1].startswith('hiddify://'))
+        for bad in ('javascript:alert(1)', 'data:text/html,hi'):
+            with self.assertRaises(TOOL['ParseError']):
+                TOOL['parse_markdown'](f'# Bad\n\n[x]({bad})\n', path='bad.md', strict=True)
+        code = (UI / 'guide.js').read_text(encoding='utf-8')
+        m = re.search(r'(const UNSAFE_HREF_RE = [^;]+;)', code)
+        fn = re.search(r'(  function safeHref\(raw\) \{.*?\n  \})', code, re.S)
+        self.assertTrue(m and fn)
+        web_support.node_ok(
+            "const assert = require('node:assert/strict');\n"
+            + m.group(1) + '\n' + fn.group(1) + '\n'
+            "assert.equal(safeHref('sing-box://import-remote-profile?url=https%3A%2F%2Fexample.com%2Fp.json#W'), "
+            "'sing-box://import-remote-profile?url=https%3A%2F%2Fexample.com%2Fp.json#W');\n"
+            "assert.equal(safeHref('hiddify://import/https://example.com/f.txt'), "
+            "'hiddify://import/https://example.com/f.txt');\n"
+            "assert.equal(safeHref('javascript:alert(1)'), '');\n"
+            "assert.equal(safeHref('data:text/html,hi'), '');\n"
+        )
+
 
 class GuidesRouteAndHelperTests(unittest.TestCase):
     def setUp(self):
