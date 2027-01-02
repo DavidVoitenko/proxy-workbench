@@ -14,18 +14,39 @@ def say(*text):
         f.write(f'  {os.getpid()} {time.monotonic() - began:.2f} ' + ' '.join(map(str, text)) + '\n')
 
 def child():
+    import threading
     from proxy_workbench.desktop import macos_events as e
-    mode = MODE.read_text().strip()
-    say('start', mode)
-    actions = {name: (lambda *a, name=name: say('EVENT', name, *a)) for name in ('reopen', 'quit', 'link', 'open')}
-    if mode == 'late':
-        time.sleep(3)
-    if mode == 'psnfirst':
-        app, psn = c.CDLL(AS), (c.c_uint32 * 2)(0, 2)
-        say('GetCurrentProcess', app.GetCurrentProcess(psn), list(psn))
-    if mode == 'carbon':
+    mode = MODE.read_text().strip().split()
+    say('start', *mode)
+    if 'claim' in mode:
         say('launched_with', e.launched_with(3))
-    say('listen', bool(e.listen(actions)))
+    services, system = e._libraries()
+    port = services.AEGetRegisteredMachPort()
+    for name in ('reopen', 'quit', 'link', 'open'):
+        action = lambda *a, name=name: say('EVENT', name, *a)
+        handler = e._link(services, action) if name == 'link' else e._answer(action)
+        e._kept.append(handler)
+        services.AEInstallEventHandler(*e.EVENTS[name], handler, None, 0)
+    if 'move' in mode:
+        system.mach_port_move_member.argtypes = [c.c_uint32] * 3
+        say('move_member', hex(system.mach_port_move_member(c.c_uint32.in_dll(system, 'mach_task_self_').value, port, 0)))
+    if 'pump' in mode:
+        carbon = c.CDLL(e._CARBON)
+        carbon.ReceiveNextEvent.argtypes = [c.c_ulong, c.c_void_p, c.c_double, c.c_ubyte, c.c_void_p]
+        carbon.AEProcessEvent.argtypes = [c.c_void_p]
+        kinds, event, end = (c.c_uint32 * 2)(int.from_bytes(b'eppc', 'big'), 1), c.c_void_p(), time.monotonic() + 60
+        while time.monotonic() < end:
+            if not carbon.ReceiveNextEvent(1, kinds, 1.0, 1, c.byref(event)):
+                say('pumped', carbon.AEProcessEvent(event))
+        return
+    def receive():
+        message = c.create_string_buffer(e._SIZE)
+        while True:
+            code = system.mach_msg(message, e._RECEIVE, 0, e._SIZE, port, 0, 0)
+            say('mach_msg', hex(code), 'AEProcessMessage', services.AEProcessMessage(message) if not code else '-')
+            if code not in (0, e._TOO_LARGE):
+                return
+    threading.Thread(target=receive, daemon=True).start()
     time.sleep(60)
 
 def unresponsive():
@@ -37,7 +58,7 @@ def unresponsive():
         found = app.GetProcessForPID(int(pid), psn)
         LOG.open('a').write(f'pid {pid} psn {found} unresponsive {app.CGSEventIsAppUnresponsive(app.CGSMainConnectionID(), psn)}\n')
     info = subprocess.run(['lsappinfo', 'info', 'org.example.probe'], capture_output=True, text=True).stdout
-    LOG.open('a').write(info[:900] + '\n')
+    LOG.open('a').write(info.partition('pid = ')[2][:110] + '\n')
 
 def parent():
     inside = APP / 'Contents'; (inside / 'MacOS').mkdir(parents=True, exist_ok=True)
@@ -50,16 +71,22 @@ def parent():
     subprocess.run(['codesign', '--force', '--sign', '-', str(APP)], check=True)
     subprocess.run([LS, '-f', str(APP)], check=True)
     time.sleep(3)
-    for mode in ('plain', 'late', 'psnfirst', 'carbon'):
+    for mode in ('plain app', 'plain cold', 'claim cold', 'claim move cold', 'claim move app', 'claim move direct', 'plain direct', 'claim pump cold'):
         MODE.write_text(mode)
-        LOG.open('a').write(f'== {mode}: cold\n')
-        subprocess.run(['open', f'pwbprobe://cold-{mode}'], check=False)
+        LOG.open('a').write(f'== {mode}\n')
+        if 'cold' in mode:
+            subprocess.run(['open', 'pwbprobe://cold'], check=False)
+        elif 'app' in mode:
+            subprocess.run(['open', str(APP)], check=False)
+        else:
+            subprocess.Popen([str(inside / 'MacOS' / 'probe')])
         time.sleep(7)
-        LOG.open('a').write(f'== {mode}: warm\n')
-        subprocess.run(['open', f'pwbprobe://warm-{mode}'], check=False)
-        time.sleep(4)
+        LOG.open('a').write('-- a second link\n')
+        subprocess.run(['open', 'pwbprobe://warm'], check=False)
+        time.sleep(5)
+        LOG.open('a').write('-- opened again\n')
         subprocess.run(['open', str(APP)], check=False)
-        time.sleep(12)
+        time.sleep(8)
         unresponsive()
         subprocess.run(['pkill', '-f', 'mac_link_probe.py child']); time.sleep(3)
     print(LOG.read_text())

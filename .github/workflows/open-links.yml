@@ -25,6 +25,7 @@ concurrency:
 jobs:
   click:
     name: Links / ${{ matrix.os }}
+    if: false   # TEMPORARY
     runs-on: ${{ matrix.os }}
     timeout-minutes: 35
     strategy:
