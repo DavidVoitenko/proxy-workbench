@@ -152,6 +152,20 @@ class Better(TestCase):
         self.assertEqual([first_way.family(name) for name in ('example.org', 'a.b.example.org', 'www.shop.co.uk', 'a.example.de')],
                          ['example.org', 'example.org', 'shop.co.uk', 'example.de'])
 
+    def test_hosting_suffixes_are_kept_apart(self):
+        self.assertEqual(
+            [first_way.family(name) for name in (
+                'alice.github.io', 'sub.alice.github.io', 'bob.github.io',
+                'a.pages.dev', 'b.pages.dev', 'sub.a.pages.dev',
+                'bucket1.s3.amazonaws.com', 'bucket2.s3.amazonaws.com', 'dir.bucket1.s3.amazonaws.com',
+            )],
+            [
+                'alice.github.io', 'alice.github.io', 'bob.github.io',
+                'a.pages.dev', 'b.pages.dev', 'a.pages.dev',
+                'bucket1.s3.amazonaws.com', 'bucket2.s3.amazonaws.com', 'bucket1.s3.amazonaws.com',
+            ],
+        )
+
 
 class Service(Case):
     def setUp(self):
@@ -413,6 +427,87 @@ class Service(Case):
         until(lambda: not session.options.first_direct and not session.options.first_login)
         self.assertEqual(self.ok('state')['first_way']['items'], [])
         self.assertFalse(self.act('first_way.keep', site='not a site')['ok'])
+
+    def test_four_names_of_one_site_go_one_way_and_roll_back_together(self):
+        session = self.switch_on()
+        four = ('shop.example', 'www.shop.example', 'api.shop.example', 'cdn.shop.example')
+        # Only the first name is noticeably slower on VPN; the siblings follow the family decision.
+        self.slow('shop.example', way='vpn', seconds=.5)
+        self.pages = {'shop.example': True}
+        until(lambda: session.options.first_direct == ('shop.example',))
+        self.pages = dict.fromkeys(four, True)
+        until(lambda: set(session.options.first_direct) == set(four))
+        self.assertEqual(sorted(session.options.first_direct), sorted(four))
+        for name in four:
+            self.assertEqual(self.way(name)['way'], 'direct')
+        # A fifth name of the same family fails on the direct way -> entire family rolls back to VPN.
+        self.answers['pay.shop.example', 'direct'] = REFUSED
+        self.pages = {'pay.shop.example': True}
+        until(lambda: self.way('pay.shop.example'))
+        until(lambda: session.options.first_direct == ())
+        for name in (*four, 'pay.shop.example'):
+            self.assertEqual(self.way(name)['way'], 'vpn')
+
+    def test_hosting_suffixes_stay_separate_on_failure(self):
+        session = self.switch_on()
+        self.slow('alice.github.io', way='vpn', seconds=.5)
+        self.pages = {'alice.github.io': True}
+        until(lambda: session.options.first_direct == ('alice.github.io',))
+        self.answers['bob.github.io', 'direct'] = REFUSED
+        self.pages = {'bob.github.io': True}
+        until(lambda: self.way('bob.github.io'))
+        # Alice stays direct because bob.github.io is a different hosting tenant.
+        self.assertEqual(self.way('alice.github.io')['way'], 'direct')
+        self.assertEqual(self.way('bob.github.io')['way'], 'vpn')
+        self.assertEqual(session.options.first_direct, ('alice.github.io',))
+
+    def test_family_unifies_and_rolls_back_in_blocked_mode(self):
+        session = self.switch_on(mode='blocked', domains=['listed.example'])
+        self.answers['news.example', 'direct'] = SILENT
+        self.pages = {'news.example': True}
+        until(lambda: session.options.first_vpn == ('news.example',))
+        self.pages = {'news.example': True, 'img.news.example': True, 'api.news.example': True}
+        until(lambda: set(session.options.first_vpn) == {'news.example', 'img.news.example', 'api.news.example'})
+        self.answers['static.news.example', 'vpn'] = REFUSED
+        self.pages = {'static.news.example': True}
+        until(lambda: self.way('static.news.example'))
+        until(lambda: session.options.first_vpn == ())
+        for name in ('news.example', 'img.news.example', 'api.news.example', 'static.news.example'):
+            self.assertEqual(self.way(name)['way'], 'direct')
+
+    def test_doubt_rollback_keeps_family_and_member_expiry_synchronized(self):
+        session = self.switch_on()
+        self.slow('shop.example', way='vpn', seconds=.5)
+        self.pages = {'shop.example': True}
+        until(lambda: session.options.first_direct == ('shop.example',))
+        self.answers['api.shop.example', 'direct'] = REFUSED
+        self.answers['api.shop.example', 'vpn'] = REFUSED
+        self.pages = {'api.shop.example': True}
+        until(lambda: self.way('api.shop.example'))
+        until(lambda: session.options.first_direct == ())
+        fw = self.service.first_way
+        with fw._lock:
+            fam_end = fw._families['shop.example'][1]
+            self.assertEqual(fw._rows['shop.example'].end, fam_end)
+            self.assertEqual(fw._rows['api.shop.example'].end, fam_end)
+
+    def test_renew_moving_family_to_non_usual_drops_stale_usual_siblings(self):
+        session = self.switch_on()
+        self.pages = {'shop.example': True}
+        until(lambda: self.way('shop.example') and self.way('shop.example')['way'] == 'vpn')
+        self.pages = {'shop.example': True, 'www.shop.example': True}
+        until(lambda: self.way('www.shop.example') and self.way('www.shop.example')['way'] == 'vpn')
+        # Now shop.example renews and finds direct is clearly faster; www.shop.example must not stay stuck on vpn.
+        self.slow('shop.example', way='vpn', seconds=.5)
+        fw = self.service.first_way
+        with fw._lock:
+            row = fw._rows['shop.example']
+            fw._rows['shop.example'] = first_way.Found(
+                row.site, row.way, row.direct, row.vpn, row.server, row.at, row.began - first_way.RENEW - 1, row.end,
+            )
+        self.pages = {'shop.example': True}
+        until(lambda: session.options.first_direct == ('shop.example',))
+        self.assertIsNone(self.way('www.shop.example'))
 
     def test_an_answer_that_comes_after_a_change_does_not_count(self):
         self.switch_on()

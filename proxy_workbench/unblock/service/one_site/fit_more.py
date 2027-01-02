@@ -1204,18 +1204,55 @@ def cli_run(args, client):
         client.show(result, *lines)
         return 0
     if cmd == 'pin':
-        if not args.target or args.target == 'list':
-            result = client.action('site.pins')
+        call = getattr(client, 'act', None) or client.action
+        unpin_all = bool(getattr(args, 'all', False))
+        target = args.target
+        if args.unpin and args.answer:
+            raise UnblockError('invalid_request')
+        if unpin_all:
+            if not args.unpin or target or args.server or args.answer:
+                raise UnblockError('invalid_request')
+            result = call('site.unpin', all=True)
         elif args.unpin:
-            result = client.action('site.unpin', site=args.target)
+            if not target or target == 'list' or args.server:
+                raise UnblockError('invalid_request')
+            result = call('site.unpin', site=target)
         elif args.answer:
-            result = client.action('site.pin.answer', site=args.target, choice=args.answer, id=args.server)
+            if not target or target == 'list':
+                raise UnblockError('invalid_request')
+            result = call('site.pin.answer', site=target, choice=args.answer, id=args.server)
+        elif not target or target == 'list':
+            if args.server:
+                raise UnblockError('invalid_request')
+            result = call('site.pins')
         else:
-            result = client.action('site.pin', site=args.target, id=args.server)
+            result = call('site.pin', site=target, id=args.server)
+
+        def _pin_reason(code):
+            if code == 'shield_on':
+                return tr('включена усиленная защита', 'stronger protection is on')
+            if code == 'manual':
+                return tr('включён ручной выбор сервера', 'manual server selection is on')
+            if code == 'without_server':
+                return tr('подключение работает без сервера', 'the connection runs without a server')
+            return say(TEXT, code) if code else tr('неизвестно', 'unknown')
+
         lines = [
             f"{item['site']} -> {item['name']} ({item['server']}) [{item['state']}]"
             for item in result.get('items', [])
         ] or [tr('Закреплённых сайтов нет.', 'No pinned sites.')]
+        if result.get('paused'):
+            lines.append(tr(
+                f"Закрепления приостановлены правилом защиты: {_pin_reason(result['paused'])}.",
+                f"Pins are paused by protection rules: {_pin_reason(result['paused'])}.",
+            ))
+        for wait_row in result.get('waiting', ()):
+            lines.append(tr(
+                f"Ждёт решения: {wait_row['site']} ({wait_row['name']}, {_pin_reason(wait_row['reason'])}). "
+                "Варианты: --answer wait | switch | unpin",
+                f"Waiting for your answer: {wait_row['site']} ({wait_row['name']}, {_pin_reason(wait_row['reason'])}). "
+                "Choices: --answer wait | switch | unpin",
+            ))
         client.show(result, *lines)
         return 0
     raise UnblockError('invalid_request')

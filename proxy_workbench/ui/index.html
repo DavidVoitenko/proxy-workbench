@@ -2440,6 +2440,81 @@
         <div id="ob-homepc-message" role="status"></div>
       </details>
     </div>
+    <div hidden>
+      <button type="button" id="ob-sd-ways-tile" class="ob-sd-ways-tile" data-ob-open="site-doctor">
+        <span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0"/><path d="M9 12l2 2 4-4"/></svg></span>
+        <span data-i18n="workspace.siteDoctor.entry.ways">What opens and what is wrong with a site</span>
+      </button>
+      <details class="card ob-group" id="ob-site-doctor">
+        <summary><span><b data-i18n="workspace.siteDoctor.title">What opens and what is wrong with a site</b><small data-i18n="workspace.siteDoctor.subtitle">Check popular sites, find what is slow, pin a server or check video</small></span></summary>
+        <p class="ob-lead" id="ob-sd-lead" data-i18n="workspace.siteDoctor.lead">Check whether popular sites and your own sites open right now. When one site refuses or slows down, find out whether the site, the server or the network is to blame.</p>
+
+        <div class="ob-sd-grid">
+          <section class="ob-net-card ob-sd-card" id="ob-sd-opens-card" aria-labelledby="ob-sd-opens-title">
+            <h3 id="ob-sd-opens-title" data-i18n="workspace.siteDoctor.opens.title">What opens</h3>
+            <p class="hint" id="ob-sd-opens-mode" role="status"></p>
+            <div class="ob-actions">
+              <button type="button" class="button primary ob-net-btn" id="ob-sd-opens-run">Check now</button>
+              <button type="button" class="button light ob-net-btn" id="ob-sd-opens-cancel" hidden data-i18n="workspace.netUi.cancel">Cancel</button>
+            </div>
+            <p class="ob-net-verdict" id="ob-sd-opens-status" role="status" aria-live="polite" hidden></p>
+            <ul class="ob-sd-list" id="ob-sd-opens-list" aria-labelledby="ob-sd-opens-title"></ul>
+            <p class="hint" id="ob-sd-opens-note" data-i18n="workspace.siteDoctor.opens.note">When you press Find another server on a closed site, the current connection stays on until a better server is found.</p>
+          </section>
+
+          <section class="ob-net-card ob-sd-card" id="ob-sd-why-card" aria-labelledby="ob-sd-why-title">
+            <h3 id="ob-sd-why-title" data-i18n="workspace.siteDoctor.why.title">What is wrong with this site?</h3>
+            <p class="hint" data-i18n="workspace.siteDoctor.why.hint">Sends one short request to the site and one reference request through the current server (well under 2 MB). Nothing goes directly past the VPN.</p>
+            <form id="ob-sd-why-form" class="ob-sd-form" autocomplete="off">
+              <label for="ob-sd-host"><span data-i18n="workspace.siteDoctor.why.field">Site address</span></label>
+              <div class="ob-sd-form-row">
+                <input id="ob-sd-host" type="text" dir="ltr" maxlength="2048" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="example.org">
+                <button type="submit" class="button primary ob-net-btn" id="ob-sd-slow-run" data-i18n="workspace.siteDoctor.why.run">Check site</button>
+                <button type="button" class="button light ob-net-btn" id="ob-sd-why-cancel" hidden data-i18n="workspace.netUi.cancel">Cancel</button>
+              </div>
+            </form>
+            <div class="ob-picks ob-sd-chips" id="ob-sd-chips" role="group" data-i18n-aria-label="workspace.siteDoctor.why.ready" aria-label="Ready sites"></div>
+
+            <div class="ob-review ob-sd-result" id="ob-sd-slow-result" role="status" aria-live="polite" hidden>
+              <p class="ob-sd-verdict-title" id="ob-sd-slow-title"></p>
+              <p class="ob-sd-verdict-text" id="ob-sd-slow-text"></p>
+              <dl class="ob-facts ob-sd-facts" id="ob-sd-slow-facts"></dl>
+            </div>
+
+            <div class="ob-sd-steps" id="ob-sd-steps">
+              <div class="ob-actions">
+                <button type="button" class="button light ob-net-btn" id="ob-sd-retry-btn" data-i18n="workspace.siteDoctor.step.retry">Another server for this site</button>
+                <button type="button" class="button light ob-net-btn" id="ob-sd-pin-btn" data-i18n="workspace.siteDoctor.step.pin">Pin a server</button>
+                <button type="button" class="button light ob-net-btn" id="ob-sd-media-btn" data-i18n="workspace.siteDoctor.step.media">Check video</button>
+              </div>
+              <label class="ob-sd-pin-pick" id="ob-sd-pin-pick-box" hidden>
+                <span data-i18n="workspace.siteDoctor.pin.server">Server to pin</span>
+                <select id="ob-sd-pin-server" autocomplete="off"></select>
+              </label>
+              <p class="ob-net-verdict" id="ob-sd-step-status" role="status" aria-live="polite" hidden></p>
+              <div class="ob-review ob-sd-media" id="ob-sd-media-result" role="status" aria-live="polite" hidden>
+                <ul class="ob-sd-list ob-sd-media-list" id="ob-sd-media-list"></ul>
+                <p class="hint" data-i18n="workspace.siteDoctor.media.note">Checks the service page or catalog through the current server without signing in. Video playback itself is not started.</p>
+              </div>
+            </div>
+
+            <div class="ob-sd-waiting-box" id="ob-sd-waiting" hidden>
+              <h4 data-i18n="workspace.siteDoctor.waiting.title">A pinned server is unavailable</h4>
+              <ul class="ob-sd-waiting-list" id="ob-sd-waiting-list"></ul>
+            </div>
+
+            <div class="ob-sd-pins-box" id="ob-sd-pins">
+              <h4 data-i18n="workspace.siteDoctor.pin.listTitle">Pinned sites</h4>
+              <p class="hint" id="ob-sd-pins-paused" role="status" hidden></p>
+              <p class="hint" id="ob-sd-pins-empty" data-i18n="workspace.siteDoctor.pin.empty">No pinned sites yet. Your protection rules always take priority over a pin.</p>
+              <ul class="ob-sd-list ob-sd-pins-list" id="ob-sd-pins-list" hidden></ul>
+            </div>
+          </section>
+        </div>
+
+        <p class="ob-net-verdict" id="ob-sd-message" role="alert" hidden></p>
+      </details>
+    </div>
 <template id="ob-apple-template">
   <span id="ob-apple-name"><b>iPhone</b> <span data-i18n="workspace.unblock.apple.andTV">and Apple TV</span></span>
   <section class="ob-step" id="ob-apple">

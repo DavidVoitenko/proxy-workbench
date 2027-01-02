@@ -46,6 +46,35 @@ def add_parsers(command, group):
         '--refresh', action='store_true', help=tr('обновить сейчас', 'renew them now'))
     command('recheck', 'проверить нужные сайты через текущее соединение', 'check the needed sites through the current connection')
 
+    item = command('retry', 'подобрать другой сервер для одного сайта', 'try another server for one site')
+    item.add_argument('site', metavar='HOST', help=tr('адрес сайта', 'site address'))
+
+    item = command('slow', 'узнать, кто тормозит: сайт, сервер или сеть', 'find out what is slow: site, server, or network')
+    item.add_argument('site', metavar='HOST', help=tr('адрес сайта', 'site address'))
+
+    item = command('media', 'проверить шаблоны CapCut, видеосервисы или адрес каталога',
+                   'check CapCut templates, video services, or a catalog URL')
+    item.add_argument('target', nargs='*', default=['capcut', 'video'], metavar='TARGET',
+                      help=tr('capcut, video, имя сервиса или адрес https://', 'capcut, video, service name, or https:// URL'))
+    item.add_argument('--agree', action='store_true',
+                      help=tr('можно напрямую, даже если адрес нужно скрывать', 'may check directly even when hiding your address'))
+
+    item = command('pin', 'закрепить один сервер за сайтом или показать закрепления',
+                   'pin one server to a site, or list pinned sites')
+    item.add_argument('site', nargs='?', metavar='HOST', help=tr('адрес сайта или list', 'site address or list'))
+    item.add_argument('--server', metavar='ID', help=tr('id сервера', 'server id'))
+    item.add_argument('--unpin', action='store_true', help=tr('снять закрепление', 'remove pin'))
+    item.add_argument('--all', action='store_true', help=tr('с --unpin: снять все закрепления', 'with --unpin: remove all pins'))
+    item.add_argument('--answer', choices=('wait', 'switch', 'unpin'),
+                      help=tr('ответ, если закреплённый сервер пропал', 'answer when a pinned server is gone'))
+
+    item = command('calls', 'проверить UDP и связь для звонков (Telegram, WhatsApp, Discord, Zoom)',
+                   'check UDP and signaling for calls (Telegram, WhatsApp, Discord, Zoom)')
+    item.add_argument('app', nargs='?', default='all', metavar='APP',
+                      help=tr('all, telegram, whatsapp, discord или zoom', 'all, telegram, whatsapp, discord, or zoom'))
+    item.add_argument('--switch', action='store_true',
+                      help=tr('переключиться на найденный подходящий сервер', 'switch to the found suitable server'))
+
     sub = group('address', 'сменить адрес мобильного прокси ссылкой провайдера', 'change the address of a mobile proxy by the provider\'s link')
     item = command('save', 'сохранить ссылку смены адреса. Она секретна', 'save the change link. It is a secret', sub)
     item.add_argument('--file', metavar='FILE', help=where)
@@ -358,6 +387,71 @@ def _recheck(args):
         return 1 if any(row['ok'] is False for row in rows) else 0
 
 
+_SLOW_WORDS = {
+    'site': ('Причина в самом сайте: он отказывает, просит проверку на робота или отвечает медленно, пока контрольный запрос быстрый.',
+             'The site itself is the cause: it refuses, asks for a robot check, or answers slowly while the reference is fast.'),
+    'server': ('Причина в сервере: контрольный запрос через него медленный или не проходит, а другой недавний сервер отвечал быстро.',
+               'The server is the cause: the reference is slow or fails through it, while another recent server was fast.'),
+    'network': ('Причина в сети: контрольный запрос медленный или не проходит, и другие недавние серверы тоже замедлились.',
+                'The network is the cause: the reference is slow or fails, and other recent servers were slow too.'),
+    'ok': ('И сайт, и контрольный запрос ответили быстро.',
+           'Both the site and the reference answered quickly.'),
+    'unknown': ('Недостаточно данных, чтобы уверенно назвать причину.',
+                'There is not enough evidence to blame one side.'),
+}
+
+
+def _retry(args):
+    with Client(args) as client:
+        result = client.job('sites.retry', site=args.site)
+        reason = say(TEXT, result['before']) if result['before'] else tr('сайт открылся', 'the site opened')
+        outcome = (tr('Сайт открылся через другой сервер. Текущее подключение оставалось до замены.',
+                      'The site opened through another server. The present connection stayed until the switch.')
+                   if result['changed'] else tr('Подходящей замены нет. Сервер прежний.',
+                                                'No suitable replacement. The server is unchanged.'))
+        client.show(result, f"{result['site']} ({result['previous']}): {reason}.", outcome)
+        return 0 if (result['changed'] or result['before'] is None) else 1
+
+
+def _slow(args):
+    with Client(args) as client:
+        result = client.job('sites.slow', site=args.site)
+        verdict = tr(*_SLOW_WORDS.get(result['code'], _SLOW_WORDS['unknown']))
+        stats = f"{result['code']} site_ms={result['site_ms']} reference_ms={result['reference_ms']} status={result['status']} bytes={result['bytes']}"
+        client.show(result, verdict, stats)
+        return 0
+
+
+def _media(args):
+    targets = list(args.target) if args.target else ['capcut', 'video']
+    with Client(args) as client:
+        result = client.job('media.check', targets=targets, agree=bool(args.agree))
+        lines = [
+            f"{row['site']}{row['part']}: " + (tr('открывается', 'opens') if row['ok'] else say(TEXT, row['code']))
+            for row in result['checks']
+        ]
+        client.show(result, *lines)
+        return 0 if all(row['ok'] for row in result['checks']) else 1
+
+
+def _pin(args):
+    from ..service.one_site import fit_more
+    args.command = 'pin'
+    args.target = args.site
+    if args.all and (not args.unpin or args.site or args.answer or args.server):
+        raise Failed('invalid_request')
+    with Client(args) as client:
+        return fit_more.cli_run(args, client)
+
+
+def _calls(args):
+    from ..service.one_site import fit_more
+    args.command = 'calls'
+    args.target = args.app or 'all'
+    with Client(args) as client:
+        return fit_more.cli_run(args, client)
+
+
 def _changed(client, result):
     texts = dict(changed=tr('Адрес сменился', 'The address has changed'),
                  unchanged=tr('Адрес прежний', 'The address is the same'),
@@ -563,5 +657,6 @@ def _volunteer(args):
         hold(client, lambda state: 'volunteer' in state['tools'], lambda: None)     # Closing stops the bridge.
 
 
-COMMANDS = dict(reserve=_reserve, proxies=_proxies, recheck=_recheck, check=_check, address=_address, modem=_modem, cloud=_cloud, cdn=_cdn, turn=_turn, tunnel=_tunnel, psiphon=_psiphon,
+COMMANDS = dict(reserve=_reserve, proxies=_proxies, recheck=_recheck, retry=_retry, slow=_slow, media=_media, pin=_pin, calls=_calls,
+                check=_check, address=_address, modem=_modem, cloud=_cloud, cdn=_cdn, turn=_turn, tunnel=_tunnel, psiphon=_psiphon,
                 volunteer=_volunteer, ikev2=service_ikev2.handle)

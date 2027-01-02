@@ -48,6 +48,7 @@ const messages = {
 // @include apple-home.js
 
 // @include first-way.js
+// @include site-doctor.js
 // @include network-ui.js
 // @include network-choices.js
 // @include game-ui.js

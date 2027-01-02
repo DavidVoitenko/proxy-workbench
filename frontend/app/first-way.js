@@ -88,6 +88,7 @@ function setupFirstWay(refresh) {
   el('forget').addEventListener('click', () => send({action: 'first_way.forget'}));
   document.addEventListener('pwb:language', render);
   return reply => {
+    globalThis.pwbSiteDoctor?.applyState?.(reply);
     shown = reply?.first_way && typeof reply.first_way === 'object' ? reply.first_way : null;
     render();
   };

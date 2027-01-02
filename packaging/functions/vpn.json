@@ -4667,7 +4667,8 @@
   "en": "Switch server for one site",
   "what_ru": "Проверяет сайт через текущий сервер, запоминает отказ (403, 429 или проверку на робота) на 10 минут и переключает только на сервер, открывающий все нужные сайты без ослабления защиты.",
   "what_en": "Checks the site through the current server, remembers refusals (403, 429 or a robot check) for 10 minutes and switches only to a server that opens all required sites without weakening protection.",
-  "where": "python -m proxy_workbench.unblock.service retry ХОСТ",
+  "where": "Интернет → Что открывается и что не так с сайтом (или proxy-workbench unblock retry ХОСТ)",
+  "where_en": "Internet → What opens and what is wrong with a site (or proxy-workbench unblock retry HOST)",
   "guide": "docs/vpn/site-fit.ru.md",
   "guide_ok": true
  },
@@ -4679,7 +4680,8 @@
   "en": "Find out what is slow: site, server or network",
   "what_ru": "Делает по одному короткому запросу к сайту и контрольному адресу через текущий сервер (без прямого выхода) и возвращает код site, server, network, ok или unknown с задержкой и числом байт.",
   "what_en": "Sends one short request to the site and one to a reference address through the current server (no direct path) and returns site, server, network, ok or unknown with timing and byte count.",
-  "where": "python -m proxy_workbench.unblock.service slow ХОСТ",
+  "where": "Интернет → Что открывается и что не так с сайтом (или proxy-workbench unblock slow ХОСТ)",
+  "where_en": "Internet → What opens and what is wrong with a site (or proxy-workbench unblock slow HOST)",
   "guide": "docs/vpn/site-fit.ru.md",
   "guide_ok": true
  },
@@ -5079,8 +5081,8 @@
   "en": "Check connectivity for calls",
   "what_ru": "Проверяет UDP и доступ к адресам Telegram, WhatsApp, Discord и Zoom. Пробного звонка нет.",
   "what_en": "Test UDP and access to Telegram, WhatsApp, Discord and Zoom endpoints without placing a call.",
-  "where": "python -m proxy_workbench.unblock.service calls all",
-  "where_en": "python -m proxy_workbench.unblock.service calls all",
+  "where": "proxy-workbench unblock calls all",
+  "where_en": "proxy-workbench unblock calls all",
   "guide": "docs/vpn/site-fit.ru.md",
   "guide_ok": true
  },
@@ -5092,8 +5094,8 @@
   "en": "Check CapCut templates and video pages",
   "what_ru": "Команда media capcut проверяет доступность шаблонов, а media video открывает страницы видеосервисов. Само воспроизведение нужно проверить отдельно.",
   "what_en": "Use media capcut to check access to templates or media video to check video pages. Test playback separately.",
-  "where": "python -m proxy_workbench.unblock.service media capcut",
-  "where_en": "python -m proxy_workbench.unblock.service media capcut",
+  "where": "Интернет → Что открывается и что не так с сайтом → Проверить видео (или proxy-workbench unblock media capcut)",
+  "where_en": "Internet → What opens and what is wrong with a site → Check video (or proxy-workbench unblock media capcut)",
   "guide": "docs/vpn/site-fit.ru.md",
   "guide_ok": true
  },
@@ -5105,8 +5107,8 @@
   "en": "Pin a server to a site or AI service",
   "what_ru": "Если сервер недоступен, можно подождать, выбрать замену или снять привязку. При выборе страны оба правила должны указывать на один сервер.",
   "what_en": "If the server goes offline, wait, pick a replacement or remove the pin. A country rule must select the same server.",
-  "where": "python -m proxy_workbench.unblock.service pin list",
-  "where_en": "python -m proxy_workbench.unblock.service pin list",
+  "where": "Интернет → Что открывается и что не так с сайтом → Закрепить сервер (или proxy-workbench unblock pin list)",
+  "where_en": "Internet → What opens and what is wrong with a site → Pin a server (or proxy-workbench unblock pin list)",
   "guide": "docs/vpn/site-fit.ru.md",
   "guide_ok": true
  },
@@ -5472,6 +5474,19 @@
   "where": "Интернет → Все способы и настройки → Игры → Пригласить друга в Minecraft",
   "where_en": "Internet → All ways and settings → Games → Invite a friend to Minecraft",
   "guide": "docs/start/minecraft-with-friend.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-48-site-opens",
+  "group": "Диагностика VPN",
+  "level": "simple",
+  "ru": "Проверить, какие сайты открываются сейчас",
+  "en": "Check which sites open right now",
+  "what_ru": "Одна кнопка проверяет YouTube, Instagram, TikTok, Facebook, X, Telegram, WhatsApp, Discord, сервисы ИИ и ваши обязательные сайты. Показывает три ответа: открывается, не открывается или просит подтвердить, что вы человек. Для закрытого сайта можно найти другой сервер без обрыва текущей связи.",
+  "what_en": "One button checks YouTube, Instagram, TikTok, Facebook, X, Telegram, WhatsApp, Discord, AI services and your required sites with three answers: opens, does not open or wants to see that you are a human. For a closed site you can find another server without dropping the current connection.",
+  "where": "Интернет → Что открывается",
+  "where_en": "Internet → What opens",
+  "guide": "docs/vpn/site-fit.ru.md",
   "guide_ok": true
  }
 ]

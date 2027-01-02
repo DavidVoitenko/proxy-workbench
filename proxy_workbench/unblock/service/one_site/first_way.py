@@ -72,10 +72,33 @@ def usual_way(mode):
     return 'direct' if mode == 'blocked' else 'vpn'
 
 
+#: Multi-tenant hosting suffixes whose subdomains belong to different sites.
+_HOSTING_2 = frozenset({
+    'github.io', 'gitlab.io', 'bitbucket.io', 'pages.dev', 'workers.dev', 'r2.dev',
+    'vercel.app', 'netlify.app', 'herokuapp.com', 'appspot.com', 'web.app',
+    'firebaseapp.com', 'blogspot.com', 'wordpress.com', 'tumblr.com', 'substack.com',
+    'cloudfront.net', 'amazonaws.com', 'azurewebsites.net', 'azureedge.net', 'fly.dev',
+    'onrender.com', 'railway.app', 'surge.sh', 'itch.io', 'readthedocs.io',
+    'neocities.org', 'glitch.me', 'replit.dev', 'deno.dev', 'streamlit.app', 'hf.space',
+    'trycloudflare.com', 'duckdns.org', 'ddns.net', 'eu.org', 'googleusercontent.com',
+    'githubusercontent.com',
+})
+_HOSTING_3 = frozenset({
+    's3.amazonaws.com', 'storage.googleapis.com', 'blob.core.windows.net',
+})
+
+
 def family(name):
-    """The site to which a name belongs, or a little more: `shop.example.co.uk` belongs to `example.co.uk`."""
-    parts = name.split('.')
-    return '.'.join(parts[-3 if len(parts) > 2 and len(parts[-1]) == 2 and len(parts[-2]) <= 3 else -2:])
+    """The site to which a name belongs, keeping multi-tenant hosting suffixes apart."""
+    cleaned = name.rstrip('.').lower()
+    parts = cleaned.split('.')
+    if len(parts) <= 2:
+        return cleaned
+    if len(parts) >= 4 and '.'.join(parts[-3:]) in _HOSTING_3:
+        return '.'.join(parts[-4:])
+    if '.'.join(parts[-2:]) in _HOSTING_2:
+        return '.'.join(parts[-3:])
+    return '.'.join(parts[-3 if len(parts[-1]) == 2 and len(parts[-2]) <= 3 else -2:])
 
 
 @dataclass(frozen=True)
@@ -109,7 +132,7 @@ class FirstWay:
         self._service, self._lock = service, threading.Lock()
         self._login = f'first-{secrets.token_hex(12)}'
         self._place, self._count = None, 0      # The network and the usual way of the results, and how often they were dropped.
-        self._rows, self._shut = {}, {}         # site -> Found, and family -> until when it is not asked directly
+        self._rows, self._shut, self._families = {}, {}, {}   # site -> Found, family -> until shut, family -> (way, end)
         self._named = None, frozenset()         # What the rules of the person name, for these options of the core.
         self._waiting, self._running = OrderedDict(), {}
         self._look_at = self._apply_at = self._again = 0.0
@@ -236,8 +259,15 @@ class FirstWay:
     def clear(self):
         """Forget everything that was found out. What is being asked now does not count either."""
         with self._lock:
-            self._rows, self._shut, self._count = {}, {}, self._count + 1
+            self._rows, self._shut, self._families, self._count = {}, {}, {}, self._count + 1
             self._waiting.clear()
+
+    def _family_way(self, fam, now):
+        """(way, end) of an active family decision, or (None, 0.0)."""
+        entry = self._families.get(fam)
+        if entry is not None and entry[1] > now:
+            return entry
+        return None, 0.0
 
     def _trim(self, options, settings, allowed):
         """Old results go, and so do those of a site that a rule of the person names by now."""
@@ -250,6 +280,9 @@ class FirstWay:
                     self._rows.pop(site, None)
         with self._lock:
             self._shut = {name: end for name, end in self._shut.items() if end > now}
+            active_families = {family(site) for site in self._rows}
+            self._families = {fam: entry for fam, entry in self._families.items()
+                              if entry[1] > now and fam in active_families}
 
     async def _look(self, session, options, settings, allowed):
         try:
@@ -300,6 +333,22 @@ class FirstWay:
     async def _compare(self, name, session, allowed):
         from ..sites import judge
         service, count, server, port = self._service, self._count, self._server(), session.port
+        fam, usual = family(name), self._place[1]
+        now_check = time.monotonic()
+        with self._lock:
+            existing_way, existing_end = self._family_way(fam, now_check)
+            is_renew = name in self._rows
+            rep = next((row for site_key, row in self._rows.items() if family(site_key) == fam), None)
+        if existing_way == usual and not is_renew and (rep is None or rep.server == server):
+            direct = rep.direct if rep is not None else (None, 0)
+            vpn = rep.vpn if rep is not None else (None, 0)
+            with self._lock:
+                if count != self._count or _covers(self.kept(), name):
+                    return
+                self._rows.pop(name, None)
+                self._rows[name] = Found(name, usual, direct, vpn, server, int(time.time()), now_check, existing_end)
+                self._trim_rows(usual)
+            return
 
         async def ask(way):
             """One small visit of our own. A redirect is an answer: following it would ask a site that nobody has checked."""
@@ -307,27 +356,58 @@ class FirstWay:
             visit = await network.visit(name, 443, name, timeout=TIMEOUT)
             return judge(visit), round((time.monotonic() - start) * 1000)
         direct, vpn = await asyncio.gather(ask('direct'), ask('vpn'))
-        if (self._place[1] == 'vpn' and direct[0] is None and vpn[0] == 'site_unreachable'
+        if (usual == 'vpn' and direct[0] is None and vpn[0] == 'site_unreachable'
                 and await service.sites._silent(port, login=(f'{self._login}-vpn',) * 2)):
             return                              # The server is silent altogether. That says nothing about this site.
-        connection, usual = service.connection, self._place[1]
+        connection = service.connection
         if (count != self._count or connection.session is not session or not connection.steady()
                 or session.loaded.first_login != self._login or server != self._server()):
             return                              # Something has changed on the way, and either answer may belong to it.
-        way = better(usual, direct, vpn)
-        if usual == 'direct' and way == 'vpn' and direct[0] is None and self._stranger():
-            way = usual                         # Speed alone is no reason to show a stranger one more site.
         now = time.monotonic()
         lasts = DOUBT if direct[0] is not None and vpn[0] is not None else LASTS
         with self._lock:
             if count != self._count or _covers(self.kept(), name):
                 return
+            existing_way, _ = self._family_way(fam, now)
+            family_members = [site_key for site_key in self._rows if family(site_key) == fam]
+            rollback = False
+            if existing_way is not None and existing_way != usual:
+                chosen_res = direct if existing_way == 'direct' else vpn
+                if chosen_res[0] is None:
+                    if is_renew and len(family_members) == 1:
+                        way = better(usual, direct, vpn)
+                        if usual == 'direct' and way == 'vpn' and direct[0] is None and self._stranger():
+                            way = usual
+                        rollback = way == usual
+                    else:
+                        way = existing_way
+                else:
+                    # One name of the family failed on the non-usual way: roll the whole family back to usual.
+                    way = usual
+                    rollback = True
+            else:
+                way = better(usual, direct, vpn)
+                if usual == 'direct' and way == 'vpn' and direct[0] is None and self._stranger():
+                    way = usual                         # Speed alone is no reason to show a stranger one more site.
             if usual == 'vpn' and not allowed and direct[0] in CLOSED:
-                self._shut[family(name)] = now + LASTS
+                self._shut[fam] = now + LASTS
+            if rollback:
+                for site_key in family_members:
+                    existing_row = self._rows[site_key]
+                    self._rows[site_key] = Found(site_key, usual, existing_row.direct, existing_row.vpn,
+                                                 existing_row.server, existing_row.at, existing_row.began, now + lasts)
+            elif way != usual and (existing_way is None or existing_way == usual):
+                for site_key in family_members:
+                    if site_key != name and self._rows[site_key].way == usual:
+                        self._rows.pop(site_key, None)
             self._rows.pop(name, None)
             self._rows[name] = Found(name, way, direct, vpn, server, int(time.time()), now, now + lasts)
-            while len(self._rows) > MAX_FIRST:  # The oldest one, and first those that go the usual way anyway.
-                del self._rows[next((site for site, row in self._rows.items() if row.way == usual), next(iter(self._rows)))]
+            self._families[fam] = (way, now + lasts)
+            self._trim_rows(usual)
+
+    def _trim_rows(self, usual):
+        while len(self._rows) > MAX_FIRST:  # The oldest one, and first those that go the usual way anyway.
+            del self._rows[next((site for site, row in self._rows.items() if row.way == usual), next(iter(self._rows)))]
 
     def _stranger(self):
         return (self._service.connection.view()['current'] or {}).get('source') != 'personal'
@@ -388,9 +468,12 @@ def forget(service, site):
         first.clear()
     else:
         name = service.pins.clean_site(site)
+        fam = family(name)
         with first._lock:
-            first._rows.pop(name, None)
-            first._shut.pop(family(name), None)
+            for site_key in [key for key in first._rows if key == name or family(key) == fam]:
+                first._rows.pop(site_key, None)
+            first._families.pop(fam, None)
+            first._shut.pop(fam, None)
     return first.view()
 
 
@@ -410,4 +493,7 @@ def keep_site(service, site, keep):
                 first._rows.pop(site_name, None)
             for site_name in [s for s in first._waiting if _covers((name,), s)]:
                 first._waiting.pop(site_name, None)
+            fam = family(name)
+            if not any(family(s) == fam for s in first._rows):
+                first._families.pop(fam, None)
     return first.view()

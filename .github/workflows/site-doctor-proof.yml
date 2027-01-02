@@ -1,0 +1,59 @@
+name: Site doctor proof (4.8.0)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  proof:
+    name: Fake servers and UI / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip && python -m pip install -r requirements.txt
+      - name: Run one_site, scenarios, and CLI tests
+        run: |
+          python -m unittest \
+            tests/unblock/service/one_site/test_first_way.py \
+            tests/unblock/service/one_site/test_unblock_fit.py \
+            tests/unblock/service/one_site/test_unblock_fit_more.py \
+            tests/unblock/service/one_site/test_unblock_opened.py \
+            tests/unblock/service/one_site/test_site_doctor_scenarios.py \
+            tests/unblock/test_unblock_cli.py
+      - name: Verify first_way four-name rule model
+        run: python packaging/native_checks/site_doctor_proof.py core
+      - name: Verify first_way rule model with real pinned Mihomo on Linux
+        if: runner.os == 'Linux'
+        env:
+          PROXY_WORKBENCH_TEST_CORE_DATA: ${{ runner.temp }}/pinned-core
+          NO_PROXY: 127.0.0.1,localhost
+        run: |
+          set -eu
+          python -m proxy_workbench.vpn_distribution --data "$PROXY_WORKBENCH_TEST_CORE_DATA" --download
+          python packaging/native_checks/site_doctor_proof.py core --core-data "$PROXY_WORKBENCH_TEST_CORE_DATA"
+      - name: Verify frontend build
+        run: python frontend/build.py --check
+      - name: Run Chrome UI test on Linux
+        if: runner.os == 'Linux'
+        env:
+          PROXY_WORKBENCH_TEST_CHROME: '1'
+        run: |
+          python -m pip install --only-binary=:all: playwright==1.66.0
+          python -m playwright install chromium --with-deps
+          python -m unittest tests/unblock/servers/test_site_doctor_ui.py
