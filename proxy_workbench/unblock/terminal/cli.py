@@ -657,9 +657,15 @@ def _up(args):
 def _off(client):
     client.act('stop')
     end = time.monotonic() + 60
-    while (session := client.act('state')['session'])['running'] and time.monotonic() < end:
+    while True:
+        try:
+            session = client.act('state')['session']
+            if not session['running'] or time.monotonic() >= end:
+                return session
+        except Failed as exc:               # The other process has disconnected and is ending. Then this one answers itself.
+            if exc.code != 'disabled' or time.monotonic() >= end:
+                raise
         pause()
-    return session
 
 
 def _down(args):
