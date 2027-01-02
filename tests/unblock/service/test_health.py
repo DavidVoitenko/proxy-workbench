@@ -160,6 +160,14 @@ class CollectTests(unittest.TestCase):
         self.assertEqual((reply['first']['item'], reply['first']['code'], self.asked), ('other_vpn', 'active', []))
         self.assertNotIn('WireGuard', reply['report'])
 
+    def test_a_fresh_windows_has_no_proxy_of_another_program(self):
+        from proxy_workbench.network import system_proxy_windows as windows
+        self.proxy = True                       # What `truth` says of every setting but the plain direct one.
+        for flags, code in ((1 | 8, 'ok'), (1 | 2, 'other_proxy'), (1 | 4 | 8, 'other_proxy'), (None, 'other_proxy')):
+            with mock.patch.object(health.sys, 'platform', 'win32'), mock.patch.object(
+                    windows, '_Native', lambda: SimpleNamespace(lan=lambda: (flags, ''))):
+                self.assertEqual(health._conflicts(self.found)[1], code != 'ok', flags)
+
     def test_what_the_network_answers(self):
         self.portal = True
         self.assertEqual(self.act()['first']['action'], 'open_sign_in')

@@ -242,8 +242,17 @@ def _conflicts(service):
         manager, gateway = service.manager, getattr(service.application, 'system_proxy', None)
         if manager is None and gateway is not None and gateway.status()['state'] == 'active':
             manager = gateway
-        proxy = truth._foreign_proxy(manager)
+        proxy = not _looks_by_itself() and truth._foreign_proxy(manager)
     return vpn, proxy
+
+
+def _looks_by_itself():
+    """Windows is delivered with "Automatically detect settings". Nobody has set a proxy then."""
+    if sys.platform != 'win32':
+        return False
+    from proxy_workbench.network import system_proxy_windows as windows
+    flags, _ = windows._Native().lan()
+    return type(flags) is int and bool(flags & windows._TYPE_DETECT) and not flags & (windows._TYPE_PROXY | windows._TYPE_SCRIPT)
 
 
 def _servers(service):
