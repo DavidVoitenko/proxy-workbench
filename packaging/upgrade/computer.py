@@ -315,6 +315,7 @@ class Linux(Place):
     def put(self, file, *, over_running=False):
         self.folder.mkdir(exist_ok=True)
         self.program = self.terminal = self.folder / file.name
+        self.program.unlink(missing_ok=True)        # The part that mounts it can live a moment longer and holds the file.
         shutil.copyfile(file, self.program)
         self.program.chmod(0o755)
 
