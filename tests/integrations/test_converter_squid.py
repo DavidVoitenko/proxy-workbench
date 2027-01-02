@@ -34,8 +34,15 @@ class SquidConverterTest(unittest.TestCase):
         )
 
     def test_empty_file(self):
-        # No peer to force traffic through, so no never_direct either.
-        self.assertEqual(convert([]), HEADER)
+        # An empty list must not make Squid fall back to direct connections.
+        self.assertEqual(convert([]), HEADER + "\nnever_direct allow all")
+
+    def test_no_usable_proxies(self):
+        # The same protection is needed if every input line is skipped.
+        self.assertEqual(
+            convert(["", "socks5://192.0.2.20:1080", "http://invalid"]),
+            HEADER + "\nnever_direct allow all",
+        )
 
     def test_several_peers_are_numbered_in_order(self):
         result = convert(
