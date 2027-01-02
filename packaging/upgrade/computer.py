@@ -137,16 +137,29 @@ class Place:
     def version(self):
         return run(self.terminal, '--version', seconds=180, env=self.environment()).stdout.strip().split()[-1]
 
-    def start(self, *arguments, program=None, env=None, may_refuse=False):
-        """Open it and wait for its page. Returns the page. With `may_refuse` an end with an error is an answer too."""
+    def start(self, *arguments, program=None, env=None):
+        """Open it and wait for its page. Returns the page.
+
+        About one start in twenty of the versions before 4.8 ends with the error below, see `web/documents.py`. A person opens the
+        program once more, and so does this. Version 4.8 has to come up the first time.
+        """
+        try:
+            return self._start(*arguments, program=program, env=env)
+        except Lost as exc:
+            if "has no attribute 'atomic'" not in str(exc) or tuple(map(int, self.version().split('.'))) >= (4, 8):
+                raise
+            say('the old version ended with its known error at the start; once more')
+            return self._start(*arguments, program=program, env=env)
+
+    def _start(self, *arguments, program=None, env=None):
         require(not self.running(), 'the program of before is still running')
         address = self.data / 'gui-address.json'
         before = address.read_bytes() if address.is_file() else b''
-        log = (self.work / 'program.log').open('ab')
+        log = (self.work / 'program.log').open('wb')
         began = time.monotonic()
         self.process = subprocess.Popen([str(program or self.program), '--no-browser', *arguments], stdin=subprocess.DEVNULL, stdout=log,
                                         stderr=log, env=self.environment() if env is None else env, cwd=self.home)
-        page = self.page(before, refusing=self.process if may_refuse else None)
+        page = self.page(before, refusing=self.process)
         say(f'the page is there after {time.monotonic() - began:.1f} s on port {page.port}')
         return page
 
@@ -162,7 +175,10 @@ class Place:
                     return page
             code = refusing.poll() if refusing is not None else None
             require(not code, f'the program ended with {code}:\n' + self.tail())
-        return wait(ready, 'the page did not appear:\n' + self.tail(), seconds)
+        try:
+            return wait(ready, 'the page did not appear', seconds)
+        except Lost as exc:                         # The words of the program are there only now.
+            raise Lost(f'{exc}\n{self.tail()}') from None
 
     def tail(self):
         with suppress(OSError):

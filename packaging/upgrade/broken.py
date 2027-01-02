@@ -300,9 +300,8 @@ def one(version, new, place, work):
     say('so far: ' + json.dumps({key: value for key, value in report.items() if key != 'lost'}, ensure_ascii=False))
     with small_disk(place.data, megabytes(copy) + 24):
         filler = fill_up(place.data)
-        (place.work / 'program.log').write_bytes(b'')
         try:
-            page = place.start(may_refuse=True)
+            page = place.start()
             report['start_without_room'] = 'the page is there'
             with suppress(person.Refused, OSError):
                 page.act('save_options', tell_lost=True)
