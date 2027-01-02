@@ -71,18 +71,18 @@
       "nodes": 29
     },
     {
-      "id": "metafetch",
-      "url": "https://raw.githubusercontent.com/lanzm/MetaFetch/master/list.txt",
+      "id": "morpheus-verified",
+      "url": "https://raw.githubusercontent.com/morpheusadam/v2ray-config/main/subs/bundles/verified.txt",
       "format": "links",
-      "homepage": "https://github.com/lanzm/MetaFetch",
-      "checked": "2026-12-29",
+      "homepage": "https://github.com/morpheusadam/v2ray-config",
+      "checked": "2027-01-02",
       "mirrors": [
-        "https://raw.githack.com/lanzm/MetaFetch/master/list.txt",
-        "https://cdn.jsdelivr.net/gh/lanzm/MetaFetch@master/list.txt"
+        "https://raw.githack.com/morpheusadam/v2ray-config/main/subs/bundles/verified.txt",
+        "https://cdn.jsdelivr.net/gh/morpheusadam/v2ray-config@main/subs/bundles/verified.txt"
       ],
       "region": "any",
       "purpose": "blocked",
-      "nodes": 212
+      "nodes": 495
     },
     {
       "id": "barabama",
@@ -300,6 +300,21 @@
       "late": true
     },
     {
+      "id": "metafetch",
+      "url": "https://raw.githubusercontent.com/lanzm/MetaFetch/master/list.txt",
+      "format": "links",
+      "homepage": "https://github.com/lanzm/MetaFetch",
+      "checked": "2027-01-02",
+      "mirrors": [
+        "https://raw.githack.com/lanzm/MetaFetch/master/list.txt",
+        "https://cdn.jsdelivr.net/gh/lanzm/MetaFetch@master/list.txt"
+      ],
+      "region": "any",
+      "purpose": "blocked",
+      "nodes": 1605,
+      "late": true
+    },
+    {
       "id": "proxycollector",
       "url": "https://raw.githubusercontent.com/Mahdi0024/ProxyCollector/master/sub/proxies.txt",
       "format": "links",
@@ -357,21 +372,6 @@
       "region": "any",
       "purpose": "blocked",
       "nodes": 191,
-      "late": true
-    },
-    {
-      "id": "morpheus-verified",
-      "url": "https://raw.githubusercontent.com/morpheusadam/v2ray-config/main/subs/bundles/verified.txt",
-      "format": "links",
-      "homepage": "https://github.com/morpheusadam/v2ray-config",
-      "checked": "2026-12-26",
-      "mirrors": [
-        "https://raw.githack.com/morpheusadam/v2ray-config/main/subs/bundles/verified.txt",
-        "https://cdn.jsdelivr.net/gh/morpheusadam/v2ray-config@main/subs/bundles/verified.txt"
-      ],
-      "region": "any",
-      "purpose": "blocked",
-      "nodes": 500,
       "late": true
     },
     {

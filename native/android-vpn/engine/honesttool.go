@@ -38,10 +38,10 @@ var plainPages = []plainPage{
 
 // honestResult says what a server did with pages. Silence is no proof: whether a server works is a question of --placed.
 type honestResult struct {
-	At     int    `json:"at"`
-	Forged bool   `json:"forged,omitempty"` // a false certificate for a known site, twice in a row
-	Plain  int    `json:"plain"`            // how many unprotected pages came back as their owners publish them
-	Other  int    `json:"other"`            // and how many came back as something else, also at the second look
+	At     int  `json:"at"`
+	Forged bool `json:"forged,omitempty"` // a false certificate for a known site, twice in a row
+	Plain  int  `json:"plain"`            // how many unprotected pages came back as their owners publish them
+	Other  int  `json:"other"`            // and how many came back as something else, also at the second look
 }
 
 // plainLook opens one unprotected page. An error is silence, not a changed page.

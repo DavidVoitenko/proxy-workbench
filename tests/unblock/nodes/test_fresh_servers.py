@@ -636,7 +636,7 @@ class WorkflowContract(unittest.TestCase):
         collect = head.split('\n  collect:\n', 1)[1]
         timeouts = [int(x) for x in re.findall(r'timeout-minutes:\s*(\d+)', WORKFLOW.split('\n  next:\n', 1)[0])]
         budgets = [int(x) for x in re.findall(r'--(?:honest-)?budget (\d+)', collect)]
-        self.assertEqual(budgets, [90, 540, 240, 840, 90, 240])
+        self.assertEqual(budgets, [90, 540, 240, 840, 90, 240])        # survival, proxies, lists, servers, pages, services
         self.assertGreaterEqual(timeouts[1] * 60, sum(budgets))
         self.assertLessEqual(sum(timeouts), 51)
         self.assertIn('hard_fail: ${{ steps.check.outputs.hard_fail }}', collect)

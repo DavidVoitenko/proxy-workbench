@@ -466,15 +466,16 @@ class SurvivalBucketsAndBudgetTests(unittest.TestCase):
 
 
 class PublicSourcesLicenseTests(unittest.TestCase):
-    def test_new_sources_are_late_and_have_license_metadata(self):
+    def test_lists_with_many_dead_servers_are_late_and_all_have_license_metadata(self):
         data = json.loads(public_nodes.CATALOG.read_text(encoding='utf-8'))
         licenses = data.get('licenses')
         self.assertIsInstance(licenses, dict)
-        new_ids = ('matin-vless', 'morpheus-verified', 'barry-far-sub1', 'hamedcode-vless')
+        # Measured on 2 January 2027: of the servers that only these lists name, hardly one in a hundred worked.
+        late_ids = ('matin-vless', 'metafetch', 'freedom-v2ray', 'barry-far-sub1', 'hamedcode-vless')
         by_id = {s.id: s for s in public_nodes.catalog()}
-        for sid in new_ids:
+        for sid in (*late_ids, 'morpheus-verified'):
             self.assertIn(sid, by_id)
-            self.assertTrue(by_id[sid].late, sid)
+            self.assertEqual(by_id[sid].late, sid in late_ids, sid)
             lic = licenses.get(sid)
             self.assertIsInstance(lic, dict, sid)
             self.assertIn(lic.get('spdx'), ('MIT', 'GPL-3.0', 'Apache-2.0'), sid)
