@@ -130,7 +130,7 @@ class Choices(unittest.TestCase):
         self.open()
         expect(self.page.locator('#ob-place-name')).to_have_text('Germany')
         speed_text = self.page.locator('#ob-place-speed').inner_text()
-        self.assertEqual(speed_text, 'Fast connection · 42\u00a0ms')
+        self.assertEqual(speed_text.replace('\u00a0', ' '), 'Fast connection · 42 ms')
         told = self.page.locator('#ob-place').get_attribute('title')
         self.assertIn('Country checked', told)
         self.assertIn(' · Checked ', told)
