@@ -2623,7 +2623,7 @@
           <h3 id="ob-sd-opens-title" data-i18n="workspace.siteDoctor.opens.title">What opens</h3>
           <p class="hint" id="ob-sd-opens-way"></p>
           <div class="ob-actions">
-            <button type="button" class="button primary ob-net-btn" id="ob-sd-opens-run"></button>
+            <button type="button" class="button primary ob-net-btn" id="ob-sd-opens-run" data-i18n="workspace.siteDoctor.opens.run">Check now</button>
             <button type="button" class="button light ob-net-btn" id="ob-sd-opens-stop" hidden data-i18n="workspace.netUi.cancel">Cancel</button>
           </div>
           <p class="ob-net-verdict" id="ob-sd-opens-state" role="status" hidden></p>
@@ -2636,14 +2636,14 @@
           <h3 id="ob-sd-why-title" data-i18n="workspace.siteDoctor.why.title">What is wrong with this site?</h3>
           <div class="ob-sd-part" id="ob-sd-offline" hidden>
             <p class="hint" id="ob-sd-offline-text"></p>
-            <div class="ob-actions"><button type="button" class="button light ob-net-btn" id="ob-sd-offline-other"></button></div>
+            <div class="ob-actions"><button type="button" class="button light ob-net-btn" id="ob-sd-offline-other" data-i18n="workspace.unblock.home.site">A site does not open?</button></div>
           </div>
           <div class="ob-sd-part" id="ob-sd-ask">
             <p class="hint" data-i18n="workspace.siteDoctor.why.hint">One short question to the site and one to a reference address, both through the server. At most half a megabyte.</p>
             <form id="ob-sd-why-form" class="ob-sd-form" autocomplete="off">
               <label for="ob-sd-host" data-i18n="workspace.unblock.why.host">Site address</label>
               <input id="ob-sd-host" type="text" dir="ltr" maxlength="2048" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="example.org">
-              <button type="submit" class="button primary ob-net-btn" id="ob-sd-why-run"></button>
+              <button type="submit" class="button primary ob-net-btn" id="ob-sd-why-run" data-i18n="workspace.siteDoctor.why.run">Check</button>
               <button type="button" class="button light ob-net-btn" id="ob-sd-why-stop" hidden data-i18n="workspace.netUi.cancel">Cancel</button>
             </form>
             <div class="ob-picks ob-sd-chips" id="ob-sd-chips" role="group" data-i18n-aria-label="workspace.siteDoctor.why.ready" aria-label="Ready sites"></div>
@@ -2661,7 +2661,7 @@
 
             <div class="ob-sd-part" id="ob-sd-steps" hidden>
               <div class="ob-actions">
-                <button type="button" id="ob-sd-retry"></button>
+                <button type="button" id="ob-sd-retry" data-i18n="workspace.siteDoctor.step.retry">Another server for this site</button>
                 <button type="button" class="button light ob-net-btn" id="ob-sd-media" data-i18n="workspace.siteDoctor.step.media">Check video</button>
               </div>
               <div class="ob-sd-pin">
