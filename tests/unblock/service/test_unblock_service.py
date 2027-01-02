@@ -1760,7 +1760,7 @@ class ToolTests(Case):
         self.assertFalse(self.ok('state')['tools']['tor']['running'])
 
     def test_sharing_needs_the_shown_terms(self):
-        friend = mock.Mock(settings=None, guests={})
+        friend = mock.Mock(settings=None, guests={}, next_point=None)
         friend.preview.return_value = dict(confirm='inner', ports=[
             dict(where='router', protocol='tcp', port=443), dict(where='this_computer', protocol='tcp', port=None)],
             warnings=['router_rule'], sees=[], blocked=[])
