@@ -522,6 +522,39 @@ time.sleep(60)
         self.fails('interrupted', session.start, [node('a')], profile.Options(tun=True))
         self.assertEqual(session.state()['state'], 'off')
 
+    def test_stop_before_first_start_never_asks_or_opens_device(self):
+        session = self.session()
+        session.stop()
+        self.fails('interrupted', session.start, [node('a')], profile.Options(tun=True))
+        self.assertEqual((self.questions, session.state()['state']), (0, 'off'))
+
+    def test_cancel_during_helper_session_closes_channel_without_delivering(self):
+        from proxy_workbench.unblock.connection import elevated_helper
+        cancelled = [False]
+        channel = mock.Mock()
+        delivered = []
+
+        def fake_session(**kwargs):
+            cancelled[0] = True
+            return channel
+
+        device = elevated.Device(self.folder, cancelled=lambda: cancelled[0], ask=self.ask)
+        with mock.patch.object(elevated_helper, '_allowed', lambda: True), \
+                mock.patch.object(elevated_helper, 'state', lambda: dict(state='ready', works=True)), \
+                mock.patch.object(elevated_helper, 'session', fake_session), \
+                mock.patch.object(device, '_deliver', lambda *a, **k: delivered.append(a)), \
+                mock.patch.object(elevated, '_summon', side_effect=AssertionError('must not prompt')):
+            self.fails('interrupted', device._helped, self.binary)
+        channel.close.assert_called_once()
+        self.assertEqual(delivered, [])
+        self.assertEqual(self.questions, 0)
+
+    def test_windows_knock_stops_immediately_when_cancelled(self):
+        from proxy_workbench.unblock.connection import elevated_helper_windows
+        here = elevated_helper_windows.Windows()
+        with mock.patch.object(here, '_wake', side_effect=AssertionError('must not wake')):
+            self.fails('interrupted', here.knock, 45, lambda: True)
+
     def test_another_wish_takes_the_question_back(self):
         self.health(tun='up', a=1)
         session, taken = self.session(), []

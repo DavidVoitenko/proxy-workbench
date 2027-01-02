@@ -510,12 +510,16 @@ class Unix(Place):
     def registered(self):
         return all(os.path.lexists(path) for path in self.places) and self.listening()
 
-    def knock(self, _seconds=WAKE):
+    def knock(self, _seconds=WAKE, cancelled=None):
         """A connection to the helper. The system answers it, so the other end has to be the administrator."""
+        if cancelled and cancelled():
+            raise UnblockError('interrupted')
         sock = socket.socket(socket.AF_UNIX)
         try:
             sock.settimeout(5)
             sock.connect(str(self.socket))
+            if cancelled and cancelled():
+                raise UnblockError('interrupted')
             if host.peer(sock) != self.root:
                 raise UnblockError('helper_silent', 'another listener')
         except OSError as exc:
@@ -943,9 +947,13 @@ def problem():
     return place().problem()
 
 
-def call(word, seconds=WAKE):
+def call(word, seconds=WAKE, *, cancelled=None):
     """Start the helper by speaking to it. Returns the channel after the first word, before the first answer."""
-    channel = place().knock(seconds)
+    here = place()
+    channel = here.knock(seconds) if cancelled is None else here.knock(seconds, cancelled=cancelled)
+    if cancelled and cancelled():
+        channel.close()
+        raise UnblockError('interrupted')
     try:
         channel.send(dict(helper=GREETING, do=word))
     except EOFError:
@@ -968,10 +976,10 @@ def heard(channel, word, seconds, silent='helper_silent'):
 
 
 @contextmanager
-def spoken(word, answer, seconds, *, check=None):
+def spoken(word, answer, seconds, *, check=None, cancelled=None):
     """One conversation with the helper: its channel and its first answer. Whether it has answered is remembered for `state`."""
     try:
-        channel = call(word, seconds)
+        channel = call(word, seconds) if cancelled is None else call(word, seconds, cancelled=cancelled)
         try:
             first = heard(channel, answer, seconds)
         except BaseException:
@@ -986,9 +994,9 @@ def spoken(word, answer, seconds, *, check=None):
     yield channel, first
 
 
-def session():
+def session(cancelled=None):
     """The channel of a session that the helper has opened."""
-    with spoken(SESSION, 'open', WAKE) as (channel, _):
+    with spoken(SESSION, 'open', WAKE, cancelled=cancelled) as (channel, _):
         return channel
 
 

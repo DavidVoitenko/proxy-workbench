@@ -272,6 +272,8 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
         with self._op:
             if self._thread is not None:
                 raise UnblockError('already_running')
+            if self._stop.is_set() and self._started is None:
+                raise UnblockError('interrupted')
             self._reset()
             for event in (self._stop, self._kick, self._first):
                 event.clear()
@@ -286,6 +288,8 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
                     self._open_cores()
                     pool = self._checked(_pool(nodes), options)
                     live = self._pick(pool, options)
+                    if self._stop.is_set():
+                        raise UnblockError('interrupted')
                     self._device = self._question(options)      # The last step before the first change.
                     try:
                         self._launch(pool, live, options)
@@ -841,12 +845,16 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
         """The administrator's process for a TUN. The system asks the person, and nothing has changed until then."""
         if self._make_device is None or not getattr(options, 'tun', False):
             return None
+        if self._stop.is_set():
+            raise UnblockError('interrupted')
         self._declined.clear()
         self._asking = True
         self._event('device_asked')
         try:
             device = self._make_device(self.data, lambda: self._stop.is_set() or self._declined.is_set())
             device.quiet = self.quiet()
+            if self._stop.is_set() or self._declined.is_set():
+                raise UnblockError('interrupted')
             device.__enter__()
         finally:
             self._asking = False
