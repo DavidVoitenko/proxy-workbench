@@ -1,6 +1,7 @@
 """The judgement of packaging/native_checks/neverdark.py. What it does to a machine happens only on GitHub."""
 from pathlib import Path
 import sys
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -70,6 +71,54 @@ class Judgement(unittest.TestCase):
         self.assertEqual(parts.sort_out(rows, 10), {'core': 17, 'port core': 12, 'watcher': 13, 'administrator': 15, 'second': 16})
         ordinary = {pid: row for pid, row in rows.items() if pid < 14 or pid > 20}
         self.assertEqual(parts.sort_out(ordinary, 10), {'port core': 12, 'watcher': 13})
+
+    def moment(self, case, ways, words, *, view=('connection', 'connected', None), hit=101.0, missing=()):
+        """A moment whose pages and words are known already. `hit` is the time of the death."""
+        sites, phase, code = view
+        program = SimpleNamespace(view=lambda: dict(sites=sites, phase=phase, code=code))
+        found = neverdark.Moment(SimpleNamespace(program=program), case)
+        found.watch = SimpleNamespace(pages=pages(*ways), claims=claims(*words), now=lambda count=3: ways[-1],
+                                      since=lambda at: [row for row in pages(*ways) if row[0] >= at])
+        found.pressed, found.hit, found.over = 100.0, hit, hit
+        found.cut = case.promise and found.alive and bool({'administrator', 'second'} & {*case.victims} - {*missing})
+        with patch.object(neverdark, 'quiet', lambda watch, since, least, most, done: done(ways[-1])):
+            found.by_itself()
+        found.truth()
+        return found
+
+    def test_a_connection_that_comes_back_in_time_is_no_fault(self):
+        case = neverdark.Case('connected', ('core',), True)
+        found = self.moment(case, [S] * 6 + [D] * 4 + [S] * 5, ['connection'] * 7 + ['closed'] * 3 + ['connection'] * 5)
+        self.assertEqual((found.faults, found.row['leaks']), ([], 0))
+        self.assertAlmostEqual(found.row['back'], 1.0)
+
+    def test_every_fault_has_its_words(self):
+        core = neverdark.Case('connected', ('core',), True)
+        late = self.moment(core, [S] * 6 + [D] * 60 + [S] * 5, ['connection'] * 6 + ['closed'] * 60 + ['connection'] * 5)
+        self.assertRegex(late.faults[0], 'no internet for 12')
+        open_ = self.moment(core, [S] * 6 + [O] * 2 + [S] * 5, ['connection'] * 13)
+        self.assertRegex(open_.faults[0], '^2 pages past the server within 0.2 s, [+]0.2 s from the hit$')
+        gone = self.moment(core, [S] * 6 + [O] * 5, ['connection'] * 6 + ['direct'] * 5, view=('direct', 'stopped', None))
+        self.assertIn('the connection is gone: stopped None', gone.faults)
+        lies = self.moment(neverdark.Case('connected', ('servers',)), [S] * 5 + [D] * 50 + [O] * 5, ['connection'] * 60)
+        self.assertRegex(' '.join(lies.faults), 'the window says connection and pages meet')
+
+    def test_what_a_promise_allows(self):
+        """All servers are dead: closed is right. The card has ended: the browser gets a moment, and no more."""
+        silent = neverdark.Case('connected', ('servers',), True)
+        self.assertEqual(self.moment(silent, [S] * 6 + [D] * 9, ['connection'] * 7 + ['closed'] * 8, view=(
+            'closed', 'blocked', None)).faults, [])
+        card = neverdark.Case('connected', ('administrator',), True)
+        words, view = ['connection'] * 6 + ['direct'] * 5 + ['closed'] * 9, ('closed', 'blocked', 'device_lost')
+        found = self.moment(card, [S] * 6 + [O] * 5 + [D] * 9, words, view=view)
+        self.assertEqual((found.faults, found.row['leaks']), ([], 0))
+        self.assertAlmostEqual(found.row['hole'], 1.0)
+        late = self.moment(card, [S] * 6 + [O] * 30 + [D] * 9, ['connection'] * 6 + ['direct'] * 30 + ['closed'] * 9, view=view)
+        self.assertRegex(late.faults[0], '^30 pages past the server')
+        # The start has failed, and the window says so. Another attempt asks for a password, so it is up to the person.
+        start = neverdark.Case('connecting', ('core',), True, 1.0)
+        self.assertEqual(self.moment(start, [O] * 3 + [D] * 9, ['direct'] * 3 + ['closed'] * 9, view=(
+            'closed', 'blocked', 'core_start_failed')).faults, [])
 
     def test_the_moments_have_names_of_their_own(self):
         for browser in (True, False):

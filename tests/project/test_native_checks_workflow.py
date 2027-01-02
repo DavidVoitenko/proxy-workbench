@@ -33,6 +33,10 @@ def systems(script):
     return {row['os'].partition('-')[0] for row in ROWS if row.get('script') == script}
 
 
+#: Scripts with a workflow of their own, because they take most of an hour. See test_neverdark.py.
+OWN = {'neverdark', 'neverdark_power_linux'}
+
+
 class Workflow(unittest.TestCase):
     def test_every_check_runs_on_every_system_it_supports(self):
         expected = {'split_tun': {'macos', 'windows'}, 'app_routes': {'macos', 'windows'},
@@ -40,6 +44,7 @@ class Workflow(unittest.TestCase):
         # The others are parts of a script, such as `way_in_linux.py` of `device_vpn.py`.
         scripts = {path.stem for path in FOLDER.glob('*.py') if "__name__ == '__main__'" in path.read_text(encoding='utf-8')}
         self.assertGreaterEqual(len(scripts), 12)
+        scripts -= OWN
         for name in scripts:
             with self.subTest(script=name):
                 native = {'macos'} if 'macos' in name else {'ubuntu'} if 'linux' in name else {'windows'}
