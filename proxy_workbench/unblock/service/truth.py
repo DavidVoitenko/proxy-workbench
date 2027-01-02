@@ -225,7 +225,7 @@ class Truth:
             if asks else None,
             calls_loss=self._loss_view() if asks else None,
             test_call=self._trials.get(self._seen) if asks else None,
-            purpose=service_purpose.view(self._service), faster=service_purpose.faster_view(self._service),
+            purpose=service_purpose.view(self._service, self.chosen), faster=service_purpose.faster_view(self._service),
             address=None if not live or hidden else 'checking' if age < PATIENCE else 'unknown',
             other_vpn=live and self.other_vpn,
             partly=live and self.partly and self._service.options()['device'],

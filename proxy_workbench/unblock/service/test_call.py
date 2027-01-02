@@ -183,19 +183,16 @@ class Talk:
     def __init__(self, one, other, *, stop=None, most=MOST):
         self.ends, self.stop, self.most = (one, other), stop or threading.Event(), most
         self.bytes, self._trial, self._over = 0, os.urandom(8), threading.Event()
-        self._lock, self._heard = threading.Lock(), (threading.Event(), threading.Event())
+        self._heard = threading.Event(), threading.Event()
         self.ways = Direction(), Direction()        # What the first one has said, and what the second one has.
-
-    def _count(self, size):
-        with self._lock:
-            self.bytes += size + EXTRA if size else 0
 
     def _pack(self, kind, side, number, size):
         head = _HEAD.pack(_MARK, self._trial, kind + side, number, time.perf_counter_ns() // 1000)
         return head + bytes(max(0, size - len(head)))
 
     def _say(self, side, payload):
-        self._count(self.ends[side].send(payload))
+        if size := self.ends[side].send(payload):
+            self.bytes += 2 * (size + EXTRA)        # It leaves and comes back in, if nobody loses it.
 
     def _listen(self, side):
         """What this end hears comes from the other one."""
@@ -210,7 +207,6 @@ class Talk:
             mark, trial, kind, number, at = _HEAD.unpack_from(found[1])
             if mark != _MARK or trial != self._trial or kind % 2 == side:
                 continue
-            self._count(len(found[1]))
             if kind < _DATA:
                 # Some servers show every receiver another address. Then the packet itself tells where the answer goes.
                 end.peer = found[0]

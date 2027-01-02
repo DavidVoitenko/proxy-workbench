@@ -452,9 +452,9 @@ async def _after_the_talk(service):
         await _move(service, session, found)
 
 
-def view(service):
+def view(service, chosen):
     """For the page: the choice, whether the server in use fits it, and its numbers."""
-    chosen, session, name = service.truth.chosen, service.connection.session, current(service)
+    session, name = service.connection.session, current(service)
     row = dict(purpose=name, busy=False, matched=None, note=None, numbers=None, faster_auto=service.private.get('faster_auto') is True)
     if session is None or name == DEFAULT or chosen.old(name, session):
         return row
@@ -476,7 +476,7 @@ def purpose_set(service, purpose):
     service.truth.chosen.forget()
     if value == DEFAULT and (session := service.connection.session) is not None:
         session.prefer({})                          # The automatic choice goes on from here, and nothing is cut off.
-    return dict(purpose=view(service))
+    return dict(purpose=view(service, service.truth.chosen))
 
 
 @job('purpose.apply', key='purpose', purpose=(str, None))
