@@ -824,14 +824,17 @@ def _atomic_write(path: Path, text: str) -> None:
         raise
 
 
-def _look_at_pages(args, measured, prev_life, now_ts, *, runner, clock) -> tuple[list[Measured], set[str], dict]:
+def _look_at_pages(args, rows, prev_life, now_ts, *, runner, clock) -> tuple[list[Measured], set[str], dict]:
     """The servers without those that show false pages, the marks of these, and two numbers for the summary."""
     if args.honest_budget <= 0:
-        return measured, set(), {}
-    due = [row.node for row in measured if fresh_honest.due(row.node.key, prev_life, now_ts)]
+        return rows, set(), {}
+    short = {row.node.key for row in fresh_quality.select_reliable(rows, rank_fn=rank_key, limit=args.reliable_limit)}
+    # If the time runs out, the short list has been looked at.
+    due = sorted((row.node for row in rows if row.node.key in short or fresh_honest.due(row.node.key, prev_life, now_ts)),
+                 key=lambda node: node.key not in short)
     false, looked = fresh_honest.look(args.engine, due, budget=args.honest_budget, runner=runner, clock=clock)
-    kept, marks = fresh_honest.without(measured, false, fresh_quality.canonical_host)
-    return kept, marks, {'looked': looked, 'dropped': len(measured) - len(kept)}
+    kept, marks = fresh_honest.without(rows, false, fresh_quality.canonical_host)
+    return kept, marks, {'looked': looked, 'dropped': len(rows) - len(kept)}
 
 
 def _poor_lists(prev_dir: Path | None) -> frozenset[str]:
@@ -958,8 +961,6 @@ def main(
                 runner=runner,
                 clock=clock,
             )
-        answered_keys = {row.node.key for row in measured}
-        measured, false_marks, honest = _look_at_pages(args, measured, prev_life, now_ts, runner=runner, clock=clock)
     except (subprocess.SubprocessError, OSError, ValueError) as exc:
         print(f'Probe failed ({type(exc).__name__}).', file=sys.stderr)
         return 1
@@ -982,6 +983,8 @@ def main(
             verified_twice=row.verified_twice,
         ))
 
+    answered_keys = {row.node.key for row in enriched}
+    enriched, false_marks, honest = _look_at_pages(args, enriched, prev_life, now_ts, runner=runner, clock=clock)
     # Two doors to one machine stay two entries, as another protocol can pass where the first one is closed.
     deduped_enriched, deduped_dropped = fresh_quality.dedupe_measured(enriched, rank_key, by_exit=False)
     chosen, counts = select_servers(deduped_enriched, per_country=args.per_country, total=args.total)
@@ -1017,7 +1020,7 @@ def main(
         spoof_dropped=spoof_dropped,
         sources=fresh_sources.results(collected, {node.key for node in candidates[:asked]}, answered_keys),
         honest=honest,
-        carried=sum(row.node.key[:16] in unlisted_keys for row in measured),
+        carried=sum(row.node.key[:16] in unlisted_keys for row in enriched),
     )
     args.out_dir.mkdir(parents=True, exist_ok=True)
     _atomic_write(args.out_dir / 'fresh.txt', text)
@@ -1032,7 +1035,7 @@ def main(
             if rows:
                 _atomic_write(servers_dir / f'{code}.txt', render_links(rows))
     # What answered has passed, also when its country was full or another entry of the same endpoint was better.
-    passed = {fresh_life.server_key(row.node) for row in measured}
+    passed = {fresh_life.server_key(row.node) for row in enriched}
     new_life = fresh_life.update_life(prev_life, passed, now_ts, unlisted=unlisted_keys)
     fresh_life.save_life(args.out_dir / 'life.json', new_life, stamp)
     new_stability = fresh_quality.update_stability(prev_stability, passed, now_ts, false_marks=false_marks)

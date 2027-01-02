@@ -2,8 +2,8 @@
 
 The engine looks at the certificates of four known sites and at three pages without protection that never change. What is
 false must be false twice in a row. Silence is no proof, and a server that did not answer here keeps its place.
-On 2 January 2027 none of 6,788 working servers did it, so only new servers and every eighth of the others are looked
-at each time. Every server of the short list is looked at every time.
+On 2 January 2027 none of 6,788 working servers did it, so only new servers, the short list and every eighth of the
+others are looked at each time.
 """
 from __future__ import annotations
 

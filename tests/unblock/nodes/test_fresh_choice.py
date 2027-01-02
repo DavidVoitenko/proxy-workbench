@@ -258,9 +258,7 @@ class Robot(unittest.TestCase):
         self.liars = {'45.3.1.1'}
         hosts, summary = self.run_robot({'roosterkid': ours + [twin]}, '--honest-budget', '60',
                                         now='2027-01-02T12:00:00Z')
-        looked = set(self.looks[0])
-        self.assertIn('45.3.1.1', looked)               # the twin is new, so the machine is looked at now
-        self.assertLess(len(looked), 10)
+        self.assertIn('45.3.1.1', self.looks[0])
         self.assertNotIn('45.3.1.1', hosts)
         self.assertEqual(summary['false_pages'], {'looked': len(self.looks[0]), 'dropped': 2})
         raw = (self.out / 'stability.json').read_text(encoding='utf-8')
@@ -276,6 +274,22 @@ class Robot(unittest.TestCase):
         (self.before / 'stability.json').write_bytes((self.out / 'stability.json').read_bytes())
         hosts, _ = self.run_robot({'roosterkid': ours}, now='2027-01-17T12:00:00Z')
         self.assertIn('45.3.1.1', hosts)
+
+    def test_new_servers_and_the_short_list_are_looked_at_every_time_and_the_others_once_a_day(self):
+        ours = [node('trojan', f'45.{i}.1.1', f'p{i}') for i in range(240)]
+        new = [node('trojan', f'46.{i}.1.1', f'n{i}') for i in range(5)]
+        self.published(ours)
+        seen = Counter()
+        for at in range(8):
+            self.looks.clear()
+            self.run_robot({'roosterkid': ours + new}, '--honest-budget', '60', now=f'2027-01-0{2 + (12 + 3 * at) // 24}T{(12 + 3 * at) % 24:02d}:00:00Z')
+            looked = {host for hosts in self.looks for host in hosts}
+            self.assertLessEqual({item.server for item in new}, looked)
+            short = (self.out / 'reliable.txt').read_text(encoding='utf-8')
+            self.assertLessEqual({links.parse_link(line).server for line in short.splitlines()}, looked)
+            self.assertLess(len(looked), 90)
+            seen.update(looked)
+        self.assertEqual(set(seen), {item.server for item in ours + new})
 
     def test_several_doors_are_counted_as_one_machine(self):
         host = '45.1.1.1'
