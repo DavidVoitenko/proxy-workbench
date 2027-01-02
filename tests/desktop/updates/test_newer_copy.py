@@ -279,6 +279,23 @@ class OlderCopyIsRunning(Folder):
         self.running('4.3.0')
         self.assertEqual(self.asked(self.second('--background'))[:2], (0, ['activate']))
 
+    def test_one_that_answers_too_late_has_still_been_asked(self):
+        """A busy computer: the old copy ends, and its answer does not come within five seconds."""
+        self.running('4.3.0')
+
+        def send(control, token, request, **_):
+            self.first.release()
+            return dict(ok=False, error='TimeoutError: timed out')
+        host = self.second()
+        with patch.object(desktop, 'control_request', side_effect=send), contextlib.redirect_stdout(io.StringIO()):
+            self.assertFalse(host.claim())
+            self.assertEqual(host.forward(), -1)
+        host.lock.release()
+        self.assertTrue(self.first.acquire())
+        self.running('4.3.0')
+        with patch.object(desktop, 'control_request', side_effect=send), contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(desktop.main(['--data', str(self.data), '--quit']), 0)      # So does the setup of Windows.
+
     def test_one_that_does_not_answer_keeps_its_place(self):
         self.running('4.3.0')
         result, actions, _ = self.asked(self.second(), dict(ok=False, error='closing'))

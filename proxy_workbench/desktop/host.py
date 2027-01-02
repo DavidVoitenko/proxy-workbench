@@ -947,7 +947,7 @@ class DesktopHost:
             return dict(self.status(), **outcome)
         if action == 'quit':
             self.quit(str(request.get('reason') or 'menu'))
-            return dict(self.status(), bye=True)
+            return dict(ok=True, url=self.url, bye=True)    # At once. The whole status would wait for what ends now.
         if action == 'state':
             return self.status()
         return dict(ok=False, error=f'unknown action: {action}')

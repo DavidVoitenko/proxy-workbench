@@ -28,7 +28,7 @@ def take_over(host, *, version=PRODUCT_VERSION, patience=control.QUIT_WAIT_S):
     if running is None or not running.version or desktop.compare_versions(version, running.version) <= 0:
         return False
     answer = desktop.control_request(running.control, running.token, dict(action='quit', reason=REASON))
-    if not answer.get('bye') or not control.wait_for_release(host.layout, timeout=patience, read=desktop.read_instance):
+    if not control.will_quit(answer) or not control.wait_for_release(host.layout, timeout=patience, read=desktop.read_instance):
         return False
     if not host.claim():
         return False

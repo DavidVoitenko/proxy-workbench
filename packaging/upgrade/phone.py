@@ -153,11 +153,11 @@ class Phone(remote.Device):
         pattern = re.compile('|'.join(re.sub(r'%(?:\d\\\$)?[sd]', '.{1,12}', re.escape(text)) for text in wanted))
 
         def there():
-            return next((node for node in self.nodes() if pattern.fullmatch(node.get('text') or '')
+            # The place and not the node: a node without children counts as nothing.
+            return next((remote.bounds(node) for node in self.nodes() if pattern.fullmatch(node.get('text') or '')
                          or pattern.fullmatch(node.get('content-desc') or '')), None)
-        node = wait(there, f'the app does not show {wanted[0]!r}: ' + str([remote.words_of(row) for row in self.nodes() if remote.words_of(row)])[:600],
+        left, top, right, bottom = wait(there, f'the app does not show {wanted[0]!r}: ' + str(self.words())[:600],
                     seconds, 1)
-        left, top, right, bottom = remote.bounds(node)
         self.shell('input', 'tap', str((left + right) // 2), str((top + bottom) // 2))
         time.sleep(1.5)
 
