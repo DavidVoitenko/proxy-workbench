@@ -10,6 +10,9 @@
   // A value may end with its own full stop, as the German "Min." does.
   const label = (key, values) => values ? uiLabel('unblock.' + key, values).replace(/([^.])\.\.(?!\.)/g, '$1.') : uiLabel('unblock.' + key);
   const list = value => Array.isArray(value) ? value : [];
+  // Whoever has allowed the lasting helper sees no window of the system, so these texts do not announce one.
+  const withWindow = new Set(['home.deviceOff', 'home.devicePast', 'home.deviceAsk', 'autostartDevice']);
+  const deviceLabel = key => label(view?.stay?.works && withWindow.has(key) ? key + 'Alone' : key);
 
   let view = null, failed = false, revision = 0, reading = null, timer, flow = null, stopping = false;
   let order = [], limit = PORTION, routesDirty = false, finding = null, shared = null, clients = null;
@@ -4190,7 +4193,7 @@
       el('device-switch').setAttribute('aria-checked', String(devOn));
       el('device-switch').setAttribute('aria-busy', String(asking));
       el('device-switch').disabled = working.has('main');
-      deviceSubText?.set(label(asking ? deviceAsked ? 'home.deviceAsk' : 'home.deviceEnd' : devOn ? 'home.deviceOn' : truth().partly ? 'home.devicePartly' : options().hide_address ? 'home.devicePast' : 'home.deviceOff'));
+      deviceSubText?.set(deviceLabel(asking ? deviceAsked ? 'home.deviceAsk' : 'home.deviceEnd' : devOn ? 'home.deviceOn' : truth().partly ? 'home.devicePartly' : options().hide_address ? 'home.devicePast' : 'home.deviceOff'));
     }
     el('cancel').hidden = !searching;
     const details = (message && news?.tone !== 'good' && !el('main-message').closest('#ob-hero')) || available || !el('core-file').hidden || !el('must-checks').hidden || (view?.recovery || view?.dns_recovery);
@@ -4286,13 +4289,13 @@
     if (showAuto && !desktopBusy) el('autostart').checked = Boolean(autoCfg.enabled);
     el('autostart').disabled = desktopBusy;
     el('autostart-hint').hidden = !showAuto || !el('autostart').checked;
-    write(el('autostart-hint'), label(options().device ? 'autostartDevice' : 'autostartGap'));
+    write(el('autostart-hint'), deviceLabel(options().device ? 'autostartDevice' : 'autostartGap'));
     // One friendly line after the first connection of a newcomer. Later it is found in the settings.
     const hasTray = Boolean(desktopInfo?.instance?.tray_pid);
     el('tray-note').hidden = !hasTray;
     el('tip-autostart').hidden = !showAuto || (Boolean(autoCfg.enabled) && !tipSaved);
     el('tip-autostart').disabled = desktopBusy || tipSaved;
-    write(el('tip-autostart'), tipSaved ? label('autostartOn') + '. ' + label(options().device ? 'autostartDevice' : 'autostartGap') : label('autostart'));
+    write(el('tip-autostart'), tipSaved ? label('autostartOn') + '. ' + deviceLabel(options().device ? 'autostartDevice' : 'autostartGap') : label('autostart'));
     el('tip').hidden = !on || !newcomer || (!hasTray && el('tip-autostart').hidden);
   }
   let newcomer = false, tipSaved = false;

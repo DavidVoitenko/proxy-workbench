@@ -1308,7 +1308,7 @@ class Service:
                     recovery=not self.restoring and bool(self.marks.get('system_proxy')) and self.connection.unsettled(),
                     # A page that sees neither this nor a connection stops asking, and would miss the one that comes back.
                     restoring=restoring, returning=returning,
-                    dns_recovery=self.dns_recovery)
+                    dns_recovery=self.dns_recovery, stay=service_stay.view(self))
 
 
 @atexit.register

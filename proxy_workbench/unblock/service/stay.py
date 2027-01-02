@@ -28,10 +28,10 @@ def _problem():
 def view(service):
     """What the page shows. Asks nobody and starts nothing."""
     if service.extra.get('gateway') or service.application is None:
-        return dict(state='absent', works=False, offered=False, problem='helper_not_needed', system=sys.platform)
-    found, problem = elevated_helper.state(), _problem()
-    offered = found['state'] == 'absent' and problem is None and service.private.get('whole_used') is True
-    return dict(found, offered=offered, problem=problem, system=sys.platform)
+        return dict(state='absent', works=False, used=False, offered=False, problem='helper_not_needed', system=sys.platform)
+    found, problem, known = elevated_helper.state(), _problem(), service.private.get('whole_used') is True
+    return dict(found, used=known, offered=known and found['state'] == 'absent' and problem is None, problem=problem,
+                system=sys.platform)
 
 
 def used(service, settings):

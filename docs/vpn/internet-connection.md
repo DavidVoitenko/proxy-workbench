@@ -53,7 +53,7 @@ Good to know:
 - The app has to be running. [Let it start with the computer](connection-control.md#reconnect-when-i-start-the-computer).
 - The first seconds in a new network go without the VPN, because the app has to notice the network first. If that is too much, stay connected all the time with **Stay offline if the connection drops**.
 - **Stay offline if the connection drops** and **Always hide my address** count here as well. If no server answers, no site opens until one does or until you press **Disconnect**.
-- **Entire computer** needs the password of the computer, so at first only the browser is protected, and the message says so. With **Only these programs through the VPN** the app only reminds you, for the same reason.
+- **Entire computer** needs the password of the computer, so at first only the browser is protected, and the message says so. With [no more questions](../start/whole-computer.md#connect-without-a-question-each-time) all programs are protected at once. With **Only these programs through the VPN** the app only reminds you, for the same reason.
 - The app needs a server that it may use: one of your own, or your earlier yes to free servers. Without one it only reminds you.
 - The app knows a network by its router and keeps a protected print of it on this computer, without a name or an address. There is room for 64 networks. A network without a router cannot be marked and counts as unfamiliar. The same holds in some offices and hotels where two routers stand in for each other, and inside a virtual machine: their address is the same in many places. Somebody who copies your router on purpose can pass for your home. Then the VPN does not turn itself on, as without this setting.
 

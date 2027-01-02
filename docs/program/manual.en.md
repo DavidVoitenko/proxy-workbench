@@ -249,6 +249,7 @@ See the [public report](https://proxyworkbench.com/report.html) for the number o
 | Test streaming | Open **Speed and cleanliness** and choose Check video. Open Details to see the speed and longest pause [through your current server](../vpn/network-modes.md). |
 | Test a VPN you already use | Open **Speed and cleanliness**, choose Check any VPN and confirm the requests. [Understanding addresses, DNS and certificates](../vpn/trust-and-checks.md) |
 | Every program, not only the browser | **All ways and settings → Entire computer**, shown while you are connected through a server. [Guide](../start/whole-computer.md) |
+| The VPN for every program without a password each time | After the first use: **All ways and settings → Do not ask any more → Allow once and for all**. Back: **Ask me every time again**. [Guide](../start/whole-computer.md#connect-without-a-question-each-time) |
 | Only the browser, nothing installed | The browser extension with one button: single site or tab, quick site groups, SwitchyOmega rule import and a check of what sites can see. [Guide](../start/extension.md) |
 | Fix internet after another VPN | The **Fix internet after a VPN** card (or `diagnose vpn-error CODE` for Windows errors): inspection, reversible fixes, WSL 2 and Docker. [Guide](../start/fix-internet.md) |
 | Only some sites, or all except the bank | **All ways and settings → Choose which sites go through the connection** |
@@ -256,7 +257,7 @@ See the [public report](https://proxyworkbench.com/report.html) for the number o
 | Sites in the browser wait when the VPN breaks | **All ways and settings → Choose which sites go through the connection**, then **Stay offline if the connection drops** and **Save**. Programs that ignore the VPN need **Entire computer** too |
 | Sites that must open | **All ways and settings → Set which sites must open → Which sites must open?** Up to eight. The app begins with the servers that have opened them lately |
 | Your address always hidden | **All ways and settings → Choose which sites go through the connection**, then **Always hide my address** and **Save** |
-| The connection back after a restart | **All ways and settings → Choose which sites go through the connection**, then **Connect when the computer starts**. With **Entire computer** on, press **Connect** yourself |
+| The connection back after a restart | **All ways and settings → Choose which sites go through the connection**, then **Connect when the computer starts**. With **Entire computer** on, press **Connect** yourself or allow **Do not ask any more** |
 | The VPN by itself in a café or a hotel | **All ways and settings → Choose which sites go through the connection → Unfamiliar networks**. Mark your own networks there. [Guide](../vpn/internet-connection.md#turn-the-vpn-on-in-unfamiliar-networks) |
 | Your own proxy | **I have my own proxy**: paste the line from the seller and press **Check and connect**. [Guide](../start/own-proxy.md) |
 | WireGuard `.conf` file | **I have a .conf file**: choose or drop the file, review the country and server address without keys, and press **Connect**. [Guide](../start/wireguard-linux-window.md) |

@@ -56,7 +56,7 @@
 
   // ---- Away from this one ---------------------------------------------------------
 
-  const NAMES = ['connection', 'sharing', 'dns', 'login'], EXTRA = 'developer';
+  const NAMES = ['connection', 'sharing', 'dns', 'login'], EXTRA = ['helper', 'developer'];
   const reasons = {recovery_pending: '', profile: 'profile', port_map_failed: 'port_map_failed', login_other: 'login_other', session_busy: 'session_busy', administrator_required: 'administrator_required', developer: 'developer'};
   const why = code => reasons[code] ? text('undo.f.' + reasons[code]) : page.why(code) || text('undo.f.other');
 
@@ -70,8 +70,10 @@
   }
   async function look() {
     looked = await page.task('undo.look');
-    // Only somebody who let the app write into the settings of git, pip or npm sees this fifth step.
-    if (list(looked.steps).some(item => item.step === EXTRA) && !steps.some(row => row.step === EXTRA)) steps.push({step: EXTRA, state: ''});
+    // Only somebody who allowed the helper for the whole computer, or let the app write into the settings of git, pip or npm, sees these.
+    for (const extra of EXTRA) {
+      if (list(looked.steps).some(item => item.step === extra) && !steps.some(row => row.step === extra)) steps.push({step: extra, state: ''});
+    }
     for (const row of steps) if (!row.state) row.now = list(looked.steps).find(item => item.step === row.step)?.state;
     drawUndo();
   }
@@ -170,7 +172,7 @@
     const paths = result ? list(result.left) : folder;
     title.textContent = text(result?.done ? 'undo.gone' : result ? 'undo.left' : 'undo.unknown');
     screen.classList.toggle('ob-good', result?.done === true);
-    const left = node('ul'), strange = node('ul'), open = node('ul'), undone = list(reply.undone).filter(row => [...NAMES, EXTRA].includes(row?.step));
+    const left = node('ul'), strange = node('ul'), open = node('ul'), undone = list(reply.undone).filter(row => [...NAMES, ...EXTRA].includes(row?.step));
     lines(left, result?.done ? [] : paths);
     lines(open, undone.map(row => text('undo.s.' + row.step) + '. ' + why(row.code)));
     lines(strange, list(result?.strange));

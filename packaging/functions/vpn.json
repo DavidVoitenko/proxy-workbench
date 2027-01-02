@@ -2354,6 +2354,30 @@
   "guide_ok": true
  },
  {
+  "id": "vpn-48-stay",
+  "group": "Правила подключения",
+  "level": "simple",
+  "ru": "Подключать весь компьютер без вопроса каждый раз",
+  "en": "Connect the whole computer without a question each time",
+  "what_ru": "Разрешение системы даётся один раз. Дальше VPN для всех программ включается сам, в том числе после перезагрузки.",
+  "what_en": "The permission of the system is given once. Then the VPN for all programs turns on by itself, also after a restart.",
+  "where": "Интернет → Все способы и настройки → Больше не спрашивать → Разрешить насовсем",
+  "guide": "docs/start/whole-computer.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-48-stay-back",
+  "group": "Правила подключения",
+  "level": "simple",
+  "ru": "Забрать разрешение и снова отвечать каждый раз",
+  "en": "Take the permission back and be asked every time",
+  "what_ru": "Одно нажатие убирает помощника с компьютера. Кнопка «Убрать всё с этого компьютера» и удаление программы в Windows делают то же.",
+  "what_en": "One press removes the helper from the computer. “Remove everything from this computer” and uninstalling on Windows do the same.",
+  "where": "Интернет → Все способы и настройки → Вопросов больше нет → Снова спрашивать каждый раз",
+  "guide": "docs/start/whole-computer.ru.md",
+  "guide_ok": true
+ },
+ {
   "id": "vpn-apps-set",
   "group": "Правила подключения",
   "level": "expert",

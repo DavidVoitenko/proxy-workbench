@@ -10850,6 +10850,7 @@ const messages = {
     'workspace.unblock.undo.tab': "You can close this tab.",
     'workspace.unblock.undo.s.developer': "Put back the settings of git, pip and npm",
     'workspace.unblock.undo.f.developer': "These files have changed since. Take the lines with the address 127.0.0.1 out of them yourself.",
+    'workspace.unblock.undo.s.helper': "Remove the helper for the VPN of the whole computer",
     'workspace.unblock.undo.open': "These settings are still changed. Put them back yourself:",
     'workspace.unblock.vault.title': "Lock keys with the system",
     'workspace.unblock.vault.lead': "Off by default. Turn it on to encrypt saved servers and passwords using the key store of your system. Turn it off to return to plain files.",
@@ -11279,6 +11280,7 @@ const messages = {
     'workspace.unblock.torrents.tile': "For torrents: hide my address from the others",
     'workspace.unblock.torrents.title': "For torrents",
     'workspace.unblock.autostartDevice': "After the start the browser is protected first. For all programs the system asks for a password. Until then sites see your address.",
+    'workspace.unblock.autostartDeviceAlone': "After the start the VPN for all programs turns on by itself. Until then sites see your address.",
     'workspace.unblock.autostartGap': "Until the connection is ready, for the first seconds after the start, sites see your address.",
     'workspace.unblock.networks.title': "Unfamiliar networks",
     'workspace.unblock.networks.on': "Turn the VPN on in networks I have not marked as mine",
@@ -11325,6 +11327,35 @@ const messages = {
     'loss.line': "Lost packets: {pct}% · {word}",
     'workspace.unblock.home.devicePartly': "After the restart only the browser is protected. The system will ask for a password",
     'workspace.unblock.home.devicePast': "Calls in the browser and some programs still go past it. The system will ask for a password",
+    'workspace.unblock.home.deviceOffAlone': "Turn on for every program",
+    'workspace.unblock.home.devicePastAlone': "Calls in the browser and some programs still go past it",
+    'workspace.unblock.home.deviceAskAlone': "Turning on for every program…",
+    'workspace.unblock.stay.title': "Do not ask any more",
+    'workspace.unblock.stay.onTitle': "No more questions",
+    'workspace.unblock.stay.offer': "Give the permission once. Then the VPN for the whole computer turns on by itself, also after a restart.",
+    'workspace.unblock.stay.open': "Allow once and for all",
+    'workspace.unblock.stay.yes': "Allow",
+    'workspace.unblock.stay.off': "Ask me every time again",
+    'workspace.unblock.stay.renew': "Allow again",
+    'workspace.unblock.stay.how.once': "The app installs a small helper on this computer. The system asks for your permission one last time.",
+    'workspace.unblock.stay.how.one': "The helper serves only your account and does one thing: it leads this computer through the VPN of this app. Other accounts are asked as before.",
+    'workspace.unblock.stay.how.any': "From then on any program that you have started can also turn this VPN on without a question, or lead this computer through its own server.",
+    'workspace.unblock.stay.how.back': "You can take the permission back here with one press.",
+    'workspace.unblock.stay.ready': "The VPN for the whole computer turns on without a question, also after a restart.",
+    'workspace.unblock.stay.old': "The app was updated, so the system will ask one more time at the next connection.",
+    'workspace.unblock.stay.broken': "Parts of the helper are missing, so the system asks as before.",
+    'workspace.unblock.stay.other': "Another account of this computer has this permission. You are asked as before.",
+    'workspace.unblock.stay.doing': "Answer in the window of the system. Then it takes up to a minute.",
+    'workspace.unblock.stay.leaving': "Removing the helper…",
+    'workspace.unblock.stay.done': "Done. You will not be asked any more.",
+    'workspace.unblock.stay.gone': "Done. The helper is removed, and the system asks again every time.",
+    'workspace.unblock.stay.err.refused': "The permission was not given, so nothing changed.",
+    'workspace.unblock.stay.err.busy': "The helper is at work now. Turn off “Entire computer” and try again.",
+    'workspace.unblock.stay.err.folder': "On this computer other programs can change the folder for installed programs. A helper would not be safe there, so nothing was installed.",
+    'workspace.unblock.stay.err.system': "The system did not start the helper, so you are asked as before. On a Mac, check that it is allowed to run in the background: System Settings → General → Login Items.",
+    'workspace.unblock.stay.err.other': "Another account of this computer has already allowed it. It has to take its permission back first.",
+    'workspace.unblock.stay.err.left': "The helper is not removed completely. Restart the computer and try again.",
+    'workspace.unblock.stay.err.any': "It did not work. You are asked as before.",
     'workspace.unblock.home.addressUnknown': "Could not find out whether sites see your address",
     'workspace.unblock.home.checkingAddress': "Checking whether sites see your address…",
     'workspace.unblock.home.hiddenPages': "Sites in the browser do not see your address",
@@ -23151,6 +23182,7 @@ const messages = {
     'workspace.unblock.undo.tab': "Эту вкладку можно закрыть.",
     'workspace.unblock.undo.s.developer': "Вернуть настройки git, pip и npm",
     'workspace.unblock.undo.f.developer': "Эти файлы с тех пор изменились. Уберите из них строки с адресом 127.0.0.1 сами.",
+    'workspace.unblock.undo.s.helper': "Убрать помощника для VPN на весь компьютер",
     'workspace.unblock.undo.open': "Эти настройки ещё не возвращены. Верните их сами:",
     'workspace.unblock.vault.title': "Замок для ключей",
     'workspace.unblock.vault.lead': "По умолчанию выключен. Включите, чтобы шифровать сохранённые серверы и пароли средствами системы. Выключите, чтобы вернуть обычные файлы.",
@@ -23580,6 +23612,7 @@ const messages = {
     'workspace.unblock.torrents.tile': "Для торрентов: скрыть мой адрес от остальных",
     'workspace.unblock.torrents.title': "Для торрентов",
     'workspace.unblock.autostartDevice': "После включения сначала защитится браузер, для всех программ система спросит пароль. До этого сайты видят ваш адрес.",
+    'workspace.unblock.autostartDeviceAlone': "После включения VPN для всех программ включится сам. До этого сайты видят ваш адрес.",
     'workspace.unblock.autostartGap': "Первые секунды после включения, пока подключение не готово, сайты видят ваш адрес.",
     'workspace.unblock.networks.title': "Чужие сети",
     'workspace.unblock.networks.on': "Включать VPN в сетях, которые я не отметил своими",
@@ -23626,6 +23659,35 @@ const messages = {
     'loss.line': "Потери пакетов: {pct}% · {word}",
     'workspace.unblock.home.devicePartly': "После включения компьютера защищён только браузер. Система спросит пароль",
     'workspace.unblock.home.devicePast': "Звонки в браузере и часть программ идут мимо. Система спросит пароль",
+    'workspace.unblock.home.deviceOffAlone': "Включить для всех программ",
+    'workspace.unblock.home.devicePastAlone': "Звонки в браузере и часть программ идут мимо",
+    'workspace.unblock.home.deviceAskAlone': "Включаем для всех программ…",
+    'workspace.unblock.stay.title': "Больше не спрашивать",
+    'workspace.unblock.stay.onTitle': "Вопросов больше нет",
+    'workspace.unblock.stay.offer': "Дайте разрешение один раз. Дальше VPN для всего компьютера включается сам, в том числе после перезагрузки.",
+    'workspace.unblock.stay.open': "Разрешить насовсем",
+    'workspace.unblock.stay.yes': "Разрешить",
+    'workspace.unblock.stay.off': "Снова спрашивать каждый раз",
+    'workspace.unblock.stay.renew': "Разрешить снова",
+    'workspace.unblock.stay.how.once': "Программа поставит на этот компьютер маленького помощника. Система спросит разрешение последний раз.",
+    'workspace.unblock.stay.how.one': "Помощник слушается только вашей учётной записи и умеет одно: вести этот компьютер через VPN этой программы. Остальных система спрашивает как раньше.",
+    'workspace.unblock.stay.how.any': "После этого любая запущенная вами программа тоже сможет без вопроса включить этот VPN или пустить компьютер через свой сервер.",
+    'workspace.unblock.stay.how.back': "Забрать разрешение можно здесь одним нажатием.",
+    'workspace.unblock.stay.ready': "VPN для всего компьютера включается без вопроса, в том числе после перезагрузки.",
+    'workspace.unblock.stay.old': "Программа обновилась, поэтому при следующем подключении система спросит ещё один раз.",
+    'workspace.unblock.stay.broken': "У помощника не хватает частей, поэтому система спрашивает как раньше.",
+    'workspace.unblock.stay.other': "Это разрешение есть у другой учётной записи этого компьютера. Вас система спрашивает как раньше.",
+    'workspace.unblock.stay.doing': "Ответьте в окне системы. Потом подождите, это займёт до минуты.",
+    'workspace.unblock.stay.leaving': "Убираем помощника…",
+    'workspace.unblock.stay.done': "Готово. Больше вопросов не будет.",
+    'workspace.unblock.stay.gone': "Готово. Помощник убран, система снова спрашивает каждый раз.",
+    'workspace.unblock.stay.err.refused': "Разрешение не дано, поэтому ничего не изменилось.",
+    'workspace.unblock.stay.err.busy': "Помощник сейчас работает. Выключите «Весь компьютер» и попробуйте ещё раз.",
+    'workspace.unblock.stay.err.folder': "На этом компьютере папку для установленных программ могут менять другие программы. Помощник там был бы в опасности, поэтому ничего не установлено.",
+    'workspace.unblock.stay.err.system': "Система не запустила помощника, поэтому вопросы остаются. На Mac проверьте, разрешена ли ему работа в фоне: Системные настройки → Основные → Объекты входа.",
+    'workspace.unblock.stay.err.other': "Это уже разрешила другая учётная запись этого компьютера. Сначала она должна забрать своё разрешение.",
+    'workspace.unblock.stay.err.left': "Помощник убран не полностью. Перезагрузите компьютер и попробуйте ещё раз.",
+    'workspace.unblock.stay.err.any': "Не получилось. Система спрашивает как раньше.",
     'workspace.unblock.home.addressUnknown': "Не удалось узнать, видят ли сайты ваш адрес",
     'workspace.unblock.home.checkingAddress': "Проверяем, видят ли сайты ваш адрес…",
     'workspace.unblock.home.hiddenPages': "Сайты в браузере не видят ваш адрес",
@@ -32275,7 +32337,55 @@ function setupGameUi(refresh) {
 })();
 // The one-time permission for the whole computer. `kit` is described in `unblock.js`, where the cards are made.
 function createStayAllowed(kit) {
-  return {render() {}};
+  const {el, label, write, task, work, notice, state} = kit;
+  const own = {device_refused: 'refused', device_timeout: 'refused', interrupted: 'refused', device_busy: 'busy',
+    helper_folder_unavailable: 'folder', helper_not_registered: 'system', helper_silent: 'system', helper_other: 'other', helper_left: 'left'};
+  let asking = false;
+  kit.slot('stay-allowed').append(el('stay'));
+
+  /** One errand with the window of the system. Its failures never change the settings of the connection. */
+  function errand(action, fields, doing, done) {
+    asking = false;
+    return work('stay', async () => {
+      notice('stay', {key: doing});
+      try {
+        await task(action, fields);
+        notice('stay', {key: done, tone: 'good'});
+      } catch (error) {
+        if (error?.code === 'cancelled') return notice('stay');
+        notice('stay', {key: 'stay.err.' + (own[error?.code] || 'any'), tone: 'bad', code: own[error?.code] ? '' : error?.code});
+      }
+    });
+  }
+  const show = open => {
+    asking = open;
+    render();
+    el(open ? 'stay-yes' : 'stay-open').focus({preventScroll: true});
+  };
+  el('stay-open').addEventListener('click', () => show(true));
+  el('stay-no').addEventListener('click', () => show(false));
+  el('stay-yes').addEventListener('click', () => errand('stay.allow', {agree: true}, 'stay.doing', 'stay.done'));
+  el('stay-off').addEventListener('click', () => errand('stay.forget', {}, 'stay.leaving', 'stay.gone'));
+
+  function render() {
+    const found = state()?.stay || {}, now = found.state || 'absent', busy = kit.busy('stay');
+    const mine = ['ready', 'old', 'broken'].includes(now), offers = now === 'absent' && found.offered === true;
+    // After "Ask me every time again" the answer stays until another page is opened.
+    el('stay').hidden = !(mine || offers || now === 'other' && found.used || busy || el('stay-message').childElementCount);
+    if (!offers && now !== 'old' && now !== 'broken') asking = false;
+    write(el('stay-title'), label(mine && now !== 'broken' ? 'stay.onTitle' : 'stay.title'));
+    write(el('stay-text'), now === 'absent' && !offers ? '' : label('stay.' + (now === 'absent' ? 'offer' : now)));
+    el('stay-ask').hidden = !asking || busy;
+    el('stay-open').hidden = asking || busy || !(offers || now === 'old' || now === 'broken');
+    write(el('stay-open'), label(offers ? 'stay.open' : 'stay.renew'));
+    el('stay-open').setAttribute('aria-expanded', String(asking));
+    el('stay-yes').hidden = el('stay-no').hidden = !asking || busy;
+    el('stay-off').hidden = asking || busy || !mine;
+  }
+  return {render, language: render, leave() {
+    asking = false;
+    if (!kit.busy('stay')) notice('stay');
+  }};
 }
 // What opens now and what is wrong with one site. `kit` is described in `unblock.js`, where the cards are made.
 function createSiteDoctor(kit) {

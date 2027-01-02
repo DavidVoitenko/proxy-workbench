@@ -45,7 +45,7 @@ Choose “About This Mac” from the Apple menu. Pick the matching DMG on the [d
 3. Point to the menu bar icon. A filled circle means connected. A broken ring means the connection was lost. Click the icon for details. With **On, without a server**, sites may see your address. [Check your address](check-connection.md).
 4. Closing the tab leaves the app running. To get the page back, click the app in the Dock or open it again. When you finish, press **Disconnect** and choose **Quit** from the menu bar or from the menu of the icon in the Dock.
 
-Choose **Start at login** in that menu to turn background startup on or off. To connect automatically too, open **All ways and settings → Choose which sites go through the connection** and select **Connect when the computer starts**. In **Entire computer** mode macOS asks for permission each time. You moved the app to another folder? Turn **Start at login** on again there.
+Choose **Start at login** in that menu to turn background startup on or off. To connect automatically too, open **All ways and settings → Choose which sites go through the connection** and select **Connect when the computer starts**. In **Entire computer** mode macOS asks for permission each time, until you [allow it once and for all](whole-computer.md#connect-without-a-question-each-time). You moved the app to another folder? Turn **Start at login** on again there.
 
 If the icon is missing, reopen the app and check Menu Bar settings and the background items under **System Settings → General**. [macOS 27](https://developer.apple.com/documentation/macos-release-notes/macos-27-release-notes) refuses to load downloaded login files marked for quarantine. Turn the option on again in the installed copy.
 
@@ -57,7 +57,8 @@ Each of these windows belongs to macOS. The app does not see the password that y
 | --- | --- | --- |
 | Apple could not verify the app or its developer | At the first start of each version from a DMG | [Follow the steps for your macOS](../program/download-warnings.md#step-3-open-the-file) |
 | Password to change the network settings | After **Connect** | Type it if you have just pressed **Connect** |
-| Password for “Proxy Workbench connects the whole computer to the VPN” | Each time you turn **Entire computer** on | You need the name and password of an administrator of this Mac |
+| Password for “Proxy Workbench connects the whole computer to the VPN” | Each time you turn **Entire computer** on, unless you have [allowed it once and for all](whole-computer.md#connect-without-a-question-each-time) | You need the name and password of an administrator of this Mac |
+| Password for “Proxy Workbench installs a helper for the VPN of the whole computer” | Once, after you press **Allow** under **Do not ask any more**, and again after an update | The helper stays until you press **Ask me every time again** |
 | Devices on your local network, macOS 15 or later | When the app talks to your router or another device at home | Allow it. You refused? Turn Proxy Workbench on in **System Settings → Privacy & Security → Local Network** |
 | Confidential information in your keychain | After an update, if you saved passwords in the app | The new version asks for its own saved passwords. Type the password of your Mac and choose **Always Allow** |
 | Incoming network connections | If the firewall of the Mac is on | Allow them only if you share the connection with your other devices |

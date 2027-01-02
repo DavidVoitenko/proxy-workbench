@@ -1,2 +1,22 @@
     <!-- The one-time permission for the whole computer. The script of the same name puts it into its place on the page "Internet". -->
-    <div hidden data-ob-part="stay-allowed"></div>
+    <div hidden data-ob-part="stay-allowed">
+      <section class="ob-review" id="ob-stay" aria-labelledby="ob-stay-title" hidden>
+        <b id="ob-stay-title" data-i18n="workspace.unblock.stay.title">Do not ask any more</b>
+        <p id="ob-stay-text"></p>
+        <div id="ob-stay-ask" hidden>
+          <ul>
+            <li data-i18n="workspace.unblock.stay.how.once">The app installs a small helper on this computer. The system asks for your permission one last time.</li>
+            <li data-i18n="workspace.unblock.stay.how.one">The helper serves only your account and does one thing: it leads this computer through the VPN of this app. Other accounts are asked as before.</li>
+            <li data-i18n="workspace.unblock.stay.how.any">From then on any program that you have started can also turn this VPN on without a question, or lead this computer through its own server.</li>
+            <li data-i18n="workspace.unblock.stay.how.back">You can take the permission back here with one press.</li>
+          </ul>
+        </div>
+        <div class="ob-actions">
+          <button type="button" class="button light" id="ob-stay-open" aria-controls="ob-stay-ask" data-i18n="workspace.unblock.stay.open">Allow once and for all</button>
+          <button type="button" class="button primary" id="ob-stay-yes" data-i18n="workspace.unblock.stay.yes">Allow</button>
+          <button type="button" class="button light" id="ob-stay-no" data-i18n="common.cancel">Cancel</button>
+          <button type="button" class="button light" id="ob-stay-off" data-i18n="workspace.unblock.stay.off">Ask me every time again</button>
+        </div>
+        <div id="ob-stay-message" role="status"></div>
+      </section>
+    </div>

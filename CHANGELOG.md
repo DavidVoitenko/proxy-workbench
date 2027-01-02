@@ -4,6 +4,9 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- **[Весь компьютер без вопроса каждый раз](docs/start/whole-computer.ru.md#подключаться-без-вопроса-каждый-раз).** Разрешите один раз, и VPN для всех программ будет включаться сам, в том числе после перезагрузки. Программа предложит это после первого включения режима «Весь компьютер». Забрать разрешение можно одним нажатием. Кто ничего не менял, того система спрашивает как раньше.
+- **[The whole computer without a question each time](docs/start/whole-computer.md#connect-without-a-question-each-time).** Allow it once, and the VPN for all programs turns on by itself, also after a restart. The app offers this after you have used “Entire computer” once. One press takes the permission back. For everybody else nothing changes.
+
 ## [4.7.0] — 2026-12-30
 
 **Домашний интернет в поездке, набор в дорогу, помощь за три вопроса и приложение для Android 8. Новые функции выключены или ждут, пока вы сами их выберете.**
