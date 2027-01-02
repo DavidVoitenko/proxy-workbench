@@ -1,5 +1,5 @@
 ---
-title: "All 1,453 functions"
+title: "All 1,454 functions"
 ---
 
 <!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->
@@ -8,7 +8,7 @@ title: "All 1,453 functions"
 
 [Русский](functions.ru.md)
 
-Version 4.7.0 includes 1,453 functions. Everyday tasks come first, followed by advanced tools.
+Version 4.7.0 includes 1,454 functions. Everyday tasks come first, followed by advanced tools.
 
 - For everybody: [VPN and connected devices](#simple-vpn) · [Proxies](#simple-proxies) · [The gateway and the API](#simple-gateway) · [The Android app](#simple-phone) · [The program itself](#simple-system)
 - For experienced people: [VPN and connected devices](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)
@@ -1032,6 +1032,7 @@ Version 4.7.0 includes 1,453 functions. Everyday tasks come first, followed by a
 - [Check DNS leaks and WebRTC on the website](../start/check-connection.md). Select “Run deeper check”. The browser contacts bash.ws to test DNS and stun.cloudflare.com to test WebRTC. · `Website → /vpn-check.html → Run deeper check`
 - [See what works by operator](manual.en.md). The networks page shows groups with at least five contributors in the last eight weeks. Groups with fewer than twenty are marked. The table may be empty. · `Website → /networks.html`
 - [Return to the page after closing the program](everyday-help.md). A tab or a bookmark says that the program is closed, tells how to open it and comes back by itself. · `An open tab or a bookmark while the program is closed`
+- [Read the essential guides without internet](../start/without-internet.md). Keeps 42 essential guides in 24 languages inside the app with search, large type, printing and offline links. · `How it works → Guides without internet → Open the guides (or /guide/)`
 
 **Language, theme and updates**
 
