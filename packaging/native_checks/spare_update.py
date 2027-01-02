@@ -571,6 +571,21 @@ class Phone:
         say(f'Android has installed {self.version()}')
 
 
+def phone_pictures(phone):
+    """The page of the file for a person to look at: in Russian and in Arabic, by day and by night. Nothing depends on them."""
+    for tag in ('ru', 'ar'):
+        phone.shell('cmd', 'locale', 'set-app-locales', APP, '--locales', tag, check=False)
+        for night in ('no', 'yes'):
+            phone.shell('cmd', 'uimode', 'night', night, check=False)
+            phone.shell('am', 'force-stop', APP)
+            phone.open('one.pwpack')
+            time.sleep(15)
+            phone.device.shot(f'file {tag} night {night}')
+    phone.shell('cmd', 'locale', 'set-app-locales', APP, '--locales', 'en', check=False)
+    phone.shell('cmd', 'uimode', 'night', 'no', check=False)
+    phone.shell('am', 'force-stop', APP)
+
+
 def phone_file(phone, apk, trial):
     """No network at all: the file says that it is real, its servers are shown, and the app updates itself from it."""
     phone.fresh(apk)
@@ -581,6 +596,7 @@ def phone_file(phone, apk, trial):
     phone.find(phone.text('kit_foreign')[:40], name='a changed file')
     say('The changed file is refused')
     phone.shell('am', 'force-stop', APP)
+    phone_pictures(phone)
     phone.open('one.pwpack')
     rows = phone.find(phone.text('kit_genuine'), seconds=120, name='the file of the project')
     say('; '.join(rows))

@@ -1,8 +1,8 @@
 name: Spare places on a phone, a check
 
 # The Android app opens the file without internet, and then updates itself from a spare place while GitHub is closed. Two
-# versions are built here with a key and a certificate of this run, and nothing is published. The computers have the same check in
-# spare-check.yml, and the steps are in packaging/native_checks/spare_update.py.
+# versions are built here with a key and a certificate that live for this run, and nothing is published. The computers have the same
+# check in spare-check.yml, and the steps are in packaging/native_checks/spare_update.py.
 on:
   workflow_dispatch:
   push:
