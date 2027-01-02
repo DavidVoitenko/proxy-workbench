@@ -26,7 +26,7 @@ You need Android 8 or newer ([what is different on Android 8 and 9](../phone/old
 - **From a computer on your home network.** Connect both devices to the same trusted home network. Turn on network debugging (or wireless debugging on newer Android TV and Google TV, or ADB Debugging on Fire TV with Fire OS 7 or newer) in Developer options on the TV. Open Proxy Workbench on the computer and go to **All ways and settings → Connect a phone, a TV, a console or a router → TV and console → Android TV, Google TV or Fire TV → Find a TV**. Search and transfer go directly to local devices, outside the VPN. Wireless debugging with a pairing code uses Android Platform Tools (`adb`) installed on the computer. Check the TV address, press **Install on the TV** and approve debugging on the TV (choose allow once and leave "Always allow" off). The computer checks the SHA-256 and signature of the APK before sending it. After installation, turn debugging off and remove this computer from paired devices on the TV.
 - **Through a browser or Downloader on the TV.** Open a browser or the Downloader app on the TV, go to the [download page](https://proxyworkbench.com/download.html), and download the Android APK.
 - **On a USB stick.** Download the APK on a computer, copy it to a USB stick, plug the stick into the TV, and open the file with a file manager.
-- **From an Android phone with Share over Wi-Fi.** On the phone open **Workbench VPN**, tap **More → Share the app → GitHub does not open? → Share over Wi-Fi**. In the TV browser or Downloader on the same Wi-Fi, open the address shown on the phone, enter the code number, and download the APK even without internet.
+- <a id="from-a-phone"></a>**From an Android phone with Share over Wi-Fi.** On the phone open **Workbench VPN** and tap **More → Share the app → GitHub does not open?**. Under **Which device is it for?** choose **A TV, a TV box or an old phone**. The phone holds only the file for itself, so the first time tap **Download the file**: it fetches the right one of the same version, checks its checksum and signature and keeps it until the next version. Then tap **Share over Wi-Fi**. In the TV browser or Downloader on the same Wi-Fi, open the address shown on the phone and download the first file. Android says that it does not fit? Take the second file on that page, it is the one of the phone. The TV needs no internet for this. Without internet on the phone only the file that is already there can be handed over, so fetch the other one before a trip.
 
 ### Allow installation and connect with the remote
 
@@ -47,7 +47,10 @@ With the remote:
 - Long pages, such as **Countries** and **More**: the left arrow leads from any row straight to the tabs at the bottom.
 - Long texts move with the down arrow, also where there is nothing to press.
 - **Links.** If the TV has no browser, it shows the address and a code for your phone.
+- <a id="help"></a>**Help in three questions, without internet.** Open **More → Help → Help in three questions**. Choose what you see and which network it is, and the app names one step with a button that leads there. The same help is under an error on the main page and on the page of the self-check.
 - **Your own server without typing.** Open **More → My own server or proxy → Type on a phone**. Connect the phone to the same Wi-Fi, scan the code, paste the link or the line and press **Send to the TV**. The TV shows what has arrived and asks before it saves anything. The text goes over Wi-Fi without encryption, so do this only in your home network. The page on the phone works while the code is on the screen, for 15 minutes at most.
+
+After standby, a restart of the TV, an update of the app or when Android has closed it, a VPN that was on comes back by itself. If you turned it off yourself, it stays off. Does your box close apps to save memory? Turn on Always-on VPN as in step 5.
 
 When the app runs directly on the TV, the store, video, downloads and apps go through the VPN. Apps turned off in **More → Which apps use the VPN** go directly. Online games over UDP work when the chosen server passes UDP.
 
@@ -65,7 +68,7 @@ Most home Samsung (Tizen) and LG (webOS) TVs have no proxy setting in their netw
 
 ## If it did not work
 
-- **The APK does not install.** Try `android-armv7.apk` and check that the device runs Android 8 or newer.
+- **The APK does not install.** Try `android-armv7.apk` and check that the device runs Android 8 or newer. Check the free space too: the page on which the phone hands over the app says how much the TV needs, usually 100 to 150 MB.
 - **The box does not show the Android VPN permission prompt.** Some TV boxes remove that dialog, and the app reports it. Use an HDMI cable or a router instead.
 - **Samsung, LG or Apple TV has no proxy menu.** That is normal on consumer Tizen, webOS and tvOS models. Use a router, whole-screen mirroring or an HDMI cable.
 - **The TV lost internet after sharing stopped.** Turn off the manual proxy in the TV network settings.

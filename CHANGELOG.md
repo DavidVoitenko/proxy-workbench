@@ -4,6 +4,9 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- **[Android на телевизоре и старом телефоне](docs/start/android-tv.ru.md#from-a-phone).** Телефон сам скачает файл, который подходит телевизору, приставке или хромбуку, проверит его и раздаст по Wi-Fi. Помощь за три вопроса теперь есть и в приложении: она работает без интернета и с пульта, а кнопка ведёт прямо к нужному месту. Если сервер отказывает, приложение замечает это через 15 секунд, пока вы смотрите на экран, а телефон просыпается не чаще. Отменить добавление сервера можно и после того, как приложение закрылось. На Android 17 приложение работает, а если доступ к сети Wi-Fi закрыт, страница скажет, где его открыть.
+- **[Android on a TV and an old phone](docs/start/android-tv.md#from-a-phone).** A phone fetches the file that fits a TV, a TV box or a Chromebook, checks it and shares it over Wi-Fi. Help in three questions is now in the app too: it works without internet and with a remote, and a button leads to the right place. A server that refuses is noticed after 15 seconds while you look at the screen, and the phone does not wake up more often. Adding a server can be undone even after the app was closed. The app works on Android 17, and if access to your Wi-Fi is closed, the page says where to open it.
+
 ## [4.7.0] — 2026-12-30
 
 **Домашний интернет в поездке, набор в дорогу, помощь за три вопроса и приложение для Android 8. Новые функции выключены или ждут, пока вы сами их выберете.**

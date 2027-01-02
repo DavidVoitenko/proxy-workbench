@@ -27,9 +27,14 @@ Your phone says the app can monitor traffic, and you need to decide whether to a
 | Start after a restart | Check the previous VPN state and reconnect or tell you the VPN is off. |
 | Camera | Scan a QR code when you ask. You can paste a link instead. |
 | Biometrics | Ask the system to verify you if you set up the app lock. |
+| Nearby devices (only on Android 17 and newer) | Reach devices in your Wi-Fi: share the VPN with a TV or a console, hand the app or servers to another phone, take a text from a phone on a TV, and open the sign-in page of a hotel. Android gives it without a question. You can take it away in the app settings, and the VPN goes on without it. |
 | Install packages and update without another prompt | Give Android a checked update of Workbench VPN itself. Android can install it automatically when allowed. |
 
 To let you choose apps, the VPN asks Android which apps are installed. Their names stay on your phone. The [AndroidManifest.xml](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/AndroidManifest.xml) permission list does not include microphone, contacts, messages, location or access to all files. Opening a file you choose gives access to that file. See [Privacy](../privacy.md) for what the app stores and contacts.
+
+## Android 17: a page says that Android keeps the app away from your Wi-Fi
+
+The permission **Nearby devices** is off. Press **Open the Android settings** on that page, then **Permissions → Nearby devices → Allow**. If you do not hand anything over and do not share the VPN, leave it off: connecting, countries and checks work the same.
 
 ## If a prompt looks unfamiliar
 
