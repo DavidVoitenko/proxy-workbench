@@ -316,11 +316,15 @@ class Entry(Case):
             self.assertEqual(login.command()[:3], ('env', f'HOME={moved}', f'XDG_CONFIG_HOME={moved / ".config"}'))
 
     def test_the_file_starts_by_itself_and_needs_no_folder_around(self):
-        """The real interpreter and the real file, as at a login. This computer is no Linux or has no record."""
-        env = {'HOME': str(self.home), 'PATH': os.environ.get('PATH', '/usr/bin:/bin')}
-        done = subprocess.run([sys.executable, '-P', login.__file__, login.ARGUMENT, 'unknown'], env=env, cwd='/',
-                              capture_output=True, text=True, timeout=60)
-        self.assertEqual((done.returncode, done.stderr), (2, ''))
+        """The real interpreter starts the real file, as at a login, far away from the program. There is no record."""
+        start = ("import runpy, sys; sys.platform = 'linux'; sys.argv = sys.argv[1:]; sys.path[:] = [p for p in sys.path if 'site' not in p]; "
+                 "runpy.run_path(sys.argv[0], run_name='__main__')")
+        # The entry of a person who works here is out of reach: this is neither his folder nor the one of the copy.
+        env = {'HOME': str(self.home), 'XDG_CONFIG_HOME': str(self.home / 'elsewhere'), 'PATH': os.environ.get('PATH', '/usr/bin:/bin')}
+        for words, code in (([login.ARGUMENT, '--data', str(self.data)], 0), ([login.ARGUMENT, 'unknown'], 2)):
+            done = subprocess.run([sys.executable, '-P', '-c', start, login.__file__, *words], env=env, cwd='/',
+                                  capture_output=True, text=True, timeout=120)
+            self.assertEqual((done.returncode, done.stderr), (code, ''))
 
     def test_an_entry_or_a_link_of_somebody_else_stays(self):
         self.entry.parent.mkdir(mode=0o700)

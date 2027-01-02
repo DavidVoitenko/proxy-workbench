@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import sys
 
-if __name__ == '__main__':      # The entry starts this file itself. No module beside it may stand in for one of Python.
+if __name__ == '__main__':      # The entry starts this file itself, so it imports by full names. No module beside it may stand in for one of Python.
     sys.path.insert(0, __file__.rsplit('/', 3)[0])
 
 import os
@@ -153,9 +153,9 @@ def _closed(data):
 
 def _switch(directory):
     """The switch whose record this is. The person may have begun another desktop than before."""
-    from . import system_proxy as sp
-    from .system_proxy_gnome import DesktopGNOME, desktop_operations
-    from .system_proxy_kde import KDE, operations
+    from proxy_workbench.network import system_proxy as sp
+    from proxy_workbench.network.system_proxy_gnome import DesktopGNOME, desktop_operations
+    from proxy_workbench.network.system_proxy_kde import KDE, operations
     for desktop, adapter in (('KDE', KDE), ('GNOME', DesktopGNOME)):
         switch = sp.Switch(directory, adapter, None)
         try:
@@ -169,9 +169,9 @@ def _switch(directory):
 
 def give_back(data=None):
     """0 when there is nothing to do or the settings are back, 1 when they stay as they are. Never opens the application."""
-    from . import system_proxy as sp
-    from .system_proxy_runtime import check_storage, default_dir
-    from .system_proxy_watch import _recover
+    from proxy_workbench.network import system_proxy as sp
+    from proxy_workbench.network.system_proxy_runtime import check_storage, default_dir
+    from proxy_workbench.network.system_proxy_watch import _recover
     directory = default_dir()
     check_storage(directory)
     if not (directory / 'system-proxy-recovery.json').exists():
