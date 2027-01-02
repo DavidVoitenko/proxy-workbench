@@ -1442,7 +1442,7 @@ class Panel:
         service = self.service
         if service.options()['chain']:
             return dict(ok=False, code='not_allowed')
-        if service.private.get('selected'):     # The server that was picked by hand before may stand somewhere else.
+        if not country and service.private.get('selected'):     # The fastest one is not the one that was picked by hand.
             service.act(dict(action='select', id='auto'))
         return service.act(dict(action='start', country=country))
 

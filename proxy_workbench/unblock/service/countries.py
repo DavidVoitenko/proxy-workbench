@@ -118,6 +118,21 @@ def wanted(service):
     return service.options()['country']
 
 
+def moved(service, country):
+    """The person chooses this country, "" for the fastest one. A server that was picked by hand before stands somewhere else
+    then, and it would stay in use with the new country only written on the page.
+    """
+    chosen = service.private.get('selected')
+    if country is None or not chosen or country == wanted(service):
+        return
+    try:
+        place = of(service, service.find(chosen))
+    except UnblockError:
+        place = None
+    if country != place:
+        service.private.forget('selected')
+
+
 def only(service, nodes, country=None):
     """The servers of the chosen country, by default the saved one. Without a choice all of them."""
     country = wanted(service) if country is None else country

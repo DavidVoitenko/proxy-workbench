@@ -12,6 +12,7 @@ import time
 from types import SimpleNamespace
 from unittest import mock
 
+from proxy_workbench.unblock.connection import controller
 from proxy_workbench.unblock.nodes import profile
 from proxy_workbench.unblock.nodes.links import parse_link
 from proxy_workbench.unblock.nodes.model import CLOSED, UnblockError
@@ -49,7 +50,7 @@ class Desk(Case):
 class PauseTests(Desk):
     def test_sites_go_directly_inside_the_same_session_and_the_same_server_takes_over(self):
         before = self.connect('One', 'Two', system_proxy=True)
-        settings = dict(self.adapter.fields)
+        settings = dict(until(lambda: self.adapter.fields))
         self.assertEqual(self.state()['pause'], dict(kind=None, until=None, can=True, asks=False))
         view = self.rest()
         self.assertEqual((view['running'], view['sites'], view['way'], view['address_hidden']), (True, 'direct', None, None))
@@ -343,7 +344,7 @@ class PreviousTests(Desk):
         self.ok('countries.other')
         self.current('Two')
         offer = until(lambda: self.state()['previous'])
-        self.assertEqual((offer['name'], offer['id'], offer['left']), ('One', self.ident('One'), 120))
+        self.assertEqual((offer['name'], offer['id'], offer['left']), ('One', self.ident('One'), 120))       # Its clock stands still.
         clock[0] = 119
         self.assertIsNotNone(self.state()['previous'])
         self.ok('countries.back')
@@ -391,6 +392,34 @@ class PreviousTests(Desk):
         with mock.patch.object(self.sessions[-1], 'permitted', lambda node, options: node.name != 'Two'):
             self.assertEqual(self.act('countries.back')['code'], 'node_unavailable')
         self.assertEqual(self.view()['current']['name'], 'One')
+
+    def test_another_country_can_be_taken_back_too(self):
+        Session.alive = {'Germany', 'Netherlands'}
+        self.connect('Germany', 'Netherlands')
+        self.ok('select', id=self.ident('Germany'))
+        self.current('Germany')
+        self.service.previous.forget()
+        for answers in (False, True):
+            with self.subTest(answers=answers):
+                self.ok('save_options', country='NL')
+                self.ok('start')
+                self.current('Netherlands')
+                offer = until(lambda: self.state()['previous'])
+                self.assertEqual((offer['name'], offer['country'], offer['left'] > 100), ('Germany', 'DE', True))
+                self.assertEqual([node.name for node in self.sessions[-1].nodes], ['Netherlands'], 'it is no longer part of the connection')
+                with mock.patch.object(controller, 'check', lambda data, nodes, **more: [
+                        controller.Result(node, 20 if answers else None, None if answers else 'timeout') for node in nodes]):
+                    reply = self.act('countries.back')
+                self.assertEqual((reply['ok'], reply.get('code')), (answers, None if answers else 'node_unavailable'))
+                self.assertEqual(self.view()['current']['name'], 'Germany' if answers else 'Netherlands')
+                self.assertEqual(self.state()['options']['country'], '' if answers else 'NL', 'the choice from before, not the country of that server')
+                if not answers:
+                    self.ok('start', country='')
+                    self.ok('select', id=self.ident('Germany'))
+                    self.current('Germany')
+                    self.service.previous.forget()
+        self.ok('save_options', tell_lost=False, country='')
+        self.assertIsNone(self.service.previous._row, 'the same country is no change')
 
     def test_an_offer_never_outlives_a_stronger_level_or_the_connection(self):
         self.connect('One', 'Two')
