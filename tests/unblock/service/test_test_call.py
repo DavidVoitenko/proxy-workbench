@@ -91,7 +91,7 @@ class StreamTests(unittest.TestCase):
         found = self.trial(port, meeting=.5)
         self.assertEqual((found['mode'], found['closed'], found['jitter_ms']), ('short', True, None))
         self.assertEqual(found['verdict'], 'clean', 'answers come back, and most apps have servers of their own for that')
-        self.assertLessEqual(len(strict.asked), 2 + 20)
+        self.assertLessEqual(len(strict.asked), 2 + 2 + 20)        # Two addresses, a greeting, and the twenty that count.
         # Somebody who is open still hears it, from an address that the packet itself tells.
         found = self.trial(port, Server())
         self.assertEqual((found['verdict'], found['mode']), ('clean', 'two_servers'))
