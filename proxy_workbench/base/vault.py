@@ -908,10 +908,11 @@ class ProfileVault:
 
     def _read_state(self) -> dict | None:
         try:
-            fd = os.open(
+            # Whoever takes a state that is held for a moment for none writes the keys in plain sight.
+            fd = patiently(lambda: os.open(
                 self.state_path,
                 os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0),
-            )
+            ))
             with os.fdopen(fd, 'rb') as stream:
                 raw = stream.read(16 * 1024 + 1)
             if len(raw) > 16 * 1024:
@@ -1103,22 +1104,29 @@ class ProfileVault:
         return self.status(probe=False)
 
     def reset(self) -> dict:
-        """Move unreadable sealed files aside safely (never deleted) and turn lock off."""
+        """Move unreadable sealed files aside safely (never deleted) and turn lock off.
+
+        A file that can still be read goes back to plain text, as `disable` does it. The OS key stays as long as a file
+        needs it: the store may only be locked today, and without the key nobody ever reads that file again.
+        """
         state = self._read_state()
         moved_aside: list[str] = []
-        for _item, rel, path in self._existing_protected():
+        for item, rel, path in self._existing_protected():
             try:
                 raw = self._read_raw(path)
             except (OSError, VaultError):
                 continue
             if not is_sealed(raw):
                 continue
+            with suppress(VaultError):
+                atomic_write_private(path, self.unseal_bytes(raw, item=item), dir_mode=0o700, file_mode=0o600)
+                continue
             aside = path.with_name(f'{path.stem}.locked-{secrets.token_hex(4)}.vault')
             patiently(lambda: os.replace(path, aside), BRIEF)
             restrict_path(aside, 0o600)
             moved_aside.append(str(aside.relative_to(self.data_dir)))
 
-        if state is not None:
+        if state is not None and not moved_aside:
             backend = self._backend(state['backend'])
             if backend is not None and not backend.uses_wrapped_key:
                 with suppress(VaultError, OSError):
