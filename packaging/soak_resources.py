@@ -10,8 +10,10 @@ import json
 import os
 from pathlib import Path
 import re
+import socket
 import stat
 import statistics
+import subprocess
 import sys
 import tempfile
 import threading
@@ -215,6 +217,14 @@ def process_snapshot():
     if sys.platform.startswith('linux'):
         return dict(snapshot(count_sockets=True), children=linux_children())
     raise OSError('the desktop week needs Linux, macOS or Windows')
+
+
+def warm_up():
+    """What the system opens once for a process and keeps, such as its sockets on Windows, does not belong to the work."""
+    process_snapshot()
+    with socket.create_server(('127.0.0.1', 0)) as server, socket.create_connection(server.getsockname()):
+        pass
+    subprocess.run([sys.executable, '-S', '-c', ''], check=True, timeout=60)
 
 
 def growth(samples, limits=LIMITS, minutes=MINUTES):

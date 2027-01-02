@@ -132,6 +132,7 @@ class DesktopWeek(unittest.TestCase):
 
     def test_process_counts_native_sockets_and_children(self):
         sample = soak['process_snapshot']
+        soak['warm_up']()
         before = sample()
         # Windows counts a socket only when it has an address.
         with socket.create_server(('127.0.0.1', 0)) as sock, subprocess.Popen(

@@ -339,6 +339,7 @@ public final class PhoneTest {
         String[][] typed = {{"https://www.Example.org/a?b#c", "www.example.org"}, {" example.org:443 ", "example.org"}, {"пример.рф", "xn--e1afmkfd.xn--p1ai"},
             {"user@example.org", "example.org"}, {"1.1.1.1", "1.1.1.1"}, {"[2001:db8::1]:443", "null"}, {"2606:4700::1", "2606:4700::1"}, {"word", "null"},
             {"", "null"}, {"a b.org", "null"}};
+        if (SiteCheck.site("#".repeat(300_000) + "\n#") != null) throw new AssertionError("a pasted page is no site");
         for (String[] row : typed) if (!String.valueOf(SiteCheck.site(row[0])).equals(row[1]) && !row[0].startsWith("["))
             throw new AssertionError(row[0] + " " + SiteCheck.site(row[0]));
         System.out.println("Site checks OK");

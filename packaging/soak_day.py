@@ -70,6 +70,7 @@ def part(home, minutes, of, out):
             except Exception as exc:
                 broken.append(exc)
 
+        soak_resources.warm_up()
         idle = soak_resources.process_snapshot()
         write(run=run, part=number, of=of, minutes=minutes, checks=checks, system=platform.platform(terse=True),
               before=idle)

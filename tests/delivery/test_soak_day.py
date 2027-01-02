@@ -8,6 +8,7 @@ import runpy
 import tempfile
 import threading
 import unittest
+from unittest.mock import patch
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -138,7 +139,9 @@ class Work(unittest.TestCase):
         from tests.support import soak_day
         from tests.support.offline_guard import offline_network
         before = set(threading.enumerate())
-        with offline_network() as attempts, tempfile.TemporaryDirectory() as folder, redirect_stdout(io.StringIO()):
+        # The day reads its own counters, and `ps` is not on every system.
+        with offline_network() as attempts, tempfile.TemporaryDirectory() as folder, redirect_stdout(io.StringIO()), \
+                patch.object(soak_day.soak_api, 'rss_mib', lambda: 0):
             home, states = Path(folder), []
             for _ in range(2):
                 meter = soak_day.Meter()
