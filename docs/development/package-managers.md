@@ -76,14 +76,20 @@ Each file is first confirmed as a product of the release workflow with [verify-r
 The program has to answer on its own page, to end when it is asked to, and to leave nothing behind.
 
 WinGet takes a description from a folder only after an administrator has allowed it with
-`winget settings --enable LocalManifestFiles`. The job does that on its own machine. On macOS an app without
-notarization opens only after the person has agreed, so the job takes the mark of a downloaded file off. It reports
-`asked_by_macos: true` then. Such a build still [never becomes a cask for others](#a-mac-build-that-is-not-signed-and-notarized-is-never-a-cask).
+`winget settings --enable LocalManifestFiles`. The job does that on its own machine.
+
+The installers have no publisher signature, so the systems ask a person first. Windows shows a question before it starts
+the downloaded setup, and WinGet waits for the answer. The job then starts it as after a yes and reports
+`asked_by_windows: true`. On macOS an app without notarization opens only after the person has agreed, so the job takes
+the mark of a downloaded file off and reports `asked_by_macos: true`. Such a build still [never becomes a cask for others](#a-mac-build-that-is-not-signed-and-notarized-is-never-a-cask).
 
 ```sh
 python packaging/package_managers_trial.py --tag v4.7.0 winget scoop
 python packaging/package_managers_trial.py --tag v4.7.0 homebrew
 ```
+
+Version 4.7.0 was installed, opened and removed this way on 2 January 2027 through WinGet 1.11, the pinned Scoop and
+Homebrew on a Mac with an Apple chip and one with Intel.
 
 Both commands refuse to run anywhere but on a machine of GitHub.
 

@@ -108,7 +108,7 @@ def winget_install_from(manifests):
     """
     words = ('winget.exe', 'install', '--manifest', manifests, '--silent', '--disable-interactivity', '--skip-dependencies')
     try:
-        command(*words, seconds=240)
+        command(*words, seconds=150)
         return False
     except subprocess.TimeoutExpired:
         winget_log()
