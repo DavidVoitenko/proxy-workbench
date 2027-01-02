@@ -36,7 +36,7 @@ class Newest(Loopback):
         """
         core, inside = str(resolve_pinned(Path(DATA))[0]), self.add(lab.Socks('inside'))
         self.launch(core, '-d', str(self.root), '-f', self.write({
-            'log-level': 'silent', 'mode': 'rule', 'proxies': [inside.node().outbound('inside')], 'rules': ['MATCH,inside'],
+            'log-level': 'silent', 'mode': 'rule', 'proxies': [inside.node(udp=True).outbound('inside')], 'rules': ['MATCH,inside'],
             'listeners': [{'name': 'door', 'listen': LOCAL, 'port': node.port, **listener}]}))
         folder = self.root / 'client'
         folder.mkdir()
@@ -46,7 +46,7 @@ class Newest(Loopback):
             self.until(lambda: self.get(FAR) == f'inside {FAR}', seconds)
         finally:
             self.asked = list(inside.seen)
-        self.until(lambda: self.datagram(FAR, 5000), seconds)
+        self.until(lambda: self.datagram(FAR, 5000), 20)
         self.assertTrue(inside.packets[0].endswith(b'hello'))
 
     def pem(self):

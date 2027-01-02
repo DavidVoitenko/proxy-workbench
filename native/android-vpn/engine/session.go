@@ -71,7 +71,7 @@ func isUDPProxy(p C.Proxy) bool {
 		return false
 	}
 	switch p.Type() {
-	case C.Hysteria, C.Hysteria2, C.Tuic, C.WireGuard:
+	case C.Hysteria, C.Hysteria2, C.Tuic, C.WireGuard, C.ShadowQuic:
 		return true
 	}
 	return false

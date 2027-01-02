@@ -82,7 +82,7 @@ IMPORT_FIELDS = {**FIELDS, 'naive': _DIALED | {
     'trusttunnel': _DIALED | _CHECKED | {
         'username', 'password', 'alpn', 'ech-opts', 'client-fingerprint', 'health-check', 'quic',
         'congestion-controller', 'cwnd', 'bbr-profile', 'max-connections', 'min-streams', 'max-streams'},
-    'shadowquic': (_DIALED - {'tfo', 'mptcp'}) | {
+    'shadowquic': _DIALED | {
         'username', 'password', 'sni', 'alpn', 'quic-versions', 'udp-over-stream', 'zero-rtt', 'keep-alive-interval',
         'congestion-controller', 'up', 'down', 'cwnd', 'bbr-profile', 'max-datagram-frame-size', 'max-open-streams',
         'recv-window-conn', 'recv-window', 'disable-mtu-discovery'},

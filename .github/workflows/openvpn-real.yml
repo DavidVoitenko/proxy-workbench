@@ -50,12 +50,14 @@ jobs:
         run: |
           sudo apt-get update --quiet
           sudo apt-get install --yes --no-install-recommends openvpn
-          sudo GITHUB_ACTIONS=true "$(which python)" packaging/native_checks/openvpn_real.py --core "$CORE"
+          sudo "$(which python)" -m proxy_workbench.vpn_distribution --data /var/tmp/pinned-core --download
+          sudo GITHUB_ACTIONS=true "$(which python)" packaging/native_checks/openvpn_real.py --core /var/tmp/pinned-core
       - name: macOS
         if: ${{ !cancelled() && runner.os == 'macOS' }}
         run: |
           brew install --quiet openvpn
-          sudo GITHUB_ACTIONS=true "$(which python)" packaging/native_checks/openvpn_real.py --core "$CORE" --openvpn "$(brew --prefix openvpn)/sbin/openvpn"
+          sudo "$(which python)" -m proxy_workbench.vpn_distribution --data /var/tmp/pinned-core --download
+          sudo GITHUB_ACTIONS=true "$(which python)" packaging/native_checks/openvpn_real.py --core /var/tmp/pinned-core --openvpn "$(brew --prefix openvpn)/sbin/openvpn"
       - name: Windows
         if: ${{ !cancelled() && runner.os == 'Windows' }}
         run: |

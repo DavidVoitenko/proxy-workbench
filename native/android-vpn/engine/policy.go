@@ -3,9 +3,11 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/binary"
 	"encoding/json"
+	"encoding/pem"
 	"errors"
 	"fmt"
 	"io"
@@ -39,7 +41,8 @@ const (
 	autoGroup  = "Auto" // the url-test group over the kept nodes
 	openDirect = "Open" // the direct outbound that hides or reroutes the server name
 
-	commonFields    = "type server port udp ip-version tfo mptcp smux"
+	dialedFields    = "type server port udp ip-version tfo mptcp"
+	commonFields    = dialedFields + " smux"
 	tlsFields       = " tls sni servername alpn skip-cert-verify fingerprint name-cert-verify client-fingerprint reality-opts ech-opts shadow-tls-opts"
 	transportFields = " network ws-opts grpc-opts h2-opts http-opts xhttp-opts"
 )
@@ -63,6 +66,16 @@ var fields = map[string]string{
 		" allowed-ips remote-dns-resolve dns amnezia-wg-option",
 	"anytls": commonFields + " password client-fingerprint sni alpn skip-cert-verify fingerprint name-cert-verify ech-opts" +
 		" idle-session-check-interval idle-session-timeout min-idle-session shadow-tls-opts disable-reuse",
+	"openvpn": dialedFields + " proto dev cipher data-ciphers data-ciphers-fallback auth comp-lzo ca cert key tls-auth" +
+		" key-direction tls-crypt tls-crypt-v2 username password peer-info ping ping-restart tran-window" +
+		" handshake-timeout mtu remote-dns-resolve dns",
+	"trusttunnel": dialedFields + " username password alpn sni skip-cert-verify fingerprint name-cert-verify ech-opts" +
+		" client-fingerprint health-check quic congestion-controller cwnd bbr-profile max-connections min-streams max-streams",
+	"shadowquic": dialedFields + " username password sni alpn quic-versions udp-over-stream zero-rtt" +
+		" keep-alive-interval congestion-controller up down cwnd bbr-profile max-datagram-frame-size max-open-streams" +
+		" recv-window-conn recv-window disable-mtu-discovery",
+	"sudoku": dialedFields + " key aead-method padding-rate table-type enable-pure-downlink custom-table custom-tables" +
+		" multiplex httpmask server-key udp-mode conns",
 	"socks5": commonFields + " username password tls skip-cert-verify fingerprint name-cert-verify",
 	"http":   commonFields + " username password tls headers sni skip-cert-verify fingerprint name-cert-verify",
 }
@@ -80,7 +93,9 @@ func unreadable(r rune) bool {
 // list would otherwise stop the process, and with it every other node.
 var limits = map[string]uint64{"jc": 128, "jmin": 65535, "jmax": 65535, "s1": 65535, "s2": 65535, "s3": 65535, "s4": 65535,
 	"mtu": 65535, "write-buffer": 1 << 28, "read-buffer": 1 << 28, "x-padding-bytes": 99999, "uplink-chunk-size": 1 << 26,
-	"sc-max-each-post-bytes": 1 << 26, "session-length": 999, "max-early-data": 1 << 20, "max-receive-buffer-per-stream": 1 << 26}
+	"sc-max-each-post-bytes": 1 << 26, "session-length": 999, "max-early-data": 1 << 20, "max-receive-buffer-per-stream": 1 << 26,
+	"conns": 64, "max-connections": 64, "max-datagram-frame-size": 65535, "recv-window": 1 << 28, "recv-window-conn": 1 << 28,
+	"handshake-timeout": 300, "ping": 86400, "ping-restart": 86400, "keep-alive-interval": 86400000, "cwnd": 1 << 16}
 
 func within(key string, value any) bool {
 	limit, known := limits[key]
@@ -691,8 +706,14 @@ func nodeUnverified(item map[string]any) bool {
 		return !shadowProtected(item, true)
 	}
 	kind, _ := item["type"].(string)
-	if kind == "wireguard" || kind == "tor" {
+	if kind == "wireguard" || kind == "tor" || kind == "shadowquic" {
 		return false
+	}
+	if kind == "openvpn" {
+		return anybody(item)
+	}
+	if kind == "sudoku" {
+		return item["aead-method"] == "none"
 	}
 	if ro, ok := item["reality-opts"].(map[string]any); ok {
 		if pub, _ := ro["public-key"].(string); pub != "" {
@@ -738,6 +759,26 @@ func nodeUnverified(item map[string]any) bool {
 	skip, _ := item["skip-cert-verify"].(bool)
 	fp, hasFP := item["fingerprint"].(string)
 	return skip && (!hasFP || fp == "")
+}
+
+// authorities give a certificate to everybody, the same list as in nodes/openvpn.py. The core checks who signed the
+// certificate of an OpenVPN server and not the name in it, so behind such a file anybody could stand.
+var authorities = []string{"Internet Security Research Group", "Let's Encrypt", "Digital Signature Trust", "DigiCert", "GlobalSign",
+	"Sectigo", "COMODO", "The USERTRUST Network", "AddTrust", "Google Trust Services", "Amazon", "GoDaddy", "Starfield", "Entrust",
+	"Baltimore", "Buypass", "ZeroSSL", "SSL Corporation", "Actalis", "Certum", "QuoVadis", "IdenTrust", "VeriSign", "thawte", "GeoTrust",
+	"Microsoft Corporation", "T-Systems", "SwissSign", "WISeKey", "TWCA", "GEANT"}
+
+func anybody(item map[string]any) bool {
+	text, _ := item["ca"].(string)
+	for rest := []byte(text); ; {
+		var block *pem.Block
+		if block, rest = pem.Decode(rest); block == nil {
+			return false
+		}
+		if slices.ContainsFunc(authorities, func(name string) bool { return bytes.Contains(block.Bytes, []byte(name)) }) {
+			return true
+		}
+	}
 }
 
 func validDomains(domains []string) bool {

@@ -435,8 +435,8 @@ def read(text, files=None) -> File:
         o['key-direction'] = seen['key-direction']
     _ciphers(o, seen, notes)
     o['mtu'] = max(576, min(seen.get('mtu', PACKET), PACKET))
-    for key in ('ping', 'ping-restart'):
-        if seen.get(key):
+    for key, most in (('ping', 3600), ('ping-restart', 86400)):
+        if 0 < seen.get(key, 0) <= most:
             o[key] = seen[key]
     resolvers = [item for item in dict.fromkeys(resolvers) if _address(item)][:4]
     if resolvers:

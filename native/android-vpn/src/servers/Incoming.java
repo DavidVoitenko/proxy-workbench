@@ -19,7 +19,7 @@ public enum Incoming {
     PAGE,           // some other web address: never opened by this app
     UNKNOWN;
 
-    private static final Pattern KEY = Pattern.compile("(?i)(?<![a-z0-9])(?:vless|vmess|trojan|ss|hysteria2|hy2|tuic|anytls|wireguard)://[^\\s<>\"]+"),
+    private static final Pattern KEY = Pattern.compile("(?i)(?<![a-z0-9])(?:vless|vmess|trojan|ss|hysteria2|hy2|tuic|anytls|wireguard|tt)://[^\\s<>\"]+"),
         TASK_LINK = Pattern.compile("(?:" + EntryTask.TASK + "|" + EntryTask.RESULT + ")[A-Za-z0-9_-]+"), PAGE_LINK = Pattern.compile("https?://[^\\s<>\"]+");
 
     /** The links inside a message with other words around them, or an empty text. */

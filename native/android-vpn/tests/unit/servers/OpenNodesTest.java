@@ -608,6 +608,9 @@ public final class OpenNodesTest {
         System.out.println("Open choices OK");
     }
 
+    /** The kinds that have no link, or none with all of these fields. */
+    private static final String NEWEST = "{\"pwbpool\":2,\"nodes\":[{\"type\":\"openvpn\",\"server\":\"o.example\",\"port\":1194,\"proto\":\"udp\",\"ca\":\"-----BEGIN CERTIFICATE-----\\nMIIBQTCB56ADAgECAhQpsMKVuBdracj4veFYQT2kuy49JDAKBggqhkjOPQQDAjAV\\nMRMwEQYDVQQDDApFeGFtcGxlIENBMCAXDTI1MTEyODAzNTIyMVoYDzIwOTgwMzEw\\nMDM1MjIxWjAVMRMwEQYDVQQDDApFeGFtcGxlIENBMFkwEwYHKoZIzj0CAQYIKoZI\\nzj0DAQcDQgAEo+kWX3CRG3cv1nzcH8MNqA3hjdauIcYvOG7tGC4XxHOmF99kdd8f\\n2qoFPHmoRzqfdzgWgH7bzQ7p1gl7TFw7a6MTMBEwDwYDVR0TAQH/BAUwAwEB/zAK\\nBggqhkjOPQQDAgNJADBGAiEAyzeM9lStuu8INpw507tqoBC6aVYP6RyyrHgcUvD8\\nD/MCIQD4wRb6RKakRVZ6jeCVaq8oRforAmkabUX4JToVi/0N4Q==\\n-----END CERTIFICATE-----\",\"username\":\"bob\",\"password\":\"word\",\"udp\":true},{\"type\":\"trusttunnel\",\"server\":\"u.example\",\"port\":443,\"username\":\"bob\",\"password\":\"word\",\"sni\":\"s.example\",\"health-check\":true,\"udp\":true},{\"type\":\"shadowquic\",\"server\":\"q.example\",\"port\":443,\"username\":\"bob\",\"password\":\"word\",\"sni\":\"s.example\",\"quic-versions\":[\"v1\"]},{\"type\":\"sudoku\",\"server\":\"d.example\",\"port\":443,\"key\":\"b831381d-6324-4d53-ad4f-8cda48b30811\",\"padding-rate\":\"0.05\",\"table-type\":\"prefer_ascii\",\"enable-pure-downlink\":false,\"httpmask\":{\"disable\":true},\"udp\":true}]}";
+
     private static String body(byte[] frame) {
         ByteBuffer data = ByteBuffer.wrap(frame);
         expect(data.getInt() == frame.length - 4);
@@ -619,7 +622,8 @@ public final class OpenNodesTest {
             "trojan://Example-Key1@t.example:443?type=grpc&serviceName=svc", "ss://" + encode("aes-256-gcm:pa:ss") + "@s.example:8388",
             "hy2://letmein@h.example:443,5000-6000?obfs=salamander&obfs-password=g&insecure=1",
             "tuic://" + ID + ":pass@t.example:443?congestion_control=bbr&alpn=h3", "anytls://pw@a.example:8443?sni=x.example");
-        OpenNodes state = with(all).add(OpenNodes.parse(CONF)).add(OpenNodes.parse("socks5://bob:word@p.example:1080\nhttp://bob:word@p.example:8080")).rules(false, false).details("Mine.example", "");
+        OpenNodes state = with(all).add(OpenNodes.parse(CONF)).add(OpenNodes.parse("socks5://bob:word@p.example:1080\nhttp://bob:word@p.example:8080"))
+            .add(OpenNodes.parse(NEWEST)).rules(false, false).details("Mine.example", "");
         String request = body(state.choose(OpenNodes.Mode.PICKED, state.nodes.get(7).key)
             .request(false, Arrays.asList("192.168.1.1", "2001:db8::53")));
         // engine/policy_test.go feeds this exact text to the core.
@@ -629,13 +633,13 @@ public final class OpenNodesTest {
             expect(golden.find());
             same(request, golden.group(1));
             String tables = new String(Files.readAllBytes(Paths.get("engine/policy.go")), StandardCharsets.UTF_8);
-            Matcher line = Pattern.compile("\"(vless|vmess|trojan|ss|hysteria2|tuic|wireguard|anytls|socks5|http)\": +commonFields((?:[^,]|,(?!\n))*),\n").matcher(tables);
+            Matcher line = Pattern.compile("\"(vless|vmess|trojan|ss|hysteria2|tuic|wireguard|anytls|openvpn|trusttunnel|shadowquic|sudoku|socks5|http)\": +(common|dialed)Fields((?:[^,]|,(?!\n))*),\n").matcher(tables);
             int kinds = 0;
             for (; line.find(); kinds++) {
                 Map<String, Object> fields = new HashMap<>();
-                String text = line.group(2).replace("tlsFields", constant(tables, "tlsFields"))
+                String text = line.group(3).replace("tlsFields", constant(tables, "tlsFields"))
                     .replace("transportFields", constant(tables, "transportFields")).replaceAll("[\"+\\s]+", " ");
-                for (String field : (constant(tables, "commonFields") + text).replace("\"", " ").trim().split(" +")) fields.put(field, 1);
+                for (String field : (constant(tables, "dialedFields") + (line.group(2).equals("common") ? " smux" : "") + text).replace("\"", " ").trim().split(" +")) fields.put(field, 1);
                 same(new java.util.TreeSet<>(OpenNodes.FIELDS.get(line.group(1))), new java.util.TreeSet<>(fields.keySet()));
             }
             same(kinds, OpenNodes.FIELDS.size());

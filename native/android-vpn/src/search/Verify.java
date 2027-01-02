@@ -40,7 +40,8 @@ public final class Verify {
         Map<String, Object> options = outer.options;
         if (options.containsKey("shadow-tls-opts")) return !node.unverified();
         String kind = outer.kind();
-        if ("wireguard".equals(kind) || "tor".equals(kind)) return true;
+        if (java.util.Arrays.asList("wireguard", "tor", "shadowquic").contains(kind)) return true;
+        if ("sudoku".equals(kind)) return !"none".equals(options.get("aead-method"));
         boolean tls = Boolean.TRUE.equals(options.get("tls"));
         Object reality = options.get("reality-opts");
         if (tls && reality instanceof Map) {
