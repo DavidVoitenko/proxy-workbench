@@ -596,6 +596,22 @@ class Desktop(unittest.TestCase):
             self.assertLess(time.monotonic(), deadline, condition)
             self.page.wait_for_timeout(50)
 
+    def asked(self, action, count=1):
+        """Wait until the page has asked for it so often, and make sure that it was not asked more often."""
+        deadline = time.monotonic() + 8
+        while self.stub.actions().count(action) < count and time.monotonic() < deadline:
+            self.page.wait_for_timeout(50)
+        self.assertEqual(self.stub.actions().count(action), count, self.stub.actions())
+
+    def seen(self):
+        """Wait until the page has read the state of this moment. An answer that is on its way does not count."""
+        def polls():
+            return sum(call['action'] == 'state' for call in self.stub.calls)
+        before, deadline = polls(), time.monotonic() + 8
+        while polls() < before + 2:
+            self.assertLess(time.monotonic(), deadline, 'the page reads nothing')
+            self.page.wait_for_timeout(50)
+
     def section(self, name):
         """Open a row the way a person does: first the groups around it."""
         area = self.page.locator('#ob-' + name)
@@ -2167,7 +2183,7 @@ class Desktop(unittest.TestCase):
             before = self.stub.actions().count('cancel')
             self.page.locator(press).click()
             expect(self.page.locator('#ob-headline')).to_have_text('Open blocked sites')
-            self.assertEqual(self.stub.actions().count('cancel'), before + 1)
+            self.asked('cancel', before + 1)
         self.assertNotIn('start', self.stub.actions())
 
     def test_a_choice_during_a_search_begins_it_anew(self):
@@ -2199,8 +2215,7 @@ class Desktop(unittest.TestCase):
         expect(self.page.locator('#ob-main-message')).not_to_contain_text('ancelled')
         self.way('ai')
         self.page.locator('#ob-ai-run').click()
-        self.page.wait_for_timeout(700)
-        self.assertEqual(self.stub.actions().count('auto.start'), 3)
+        self.asked('auto.start', 3)
         self.assertEqual(self.last('save_options')['must_open'], ['chatgpt', 'claude', 'gemini'])
         self.stub.steps = 1
         self.page.locator('#ob-connect').click()
@@ -2715,9 +2730,8 @@ class Desktop(unittest.TestCase):
         self.open()
         self.page.locator('#ob-tile-country').click()
         area.locator('.ob-server .ob-line').nth(1).click()
-        self.page.wait_for_timeout(400)
+        self.asked('start')
         self.assertIn('countries.pick', self.stub.actions())
-        self.assertIn('start', self.stub.actions())
 
     def test_finding8_and_9_more_cancel_in_countries_and_now_polling_after_reload(self):
         from playwright.sync_api import expect
@@ -3131,6 +3145,7 @@ class Desktop(unittest.TestCase):
         expect(area.locator('#ob-home-count')).to_have_text('Devices allowed: 1')
         expect(area.locator('#ob-ios-code')).to_be_visible()
         self.until("document.querySelector('#ob-ios-more').hidden")
+        self.seen()
         self.lend(invited=False, devices=here)
         expect(area.locator('#ob-ios-state')).to_contain_text('This code no longer works')
         expect(area.locator('#ob-ios-code')).to_be_hidden()
