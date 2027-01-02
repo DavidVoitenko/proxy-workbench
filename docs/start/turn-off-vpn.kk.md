@@ -44,7 +44,7 @@ VPN-ді өшіргенде ол құрылғыда қала береді, ал 
 1. **System Settings** бөлімін ашып, сол жақтан **VPN** басыңыз. Қосқышты өшіріңіз.
 2. Жою үшін жанындағы «i» белгішесін, содан кейін **Remove Configuration** түймесін басыңыз ([Apple](https://support.apple.com/guide/mac-help/change-vpn-settings-on-mac-mchlp1579/mac)). **Connect on demand** сол бетте тұрады: VPN қайта қосыла берсе, оны өшіріңіз.
 3. Профиль: **System Settings → General → Device Management**, оны таңдап, жойыңыз ([Apple](https://support.apple.com/guide/personal-safety/review-and-delete-configuration-profiles-ips327569a75/web)).
-4. Қолданба: өшіргіші болса соны іске қосыңыз, болмаса **Applications** қалтасынан Trash-қа сүйреп тастаңыз ([Apple](https://support.apple.com/en-us/102610)).
+4. Қолданба: өшіргіші болса соны іске қосыңыз, болмаса **Applications** бумасынан Trash-қа сүйреп тастаңыз ([Apple](https://support.apple.com/en-us/102610)).
 
 ## VPN-нен кейін интернет жоқ
 

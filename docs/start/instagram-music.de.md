@@ -32,6 +32,6 @@ Melden Sie sich nicht über kostenlose öffentliche Server von Fremden bei Ihrem
 
 - Titel fehlen auf einem Business-Konto weiterhin. Nutzen Sie die lizenzfreie Audio-Sammlung von Instagram oder Originalton; ein Länderwechsel im VPN hebt keine Einschränkungen für kommerzielle Musik auf.
 - Instagram verlangt eine Identitätsprüfung. Gemeinsam genutzte kostenlose Adressen lösen oft Sicherheitsprüfungen aus. Wechseln Sie zu **Anderer Server** oder nutzen Sie [Ihren eigenen Server](own-server.de.md).
-- Instagram öffnet sich gar nicht. Siehe [Eine Webseite oder ein Messenger lässt sich nicht öffnen](site-does-not-open.de.md).
+- Instagram öffnet sich gar nicht. Siehe [Eine Website oder ein Messenger lässt sich nicht öffnen](site-does-not-open.de.md).
 
 Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie dem Projekt auf [Telegram](https://t.me/david1799) oder [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

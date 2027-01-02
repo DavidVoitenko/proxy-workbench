@@ -44,7 +44,7 @@ Nachdem Sie öffentlichen Servern zugestimmt haben, liest die App auch `opens.js
 
 ## Wenn es nicht geklappt hat
 
-- **„Diese Webseiten öffnet keiner der verfügbaren Wege.“** Wählen Sie weniger Dienste aus und versuchen Sie es erneut. Die Meldung nennt die Dienste, die abgelehnt haben.
+- **„Diese Websites öffnet keiner der verfügbaren Wege.“** Wählen Sie weniger Dienste aus und versuchen Sie es erneut. Die Meldung nennt die Dienste, die abgelehnt haben.
 - **Die App meldet „funktioniert“, aber der Browser fragt, ob Sie ein Mensch sind.** Bestätigen Sie das selbst im Browser. Die App übernimmt das nie für Sie.
 - **Es ging erst und dann nicht mehr.** Der Dienst hat die Adresse gesperrt. Klicken Sie noch einmal auf **Weg finden und verbinden**.
 - **Das passiert oft.** Diese Dienste sperren viele kostenlose Adressen. [Ein eigener Proxy](own-proxy.de.md) ist zuverlässiger, und seine Adresse bleibt gleich.

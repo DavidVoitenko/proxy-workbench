@@ -55,9 +55,9 @@ Drücken Sie die Taste zum Anhalten und dann noch einmal.<br>[Gesperrte Websites
 **Welches Netz?**
 
 - **Zu Hause oder im mobilen Internet**<br>Schalten Sie den Hotspot des Handys ein, wählen Sie ihn in der WLAN-Liste des Computers und versuchen Sie es erneut.<br>[Gesperrte Websites mit einer Taste öffnen](connect.de.md)
-- **Im Hotel, Café oder am Flughafen**<br>Dieses Netzwerk verlangt zuerst eine Anmeldung oder Zahlung. Öffnen Sie eine beliebige Webseite im Browser und erledigen Sie das. Die Suche wird automatisch fortgesetzt.<br>[WLAN im Hotel, Café oder am Flughafen](hotel-wifi.de.md)
+- **Im Hotel, Café oder am Flughafen**<br>Dieses Netzwerk verlangt zuerst eine Anmeldung oder Zahlung. Öffnen Sie eine beliebige Website im Browser und erledigen Sie das. Die Suche wird automatisch fortgesetzt.<br>[WLAN im Hotel, Café oder am Flughafen](hotel-wifi.de.md)
 - **Bei der Arbeit oder in der Schule**<br>Fragen Sie bei einem Arbeits- oder Schulcomputer den Administrator. Wechseln Sie auf Ihrem eigenen Gerät zum mobilen Internet.<br>[Eine Website ist im Schul- oder Universitätsnetz gesperrt](school-or-university-block.de.md)
-- **Hier öffnen sich nur wenige Webseiten**<br>In diesem Netz laden gerade nur erlaubte Webseiten. Versuchen Sie ein anderes Netz, etwa das WLAN zu Hause, oder einen Schlüssel für solche Beschränkungen.<br>[Es öffnen sich nur erlaubte Websites](allowed-sites-only.de.md)
+- **Hier öffnen sich nur wenige Websites**<br>In diesem Netz laden gerade nur erlaubte Websites. Versuchen Sie ein anderes Netz, etwa das WLAN zu Hause, oder einen Schlüssel für solche Beschränkungen.<br>[Es öffnen sich nur erlaubte Websites](allowed-sites-only.de.md)
 
 </details>
 
@@ -160,7 +160,7 @@ Lesen Sie, [wie Sie sie sicher öffnen](../program/download-warnings.md#if-your-
 - **Zu Hause oder im mobilen Internet**<br>Anderes Netz wählen<br>[Gesperrte Websites auf einem Android-Handy öffnen](phone-android.de.md)
 - **Im Hotel, Café oder am Flughafen**<br>Dieses Netzwerk möchte, dass Sie sich zuerst auf seiner eigenen Seite anmelden. Danach beginnt die Suche automatisch.<br>[WLAN im Hotel, Café oder am Flughafen](hotel-wifi.de.md)
 - **Bei der Arbeit oder in der Schule**<br>Fragen Sie bei einem Arbeits- oder Schulcomputer den Administrator. Wechseln Sie auf Ihrem eigenen Gerät zum mobilen Internet.<br>[Eine Website ist im Schul- oder Universitätsnetz gesperrt](school-or-university-block.de.md)
-- **Hier öffnen sich nur wenige Webseiten**<br>In diesem Netz öffnen sich gerade nur erlaubte Seiten. Bei mobilen Daten kann es helfen, den Flugmodus einmal ein- und auszuschalten.<br>[Es öffnen sich nur erlaubte Websites](allowed-sites-only.de.md)
+- **Hier öffnen sich nur wenige Websites**<br>In diesem Netz öffnen sich gerade nur erlaubte Seiten. Bei mobilen Daten kann es helfen, den Flugmodus einmal ein- und auszuschalten.<br>[Es öffnen sich nur erlaubte Websites](allowed-sites-only.de.md)
 
 </details>
 
@@ -265,7 +265,7 @@ Fotografieren Sie diesen Abschnitt jetzt. Ohne Internet können Sie ihn später 
 1. Tippen Sie auf **Prüfen**.
 2. Warten Sie ein paar Sekunden. Die App prüft das Internet, die Einstellungen des Handys, die Serverlisten und das VPN und sagt, was zuerst zu reparieren ist.
 3. Jede Zeile zeigt einen Status und, sofern die App helfen kann, eine Taste. Unten steht in einer kurzen Zeile, was zuerst zu tun ist.
-4. Wenn Sie dem Projekt schreiben möchten, tippen Sie auf **Bericht kopieren**. Der Text enthält keine Adressen, Netzwerknamen, Webseiten oder App-Namen.
+4. Wenn Sie dem Projekt schreiben möchten, tippen Sie auf **Bericht kopieren**. Der Text enthält keine Adressen, Netzwerknamen, Websites oder App-Namen.
 
 Wenn Sie Ihre Adresse verbergen oder doppelten Schutz verwenden, wird die direkte Netzwerkprüfung übersprungen, es sei denn, Sie stimmen ihr zu.
 

@@ -104,10 +104,10 @@ open:
     more: "ہر کلک کے ساتھ تفصیل، اور نہ چلے تو کیا کریں"
   ways:
     heading: "آپ کی ضرورت کے لیے"
-    tv_title: "TV، کنسول یا راؤٹر"
-    tv_text: "Android TV، Google TV اور Fire TV پر ایپ سیدھی ٹی وی پر انسٹال ہوتی ہے اور ریموٹ سے چلتی ہے۔ PlayStation اور Switch پر فون یا کمپیوٹر سے VPN شیئر کریں؛ Xbox کو Windows ہاٹ اسپاٹ یا کیبل سے جوڑیں؛ Apple TV، Samsung اور LG کے لیے راؤٹر، اسکرین مررنگ یا HDMI استعمال کریں۔"
+    tv_title: "TV، کنسول یا روٹر"
+    tv_text: "Android TV، Google TV اور Fire TV پر ایپ سیدھی ٹی وی پر انسٹال ہوتی ہے اور ریموٹ سے چلتی ہے۔ PlayStation اور Switch پر فون یا کمپیوٹر سے VPN شیئر کریں؛ Xbox کو Windows ہاٹ اسپاٹ یا کیبل سے جوڑیں؛ Apple TV، Samsung اور LG کے لیے روٹر، اسکرین مررنگ یا HDMI استعمال کریں۔"
     tv_cta_android: "Android TV رہنما"
-    tv_cta_other: "TV، کنسول یا راؤٹر"
+    tv_cta_other: "TV، کنسول یا روٹر"
     items:
       - id: own
         title: "آپ نے پراکسی خریدی ہے"

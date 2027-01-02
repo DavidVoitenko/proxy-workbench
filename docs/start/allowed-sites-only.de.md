@@ -17,7 +17,7 @@ In manchen Netzen öffnen sich nur Websites aus einer erlaubten Liste, zum Beisp
 
 Wenn bis auf wenige Seiten alles gesperrt ist, kommt niemand heraus.
 
-**Diesen Knopf brauchen Sie: Prüfen, ob hier nur erlaubte Webseiten laden**
+**Diesen Knopf brauchen Sie: Prüfen, ob hier nur erlaubte Websites laden**
 
 ## Auf einem Android-Handy
 
@@ -40,9 +40,9 @@ Unsere App [Workbench VPN](phone-android.de.md) prüft das Netz direkt auf dem H
 1. Schalten Sie am Handy das WLAN und jedes VPN aus. Schalten Sie dann den Hotspot ein (beim iPhone heißt er **Persönlicher Hotspot**). Verbinden Sie den Computer damit. Er nutzt jetzt das mobile Internet.
 2. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://proxyworkbench.com/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. Klicken Sie auf **Alle Wege und Einstellungen** und dann auf **Herausfinden, warum sich eine Seite nicht öffnet**.
-4. Klicken Sie auf **Prüfen, ob hier nur erlaubte Webseiten laden** und lesen Sie die Antwort.
+4. Klicken Sie auf **Prüfen, ob hier nur erlaubte Websites laden** und lesen Sie die Antwort.
    - **„Dieses Netz hat keine Liste erlaubter Seiten.“** Eine [Verbindung mit einem Knopf](connect.de.md) genügt.
-   - **„In diesem Netz laden gerade nur erlaubte Webseiten.“** Weiter mit Schritt 5.
+   - **„In diesem Netz laden gerade nur erlaubte Websites.“** Weiter mit Schritt 5.
    - **Keine eindeutige Antwort.** Bisher kennt die App die erlaubten Seiten aus drei Ländern. In anderen Ländern prüfen Sie es selbst: Wenn sich Ihre Bankseite öffnet, `wikipedia.org` und `github.com` aber nicht, fahren Sie mit Schritt 5 fort.
 5. Verbinden Sie sich mit einem anderen Netz, zum Beispiel mit dem WLAN zu Hause, und klicken Sie auf **Verbinden**. Beim Internet zu Hause gibt es so eine Liste oft nicht.
 6. Sie haben kein anderes Netz? Klicken Sie hier auf **Verbinden**. Die App versucht es mit den Servern, die sie vorher gespeichert hat.

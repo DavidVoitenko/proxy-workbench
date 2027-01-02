@@ -41,7 +41,7 @@ Deje Proxy Workbench abierto mientras usa su programa. Puede cerrar la página e
 
 ## Si no ha funcionado
 
-- **«Proxys en el pool» muestra 0.** Lo verá en **Más ajustes**. Ahora mismo no funciona ningún proxy: vuelva a buscarlos o a comprobarlos.
+- **«Proxies en el pool» muestra 0.** Lo verá en **Más ajustes**. Ahora mismo no funciona ningún proxy: vuelva a buscarlos o a comprobarlos.
 - **El programa no consigue conectarse.** Compare la dirección, el puerto, el usuario y la contraseña con los que muestra la aplicación, y compruebe si **Pasarela** está activada. Pruebe el otro tipo: HTTP o SOCKS5.
 - **Unos sitios se abren y otros no.** Un proxy puede abrir un sitio y estar bloqueado en otro. Compruebe los proxies con el sitio que necesita.
 - **Su programa es un script.** Consulte ejemplos listos para [varios lenguajes](../automation/clients-other-languages.md) (en inglés) o [conéctelo a la API](api-mcp-n8n.es.md).
