@@ -305,7 +305,7 @@ def _extract_pack_payload(pack_path: Path, public_key_file: Path | None, wanted_
         return report, fresh_raw, nodes, installers
     except (VpnError, preflight.Refusal) as exc:
         raise UnblockError(str(exc)) from None
-    except (OSError, ValueError, TypeError):
+    except (OSError, ValueError, TypeError, RecursionError):
         raise UnblockError('invalid_pack') from None
 
 
