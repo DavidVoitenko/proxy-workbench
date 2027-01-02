@@ -7,6 +7,7 @@ import asyncio
 from contextlib import suppress
 import ctypes
 from datetime import datetime
+import errno
 import http.server
 import ipaddress
 import json
@@ -798,6 +799,17 @@ class RelayTests(Case):
         sock.sendall(bytes([5, command, 0]) + target + (port or self.site.port).to_bytes(2, 'big'))
         reply = sock.recv(10)
         return sock, reply
+
+    def test_a_connection_that_the_system_has_given_up_does_not_hold_the_others(self):
+        async def given_up():
+            reader = asyncio.StreamReader()
+            reader.set_exception(TimeoutError(errno.ETIMEDOUT, 'x'))
+            began = time.monotonic()
+            with self.assertRaises(TimeoutError):
+                await friend.Relay._pump(reader, None, None, None, [began])
+            return time.monotonic() - began
+        with patch.object(friend, '_IDLE', 3.0):
+            self.assertLess(asyncio.run(given_up()), 2)
 
     def test_bytes_pass_both_ways_are_counted_and_half_close_is_kept(self):
         sock, reply = self.connect()

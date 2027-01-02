@@ -363,11 +363,13 @@ class Relay:
     @staticmethod
     async def _pump(reader, writer, account, pace, moved):
         while True:
+            limit = asyncio.timeout(_IDLE)
             try:
-                if not (data := await asyncio.wait_for(reader.read(_CHUNK), _IDLE)):
-                    break
+                async with limit:
+                    if not (data := await reader.read(_CHUNK)):
+                        break
             except TimeoutError:
-                if time.monotonic() - moved[0] >= _IDLE:
+                if time.monotonic() - moved[0] >= _IDLE or not limit.expired():     # Or the system has given it up.
                     raise
                 continue                    # A long download is silent in the other direction.
             moved[0] = time.monotonic()
