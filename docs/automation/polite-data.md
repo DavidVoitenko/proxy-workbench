@@ -27,6 +27,8 @@ What `polite-check` does:
 3. Stops immediately on `401`, `403`, `429` or a human verification check. It never retries around a refusal.
 4. For categories still missing, optionally probes `/sitemap.xml`, `/openapi.json`, `/.well-known/openapi.json`, `/feed.xml` and `/rss.xml` (respecting `robots.txt` and a strict request limit). Pass `--no-probe` to skip those checks.
 
+The command waits the `Crawl-delay` of the site (at most 60 seconds) before every request, so one check can take a few minutes. If the page sends on to another address, the command names that address and stops. Check it with a command of its own.
+
 ## Sign your automated client (opt-in)
 
 Signing is turned off by default. Turn it on only when you operate a named client and want the site owner to verify your key via [Web Bot Auth](web-bot-auth.md).
