@@ -95,8 +95,9 @@ class ShippedManifestTest(unittest.TestCase):
             self.assertEqual(preset.origin, 'researched', preset_id)
             self.assertTrue(preset.contract_source.startswith('https://'), preset_id)
             self.assertIn('ref', preset.definition_source, preset_id)
-            # Ни один preset не заявляет живую проверку: она не выполнялась.
-            self.assertIsNone(preset.live_checked_on, preset_id)
+            # A day of a live check stands only where the page was really opened through a proxy.
+            opened = '2027-01-02' if preset_id in ('whatsapp-home', 'linkedin-home') else None
+            self.assertEqual(preset.live_checked_on, opened, preset_id)
             self.assertIn(preset.verification, sc.VERIFICATION_IDS, preset_id)
 
     def test_presets_declare_id_version_maintainer_and_check_date(self):
