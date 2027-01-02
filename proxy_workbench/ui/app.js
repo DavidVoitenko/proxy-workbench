@@ -44748,7 +44748,7 @@ const TOOL_GROUPS = {
   ],
   sources: [
     ['tools.src.lists', ['source-lists', 'import-card', 'collections']],
-    ['tools.src.own', ['renewal-alerts', 'personal-proxies', 'personal-providers', 'renewal-panel', 'provider-comparison', 'provider-trial',
+    ['tools.src.own', ['renewal-alerts', 'personal-proxies', 'personal-providers', 'vpn-session-enable', 'renewal-panel', 'provider-comparison', 'provider-trial',
       'purchase-claim', 'scrapoxy-import', 'ipv6-prefix']],
     ['tools.src.catalog', ['catalog', 'source-report', 'source-compare-card']],
     ['tools.src.more', ['profile-gallery', 'geo-card', 'asset-review', 'personal-ca-panel', 'blocklist-panel']],
