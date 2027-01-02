@@ -1033,6 +1033,7 @@ Version 4.7.0 includes 1,454 functions. Everyday tasks come first, followed by a
 - [Check DNS leaks and WebRTC on the website](../start/check-connection.md). Select “Run deeper check”. The browser contacts bash.ws to test DNS and stun.cloudflare.com to test WebRTC. · `Website → /vpn-check.html → Run deeper check`
 - [See what works by operator](manual.en.md). The networks page shows groups with at least five contributors in the last eight weeks. Groups with fewer than twenty are marked. The table may be empty. · `Website → /networks.html`
 - [Return to the page after closing the program](everyday-help.md). A tab or a bookmark says that the program is closed, tells how to open it and comes back by itself. · `An open tab or a bookmark while the program is closed`
+- [Read the essential guides without internet](../start/without-internet.md). Keeps 42 essential guides in 24 languages inside the app with search, large type, printing and offline links. · `How it works → Guides without internet → Open the guides (or /guide/)`
 
 **Language, theme and updates**
 

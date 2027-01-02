@@ -1507,6 +1507,8 @@ In VPN setup you can [check up to three ports from a phone](../vpn/vpn-share-tls
 
 ## Troubleshooting
 
+From version 4.8.0 the essential guides are built into the program and work without internet: open **How it works → Guides without internet** (or `/guide/`). Search covers titles and headings, links between packed guides stay inside, and pictures remain on the website. [Read the guides without internet](../start/without-internet.md#read-the-guides-without-internet)
+
 From version 4.8.0 the computer has **Is everything all right?**: in **Internet → All ways and settings**, on the screen **Not yet** and in **How it works**. One press looks at the computer and the network and names what to begin with, with one button for it. Three pages stand behind it. **Sign in to hotel or cafe Wi-Fi** opens the sign-in page of the network in a separate window and nothing else. **Check what happens when the connection breaks** breaks the connection for ten seconds and says whether anything went past the VPN and which setting closes that. **Programs past the VPN** names the programs that have a connection past it right now. Nothing begins without a press. [Hotel Wi-Fi](../start/hotel-wifi.md) · [Is everything all right](../start/it-does-not-work.md#health)
 
 Before connecting, the app can flag another VPN or proxy. [Review your settings](../vpn/network-modes.md) before turning anything off.
