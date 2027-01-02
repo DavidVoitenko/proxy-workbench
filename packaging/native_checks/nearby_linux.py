@@ -326,7 +326,7 @@ class Errands:
         return False
 
     def look(self):
-        """What the card "Can you see devices at home?" finds."""
+        """What the card "Can I see my home devices?" finds."""
         from proxy_workbench.unblock.connection import nearby
         found = nearby.discover(nearby.Link(socket.if_nametoindex('cable0'), COMPUTER, '', 'home'), lambda: False)
         self.found = found
@@ -339,7 +339,7 @@ class Errands:
 
 
 def send_airplay(tone):
-    """pyatv as the sender. The card "Can you see devices at home?" finds the receiver, here only the sound counts."""
+    """pyatv as the sender. The card "Can I see my home devices?" finds the receiver, here only the sound counts."""
     import asyncio
     import pyatv
     from pyatv.conf import AppleTV, ManualService
