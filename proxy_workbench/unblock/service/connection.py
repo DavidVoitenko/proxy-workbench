@@ -1442,7 +1442,13 @@ class Connection:
                 if self.renew():
                     return
             elif state['state'] != 'off' and {node.key for node in nodes} != self._used:
-                return self.renew()
+                keys = frozenset(node.key for node in nodes)
+                live = self.live_main() if (state['state'] == 'on' and self.settings.get('ladder')
+                                            and self.settings.get('only') == 'public') else ()
+                if live and {node.key for node in live} <= keys:
+                    self._used = keys
+                else:
+                    return self.renew()
         if state['state'] == 'on':
             self._why = None
         elif self.holding:
