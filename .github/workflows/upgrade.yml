@@ -4,9 +4,6 @@ name: Update from old versions
 # that they have, the new one is put in their place, and everything that he would miss is compared.
 
 on:
-  push:
-    branches: [new48/upgrade, ci/upgrade]
-    paths: ['proxy_workbench/**', 'packaging/upgrade/**', '!packaging/upgrade/phone.py', '.github/workflows/upgrade.yml']
   workflow_dispatch:
     inputs:
       versions:

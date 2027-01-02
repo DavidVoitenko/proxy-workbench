@@ -200,7 +200,7 @@ class FirstStart(unittest.TestCase):
         folder = Path(self.enterContext(tempfile.TemporaryDirectory(dir='/tmp'))).resolve()
         base = folder / 'proxy-workbench-99.0.0-linux-x86_64.AppImage.profile'
         with patch.object(older_profile, 'bring') as bring, patch.object(desktop, 'activate_portable'), \
-                patch.dict(os.environ), patch.object(tempfile, 'tempdir', None):
+                patch.dict(os.environ), patch.dict(portable_profile.login), patch.object(tempfile, 'tempdir', None):
             portable_profile.prepare(base, ['--no-browser'], linux=True)
         bring.assert_called_once_with(base, ['--no-browser'], linux=True)
         self.assertTrue((base / 'data' / desktop.PORTABLE_PROFILE_ID).is_file())

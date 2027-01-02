@@ -34973,9 +34973,9 @@ function receiveState(value, etag) {
 // texts belong to the version before. It opens itself anew, unless somebody is in the middle of something here.
 const WRITING_MS = 600000, AGAIN_MS = 60000;
 let typedAt = -Infinity;
-document.addEventListener('input', event => {
+function noticeTyping(event) {
   if (event.isTrusted && event.target.matches?.('textarea, [contenteditable], input:not([type=checkbox], [type=radio], [type=range])')) typedAt = Date.now();
-}, true);
+}
 
 function openAnew() {
   if (Date.now() - typedAt < WRITING_MS || document.querySelector('dialog[open]')) return;
@@ -35118,6 +35118,7 @@ function startStateUpdates() {
     update();
   }
 
+  document.addEventListener('input', noticeTyping, true);
   document.addEventListener('visibilitychange', start);
   window.addEventListener('pagehide', stop);
   window.addEventListener('pageshow', event => { if (event.persisted) start(); });

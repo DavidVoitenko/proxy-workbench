@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import errno
 import os
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -119,6 +120,14 @@ def disk_full(exc):
     return False
 
 
+def _no_room():
+    """On Windows SQLite says "unable to open" when the files beside the database find no room. So the disk itself is asked."""
+    try:
+        return shutil.disk_usage(os.environ['PROXY_WORKBENCH_DATA']).free < 2 ** 20
+    except (KeyError, OSError, ValueError):
+        return False
+
+
 def _db_error(exc):
     module = sys.modules.get('proxy_workbench.base.storage.db')
     base = getattr(module, 'DbError', None)
@@ -138,11 +147,7 @@ def classify(exc):
                       tr('Переустановите программу в этом окружении.',
                          'Reinstall the application in this environment.'))
     if (isinstance(exc, (OSError, sqlite3.Error)) or _db_error(exc) is not None) and disk_full(exc):
-        return Advice('STARTUP_DISK_FULL',
-                      tr('На диске с данными программы закончилось место.',
-                         'The disk with the application data is full.'),
-                      tr('Освободите место на диске или выберите другую папку данных (--data).',
-                         'Free some disk space or choose another data folder (--data).'))
+        return _disk_advice()
     database = _db_error(exc)
     if database is not None:
         module = sys.modules['proxy_workbench.base.storage.db']
@@ -182,7 +187,17 @@ def classify(exc):
     return None
 
 
+def _disk_advice():
+    return Advice('STARTUP_DISK_FULL',
+                  tr('На диске с данными программы закончилось место.',
+                     'The disk with the application data is full.'),
+                  tr('Освободите место на диске или выберите другую папку данных (--data).',
+                     'Free some disk space or choose another data folder (--data).'))
+
+
 def _database_advice():
+    if _no_room():
+        return _disk_advice()
     return Advice('STARTUP_DATABASE',
                   tr('Не удалось открыть базу данных программы.', 'Could not open the application database.'),
                   tr('Закройте другие копии программы и повторите запуск. Не удаляйте файл базы и файлы '

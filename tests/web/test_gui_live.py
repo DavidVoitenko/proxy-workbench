@@ -227,6 +227,7 @@ guiFetch = async (path,{signal}) => {
   }}), {headers:{'Content-Type':'text/event-stream'}});
 };
 startStateUpdates();
+assert.equal(listeners.input,noticeTyping);
 await tick();
 assert.deepEqual(requests,['/api/state']);
 assert.equal(timers.size,1);
@@ -261,7 +262,7 @@ fails('session_required');
 dialog = {}; await poll();                              // Somebody reads a question or a QR code.
 assert.equal(reloads, 0);
 dialog = null;
-const typed = (matches, isTrusted = true) => listeners.input({isTrusted, target: {matches: () => matches}});
+const typed = (matches, isTrusted = true) => noticeTyping({isTrusted, target: {matches: () => matches}});
 typed(true); now += 599000; await poll();               // Somebody is writing.
 assert.equal(reloads, 0);
 now += 2000; typed(false); typed(true, false); await poll();

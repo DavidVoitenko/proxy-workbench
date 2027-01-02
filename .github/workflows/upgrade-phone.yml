@@ -3,9 +3,6 @@ name: Update of the phone from old versions
 # The published packages of old versions on an emulator: an update during a connection, and one with every setting of the app.
 
 on:
-  push:
-    branches: [new48/upgrade, ci/upgrade]
-    paths: ['native/android-vpn/**', 'packaging/upgrade/phone.py', '.github/workflows/upgrade-phone.yml']
   workflow_dispatch:
     inputs:
       versions:
