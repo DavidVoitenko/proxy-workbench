@@ -104,7 +104,7 @@ jobs:
     name: ${{ matrix.check }} / ${{ matrix.os }}
     if: github.event_name != 'pull_request'
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
+    timeout-minutes: 60        # PowerShell is slow on ARM, and one check asks it many times
     strategy:
       fail-fast: false
       matrix:
