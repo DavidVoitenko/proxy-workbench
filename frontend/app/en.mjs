@@ -12033,7 +12033,7 @@ export default {
     'workspace.gameUi.nat.unknown': "Game data gets through, but only one of the two check servers replied. Whether that is enough for online games is unclear.",
     'workspace.gameUi.nat.symmetric': "This server does not suit online games: other players cannot reach you directly.",
     'workspace.gameUi.nat.blocked': "Game data does not get through this server. Online games will not work here.",
-    'workspace.gameUi.nat.pastServer': "The server suits games, but now only the browser goes through the VPN. Turn on “Entire computer”, and games and voice chat will go through it too.",
+    'workspace.gameUi.nat.pastServer': "The server suits games, but now games and voice chat can go past it. Turn on “Entire computer”, and they will go through it too.",
     'workspace.gameUi.nat.udp': "Game data gets through (UDP)",
     'workspace.gameUi.nat.replies': "Servers replied",
     'workspace.gameUi.nat.elapsed': "Check time",

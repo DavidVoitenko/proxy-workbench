@@ -23,7 +23,7 @@ Press **Check NAT** while connected to a server. The app sends short STUN checks
 | Only one of the two check servers replied | UDP works, but the type of NAT is unclear. Try again later if needed. |
 | This server does not suit online games | The servers saw different ports (symmetric NAT). Peer-to-peer games often fail here. |
 | Game data does not get through this server | No UDP replies came back. |
-| The server suits games, but only the browser goes through the VPN | The game and the voice chat still go past it. Press **Turn on “Entire computer”**. |
+| The server suits games, but now games and voice chat can go past it | The browser and most programs go through the VPN. Press **Turn on “Entire computer”**. |
 
 In game mode, servers with blocked UDP or symmetric NAT are not offered. After a check finds the current server unsuitable, **Pick a suitable server** appears so you can look for a better one (it checks up to 8 candidates and is not available with extra protection or a server chain).
 

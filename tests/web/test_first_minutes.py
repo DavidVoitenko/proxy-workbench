@@ -241,7 +241,7 @@ class FirstMinutes(unittest.TestCase):
         self.show('game', 'ru')
         verdict, facts = self.page.locator('#ob-game-nat-verdict'), self.page.locator('#ob-game-ping-facts')
         expect(verdict).to_have_attribute('data-tone', 'warn')         # The server is fine, and games go past it.
-        expect(verdict).to_contain_text('через VPN идёт только браузер')
+        expect(verdict).to_contain_text('игра и голосовой чат могут идти мимо')
         expect(self.page.locator('#ob-game-nat-whole')).to_be_visible()
         expect(self.page.locator('#ob-game-ping-verdict')).to_contain_text('Задержка без VPN сохранена')
         expect(facts).to_contain_text('26 мс')

@@ -21,7 +21,7 @@ WhatsApp messages do not send, or voice and video calls stay on reconnecting and
 
 ## Calls and messages on a computer
 
-1. Open Proxy Workbench, choose **Internet**, press **Connect**, then open **All ways and settings** and turn on **Entire computer** (shown once connected through a server, if your computer supports it; the system asks for your password or confirmation; [Choose what goes through the VPN](whole-computer.md)).
+1. Open Proxy Workbench, choose **Internet**, press **Connect**, then open **All ways and settings** and turn on **Entire computer** (shown if your computer supports it; the system asks for your password or confirmation; [Choose what goes through the VPN](whole-computer.md)).
 2. WhatsApp calls need UDP and TCP ports 3478, 3480, and 3484 ([WhatsApp calling FAQ](https://faq.whatsapp.com/1318057905455179)). A browser-only proxy does not carry calls.
 
 ## Proxy for messages without a phone VPN
