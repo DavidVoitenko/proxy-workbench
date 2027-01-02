@@ -13207,7 +13207,7 @@
     'whatsNew.home.title': "Ordinateur à la maison et Minecraft sur invitation",
     'whatsNew.home.text': "Ouvrez un port de votre ordinateur à la maison ou un monde Minecraft grâce à une invitation unique qui expire à l’heure choisie.",
     'whatsNew.phonetv.title': "Téléviseur ou console via cet ordinateur",
-    'whatsNew.phonetv.text': "Saisissez trois nombres sur un téléviseur ou une console de jeux pour faire passer tout son trafic, jeux et voix compris, par le VPN de cet ordinateur.",
+    'whatsNew.phonetv.text': "Saisissez quatre nombres sur un téléviseur ou une console de jeux pour faire passer tout son trafic, jeux et voix compris, par le VPN de cet ordinateur.",
     'whatsNew.closednets.title': "Connexions pour réseaux fermés",
     'whatsNew.closednets.text': "Choisissez des moyens plus robustes de vous connecter quand les serveurs VPN habituels ne répondent pas sur votre réseau.",
     'error.siteRefuses': "Le site n’accepte pas cette adresse ou vous demande de vous connecter.",

@@ -1,4 +1,4 @@
-// In-app "What is new" page: shows up to eight highlights from /whats-new.json with a "Show" button
+// In-app "What is new" page: shows up to twelve highlights from /whats-new.json with a "Show" button
 // that jumps straight to each place without turning anything on. Never opens by itself.
 const whatsNew = (() => {
   const dialog = $('wn-dialog');
@@ -6,7 +6,7 @@ const whatsNew = (() => {
   const STORE_KEY = 'proxy-workbench-whats-new-v1';
   const PENDING = 'pending:' + PRODUCT_VERSION;
   const SEEN = 'seen:' + PRODUCT_VERSION;
-  const MAX_ITEMS = 8;
+  const MAX_ITEMS = 12;
   const listEl = $('wn-list'), emptyEl = $('wn-empty'), titleEl = $('wn-title'), allEl = $('wn-all');
   const TONES = new Set(['green', 'amber', 'blue', 'violet', 'rose']);
   let catalog = null, catalogFailed = false, loading = null, opener = null, restoreFocus = true;

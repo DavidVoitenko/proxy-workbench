@@ -5762,7 +5762,7 @@ export default {
     'whatsNew.home.title': "Home computer and Minecraft by invitation",
     'whatsNew.home.text': "Open one port of your home computer or a Minecraft world by a single invitation that ends at the hour you choose.",
     'whatsNew.phonetv.title': "TV or console through this computer",
-    'whatsNew.phonetv.text': "Enter three numbers on a TV or game console to send all of its traffic, including games and voice, through this computer’s VPN.",
+    'whatsNew.phonetv.text': "Enter four numbers on a TV or game console to send all of its traffic, including games and voice, through this computer’s VPN.",
     'whatsNew.closednets.title': "Connections for closed networks",
     'whatsNew.closednets.text': "Choose stronger ways to get online when ordinary VPN servers do not answer in your network.",
     'workspace.links.title': "Proxy Workbench online",
