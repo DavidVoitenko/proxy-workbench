@@ -4,6 +4,9 @@ macOS has its own menu bar helper (`desktop.Tray`, a small Swift program). Windo
 
 ## Turning it on
 
+After a connection the page **Internet** offers the icon once: **Show the icon**. Nothing is switched on without that press,
+and who closes the line is not asked again. If a panel refuses the icon, the page names the reason.
+
 In **Help → The background layer**, select **Show the system tray icon** and
 click **Apply**. The icon starts immediately. Clear the checkbox and apply to
 remove it. The choice is saved for this data folder. If the icon fails, the
@@ -78,7 +81,7 @@ Recovery leaves the gateway and existing connections alone.
 
 If Explorer still refuses the icon after startup, Desktop keeps retrying
 and opens a minimized control window. Use **Alt+Tab** to reach it. You
-can open the interface, start or pause the local gateway, change the
+can open the interface, connect or disconnect the VPN, start or pause the local gateway, change the
 login setting or quit. The window closes when the tray icon returns.
 On Windows 11 ARM64 the notification area can reject even a Windows
 system icon. In this case the tray remains unconfirmed in the status
@@ -110,6 +113,23 @@ The tray holds no product logic. Every few seconds it asks the running instance 
 
 - the tooltip `Proxy Workbench — <headline> [<badge>]`, at most 127 UTF-16 code units;
 - the menu from `desktop.tray_menu`: status lines (disabled), **Open the interface** (the default item), **Pause the check**, **Start the check**, **Start at login**, **Version … available** when there is one, and **Quit**.
+
+When the page **Internet** has something to connect, the menu also has its part, see [The icon next to the clock](../start/connect.md#clock-icon):
+
+| Entry | When | Action of the control channel |
+| --- | --- | --- |
+| **Internet: connect**, **Internet: disconnect** | always | `open-internet-start`, `open-internet-stop` |
+| **Pause** → **5 minutes**, **15 minutes**, **1 hour** | connected | `open-internet-pause:5`, `:15`, `:60` |
+| **Turn on now** | during a pause, with its end in the line above | `open-internet-resume` |
+| **Pause** → **Turn off in an hour**, **Cancel auto turn off** | connected | `open-internet-later`, `open-internet-later-off` |
+| **Return to the previous server** | two minutes after a change by hand | `open-internet-back` |
+| **Another server** | there is another one that works | `open-internet-other` |
+| **Country** → **The fastest one**, the last three, countries with a working server, **All countries…** | no chain of two servers is set | `open-internet-country:`, `open-internet-country:DE`, `open-internet-countries` |
+| **Clear the last countries** | there are any | `open-internet-forget` |
+
+An entry that does not fit the state is ignored: the menu was out of date. Where a person has to answer first, for example before a
+pause with “Always hide my address”, the click opens the page with that question. The menu speaks the language of the page, in all 24
+languages. The names of the countries are in `proxy_workbench/tray/countries.json`, written by `python packaging/country_names.py --write`.
 
 **Pause gateway** stops the local listener and disconnects its clients.
 **Start local gateway** opens the local listener again. These actions are
