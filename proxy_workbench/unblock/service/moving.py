@@ -174,8 +174,8 @@ def _take_private(service, private):
                if type(options) is dict and type(options.get(name)) is type(value)}
     before = service.options()
     # A file never takes a protection of this computer away: that could open the internet at once. Only a press does it.
-    options |= {name: True for name in ('hide_address', 'kill_switch') if before[name]}
-    if options.get('shield', 'one') == 'one':
+    options |= {name: True for name in ('hide_address', 'kill_switch', 'checked_only', 'strict_network') if before[name]}
+    if before['shield'] != 'one':               # Two servers, Tor and the sealed way hide different things: the one of here stays.
         options['shield'] = before['shield']
     try:
         service.save_options(options)

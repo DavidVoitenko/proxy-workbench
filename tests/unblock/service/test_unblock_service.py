@@ -1816,14 +1816,20 @@ class ToolTests(Case):
 
     def test_a_file_of_another_computer_takes_no_protection_away(self):
         from proxy_workbench.unblock.service import moving
-        self.service.save_options(dict(hide_address=True, kill_switch=True, shield='two'))
-        moving._take_private(self.service, dict(options=dict(hide_address=False, kill_switch=False, shield='one', block_ads=True)))
-        now = self.service.options()
-        self.assertEqual((now['hide_address'], now['kill_switch'], now['shield'], now['block_ads']), (True, True, 'two', True))
+        names = 'hide_address', 'kill_switch', 'checked_only', 'strict_network'
+        for level, other in (('two', 'one'), ('sealed', 'two'), ('tor', None)):
+            with self.subTest(level=level, other=other):
+                self.service.save_options(dict.fromkeys(names, True) | dict(shield=level, block_ads=False))
+                moving._take_private(self.service, dict(options=dict.fromkeys(names, False) | dict(block_ads=True) | (
+                    dict(shield=other) if other else {})))
+                now = self.service.options()
+                self.assertEqual([now[name] for name in names], [True] * 4)
+                self.assertEqual((now['shield'], now['block_ads']), (level, True))
         # What the file adds is taken.
-        self.service.save_options(dict(hide_address=False, kill_switch=False, shield='one'))
+        self.service.save_options(dict.fromkeys(names, False) | dict(shield='one'))
         moving._take_private(self.service, dict(options=dict(kill_switch=True, shield='two')))
-        self.assertEqual((self.service.options()['kill_switch'], self.service.options()['shield']), (True, 'two'))
+        now = self.service.options()
+        self.assertEqual((now['kill_switch'], now['hide_address'], now['shield']), (True, False, 'two'))
 
     def test_a_site_for_this_search_is_checked_beside_the_saved_ones(self):
         from proxy_workbench.unblock.service import proxies
