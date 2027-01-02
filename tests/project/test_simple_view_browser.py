@@ -95,7 +95,8 @@ class InternetPageInTheFrame(unittest.TestCase):
                 for place in ('#ob-place-speed', '.ob-place-change', '#ob-scope-text'):
                     words = self.page.locator(place)
                     color = words.evaluate('item => getComputedStyle(item).color')
-                    words.evaluate("item => item.style.setProperty('color', 'transparent', 'important')")
+                    # Also what stands on the same line, or its letters would be taken for the picture.
+                    words.evaluate("item => { for (const one of [item, ...item.parentElement.children]) one.style.setProperty('color', 'transparent', 'important'); }")
                     picture = base64.b64encode(words.screenshot()).decode()
                     self.assertGreaterEqual(self.page.evaluate(CONTRAST, [picture, color]), 4.5, place)
 
