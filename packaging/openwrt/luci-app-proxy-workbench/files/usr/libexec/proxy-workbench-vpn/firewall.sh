@@ -88,7 +88,33 @@ take_lock() {
 	if command -v flock >/dev/null 2>&1; then
 		exec 9>"$RUN_DIR/firewall.lock"
 		flock 9
+		return 0
 	fi
+	lock_dir="$RUN_DIR/firewall.lock.d"
+	empty=0
+	while ! mkdir "$lock_dir" 2>/dev/null; do
+		owner=$(cat "$lock_dir/pid" 2>/dev/null || true)
+		case "$owner" in
+			''|*[!0-9]*)
+				empty=$((empty + 1))
+				if [ "$empty" -ge 50 ]; then
+					rm -rf "$lock_dir"
+					empty=0
+				fi
+				;;
+			*)
+				empty=0
+				if ! kill -0 "$owner" 2>/dev/null; then
+					rm -rf "$lock_dir"
+					continue
+				fi
+				;;
+		esac
+		sleep 0.1 2>/dev/null || sleep 1
+	done
+	printf '%s\n' "$$" > "$lock_dir/pid"
+	trap 'rm -rf "$lock_dir"' EXIT
+	trap 'exit 1' HUP INT TERM
 }
 
 has_ipv6() {
@@ -97,6 +123,12 @@ has_ipv6() {
 
 tunnel_up() {
 	ip -o link show dev "$1" up 2>/dev/null | grep -q .
+}
+
+route_has_tun() {
+	ip -4 route show table "$1" 2>/dev/null | awk -v d="$2" '
+		{ for (i = 1; i < NF; i++) if ($i == "dev" && $(i + 1) == d) ok = 1 }
+		END { exit !ok }'
 }
 
 # The devices with a default route: the cable to the provider, a modem and so on.
@@ -130,11 +162,12 @@ provider_resolvers() {
 # The devices that go directly, one address of a network card in a line. An entry of the settings is the address alone
 # or "address=name", the name is for people.
 direct_devices() {
-	uci -q get proxy_workbench_vpn.main.direct 2>/dev/null | awk '{
+	uci -q get proxy_workbench_vpn.main.direct 2>/dev/null | tr -d "'" | awk '{
 		for (i = 1; i <= NF; i++) {
 			mac = tolower($i)
 			sub(/=.*/, "", mac)
-			if (length(mac) == 17 && mac ~ /^[0-9a-f][0-9a-f](:[0-9a-f][0-9a-f])+$/ && !seen[mac]++) print mac
+			if (length(mac) == 17 && mac ~ /^[0-9a-f][0-9a-f](:[0-9a-f][0-9a-f])+$/ &&
+				mac != "00:00:00:00:00:00" && !index("13579bdf", substr(mac, 2, 1)) && !seen[mac]++) print mac
 		}
 	}' || true
 }
@@ -337,12 +370,12 @@ add_guard() {
 	if [ -n "$ways" ]; then
 		ways_forward="$ways_forward
 		ct direction reply ct mark & $WAY_BIT != 0 accept"
+		ways_output="$ways_output
+		ct direction reply ct mark & $WAY_BIT != 0 accept"
 	fi
 	if [ -n "$outside" ]; then
 		ways_forward="$ways_forward
 		iifname { $outside } ct direction original ct mark & $WAY_BIT != 0 accept"
-		ways_output="$ways_output
-		ct direction reply ct mark & $WAY_BIT != 0 accept"
 	fi
 
 	# One transaction: the old table goes and the new one comes at the same moment.
@@ -398,7 +431,7 @@ fw4_reload() {
 # Without it only the port for the names of the devices that go directly is needed.
 fw4_update() {
 	fw4_loaded || return 0          # The firewall is switched off, so nothing rejects the tunnel.
-	[ "$1" = "1" ] || [ -n "$(ways_list names)" ] || return 0
+	[ "$1" = "1" ] || [ -n "$(ways_list names)" ] || [ -f "$RUN_DIR/fw4-input.nft" ] || return 0
 
 	mkdir -p "$RUN_DIR"
 	new_zone="$RUN_DIR/.zone.new"
@@ -491,8 +524,10 @@ cmd_apply() {
 
 	if [ "$kill_switch" = "1" ]; then
 		add_guard || die "failed to apply nftables table"
+		printf '%s\n' "$server_clean" > "$RUN_DIR/server_guard"
 	else
 		nft delete table inet "$TABLE" >/dev/null 2>&1 || true
+		rm -f "$RUN_DIR/server_guard"
 	fi
 	add_ways || die "failed to mark the ways around the tunnel"
 	printf '%s\n' "$ways" > "$RUN_DIR/ways"
@@ -570,6 +605,9 @@ cmd_check() {
 	guard=0
 	nft list table inet "$TABLE" >/dev/null 2>&1 && guard=1
 	[ "$guard" = "$kill_switch" ] || return 1
+	if [ "$kill_switch" = "1" ]; then
+		[ "$server_clean" = "$(cat "$RUN_DIR/server_guard" 2>/dev/null || true)" ] || return 1
+	fi
 	resolvers=$(provider_resolvers "$fwmark")
 	ways=$(ways_text "$resolvers")
 	[ "$ways" = "$(cat "$RUN_DIR/ways" 2>/dev/null || true)" ] || return 1
@@ -577,24 +615,45 @@ cmd_check() {
 		nft list table inet "$WAYS" >/dev/null 2>&1 || return 1
 		[ -z "$(ways_list names)" ] || ! fw4_loaded || fw4_has_tunnel || return 1
 	fi
-	rules=$(ip -4 rule show pref "$PREF_TUNNEL" 2>/dev/null || true)
-	if ! tunnel_up "$tun_name"; then
-		if [ "$kill_switch" = "1" ]; then [ -n "$rules" ]; else [ -z "$rules" ]; fi
+	up=0
+	if tunnel_up "$tun_name"; then up=1; fi
+	if [ "$kill_switch" = "1" ] || [ "$up" = "1" ]; then
+		[ "$resolvers" = "$(cat "$RUN_DIR/resolvers" 2>/dev/null || true)" ] || return 1
+	fi
+	if [ "$up" = "0" ]; then
+		if [ "$kill_switch" = "1" ]; then
+			rules_there -4 && { ! has_ipv6 || rules_there -6; }
+		else
+			[ -z "$(ip -4 rule show pref "$PREF_TUNNEL" 2>/dev/null || true)" ]
+		fi
 		return
 	fi
-	[ -n "$rules" ] || return 1
-	ip -4 route show table "$route_table" 2>/dev/null | grep -qF "dev $tun_name" || return 1
-	[ "$resolvers" = "$(cat "$RUN_DIR/resolvers" 2>/dev/null || true)" ] || return 1
+	rules_there -4 || return 1
+	if has_ipv6; then rules_there -6 || return 1; fi
+	route_has_tun "$route_table" "$tun_name" || return 1
 	! fw4_loaded || fw4_has_tunnel
 }
 
 cmd_remove() {
-	fwmark="${1:-$DEFAULT_FWMARK}"
-	route_table="${2:-$DEFAULT_TABLE}"
+	if [ "$#" -ge 1 ]; then
+		fwmark="$1"
+	else
+		fwmark=$(uci -q get proxy_workbench_vpn.main.fwmark 2>/dev/null || true)
+		printf '%s' "$fwmark" | awk '/^(0[xX][0-9a-fA-F]+|[0-9]+)$/ && length($0) <= 10 { ok=1 } END { exit (ok ? 0 : 1) }' || fwmark="$DEFAULT_FWMARK"
+	fi
+	if [ "$#" -ge 2 ]; then
+		route_table="$2"
+	else
+		route_table=$(uci -q get proxy_workbench_vpn.main.route_table 2>/dev/null || true)
+		case "$route_table" in ''|0*|*[!0-9]*|????*) route_table="$DEFAULT_TABLE" ;; esac
+		if [ "$route_table" -lt 1 ] || [ "$route_table" -gt 252 ]; then
+			route_table="$DEFAULT_TABLE"
+		fi
+	fi
 	validate_fwmark "$fwmark"
 	validate_route_table "$route_table"
 
-	rm -f "$RUN_DIR/on" "$RUN_DIR/resolvers" "$RUN_DIR/ways"
+	rm -f "$RUN_DIR/on" "$RUN_DIR/resolvers" "$RUN_DIR/ways" "$RUN_DIR/server_guard"
 	nft delete table inet "$TABLE" >/dev/null 2>&1 || true
 	nft delete table inet "$WAYS" >/dev/null 2>&1 || true
 	delete_all_rules
