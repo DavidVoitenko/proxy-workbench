@@ -310,6 +310,8 @@ class Service:
                 reply = await by_itself(self, {**self.returning, **(
                     dict(remember=False, device=False, system_proxy=True) if partly else {})})
                 self.coming = False         # From here on the connection itself says what it does.
+                if not partly and self.options()['device']:
+                    reply = service_stay.with_search(self, reply)
                 job = self.jobs.get(reply['job']) if 'job' in reply else None
                 while connection.starting or job is not None and job.state == 'running':
                     await asyncio.sleep(.2)

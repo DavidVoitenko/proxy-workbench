@@ -90,6 +90,8 @@ class StayAllowedPage(unittest.TestCase):
         self.assertEqual({action for action in self.stub.actions() if action.startswith(('save', 'start', 'stop', 'auto'))}, set())
 
     def test_the_page_announces_no_window_that_will_not_come(self):
+        self.open(READY, truth=dict(partly=True))       # The card did not come after a restart. The switch asks nobody.
+        self.until("document.querySelector('#ob-device-sub').innerText.trim() === 'Calls in the browser and some programs still go past it'")
         for stay, options, said in (
                 (OFFER, {}, 'Turn on for every program. The system will ask for your password'), (READY, {}, 'Turn on for every program'),
                 (dict(READY, state='old'), {}, 'Turn on for every program. The system will ask for your password'),    # It is renewed then.

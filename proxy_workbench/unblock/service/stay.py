@@ -17,7 +17,8 @@ from .tools import agreed
 #: Why a start of the whole computer with nobody in front of it has failed. Then the browser alone is protected, as without
 #: a helper.
 FAILED = frozenset('''binary_mismatch controller_unavailable core_start_failed device_busy device_failed device_folder_unavailable
-device_lost device_unavailable helper_silent kill_switch_unavailable listener_unverified other_vpn tun_failed'''.split())
+device_lost device_unavailable helper_silent kill_switch_unavailable listener_unverified local_helper_needs_bypass other_vpn
+tun_failed'''.split())
 
 
 @lru_cache(1)
@@ -42,10 +43,17 @@ def used(service, settings):
             service.private.set(whole_used=True)
 
 
+def with_search(service, reply):
+    """The reply to `start` with the search that it has begun, if the settings need one. It does not name it itself."""
+    found = next((row['id'] for row in service.jobs.rows() if row['action'] == 'auto.start' and row['state'] == 'running'), None)
+    return dict(reply, job=found) if reply.get('ok') and 'job' not in reply and found else reply
+
+
 def card_failed(service, reply):
     """Whether nothing is connected, and it was the card and not the servers. A search ends with "nothing worked" then,
     because each of its ways has failed. Only its steps tell why."""
-    connection, codes = service.connection, {reply.get('code'), service.connection.code}
+    connection = service.connection
+    codes = {reply.get('code'), connection.code, connection.reason}
     if 'job' in reply:
         codes |= {row['code'] for row in service.auto.steps if row['state'] == 'failed'}
     return (connection.session is None or connection.holding) and bool(codes & FAILED)
@@ -81,4 +89,4 @@ async def stay_forget(service, job):
     return view(service)
 
 
-__all__ = ['card_failed', 'comes_back', 'used', 'view']
+__all__ = ['card_failed', 'comes_back', 'used', 'view', 'with_search']

@@ -219,13 +219,22 @@ class SearchTests(search.Case):
         self.assertIn(row['code'], stay.FAILED)
 
     def test_after_a_restart_a_card_that_fails_leaves_the_browser_protected(self):
+        self.after_a_restart(dict(action='auto.start'))
+
+    def test_also_when_the_note_names_a_plain_start_and_the_settings_need_a_search(self):
+        """The server of the person is gone. `start` begins a search of its own then, and its reply does not say so."""
+        self.opens.add('Public')
+        self.after_a_restart(dict(action='start', only=None), allow_public=True)
+
+    def after_a_restart(self, resume, **options):
         """The last word of such a search is that no server works. Only its steps know that it was the card."""
         helper, service, start, tries = Helper(self, 'ready'), self.service, base.Session.start, []
-        self.ok('add', text=base.link('Mine'))
-        self.opens.add('Mine')
-        self.ok('save_options', device=True, system_proxy=True, auto=True)
+        if not options:
+            self.ok('add', text=base.link('Mine'))
+            self.opens.add('Mine')
+        self.ok('save_options', device=True, system_proxy=True, auto=True, **options)
         service.application, service.returns = base.SimpleNamespace(language=lambda: 'en'), (0, 60)
-        service.private.set(resume=dict(action='auto.start'), wanted=True)
+        service.private.set(resume=resume, wanted=True)
 
         def fail(session, nodes, options=None):
             tries.append(getattr(options, 'tun', False))
@@ -236,8 +245,29 @@ class SearchTests(search.Case):
         with mock.patch.object(base.Session, 'start', fail):
             service.loop.run(service._come_back(), 60)
         self.phase('connected')
-        self.assertEqual((self.view()['device'], self.view()['system_proxy'], helper.log), (False, True, ['look']))
+        base.until(lambda: self.view()['system_proxy'])
+        self.assertEqual((self.view()['device'], helper.log), (False, ['look']))
         self.assertEqual((tries[0], tries[-1], service.truth.partly), (True, False, True))
+
+
+class CardTests(base.unittest.TestCase):
+    def test_what_counts_as_a_trouble_of_the_card(self):
+        """The browser alone is tried only when that can help. Without a server it would not, and the next attempt may bring both."""
+        def asked(code=None, reason=None, reply=(), steps=(), session=None, holding=False):
+            return stay.card_failed(base.SimpleNamespace(
+                connection=base.SimpleNamespace(code=code, reason=reason, session=session, holding=holding),
+                auto=base.SimpleNamespace(steps=[dict(way=number, state='failed', code=item) for number, item in enumerate(steps)])), dict(reply))
+
+        self.assertTrue(asked('tun_failed'))
+        self.assertTrue(asked('tun_failed', session='closed', holding=True))
+        self.assertFalse(asked('tun_failed', session='it works'))
+        self.assertTrue(asked(reply=dict(ok=False, code='other_vpn')))
+        # Tor behind the whole computer, where the system does not tell which program has opened a connection.
+        self.assertTrue(asked('tor_failed', 'local_helper_needs_bypass'))
+        self.assertTrue(asked('nothing_worked', reply=dict(job='x'), steps=('no_working_node', 'kill_switch_unavailable')))
+        self.assertFalse(asked('nothing_worked', steps=('kill_switch_unavailable',)))       # Of an older search.
+        for code in ('nothing_worked', 'no_working_node', 'offline', 'no_pair', 'tor_failed', 'auth', None):
+            self.assertFalse(asked(code), code)
 
 
 class CafeTests(cafe.Case):

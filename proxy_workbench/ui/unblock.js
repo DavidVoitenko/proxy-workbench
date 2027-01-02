@@ -4195,7 +4195,7 @@
       el('device-switch').setAttribute('aria-checked', String(devOn));
       el('device-switch').setAttribute('aria-busy', String(asking));
       el('device-switch').disabled = working.has('main');
-      deviceSubText?.set(deviceLabel(asking ? deviceAsked ? 'home.deviceAsk' : 'home.deviceEnd' : devOn ? 'home.deviceOn' : truth().partly ? 'home.devicePartly' : options().hide_address ? 'home.devicePast' : 'home.deviceOff'));
+      deviceSubText?.set(deviceLabel(asking ? deviceAsked ? 'home.deviceAsk' : 'home.deviceEnd' : devOn ? 'home.deviceOn' : truth().partly && !unasked('home.devicePast') ? 'home.devicePartly' : truth().partly || options().hide_address ? 'home.devicePast' : 'home.deviceOff'));
     }
     el('cancel').hidden = !searching;
     const details = (message && news?.tone !== 'good' && !el('main-message').closest('#ob-hero')) || available || !el('core-file').hidden || !el('must-checks').hidden || (view?.recovery || view?.dns_recovery);
