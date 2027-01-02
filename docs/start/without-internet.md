@@ -103,7 +103,7 @@ From an Android phone it is shorter: tap **More**, then **Share the app**, **Git
 
 ## Read the guides without internet
 
-The essential guides are built right into the program. Open **How it works → Guides without internet** (or go to `/guide/` while the app runs). They work even when GitHub and proxyworkbench.com are closed.
+The essential guides are built right into the program. Open **How it works → Guides without internet** (switch to **Advanced mode** at the top first if **How it works** is not on the left), or go to `/guide/` while the app runs. They work even when GitHub and proxyworkbench.com are closed.
 
 - Search by title and heading in your language.
 - Links from the help tree and other built-in guides stay inside the program; links to pages outside it carry a small arrow and open on the website.

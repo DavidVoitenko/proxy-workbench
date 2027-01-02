@@ -118,6 +118,8 @@ class GuidesInsideBrowserTests(unittest.TestCase):
                         {'t': 'text', 'v': '<img src=x onerror="window.__xss=3">'},
                         {'t': 'link', 'href': 'javascript:window.__xss=4', 'ext': True, 'in': [{'t': 'text', 'v': 'badjs'}]},
                         {'t': 'link', 'href': 'https://example.com/"onclick="window.__xss=5', 'ext': True, 'in': [{'t': 'text', 'v': 'badquote'}]},
+                        {'t': 'link', 'href': '/guide/../api/state', 'ext': False, 'in': [{'t': 'text', 'v': 'badtraversal'}]},
+                        {'t': 'link', 'href': 'sing-box://import-remote-profile?url=https%3A%2F%2Fexample.com%2Fp.json#W', 'ext': True, 'in': [{'t': 'text', 'v': 'singbox'}]},
                     ]},
                 ],
             }
@@ -130,10 +132,54 @@ class GuidesInsideBrowserTests(unittest.TestCase):
         self.assertIsNone(self.page.evaluate('window.__xss ?? null'))
         self.assertEqual(self.page.locator('.g-article script').count(), 0)
         self.assertEqual(self.page.locator('.g-article img').count(), 0)
-        self.assertEqual(self.page.locator('.g-article a').count(), 0)
+        self.assertEqual(self.page.locator('.g-article a').count(), 1)
+        expect(self.page.locator('.g-article a')).to_have_attribute('href', 'sing-box://import-remote-profile?url=https%3A%2F%2Fexample.com%2Fp.json#W')
         expect(self.page.locator('.g-article')).to_contain_text('<script>window.__xss=2</script>')
         expect(self.page.locator('.g-article')).to_contain_text('badjs')
         expect(self.page.locator('.g-article')).to_contain_text('badquote')
+        expect(self.page.locator('.g-article')).to_contain_text('badtraversal')
+
+    def test_ordered_list_start_arabic_search_hash_switch_and_dark_print(self):
+        from playwright.sync_api import expect
+        self.page.add_init_script('delete AbortSignal.timeout;')
+        self.page.goto(f'{self.url}guide/hotel-wifi?lang=ru')
+        expect(self.page.locator('.g-article ol').first).to_be_visible()
+        starts = self.page.evaluate("Array.from(document.querySelectorAll('.g-article ol')).map(el => el.start)")
+        self.assertEqual(starts, [1, 3, 4], starts)
+
+        # Arabic search without hamza finds إنترنت.
+        self.page.goto(f'{self.url}guide/?lang=ar')
+        expect(self.page.locator('#guide-search')).to_be_visible()
+        self.page.locator('#guide-search').fill('انترنت')
+        expect(self.page.locator('#guide-list .g-card')).not_to_have_count(0)
+
+        # Language switch must not double-encode Cyrillic hash.
+        self.page.goto(f'{self.url}guide/without-internet?lang=ru#%D1%87%D0%B8%D1%82%D0%B0%D1%82%D1%8C-%D0%B8%D0%BD%D1%81%D1%82%D1%80%D1%83%D0%BA%D1%86%D0%B8%D0%B8-%D0%B1%D0%B5%D0%B7-%D0%B8%D0%BD%D1%82%D0%B5%D1%80%D0%BD%D0%B5%D1%82%D0%B0')
+        expect(self.page.locator('#guide-lang')).to_be_visible()
+        self.page.locator('#guide-lang').select_option('en')
+        self.page.wait_for_function("location.search.includes('lang=en')")
+        self.assertNotIn('%25', self.page.evaluate('location.hash'))
+
+        # Print in OS dark mode with no stored theme renders black ink on white paper,
+        # and beforeprint/afterprint expand and restore collapsed <details>.
+        dark_ctx = self.browser.new_context(color_scheme='dark', viewport={'width': 1280, 'height': 900}, service_workers='block')
+        self.addCleanup(dark_ctx.close)
+        dark_page = dark_ctx.new_page()
+        dark_page.on('pageerror', lambda error: self.failures.append(str(error)))
+        dark_page.goto(f'{self.url}guide/it-does-not-work?lang=ru')
+        expect(dark_page.locator('.g-details').first).to_be_visible()
+        dark_page.emulate_media(media='print', color_scheme='dark')
+        colors = dark_page.evaluate("() => { const s = getComputedStyle(document.body); return [s.backgroundColor, s.color]; }")
+        self.assertEqual(colors, ['rgb(255, 255, 255)', 'rgb(0, 0, 0)'])
+        self.assertFalse(dark_page.evaluate("document.querySelector('.g-details').open"))
+        dark_page.evaluate("window.dispatchEvent(new Event('beforeprint'))")
+        self.assertTrue(dark_page.evaluate("document.querySelector('.g-details').open"))
+        dark_page.evaluate("window.dispatchEvent(new Event('afterprint'))")
+        self.assertFalse(dark_page.evaluate("document.querySelector('.g-details').open"))
+
+        # Main app works with AbortSignal.timeout deleted.
+        self.page.goto(self.url)
+        expect(self.page.locator('body')).to_be_visible()
 
 
 if __name__ == '__main__':
