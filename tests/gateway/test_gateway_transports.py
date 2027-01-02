@@ -104,6 +104,23 @@ class TransportTests(GatewayCase):
         self.assertEqual(up.targets[-1]['host'], 'localhost')
         await shutdown(writer)
 
+    async def test_socks5_takes_every_name_that_connect_takes(self):
+        # With sharp s, with the joiner of a Persian name, and an ordinary one in capitals.
+        names = 'xn--strae-oqa.de', 'xn--mgba3gch31f060k.example', 'XN--80AKHBYKNJ4F.com'
+        server, address = await self.start()
+        asked = []
+
+        async def connect(host, port, **options):
+            asked.append(host)
+            raise gateway.UpstreamError('NO_WORKING_PROXY')
+
+        server.gateway.connect = connect
+        for name in names:
+            granted, _reader, writer = await self.socks_client(address, target_host=name)
+            self.assertFalse(granted)
+            await shutdown(writer)
+        self.assertEqual(asked, [name.lower() for name in names])
+
     async def test_socks5_accepts_a_literal_address_without_resolving(self):
         up = await self.socks_upstream('socks5')
         self.publish([up.url])
