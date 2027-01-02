@@ -21,6 +21,7 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing, contextmanager, suppress
+from dataclasses import replace
 import hashlib
 import hmac
 from http.client import HTTPConnection, HTTPException
@@ -192,8 +193,16 @@ def _known(value, schema):
 def _node(row):
     if type(row) is not dict or row.keys() != {'name', 'options', 'source'} or type(row['name']) is not str:
         raise UnblockError('invalid_request')
-    node = Node.build(row['options'], row['name'], row['source'])
-    limits.make(node.options)               # Every value has the form that the parsers of the application let through.
+    raw = Node.build(row['options'], row['name'], row['source'])
+    for key, value in raw.options.items():
+        schema = limits.OPTIONS.get(key)
+        if key == 'plugin-opts':
+            schema = limits._PLUGINS.get(raw.options.get('plugin'), {})
+        elif key == 'obfs-opts':
+            schema = dict(kind for part in limits._PLUGINS.values() for kind in part.items())
+        if schema is None or not _known(value, schema):
+            raise UnblockError('unsupported_field', key)
+    node = limits.make(raw.options, raw.name, raw.source)  # Only the canonicalized Node reaches the core.
     for key, value in node.options.items():
         schema = limits.OPTIONS.get(key)
         if key == 'plugin-opts':
@@ -268,12 +277,20 @@ def configuration(message):
     elif password is not None and (type(password) is not str or not 0 < len(password) <= 256):
         raise UnblockError('invalid_secret')
     port = _port(message.get('port'))
-    nodes = []
+    nodes, key_map = [], {}
     for place, row in enumerate(rows):
         try:
-            nodes.append(_node(row))
+            raw_key = (Node.build(row['options'], row['name'], row['source']).key
+                       if type(row) is dict and row.keys() == {'name', 'options', 'source'} else None)
+            node = _node(row)
         except (UnblockError, *limits.BROKEN):
             raise UnblockError('invalid_node', place) from None
+        nodes.append(node)
+        if raw_key is not None and raw_key != node.key:
+            key_map[raw_key] = node.key
+    if options.chain and key_map and isinstance(options.chain, (list, tuple)):
+        options = replace(options, chain=type(options.chain)(
+            key_map.get(item, item) if type(item) is str else item for item in options.chain))
     document = profile.build(nodes, options, mixed_port=port, password=password)
     config = profile.captured(profile.sealed(document, hold=options.dns_guard), ipv6=has_ipv6())
     if config.keys() - _SECTIONS or any(item['type'] != 'inline' for item in config['rule-providers'].values()):

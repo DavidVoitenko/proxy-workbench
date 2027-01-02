@@ -399,6 +399,23 @@ class Newest(unittest.TestCase):
             self.assertIn(kind, IMPORT_FIELDS)
             self.assertNotIn(kind, share._ALL)
 
+    def test_encrypted_key_read_without_cryptography(self):
+        import builtins
+        real_import = builtins.__import__
+        text = FILE.replace(private(KEY), private(KEY, b'word'))
+
+        def no_crypto(name, *args, **kwargs):
+            if name == 'cryptography' or name.startswith('cryptography.'):
+                raise ModuleNotFoundError(name)
+            return real_import(name, *args, **kwargs)
+
+        builtins.__import__ = no_crypto
+        try:
+            found = openvpn.read(text)
+        finally:
+            builtins.__import__ = real_import
+        self.assertTrue(found.key_password)
+
 
 if __name__ == '__main__':
     unittest.main()

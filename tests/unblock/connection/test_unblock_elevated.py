@@ -810,15 +810,17 @@ class ConfigurationTests(unittest.TestCase):
         core.call.assert_not_called()
 
     def test_openvpn_configuration_works_under_isolated_interpreter(self):
-        """Under `python -I -S -B` without third-party `cryptography`, OpenVPN checks fall back to strict PEM validation."""
+        """With and without `cryptography`, OpenVPN checks enforce strict anchored PEM/DER and return canonical nodes."""
+        import base64
         import subprocess
         from cryptography import x509
         from cryptography.hazmat.primitives import hashes, serialization
-        from cryptography.hazmat.primitives.asymmetric import rsa
+        from cryptography.hazmat.primitives.asymmetric import dsa, rsa
         from cryptography.x509.oid import NameOID
         import datetime
 
         key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        dsa_key = dsa.generate_private_key(key_size=2048)
         now = datetime.datetime.now(datetime.timezone.utc)
         name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, 'test-ovpn')])
         cert = (x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(key.public_key())
@@ -827,9 +829,53 @@ class ConfigurationTests(unittest.TestCase):
         ca_pem = cert.public_bytes(serialization.Encoding.PEM).decode()
         key_pem = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
                                     serialization.NoEncryption()).decode()
+        dsa_pkcs8_pem = dsa_key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                                              serialization.NoEncryption()).decode()
         enc_key_pem = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
                                         serialization.BestAvailableEncryption(b'secret')).decode()
+        static_pem = ('-----BEGIN OpenVPN Static key V1-----\n'
+                      + '\n'.join('00' * 16 for _ in range(16))
+                      + '\n-----END OpenVPN Static key V1-----')
+        v2_pem = ('-----BEGIN OpenVPN tls-crypt-v2 client key-----\n'
+                  + base64.b64encode(b'\x11' * 300).decode()
+                  + '\n-----END OpenVPN tls-crypt-v2 client key-----')
+
+        def fake_pem(label, raw):
+            return f'-----BEGIN {label}-----\n{base64.b64encode(raw).decode()}\n-----END {label}-----\n'
+
+        cert_der = cert.public_bytes(serialization.Encoding.DER)
+        dsa_trad_pem = fake_pem('DSA PRIVATE KEY', b'\x30\x03\x02\x01\x00')
         good = dict(type='openvpn', server='ovpn.example', port=1194, proto='udp', ca=ca_pem, cert=ca_pem, key=key_pem)
+        bads = [
+            dict(good, ca='/etc/passwd'),
+            dict(good, key='not-a-key'),
+            dict(good, key=enc_key_pem),
+            dict(good, ca='/etc/shadow\n' + ca_pem),
+            dict(good, cert='/etc/shadow\n' + ca_pem),
+            dict(good, key='/etc/shadow\n' + key_pem),
+            dict(good, **{'tls-auth': '/etc/shadow\n' + static_pem}),
+            dict(good, **{'tls-crypt': '/etc/shadow\n' + static_pem}),
+            dict(good, **{'tls-crypt-v2': '/etc/shadow\n' + v2_pem}),
+            dict(good, ca=fake_pem('CERTIFICATE', b'\x30')),
+            dict(good, ca=fake_pem('CERTIFICATE', b'0/etc/passwd')),
+            dict(good, ca=fake_pem('CERTIFICATE', b'\x30\x82\x01\x00')),
+            dict(good, ca=fake_pem('CERTIFICATE', b'\x30\x80\x00\x00')),
+            dict(good, ca=fake_pem('CERTIFICATE', cert_der + b'TRAILING')),
+            dict(good, key=dsa_trad_pem),
+            dict(good, key=dsa_pkcs8_pem),
+            dict(good, key=key_pem + '\n' + key_pem),
+        ]
+        # Verify with cryptography present in this interpreter.
+        msg = dict(nodes=[dict(name='v', source='personal', options=dict(good, ca='\n  ' + ca_pem + '  \n'))],
+                   options=dict(tun=True, platform=host.PLATFORM), port=7890, listen=0)
+        cfg, _ = host.configuration(msg)
+        self.assertTrue(cfg['proxies'][0]['ca'].startswith('-----BEGIN CERTIFICATE-----'))
+        for idx, bad in enumerate(bads):
+            with self.subTest(with_cryptography=idx):
+                with self.assertRaises(UnblockError) as caught:
+                    host.configuration(dict(msg, nodes=[dict(name='b', source='personal', options=bad)]))
+                self.assertEqual(caught.exception.code, 'invalid_node')
+        # Verify identical rejection under `python -I -S -B` without cryptography.
         script = (
             'import json, sys; sys.path.insert(0, sys.argv[1]); '
             'from proxy_workbench.unblock.connection import elevated_host as h; '
@@ -847,12 +893,12 @@ class ConfigurationTests(unittest.TestCase):
             '        out["bad"].append(e.code)\n'
             'print(json.dumps(out))'
         )
-        bads = [dict(good, ca='/etc/passwd'), dict(good, key='not-a-key'), dict(good, key=enc_key_pem)]
-        done = subprocess.run([sys.executable, '-I', '-S', '-B', '-c', script, str(ROOT), json.dumps([good, bads])],
+        done = subprocess.run([sys.executable, '-I', '-S', '-B', '-c', script, str(ROOT),
+                               json.dumps([dict(good, ca='\n  ' + ca_pem + '  \n'), bads])],
                               capture_output=True, text=True, timeout=30)
         self.assertEqual(done.returncode, 0, done.stderr)
         result = json.loads(done.stdout)
-        self.assertEqual(result, dict(ok=True, bad=['invalid_node', 'invalid_node', 'invalid_node']))
+        self.assertEqual(result, dict(ok=True, bad=['invalid_node'] * len(bads)))
 
     def test_nothing_can_name_a_file(self):
         def row(kind, **more):
@@ -882,7 +928,7 @@ class ConfigurationTests(unittest.TestCase):
             self.assertEqual((caught.exception.code, caught.exception.detail), ('invalid_node', 1))
         # Later defense-in-depth inside host._node when build/limits are bypassed.
         with (mock.patch.object(host.Node, 'build', side_effect=lambda opts, name='', source='personal': host.Node(name, opts, source)),
-              mock.patch.object(host.limits, 'make'),
+              mock.patch.object(host.limits, 'make', side_effect=lambda opts, name='', source='personal': host.Node(name, opts, source)),
               self.assertRaises(UnblockError) as caught):
             host._node(row('ssh', username='u', **{'private-key': torn}))
         self.assertEqual(caught.exception.code, 'unsupported_key_file')
