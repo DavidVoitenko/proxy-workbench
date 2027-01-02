@@ -6,6 +6,7 @@ The format follows Keep a Changelog and semantic versioning.
 
 - Document the .NET 8+ C# local gateway client and its password authentication.
 - Document PHP cURL and Guzzle clients for the local gateway.
+- Make the Squid converter reject direct fallback when no usable proxy remains.
 
 ## [4.7.0] — 2026-12-30
 

@@ -27,6 +27,8 @@ Lines with invalid schemes, control characters, quotes, braces or semicolons are
 
 ## Standalone converter scripts
 
+The Squid converter (`squid.py`) in a development checkout never allows direct connections. If no usable HTTP proxy remains, requests fail instead of connecting directly.
+
 Each script in `examples/converters/` reads one proxy per line from a file and prints the converted config:
 
 ```sh
