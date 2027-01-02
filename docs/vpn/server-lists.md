@@ -9,7 +9,7 @@ This page is about versions newer than 4.0.0. You need none of it to [connect wi
 | When | What | Size |
 | --- | --- | --- |
 | You press **Connect** on a computer and allow public servers | Local reserves and the short signed `reliable.txt` list, then full lists as needed | Depends on the number of lists needed |
-| You choose a country on a computer | The pre-checked list from GitHub, these 19, 10 more lists and one small file for each of 45 countries | about 1.5 MB |
+| You choose a country on a computer | The pre-checked list from GitHub, these 19, 9 more lists and one small file for each of 45 countries | about 1.5 MB |
 | The Android app needs new servers | As few of the whole lists as it needs, in the same order | usually under 0.05 MB for a list, 0.5 MB at most |
 
 The numbers are compressed sizes on 29 December 2026. Lists marked `late` in the catalog wait until many servers are wanted, so the first connection is not slower than before. If some country files do not arrive, the app uses the others and keeps the servers it already had. From every list the app takes one server in turn. A list of four thousand servers cannot push out a list of forty.
@@ -151,7 +151,7 @@ On 29 December 2026 the lists were looked through again. The repository of `knet
 
 On 2 January 2027 MetaFetch had grown to 1,605 servers, and of the 1,279 that only it named 16 worked. It is now read only when many servers are wanted. Its place among the first lists went to [morpheusadam/v2ray-config](https://github.com/morpheusadam/v2ray-config), where 469 of 481 answered.
 
-That day we also tried eleven more repositories with a licence. They named 4,036 servers that the other lists did not have, 57 of them answered twice, and 15 led to a machine that we did not know. Eight of these came from [NiREvil/vless](https://github.com/NiREvil/vless), among them one in Egypt, so this list was added. The other ten would only have cost time.
+That day we also tried eleven more repositories with a licence. They named 4,036 servers that the other lists did not have, 57 of them answered twice, and 15 led to a machine that we did not know. Eight of these came from [NiREvil/vless](https://github.com/NiREvil/vless), among them one in Egypt, so this list was added. It took the place of barry-far/V2ray-Config, where none of the 162 servers that only it named answered. The other ten would only have cost time.
 
 Of the servers in all the earlier lists together, 2,954 of 8,400 had passed. The same robot checks the new servers along with the others.
 

@@ -375,21 +375,6 @@
       "late": true
     },
     {
-      "id": "barry-far-sub1",
-      "url": "https://raw.githubusercontent.com/barry-far/V2ray-Config/main/Sub1.txt",
-      "format": "links",
-      "homepage": "https://github.com/barry-far/V2ray-Config",
-      "checked": "2026-12-26",
-      "mirrors": [
-        "https://raw.githack.com/barry-far/V2ray-Config/main/Sub1.txt",
-        "https://cdn.jsdelivr.net/gh/barry-far/V2ray-Config@main/Sub1.txt"
-      ],
-      "region": "any",
-      "purpose": "blocked",
-      "nodes": 284,
-      "late": true
-    },
-    {
       "id": "hamedcode-vless",
       "url": "https://raw.githubusercontent.com/hamedcode/port-based-v2ray-configs/main/sub/vless.txt",
       "format": "links",
@@ -432,7 +417,6 @@
     "au1rxx-countries": {"spdx": "MIT", "url": "https://github.com/Au1rxx/free-vpn-subscriptions/blob/main/LICENSE"},
     "matin-vless": {"spdx": "MIT", "url": "https://github.com/MatinGhanbari/v2ray-configs/blob/main/LICENSE"},
     "morpheus-verified": {"spdx": "MIT", "url": "https://github.com/morpheusadam/v2ray-config/blob/main/LICENSE"},
-    "barry-far-sub1": {"spdx": "MIT", "url": "https://github.com/barry-far/V2ray-Config/blob/main/LICENSE"},
     "hamedcode-vless": {"spdx": "GPL-3.0", "url": "https://github.com/hamedcode/port-based-v2ray-configs/blob/main/LICENSE"},
     "nirevil-vless": {"spdx": "GPL-3.0", "url": "https://github.com/NiREvil/vless/blob/main/LICENSE"},
     "metafetch": {"spdx": "MIT", "url": "https://github.com/lanzm/MetaFetch/blob/master/LICENSE"},

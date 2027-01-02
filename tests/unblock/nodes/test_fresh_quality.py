@@ -471,7 +471,7 @@ class PublicSourcesLicenseTests(unittest.TestCase):
         licenses = data.get('licenses')
         self.assertIsInstance(licenses, dict)
         # Measured on 2 January 2027: of the servers that only these lists name, hardly one in a hundred worked.
-        late_ids = ['matin-vless', 'metafetch', 'freedom-v2ray', 'barry-far-sub1', 'hamedcode-vless']
+        late_ids = ['matin-vless', 'metafetch', 'freedom-v2ray', 'hamedcode-vless']
         late_ids.append('nirevil-vless')        # a good list, but almost all of its servers stand in the others as well
         by_id = {s.id: s for s in public_nodes.catalog()}
         for sid in (*late_ids, 'morpheus-verified'):
