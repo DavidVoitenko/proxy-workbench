@@ -72,7 +72,7 @@ Does a bank or a shop refuse VPN? You do not have to disconnect.
 
 ## Return to the previous server
 
-Did you change the server, and the new one is slower? For two minutes the first page and the menu next to the clock have **Return to the previous server**. The app first asks that server whether it answers and whether it fits your protection. If not, you stay on the new one. When the app itself has changed the server there is no such button: the one before did not work.
+Did you change the server or the country, and the new one is slower? For two minutes the first page and the menu next to the clock have **Return to the previous server**. The app first asks that server whether it answers and whether it fits your protection. If not, you stay on the new one. When the app itself has changed the server there is no such button: the one before did not work.
 
 <a id="clock-icon"></a>
 
