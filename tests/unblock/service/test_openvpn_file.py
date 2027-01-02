@@ -128,6 +128,7 @@ class Page(unittest.TestCase):
             self.assertEqual(len(asked), 2 if chosen else 3)
         with mock.patch.object(controller, 'check', side_effect=AssertionError('there is nothing to choose')):
             self.assertEqual(self.finished('servers.first', ids=ids[1:2])['id'], ids[1])
+        self.assertEqual(self.send('servers.first', ids=[123])['code'], 'invalid_request')
 
     def test_a_pasted_file_that_needs_an_answer_says_so(self):
         self.assertEqual(self.send('add', text=files.FILE)['added'], 1)

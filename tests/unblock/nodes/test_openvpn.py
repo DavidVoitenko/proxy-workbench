@@ -121,6 +121,9 @@ class Reading(unittest.TestCase):
         self.assertEqual((node.name, node.options['username'], node.options['password']), ('Uni', 'me', ' two words '))
         inline = openvpn.read(HEAD + block('ca', CA) + block('auth-user-pass', 'me\nsecret'))
         self.assertEqual((inline.login, inline.options['username'], inline.options['password']), (False, 'me', 'secret'))
+        inline_then_ref = openvpn.read(HEAD + block('ca', CA) + block('auth-user-pass', 'me\nsecret') + 'auth-user-pass [inline]\n')
+        self.assertEqual((inline_then_ref.login, inline_then_ref.options['username'], inline_then_ref.options['password']),
+                         (False, 'me', 'secret'))
         # Text that was pasted has no place for a password.
         with self.assertRaises(UnblockError) as caught:
             formats.parse(LOGIN)
@@ -136,6 +139,15 @@ class Reading(unittest.TestCase):
             self.assertEqual(caught.exception.code, 'ovpn_key_password')
         node, = openvpn.build(found, key_password='word')
         self.assertEqual(node.options['key'], private(KEY).strip())
+        # A comment saying UNENCRYPTED must not trigger a password prompt.
+        commented = openvpn.read(FILE.replace('<key>\n', '<key>\n# UNENCRYPTED key\n'))
+        self.assertFalse(commented.key_password)
+        # An expired leaf cert before a valid CA must be refused before asking for a key password.
+        old, old_key, old_made = certificate('old-leaf', CA_CERT, CA_KEY, days=-3)
+        old_day = old_made.not_valid_after_utc.date().isoformat()
+        expired_locked = (HEAD + block('ca', CA) + block('cert', old + CA)
+                          + block('key', private(old_key, b'word')))
+        self.refused(expired_locked, 'ovpn_certificate_expired', old_day)
 
     def test_files_chosen_together(self):
         text = HEAD + 'ca keys/ca.crt\ncert C:\\\\vpn\\\\me.crt\nkey "me.key"\ntls-auth ta.key 1\n'
@@ -203,6 +215,10 @@ class Reading(unittest.TestCase):
         self.refused(FILE + part.format(block('tls-crypt', STATIC)), 'ovpn_setting', 'tls-crypt')
         self.refused(FILE + part.format('key-direction 1\n'), 'ovpn_setting', 'key-direction')
         self.refused(FILE + part.format('unheard-of 1\n'), 'ovpn_setting')
+        self.refused(FILE + part.format('mode server\n'), 'ovpn_server_file')
+        self.refused(FILE + part.format('port\n'), 'ovpn_setting', 'port')
+        noted = openvpn.read(FILE + part.format('verify-x509-name server name\n'))
+        self.assertIn('name_not_checked', noted.notes)
 
     def test_damaged_and_finished_certificates(self):
         self.refused(FILE.replace(CA.split('\n')[3], 'AAAA'), 'ovpn_certificate')
@@ -227,6 +243,9 @@ class Reading(unittest.TestCase):
             'data-ciphers'], ['AES-256-CBC', 'AES-128-GCM', 'CHACHA20-POLY1305'])
         self.assertEqual(of('data-ciphers DEFAULT').options['data-ciphers'], [*openvpn.AEAD])      # The word of OpenVPN 2.7.
         self.assertEqual(of('data-ciphers DEFAULT:AES-256-CBC').options['data-ciphers'], [*openvpn.AEAD, 'AES-256-CBC'])
+        self.refused(FILE.replace('cipher AES-256-GCM\n', '') + 'data-ciphers-fallback none\n', 'unsupported_cipher')
+        old_fb = of('data-ciphers-fallback BF-CBC')
+        self.assertIn('old_cipher', old_fb.notes)
         for line in ('comp-lzo', 'comp-lzo no', 'comp-lzo adaptive', 'compress lzo'):       # All of them add the same byte.
             self.assertEqual(of(line).options['comp-lzo'], 'yes', line)
         self.assertNotIn('comp-lzo', of('compress stub-v2').options)
@@ -324,6 +343,11 @@ class Newest(unittest.TestCase):
         for text in ('tt://', 'tt://?', 'tt://?AQ', 'tt://?!!!!'):
             with self.assertRaises(UnblockError):
                 links.parse_link(text)
+        # Indefinite-length DER certificate and multi-byte hello must be refused.
+        with self.assertRaises(UnblockError):
+            links.parse_link(trust(*TRUST, (8, b'\x30\x80' + b'\x00' * 128)))
+        with self.assertRaises(UnblockError):
+            links.parse_link(trust(*TRUST, (16, b'\x01\x02')))
 
     def clash(self, **values):
         return formats.parse(json.dumps({'proxies': [{'name': 'x', 'server': '192.0.2.1', 'port': 443, **values}]})).nodes[0]
@@ -361,7 +385,11 @@ class Newest(unittest.TestCase):
                        dict(type='sudoku', key='a', **{'server-key': 'short'}),
                        dict(type='openvpn', username='u', password='p'),
                        dict(type='openvpn', ca=CA, username='u', password='p', dev='tap'),
-                       dict(type='openvpn', ca=CA, username='u', password='p', cipher='BF-CBC')):
+                       dict(type='openvpn', ca=CA, username='u', password='p', cipher='BF-CBC'),
+                       dict(type='trusttunnel', username='u', password='p', **{'max-connections': 99999}),
+                       dict(type='trusttunnel', username='u', password='p', quic=True, cwnd=999999),
+                       dict(type='shadowquic', username='u', password='p', **{'recv-window': 10**9}),
+                       dict(type='shadowquic', username='u', password='p', **{'keep-alive-interval': 10**9})):
             self.refused(**values)
         self.assertEqual(self.clash(type='openvpn', ca=CA, username='u', password='p').kind, 'openvpn')
 
