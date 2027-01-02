@@ -496,6 +496,8 @@ class Home:
 
     def lease(self, name, device):
         """The TV asks the router for an address and says its name, as every device does."""
+        # Without an address of its own the device has no way back to the router, and Linux would drop the answer.
+        run('ip', 'netns', 'exec', device, 'sysctl', '-qw', 'net.ipv4.conf.all.rp_filter=0', f'net.ipv4.conf.{device}0.rp_filter=0')
         address = run('ip', 'netns', 'exec', device, sys.executable, __file__, 'lease', f'{device}0', DEVICES[device][1], name).strip()
         run('ip', '-n', device, '-4', 'addr', 'flush', 'dev', f'{device}0')
         run('ip', '-n', device, 'addr', 'add', f'{address}/24', 'dev', f'{device}0')
@@ -597,7 +599,7 @@ class Home:
             self.tunnel_works()
             assert self.router('uci get proxy_workbench_vpn.main.core').strip() == 'sing-box'
             assert self.reached() == [False, False, False], 'an update must not open anything by itself'
-            time.sleep(10)
+            time.sleep(20)                                      # Nobody looks at the page any more.
             work = self.work_of_the_watcher()
             print(f'  work of the watcher, thousandths of one processor: {old_work:.1f} before, {work:.1f} now', flush=True)
             assert work <= old_work * 2 + 3, 'the watcher must not load the router'

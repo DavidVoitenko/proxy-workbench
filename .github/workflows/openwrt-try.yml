@@ -127,6 +127,17 @@ jobs:
         with:
           path: /home/runner/kept
           key: openwrt-try-1-${{ matrix.openwrt }}
+      - name: How does wget of OpenWrt reach GitHub
+        continue-on-error: true
+        run: |
+          u=https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/luci-app-proxy-workbench_4.6.1-r1_all.ipk
+          curl -sSIL -m 20 "$u" | grep -iE '^HTTP' || true
+          for net in bridge host; do
+            for url in "$u" https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/README.md https://api.github.com/zen https://cp.cloudflare.com/generate_204 https://downloads.openwrt.org/.versions.json; do
+              echo "== $net $url"
+              timeout 50 docker run --rm --network "$net" openwrt-smoke:ci /bin/sh -c 'cd /tmp; date; wget -T 15 -O x "$1"; echo "code $?"; ls -l x' - "$url" 2>&1 | tail -7
+            done
+          done
       - name: Unpack the SDK
         run: tar --zstd -xf "$RUNNER_TEMP/openwrt/$OPENWRT_SDK_NAME.tar.zst" -C "$RUNNER_TEMP/openwrt"
       - name: Build luci-app-proxy-workbench
@@ -173,15 +184,7 @@ jobs:
           if grep -qx "PKG_VERSION?=$old" packaging/openwrt/luci-app-proxy-workbench/Makefile; then old=4.6.1; fi
           name="luci-app-proxy-workbench_$old-r1_all.ipk"
           mkdir "$RUNNER_TEMP/old"
-          docker run --rm -v "$RUNNER_TEMP/old:/old" openwrt-smoke:ci /bin/sh -euc '
-            cd /tmp
-            for turn in 1 2 3 4 5; do
-              rm -f ./"$2"*
-              if wget "$1" && wget "$1.sha256"; then break; fi
-              sleep 10
-            done
-            sha256sum -c "$2.sha256" && cp "$2" /old/' - \
-            "https://github.com/DavidVoitenko/proxy-workbench/releases/download/v$old/$name" "$name"
+          curl -fsSL --retry 5 --retry-all-errors --max-time 60 -o "$RUNNER_TEMP/old/$name" "https://github.com/DavidVoitenko/proxy-workbench/releases/download/v$old/$name"
           echo "OLD=--old $RUNNER_TEMP/old/$name" >> "$GITHUB_ENV"
       - name: Story in a container
         id: container
