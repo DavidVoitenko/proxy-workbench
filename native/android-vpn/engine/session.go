@@ -38,6 +38,8 @@ type tested struct {
 
 const untested = -1 // the delay of a node that has not been asked yet
 
+const soonest = 100 * time.Millisecond // between two reports about servers that have answered
+
 // survey measures the outbounds in parallel. It stops after the wanted number of
 // answers or shortly after the first one, so a long list does not delay a
 // connection. Zero waits for every result. The positions in first go before the others.
@@ -139,6 +141,7 @@ func surveyed(ctx context.Context, speed pace, proxies map[int]C.Proxy, urls fun
 	tick := time.NewTicker(500 * time.Millisecond)
 	defer tick.Stop()
 	alive, shown := 0, 0
+	told := time.Now().Add(-soonest) // a server that answers is told at once, because somebody waits for it. The dead ones can wait
 	waiting := slices.ContainsFunc(first, func(at int) bool { return proxies[at] != nil })
 	for len(rows) < len(queue) {
 		select {
@@ -149,7 +152,10 @@ func surveyed(ctx context.Context, speed pace, proxies map[int]C.Proxy, urls fun
 				waiting = false
 			}
 			if row.delay > 0 {
-				alive++
+				if alive++; time.Since(told) >= soonest {
+					told, shown = time.Now(), len(rows)
+					progress(rows)
+				}
 			}
 			if want == 0 || alive == 0 {
 				continue
@@ -172,7 +178,7 @@ func surveyed(ctx context.Context, speed pace, proxies map[int]C.Proxy, urls fun
 			return rows
 		case <-tick.C:
 			if len(rows) > shown {
-				shown = len(rows)
+				told, shown = time.Now(), len(rows)
 				progress(rows)
 			}
 		case <-ctx.Done():
@@ -372,7 +378,7 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 	}
 	nodes, proxies, refused := r.prepare(only)
 	cuts, crawling, speed := map[int]*atomic.Bool{}, r.Slow, surveyPace(r.Slow, r.Light, nodeTimeout)
-	if fd == checkOnly && r.Whole {
+	if fd == checkOnly && r.Whole && !r.Proof { // the proof loads as much through a server, see weighed()
 		for at, proxy := range proxies {
 			cuts[at] = new(atomic.Bool)
 			proxies[at] = whole{proxy, cuts[at]}
@@ -447,7 +453,15 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 		return surveyed(context.Background(), speed, list, usual, want, show, r.Prefer-1)
 	}
 	if fd == checkOnly && (r.Proof || len(r.Services) > 0) {
-		r.meet(conn, proxies, test, view, udp)
+		r.meet(conn, proxies, test, func(now int, rows []tested, cut map[int]bool) report {
+			found := view(now, rows)
+			for _, row := range rows {
+				if r.Whole && row.delay > 0 && cut[row.at] {
+					found.Cuts = append(found.Cuts, row.at)
+				}
+			}
+			return found
+		}, udp)
 		return
 	}
 	var rows []tested

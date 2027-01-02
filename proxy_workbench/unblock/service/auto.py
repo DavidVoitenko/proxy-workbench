@@ -35,6 +35,7 @@ from .connection import REACHED, broken_promise
 from .countries import clean, of, only as in_country
 from .exit import hides, refusal
 from . import fast as service_fast
+from . import first_round
 from .jobs import Reported, blocking, code_of, job, report
 from .rules import APPS, allowed, avoided, clean_apps_mode, clean_programs, left_out
 from .shield import LATER, SEALED, Double, checked
@@ -1031,7 +1032,8 @@ class Auto(Double, Steps, FarWays):
         if head and len(nodes) > len(head) and (len(head) >= 2 or not options.two_paths):
             with suppress(UnblockError):
                 known = await blocking(service.sites.choose, head, settings, options, stopped, first=first,
-                                       budget=max(min(KNOWN, budget), budget / 3), want=2)
+                                       budget=max(min(KNOWN, budget), budget / 3), want=2,
+                                       silent=None if options.weak_link else first_round.SILENT)
                 if not options.two_paths or len(known) >= 2:
                     return result
         await blocking(service.sites.choose, nodes, settings, options, stopped, first=first,

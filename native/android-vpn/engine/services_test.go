@@ -283,7 +283,7 @@ func TestMeetSpreadsGoodBandWhileCallsStaysExact(t *testing.T) {
 	test := func(map[int]C.Proxy, int, func([]tested)) []tested {
 		return []tested{{at: 0, delay: 90}, {at: 1, delay: 100}, {at: 2, delay: 500}}
 	}
-	view := func(now int, rows []tested) report { return report{Now: now} }
+	view := func(now int, rows []tested, _ map[int]bool) report { return report{Now: now} }
 	// With Seed and Strangers, meet picks among good nodes (0 or 1), never slow node 2 first.
 	seenFirst := map[int]bool{}
 	for seed := uint64(1); seed < 30; seed++ {

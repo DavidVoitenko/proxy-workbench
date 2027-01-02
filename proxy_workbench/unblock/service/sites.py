@@ -25,6 +25,7 @@ from ..connection import controller
 from ..nodes import opens
 from ..nodes.model import Node, UnblockError, host
 from ..nodes.profile import _under, encrypted, proven, site_rules
+from .first_round import Turns
 from .jobs import Reported, blocking, job
 
 
@@ -309,6 +310,7 @@ class _Scan(controller._Scan):
         self.hidden = hidden                # What `service_exit` says about (node, port, login), or None when nobody asks.
         self.hidden_async = hidden_async
         self.first = bool(first)
+        self.greeted = None                 # Called when a server has greeted a site.
         self.phase_timer = phase_timer
         self.trial_options = None
 
@@ -329,10 +331,13 @@ class _Scan(controller._Scan):
         named = self._load(core, nodes, password)
         port = controller._free_port()
         core.listen(port)
+        turns = Turns(greeted=self.greeted) if self.first else None
 
         def look(user, node):
             more = [BEHIND] if node.source == 'public' and BEHIND not in self.sites else []
             network = self.network(port, (user, password))
+            if turns is not None:
+                network = turns.paced(network, node.key)
             use_concurrent = service_fast.CONCURRENT_EXIT_PROOF and (self.hidden_async is not None or self.first)
             if use_concurrent:
                 hidden_coro = None
@@ -371,8 +376,12 @@ class _Scan(controller._Scan):
             # The core opens one connection to the server for each site.
             node = named[user]
             self.spoken[node.key] = node
-            return pace.through_core(lambda: look(user, node), node.server, _how, self.stopped,
-                                     len(self.sites) + bool(self.country or self.hidden or self.hidden_async))
+            try:
+                return pace.through_core(lambda: look(user, node), node.server, _how, self.stopped,
+                                         len(self.sites) + bool(self.country or self.hidden or self.hidden_async))
+            finally:
+                if turns is not None:
+                    turns.over(node.key)
         controller.measure(list(named), work, parallel=self.parallel, stopped=self.stopped, found=self.found,
                            serial_key=lambda user: controller._wg_key(named[user]), stop_event=self._stop_event)
 
@@ -412,6 +421,7 @@ class Sites:
         self._held = None                       # The same while another way is being tried, see `aside`.
         self.done = self.total = 0
         self._answers = False                   # In this look some server has answered.
+        self._heard = threading.Event()         # And has greeted a site, which comes before.
         self._due, self._task = 0.0, None
 
     @property
@@ -660,10 +670,11 @@ class Sites:
 
     # Before a start
 
-    def choose(self, nodes, settings, options, stopped, *, first=True, budget=None, want=WANT):
+    def choose(self, nodes, settings, options, stopped, *, first=True, budget=None, want=WANT, silent=None):
         """The nodes through which every site opens. Blocks. Raises `sites_not_open` when there is none.
 
-        `budget` is a time limit in seconds: what has passed by then is enough.
+        `budget` is a time limit in seconds: what has passed by then is enough. `silent`: when no server at all has
+        greeted a site after so many seconds the look ends, because others wait for their turn.
         """
         from . import fast as service_fast
         sites = self.wanted(settings)
@@ -725,8 +736,12 @@ class Sites:
                 self._looks += 1
             try:
                 end, self._answers = None if budget is None else time.monotonic() + budget, False
+                quiet = None if silent is None else time.monotonic() + silent
+                self._heard.clear()
 
                 def over():
+                    if quiet is not None and time.monotonic() > quiet and not self._heard.is_set():
+                        return True
                     # A filter that lets few servers through needs more tests than an open network.
                     return stopped() or end and time.monotonic() > end + (min(GRACE, budget) if self._answers else 0)
                 named = bool(settings.get('must_open'))
@@ -827,6 +842,7 @@ class Sites:
 
         def site(node, name, code):
             nonlocal arrival_order
+            self._answers = self._answers or code is None       # Somebody is about to pass, so the time is not over yet.
             if arrivals is not None and code is None:
                 with self._lock:
                     arrival_order += 1
@@ -876,6 +892,7 @@ class Sites:
                          on_site=site, network=self.network, country=country, hidden=self._hidden,
                          hidden_async=hidden_async, first=short, warm_core=self._service.warm,
                          phase_timer=phase_timer)
+            scan.greeted = self._heard.set
             if getattr(options, 'trial', ()):
                 scan.trial_options = options
             scan.spoken, scan.few = spoken, self._few
