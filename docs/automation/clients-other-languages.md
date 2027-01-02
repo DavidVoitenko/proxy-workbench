@@ -493,6 +493,96 @@ $client = new \GuzzleHttp\Client(['proxy' => "http://{$login}127.0.0.1:{$port}",
 $response = $client->get('https://example.org/');
 ```
 
+## Java
+
+Requires **JDK 17 or newer**, with no dependencies. Save the complete example
+as `Main.java`. It uses the local gateway's default address and optional
+`PROXY_WORKBENCH_GATEWAY_PORT`; `PROXY_WORKBENCH_GATEWAY` can override the
+gateway URL. The authenticator supplies the password only to the configured
+proxy, not to a web server.
+
+```java
+import java.io.IOException;
+import java.net.Authenticator;
+import java.net.InetSocketAddress;
+import java.net.PasswordAuthentication;
+import java.net.ProxySelector;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
+import java.time.Duration;
+
+public class Main {
+    public static void main(String[] args) throws InterruptedException {
+        String gatewayPort = System.getenv("PROXY_WORKBENCH_GATEWAY_PORT");
+        String defaultGateway = gatewayPort == null || gatewayPort.isBlank()
+                ? "http://127.0.0.1:8899" : "http://127.0.0.1:" + gatewayPort;
+        URI gateway = URI.create(System.getenv().getOrDefault("PROXY_WORKBENCH_GATEWAY", defaultGateway));
+        String token = System.getenv("PROXY_WORKBENCH_GATEWAY_TOKEN");
+        int port = gateway.getPort() > 0 ? gateway.getPort() : 8899;
+
+        HttpClient.Builder builder = HttpClient.newBuilder()
+                .proxy(ProxySelector.of(new InetSocketAddress(gateway.getHost(), port)))
+                .connectTimeout(Duration.ofSeconds(10));
+
+        if (token != null && !token.isEmpty()) {
+            builder.authenticator(new Authenticator() {
+                @Override
+                protected PasswordAuthentication getPasswordAuthentication() {
+                    if (getRequestorType() != RequestorType.PROXY
+                            || !gateway.getHost().equalsIgnoreCase(getRequestingHost())
+                            || getRequestingPort() != port) {
+                        return null;
+                    }
+                    return new PasswordAuthentication("workbench", token.toCharArray());
+                }
+            });
+        }
+
+        HttpClient client = builder.build();
+        HttpRequest request = HttpRequest.newBuilder(URI.create("https://example.org/"))
+                .timeout(Duration.ofSeconds(15))
+                .GET()
+                .build();
+        try {
+            HttpResponse<Void> response = client.send(request, HttpResponse.BodyHandlers.discarding());
+            System.out.println("HTTP " + response.statusCode());
+            if (response.statusCode() == 407) {
+                System.err.println("Check PROXY_WORKBENCH_GATEWAY_TOKEN.");
+            }
+            if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                System.exit(1);
+            }
+        } catch (HttpTimeoutException error) {
+            System.err.println("Gateway request timed out.");
+            System.exit(1);
+        } catch (IOException error) {
+            System.err.println("Gateway request failed. For HTTP 407, check PROXY_WORKBENCH_GATEWAY_TOKEN.");
+            System.exit(1);
+        }
+    }
+}
+```
+
+Java disables Basic authentication by default for HTTPS proxy tunnels
+(the CONNECT request), so the gateway returns 407 even with the correct
+password. Start the gateway and set the token in your shell if it requires
+authentication. Enable Basic for **this invocation only** by setting
+`jdk.http.auth.tunneling.disabledSchemes` to an empty value:
+
+```sh
+java -Djdk.http.auth.tunneling.disabledSchemes= Main.java
+```
+
+With valid credentials, expect `HTTP 200`. Wrong credentials may return
+`HTTP 407` or cause the HTTPS tunnel to fail with an authentication error.
+The example exits with status 1 for either result; check the token without
+printing it. The flag does not disable HTTPS certificate verification.
+Use it for your trusted local gateway and do not change the system-wide
+Java authentication settings.
+
 ## If it fails
 
 - **Connection refused:** start the gateway (`./run.sh gateway`, or **Gateway** in the desktop app) and confirm that it listens on `127.0.0.1:8899` or on your `PROXY_WORKBENCH_GATEWAY_PORT`.
