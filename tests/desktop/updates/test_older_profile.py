@@ -1,5 +1,6 @@
 """The next version of an AppImage or of a portable kit, opened beside the one that was used. Only temporary folders."""
 import contextlib
+import errno
 import io
 import os
 from pathlib import Path
@@ -203,6 +204,27 @@ class FirstStart(unittest.TestCase):
             portable_profile.prepare(base, ['--no-browser'], linux=True)
         bring.assert_called_once_with(base, ['--no-browser'], linux=True)
         self.assertTrue((base / 'data' / desktop.PORTABLE_PROFILE_ID).is_file())
+
+
+class FullDisk(unittest.TestCase):
+    """It said "move the AppImage to a private writable location on ext4" to somebody who only had to free some space."""
+
+    def said(self, problem, **options):
+        words = io.StringIO()
+        with contextlib.redirect_stderr(words), patch.object(portable_profile.sys, 'argv', ['program', '--version']):
+            self.assertEqual(portable_profile.failure(problem, Path('/somewhere'), **options), 2)
+        return words.getvalue()
+
+    def test_a_full_disk_is_called_a_full_disk(self):
+        full = sqlite3.OperationalError('database or disk is full')
+        full.sqlite_errorcode = sqlite3.SQLITE_FULL
+        for problem in (OSError(errno.ENOSPC, 'No space left'), full):
+            for linux in (True, False):
+                text = self.said(problem, linux=linux)
+                self.assertRegex(text, 'the disk is full|закончилось место')
+                self.assertNotRegex(text, 'ext4|NTFS|sudo')
+        self.assertRegex(self.said(PermissionError(errno.EACCES, 'denied'), linux=True), 'ext4')
+        self.assertIn('own words', self.said(ValueError('own words'), linux=True))
 
 
 if __name__ == '__main__':

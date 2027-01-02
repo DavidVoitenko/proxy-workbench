@@ -137,8 +137,8 @@ class Place:
     def version(self):
         return run(self.terminal, '--version', seconds=180, env=self.environment()).stdout.strip().split()[-1]
 
-    def start(self, *arguments, program=None, env=None):
-        """Open it and wait for its page. Returns the page."""
+    def start(self, *arguments, program=None, env=None, may_refuse=False):
+        """Open it and wait for its page. Returns the page. With `may_refuse` an end with an error is an answer too."""
         require(not self.running(), 'the program of before is still running')
         address = self.data / 'gui-address.json'
         before = address.read_bytes() if address.is_file() else b''
@@ -146,11 +146,11 @@ class Place:
         began = time.monotonic()
         self.process = subprocess.Popen([str(program or self.program), '--no-browser', *arguments], stdin=subprocess.DEVNULL, stdout=log,
                                         stderr=log, env=self.environment() if env is None else env, cwd=self.home)
-        page = self.page(before)
+        page = self.page(before, refusing=self.process if may_refuse else None)
         say(f'the page is there after {time.monotonic() - began:.1f} s on port {page.port}')
         return page
 
-    def page(self, before=b'', seconds=STARTS):
+    def page(self, before=b'', seconds=STARTS, refusing=None):
         address = self.data / 'gui-address.json'
 
         def ready():
@@ -160,7 +160,7 @@ class Place:
                     page = person.Page(json.loads(raw)['port']).open()
                     page.state()
                     return page
-            code = self.process.poll() if self.process is not None else None
+            code = refusing.poll() if refusing is not None else None
             require(not code, f'the program ended with {code}:\n' + self.tail())
         return wait(ready, 'the page did not appear:\n' + self.tail(), seconds)
 

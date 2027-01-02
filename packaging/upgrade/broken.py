@@ -129,12 +129,13 @@ class Updater:
             for name in names:
                 run('taskkill', '/F', '/T', '/IM', name, check=False)
             return bool(names)
-        # The mounted program of an AppImage lives in a folder of its own, and this check has the name of the file in its words too.
-        found = [int(line.split()[0]) for line in run('ps', '-axo', 'pid=,args=').stdout.splitlines()
-                 if line.split(None, 1)[1].startswith((str(self.place.program.parent), '/tmp/.mount_'))]
-        for pid in found:
+        # The file that mounts itself, and the program in there. Their words do not say it, the file that runs does.
+        found = []
+        for process in Path('/proc').glob('[0-9]*'):
             with suppress(OSError):
-                os.kill(pid, signal.SIGKILL)
+                if os.readlink(process / 'exe').startswith((str(self.place.program.parent), '/tmp/.mount_')):
+                    found.append(int(process.name))
+                    os.kill(found[-1], signal.SIGKILL)
         return bool(found)
 
     def __exit__(self, *_):
@@ -301,7 +302,7 @@ def one(version, new, place, work):
         filler = fill_up(place.data)
         (place.work / 'program.log').write_bytes(b'')
         try:
-            page = place.start()
+            page = place.start(may_refuse=True)
             report['start_without_room'] = 'the page is there'
             with suppress(person.Refused, OSError):
                 page.act('save_options', tell_lost=True)
