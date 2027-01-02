@@ -17,7 +17,7 @@ Lists, chat channels and apps sometimes promise "free residential (home) proxies
 - **Why they are risky:** if you use such a proxy, whoever runs the node sees which sites you open and can read or alter unencrypted (`http://`) pages. If your own device becomes a node, strangers' spam, scraping or abuse leaves from your home IP and can cause account blocks or questions from your provider.
 
 1. Never type passwords, cookies, payment cards or personal logins through free proxies of any kind ([How safe is it?](is-it-safe.md)).
-2. To read public pages without signing in, use [Find free proxies that work](find-free-proxies.md): Proxy Workbench checks certificates and drops proxies caught forging pages.
+2. To read public pages without signing in, use [Find free proxies that work](find-free-proxies.md): on HTTPS checks, Proxy Workbench verifies certificates and drops proxies caught swapping them.
 3. For steady or trusted access, rent [your own server](buy-own-vpn.md) or choose a paid proxy provider that explains how its addresses are sourced with owner consent.
 4. Protect your home network: remove unknown "free VPN" or "earn from unused traffic" apps and extensions, change default router passwords and install router updates.
 

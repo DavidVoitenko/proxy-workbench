@@ -20,14 +20,14 @@ Proxy Workbench is free, open source and asks for no account or bank card, so st
 1. Check your school or university network rules first ([At work](use-at-work.md), [Teachers and librarians](teachers-and-libraries.md)).
 2. For journals and research papers, try official access first: your library proxy, [eduroam](https://eduroam.org/), [OpenAthens](https://www.openathens.net/), or legal open-access copies via [Unpaywall](https://unpaywall.org/).
 3. On your own personal device, download Proxy Workbench from the [download page](https://proxyworkbench.com/download.html) (or load the [browser extension](extension.md) if you only need a browser).
-4. If you also run a university VPN, keep **Entire computer** turned off and put campus portals and library domains under **Everything except** ([University VPN guide](university-vpn.md)).
+4. If you also run a university VPN, open **All ways and settings**, keep **Entire computer** turned off, and put campus portals and library domains under **Choose which sites go through the connection → Everything except** ([University VPN guide](university-vpn.md)).
 5. Press **Connect** for public reference pages, and press **Disconnect** before signing into exams, campus portals, email or banking.
 
 Never enter passwords, exam logins or personal documents through strangers’ free servers ([How safe is it?](is-it-safe.md)). For accounts and daily coursework, [your own server](own-server.md) is steadier and private to you.
 
 ## Can I use it together with a university VPN?
 
-Yes, in browser-only mode. Leave **Entire computer** off, add all university domains under **All ways and settings → Choose which sites go through the connection → Everything except**, press **Save**, and keep **Always hide my address** off ([step-by-step guide](university-vpn.md)).
+Yes, in the default **Browser and most programs** mode (not only the browser: programs that follow the system proxy also use it). Leave **Entire computer** off, add all university domains under **All ways and settings → Choose which sites go through the connection → Everything except**, press **Save**, and keep **Always hide my address** off, because turning it on ignores site exceptions ([step-by-step guide](university-vpn.md)).
 
 ## What if a study site is blocked on a university computer?
 
@@ -41,7 +41,7 @@ No. Free servers belong to strangers who can see your IP address and the names o
 
 - **The campus portal refuses the connection.** Add every university subdomain to **Everything except**, save, and reload the page.
 - **A managed laptop blocks installation or proxy settings.** Ask campus IT instead of overriding device policies.
-- **Campus Wi-Fi asks for sign-in.** Open any regular page in the browser and sign in first; the app continues searching afterwards.
+- **Campus Wi-Fi asks for sign-in.** Open any regular page in the browser and sign in first; the app continues searching afterwards. If **Always hide my address** is on, the internet stays closed: press **Disconnect**, sign in, and connect again.
 - **The network allows only approved sites.** Check what still works in [Only approved sites open](allowed-sites-only.md).
 
 Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

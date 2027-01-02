@@ -27,7 +27,7 @@ You want to see what an app, subscription or device costs in other countries, an
 ## If it did not work
 
 - **The page keeps redirecting to your country.** Clear cookies or open it in a private window without signing in.
-- **One page from many countries shows no price.** It reads initial HTML without running scripts; open the page in a browser or see [region-run](../proxies/region-report.md).
+- **One page from many countries shows no price.** It reads initial HTML without running scripts; open the page in a browser or, for your own site, see [region-run](../proxies/region-report.md).
 - **A store refuses payment at another country's price.** Seeing a public price does not mean you can buy there; follow the store's own region and payment rules.
 
 Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

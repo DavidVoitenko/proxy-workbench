@@ -18,9 +18,9 @@ Proxy Workbench and **Workbench VPN** need no registration, show no ads, and ask
 ## How to connect without registration
 
 1. Download Proxy Workbench for your computer or **Workbench VPN** for Android from the [download page](https://proxyworkbench.com/download.html). On Windows and Mac, verify the SHA-256 checksum first ([download warnings](../program/download-warnings.md#if-your-system-warns-about-a-download)).
-2. Open the app directly: there is no sign-up screen, email form or payment step.
-3. Press **Connect**. Read the first-time notice about free servers, then tap **Got it, connect** (or **Only without other people’s servers** to skip them).
-4. Wait for **You are connected** (or **Connected** on Android). When finished, press **Disconnect**.
+2. Open the app: there is no sign-up screen, email form or payment step. On the first launch, choose **Open blocked sites** (or **Internet** on the left) on a computer, or tap **Get started** on Android.
+3. Press **Connect**. Read the first-time notice about free servers, then choose **Got it, connect** (or **Only without other people’s servers** on a computer / **Without strangers’ servers** on Android to skip them). On Android, allow the system VPN permission when asked.
+4. Wait for **You are connected** (or **On, without a server** on a computer, **Connected** on Android). When finished, press **Disconnect**.
 
 For iPhone or iPad, see [A free VPN on an iPhone without a computer](iphone-without-computer.md). For browser-only use without installing desktop software, see [Browser extension](extension.md).
 
@@ -34,7 +34,7 @@ For iPhone or iPad, see [A free VPN on an iPhone without a computer](iphone-with
 ## What to check in any free VPN
 
 - **Why is it free?** A server costs money. Check whether an app earns from ads, selling browsing data, or paid plans. Proxy Workbench reads open lists of third-party servers instead of running a paid fleet.
-- **App permissions.** On Android, **Workbench VPN** asks only for the VPN permission, camera only for QR codes, and its own updates ([permissions guide](android-permissions.md)).
+- **App permissions.** On Android, **Workbench VPN** asks for the VPN permission and notifications (to show connection status), plus the camera only for QR codes, biometrics only if you lock the app, and permission to install its own updates — never contacts, microphone, messages or location ([permissions guide](android-permissions.md)).
 - **Clean exit and ownership.** Prefer open-source tools that let you [turn off or remove the VPN](turn-off-vpn.md) cleanly and switch to [your own server](own-server.md) whenever you need trust.
 
 ## Why is it free without ads or an account?
@@ -47,7 +47,7 @@ No. Whoever runs a free server still sees your IP address and the names of the s
 
 ## Can I use it on a phone without an account too?
 
-Yes. On Android 8 or newer, install **Workbench VPN** from the download page and connect with one tap without creating a profile ([Android guide](phone-android.md)).
+Yes. On Android 8 or newer, install **Workbench VPN** from the download page and connect without creating a profile ([Android guide](phone-android.md)).
 
 ## If it did not work
 

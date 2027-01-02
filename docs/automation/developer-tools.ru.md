@@ -12,7 +12,7 @@ description: "Одна команда включает локальный про
 Одна команда включает прокси Proxy Workbench для инструментов разработчика. Одна команда возвращает всё назад.
 
 Сначала запустите прокси: подключите VPN в программе или запустите [шлюз](../gateway/launch-local.md) без пароля.
-Команды ниже находят его сами. Сначала берётся подключённый VPN; `--vpn` или `--port N` выбирают один из двух.
+Команды ниже находят его сами. Сначала берётся подключённый VPN; иначе проверяется шлюз на `PROXY_WORKBENCH_GATEWAY_PORT` (по умолчанию `8899`). `--vpn` или `--port N` выбирают один из двух.
 Команда `proxy-workbench` идёт вместе с пакетом Python. В папке с исходным кодом пишите `python -m proxy_workbench`.
 
 ```sh
@@ -33,7 +33,7 @@ proxy-workbench tools run -- claude # одна программа, файлы н
 - Остальной файл остаётся как был: комментарии, порядок, концы строк, права доступа.
 - Повреждённый файл, ссылка вместо файла или значение с именем и паролем не трогаются.
 - Не трогаются и программы, чьи настройки перенесены через `GIT_CONFIG_GLOBAL`, `NPM_CONFIG_USERCONFIG`, `PIP_CONFIG_FILE`, `GRADLE_USER_HOME`, `CARGO_HOME`, `DOCKER_CONFIG`, `VSCODE_PORTABLE` или свой `XDG_CONFIG_HOME`.
-- Пароли никуда не записываются: локальному адресу пароль не нужен. Если ваш шлюз просит пароль, оставьте его и [откройте второй локальный порт](../gateway/group-ports.md) без пароля для этих программ.
+- Пароли никуда не записываются: локальному адресу пароль не нужен. Если ваш шлюз просит пароль, оставьте его, [откройте второй локальный порт](../gateway/group-ports.md) без пароля для этих программ и уберите `PROXY_WORKBENCH_GATEWAY_TOKEN` из окружения этого терминала.
 
 **Прокси должен работать.** Пока настройки включены, а порт закрыт, программы не выходят в интернет. `tools status` об этом говорит. `tools off` работает всегда, даже без сети.
 
@@ -73,7 +73,7 @@ source "/path/to/tools/proxy.fish" # fish
 
 Сам файл не загружается, и файлы запуска оболочки не меняются. Он действует на тот терминал, где вы его загрузили, и заменяет там такие же переменные. После `tools off` закройте этот терминал. PowerShell может не разрешить запуск скриптов, см. [политики выполнения](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_execution_policies).
 
-Имена для `tools on`: `curl wget go uv pnpm yarn maven codex claude gemini opencode cursor env`. У них один общий файл. Если он уже используется, перед выбором других имён выполните `tools off env`.
+Имена для `tools on`: `curl wget go uv pnpm yarn maven powershell codex claude gemini opencode cursor env`. У них общие файлы для терминала. Если они уже используются, перед выбором других имён выполните `tools off env`.
 
 Подробнее о переменных: [curl](https://everything.curl.dev/usingcurl/proxies/env.html), [wget](https://www.gnu.org/software/wget/manual/html_node/Proxies.html), [Go](https://pkg.go.dev/net/http#ProxyFromEnvironment), [uv](https://docs.astral.sh/uv/reference/environment/), [pnpm](https://pnpm.io/npmrc), [Yarn](https://yarnpkg.com/configuration/yarnrc#httpProxy), [Node](https://nodejs.org/api/cli.html#node_use_env_proxy1), [Maven](https://maven.apache.org/configure.html).
 
@@ -84,9 +84,9 @@ proxy-workbench tools run -- codex
 proxy-workbench tools run -- git clone https://github.com/owner/project
 ```
 
-Программа получает ваше окружение вместе с вашими ключами, а `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY` и `NO_PROXY` указывают на локальный прокси. Файлы не меняются. Ваши адреса из `NO_PROXY` сохраняются. Программа может не замечать эти переменные и подключаться напрямую.
+Программа получает ваше окружение (кроме переменных `PROXY_WORKBENCH_*` с окончанием `_TOKEN`, `_KEY`, `_PASSWORD` или `_SECRET`); `HTTP_PROXY`, `HTTPS_PROXY` и `ALL_PROXY` указывают на локальный прокси, а `NO_PROXY` содержит `localhost,127.0.0.1,::1` вместе с вашими адресами. Файлы не меняются. Программа может не замечать эти переменные и подключаться напрямую.
 
-На Windows программы в виде файлов `.cmd` (npm и многие ИИ-программы) тоже запускаются, если в аргументах нет `& | < > ^ % !`, кавычек и переносов строки.
+На Windows программы в виде файлов `.cmd` и `.bat` (npm и многие ИИ-программы) тоже запускаются, если в аргументах нет `& | < > ^ % !`, кавычек и переносов строки.
 
 ## Docker
 

@@ -33,9 +33,9 @@ In the app interface, the page serves up to three devices and closes after 15 mi
 
 1. Open Proxy Workbench and choose **Internet** on the left.
 2. Open **All ways and settings**, press **Share the app**, expand **GitHub does not open?** and press **Give it without internet**.
-3. Choose the servers under **Which servers to give**. QR codes carry only servers, not installers, and fit up to 16 KB of key data.
+3. Choose the servers under **Which servers to give**. QR codes carry only servers, not installers, and fit up to 16 KB of packed and encrypted key data.
 4. Press **Show codes (servers only)**. The app encrypts the keys with a new password and splits them into a series of QR codes.
-5. On an Android phone, open [Workbench VPN](../start/phone-android.md), choose **Scan a QR code** and scan every code in any order using **Previous** and **Next** on the computer.
+5. On an Android phone, open [Workbench VPN](../start/phone-android.md), go to **More → My own server or proxy → Scan a QR code** and scan every code in any order using **Previous** and **Next** on the computer.
 6. Say the shown **Password** separately and press **Hide** when done.
 
 - **Receive the codes on another computer.** Save the scanned `PWQ1/...` lines to a text file (one per line) and run `proxy-workbench unblock handoff join --file codes.txt --password-file pass.txt`, or omit `--file` to paste them and press `Ctrl+D`.
@@ -91,7 +91,7 @@ This protection works automatically and stops other websites or other tabs from 
 
 1. Close Proxy Workbench so no files are changing in the old `data` folder.
 2. Open a terminal and run `proxy-workbench --migrate-preview`. To check an older folder in another place, set `PROXY_WORKBENCH_PREVIOUS_DATA` to its path first.
-3. Read the JSON output: `sources` lists the older `data` folders found, and `plans` shows the target folder, files to copy, total bytes, conflicting files (`missing`) and the backup path without changing any file.
+3. Read the JSON output: `sources` lists the older `data` folders found, and `plans` shows the target folder, files to copy, total bytes, conflicting files (`conflicts`) and the backup path without changing any file.
 4. Start the installed Proxy Workbench normally, without [portable mode](portable.md) and without `--data`.
 5. On startup, the app creates a timestamped backup next to the old folder, copies the files into the new per-user data folder and writes `migration-receipt.json` there.
 

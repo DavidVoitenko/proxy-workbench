@@ -6,7 +6,7 @@ If someone cannot reach the download page, give them the app and servers on a US
 ## Put the app and servers in one file
 
 1. Open Proxy Workbench and choose **Internet** on the left.
-2. Under **All ways and settings**, choose **Share the app**.
+2. Press **All ways and settings**, then choose **Share the app**.
 3. Expand **GitHub does not open?** and press **Give it without internet**.
 4. Check **Which servers to give**. All working servers may already be selected. To leave out your keys, choose **Only the app, without servers**.
 5. Under **Add the app for**, tick the systems you need. Leave them all blank for servers alone.
@@ -19,7 +19,7 @@ Give keys only to people you trust. To take back access to your server, change i
 
 ## Check a file someone gave you
 
-If the file contains only keys and there are no warnings, **Check the file** adds them immediately. To look first without saving anything, run `proxy-workbench unblock handoff open FILE` in a terminal. Replace `FILE` with the path to the `.pwopen` file.
+If the file contains only keys (not a settings backup) and they have not expired, **Check the file** adds them immediately. To look first without saving anything, run `proxy-workbench unblock handoff open FILE` in a terminal. Replace `FILE` with the path to the `.pwopen` file.
 
 1. Open Proxy Workbench and choose **Internet** on the left.
 2. Open **I was given a file**. If it is out of sight, follow steps 2 and 3 above to find it.

@@ -20,10 +20,10 @@ Two things can affect music availability.
 
 ## What to check
 
-1. Open Instagram settings and check your account type. Some business accounts see a smaller licensed music catalog than Personal or Creator accounts.
+1. Open Instagram settings and check whether your profile is Personal, Creator, or Business. Some business accounts see a smaller licensed music catalog than Personal or Creator accounts.
 2. Check Account Status in Instagram settings for any audio or feature restrictions on the profile.
-3. Connect through a server in a supported country (**Country** on a computer, **Countries** on Android; see [Choose a country](choose-country.md)). Make sure you are not connected without a server (**On, without a server** or **No server** on Android).
-4. Confirm the visible country on the [connection check page](https://proxyworkbench.com/vpn-check.html).
+3. Connect through a server in a supported country: on a computer, open **Internet** on the left and press **Country** (if already connected, press the card with the country name); on Android, tap **Countries** at the bottom (see [Choose a country](choose-country.md)). Make sure you are not connected without a server (**On, without a server** on a computer, or **No server** on Android). If it shows **On, without a server** on a computer, press **Connect through a server** (or pick a country under **Country**); on Android, pick a country in **Countries**.
+4. Open the [connection check page](https://proxyworkbench.com/vpn-check.html) and press "Check" to confirm the visible country. That check only covers the browser; if you use the Instagram app on Android, make sure Instagram is not excluded in **More → Which apps use the VPN**.
 5. Fully close Instagram, clear its app cache (keep your login data), and reopen it while connected.
 
 Do not sign in to your Instagram account through free public servers run by strangers ([How safe is it?](is-it-safe.md)). For regular account use, [your own server](own-server.md) or [your own proxy](own-proxy.md) is steadier.
@@ -31,7 +31,7 @@ Do not sign in to your Instagram account through free public servers run by stra
 ## If it did not work
 
 - Tracks are still missing on a Business account. Use Instagram's royalty-free audio collection or original audio; changing VPN countries will not lift commercial music limits.
-- Instagram asks to verify your identity. Shared free addresses often trigger security checks. Switch to **Another server** or use [your own server](own-server.md).
+- Instagram asks to verify your identity. Shared free addresses often trigger security checks. Switch to another server: on a computer, open the country card and press **Try another server** (or choose **Another server** in the tray menu); on Android, tap **Another server** on the main screen. For steadier access, use [your own server](own-server.md).
 - Instagram does not open at all. See [A site or messenger does not open](site-does-not-open.md).
 
 Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -17,13 +17,13 @@ The Proxy Workbench browser extension routes only this browser through checked f
 
 ## How to load the browser extension
 
-1. Download the ZIP archive for your browser from the [extension guide](extension.md#download-the-archive) (Chrome/Edge/Brave/Opera/Vivaldi/Yandex, or Firefox 109+) and unpack it into a folder you will keep.
+1. Download the ZIP archive for your browser from the [extension guide](extension.md#download-the-archive) (Chrome/Edge/Brave/Opera/Vivaldi/Yandex, or Firefox 109+) and unpack it into a folder you will keep (do not delete or move this folder, because the browser reads the extension from it).
 2. **Chrome, Edge, Brave, Opera:** open `chrome://extensions` (or `edge://extensions`, `brave://extensions`, `opera://extensions`), turn on **Developer mode**, click **Load unpacked** and choose the folder with `manifest.json`.
 3. **Firefox:** open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on** and pick `manifest.json` (Firefox removes temporary add-ons when closed, so reload after restart).
-4. Click the extension icon, choose **Free checked** (or **My proxy** / **Gateway**), pick **Country** and press **Connect**.
-5. Read the free-proxy warning once, wait until the badge shows **ON**, and press **Disconnect** when finished.
+4. Click the extension icon. **Free checked** is selected by default (or switch to **My proxy** / **Gateway**). For free proxies, leave **Fastest** or click **Refresh list** to pick a **Country**, then press **Connect**.
+5. The first time you use free proxies, read the warning and click **Got it, connect**. Wait until the badge shows **ON**, and press **Disconnect** when finished.
 
-Free proxies belong to strangers and carry `https://` and `wss://` only (plain `http://` is blocked on selected sites). Never enter passwords or open banking through them ([How safe is it?](is-it-safe.md)). You can also choose **Only this site**, **Only this tab** (Firefox), **Listed sites only**, **Bypass proxy** and **Limit WebRTC while connected** ([full guide](extension.md)).
+Free proxies belong to strangers and carry `https://` and `wss://` only (plain `http://` is blocked on selected sites). Never enter passwords or open banking through them ([How safe is it?](is-it-safe.md)). You can also choose **Only this site**, **Only this tab** (Firefox), **Limit WebRTC while connected**, and under **Settings** — **Listed sites only** and **Bypass proxy** ([full guide](extension.md)).
 
 ## Does the browser extension protect other programs on my computer?
 
@@ -40,8 +40,8 @@ Neither archive works in Safari because Safari requires a separate native extens
 ## If it did not work
 
 - **Developer mode cannot be turned on.** A company or school policy blocks manual extensions on this browser.
-- **No working proxy found after 12 tries.** Pick another country, click **Refresh list**, or try again later.
-- **Your bank or a local site fails.** Add its domain to **Bypass proxy** and click **Save**.
+- **No working proxy found (up to 12 tries).** Pick another country, click **Refresh list**, or try again later.
+- **Your bank or a local site fails.** Open **Settings**, add its domain to **Bypass proxy**, click **Save**, and reconnect.
 - **GitHub and mirrors are blocked.** Use **My proxy** or the local **Gateway** mode instead.
 
 Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

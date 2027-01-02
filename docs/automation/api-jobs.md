@@ -24,9 +24,9 @@ Each request returns its own `job_id`. Strangers who run proxies can see which s
 
 ## Follow a job and pick up where you left off
 
-1. In an API client that reads server-sent events (SSE), open `GET /v1/jobs/{id}/events` with the returned `job_id`.
+1. In an API client that reads server-sent events (SSE), open `GET /v1/jobs/{id}/events` with the returned `job_id`. Each request returns up to 200 currently saved events (or up to 1000 with `?limit=1000`) and then closes.
 2. Read the event type in `event:` and the JSON in `data:`. Keep the last `id:` value for this stream.
-3. After a break, reconnect to `GET /v1/jobs/{id}/events?cursor=CURSOR`. Replace `CURSOR` with that value.
+3. To read newer events later, request `GET /v1/jobs/{id}/events?cursor=CURSOR` with that value in place of `CURSOR`.
 4. For events from all jobs you can see, open `GET /v1/events`. Keep a separate cursor for this stream.
 
 ## Save a profile and see what changed

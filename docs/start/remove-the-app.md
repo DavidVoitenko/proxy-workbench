@@ -18,21 +18,21 @@ You no longer need Proxy Workbench? First let it give the computer its own setti
 ## On a computer
 
 1. Open the app and choose **Internet** on the left. Press **All ways and settings**, then **Remove everything from this computer**.
-2. Press **Put everything back**. The app disconnects, gives the internet settings back, closes the access for others and no longer starts with the computer. It checks each of these.
-3. Wait for **The computer is set up as before.** A line without a tick says what is left to do.
-4. You no longer need your servers, passwords and results either? Tick **I understand that nothing can be brought back** and press **Delete everything and close the app**. They cannot be restored.
+2. Press **Put everything back**. The app disconnects and gives the internet settings back, closes the access you gave to others, restores the former DNS settings and stops starting with the computer. If you let it change `git`, `pip` and `npm` settings, it shows a fifth step to put those back too. It checks each step.
+3. Wait for **The computer is set up as before.** A line without a tick says what is left to do; after fixing it, press **Check again**.
+4. Once disconnecting and restoring the internet settings is ticked and every step has been checked, you can also delete your servers, passwords and results. Do not need them? Tick **I understand that nothing can be brought back** and press **Delete everything and close the app**. They cannot be restored. Wait for **Your servers, settings and results are deleted. Checked.** in the browser tab (if any passwords remain in the system store, the tab tells you how many to remove under `proxy-workbench`).
 5. You turned on Telegram here? In Telegram, choose **Settings → Advanced → Connection type** and **Disable proxy**.
-6. Quit the app and delete the program.
+6. Quit the app if it is still open and delete the program.
    - **Windows:** open **Settings → Apps → Installed apps**, find **Proxy Workbench** and press **Uninstall**. You use the portable version? Delete its folder.
    - **Mac:** in **Applications**, drag **Proxy Workbench** to the Trash. It is not there? You installed it by command: in the Finder press `Shift + Command + G` and enter `~/Applications`.
-   - **Linux:** delete the AppImage file.
+   - **Linux:** delete the AppImage file. Installed it by command? Remove it with `--uninstall` as [described here](connect.md#install-with-one-command) (that also removes the menu entry and `~/.local/bin/proxy-workbench`).
 
 Did the app set up a server for you? Before step 1, press **Remove from the server** as [described here](own-server.md#if-it-did-not-work). Then end the rent on the hosting site, or you will keep paying.
 
 ## On a phone
 
 - **Android:** open Workbench VPN and tap **Disconnect**. Then delete it like any other app.
-- **iPhone:** delete the application from the App Store. You used the way without apps? Open **Settings → Wi-Fi**, tap the “i” next to your network, then **Configure Proxy** and **Off**.
+- **iPhone:** Proxy Workbench has no app of its own on the App Store, so delete the VPN app you installed from there (for example, sing-box). Installed a built-in VPN or Wi-Fi profile? Open **Settings → General → VPN & Device Management**, choose the profile and tap **Remove Profile**. Set up a Wi-Fi proxy by hand? Open **Settings → Wi-Fi**, tap the “i” next to your network, then **Configure Proxy** and **Off**.
 
 ## If it did not work
 

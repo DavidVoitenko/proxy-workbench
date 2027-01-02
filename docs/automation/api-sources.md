@@ -8,7 +8,7 @@ Your script can find out where a proxy list comes from, add your own list and pa
 1. Open Proxy Workbench and turn on **Advanced mode** at the top.
 2. Choose **API Keys** on the left.
 3. If you have no keys yet, press **Issue the first key**. Your script needs `sources.read` for lists, previews and comparisons, and `sources.write` for changes and refresh jobs.
-4. Set your API client's base address to the address of the running app, usually `http://127.0.0.1:8765`.
+4. Set your API client's base address to the address of the running app, usually `http://127.0.0.1:8765` (without `/v1`, because the paths below already include `/v1`).
 5. Set the header `Authorization: Bearer <key>` using your own API key. Keep it private.
 6. Set `Content-Type: application/json` for requests with a body.
 
@@ -32,7 +32,7 @@ For either list, pass `next_cursor` as the `cursor` query parameter on the next 
 4. If the list moves, send `PATCH /v1/sources/{id}` with the new address, for example `{"url":"https://example.org/new.txt","revision":1}`. You can also change `format`.
 5. Save the `id` from the latest response. The address and format determine the ID.
 
-Only your own sources can be edited. The API requires a revision number in `revision` or `If-Match`, but the source handler does not check for intervening edits. Set `interval_minutes` and `max_bytes` on the collection job. The source rejects both settings.
+Only your own sources can be edited. The API requires a revision number in `revision` or `If-Match`, but the source handler does not check for intervening edits. Set `interval_minutes` on a schedule (`/v1/schedules`) and `max_bytes` on the collection job (`budget.max_bytes` or `collect_budget.max_bytes`) or schedule (`budgets.max_bytes`). The source rejects both settings.
 
 ## Pause downloads without losing my settings
 
@@ -61,7 +61,7 @@ The job finishes immediately without downloading a list. The status request echo
 5. For two suppliers, send `POST /v1/sources/compare/suppliers` with `{"sources":["A","B"],"left":"A","right":"B"}`. Keep all three fields.
 6. Before comparing `left` and `right`, check `equal_terms`. If it is `false`, read `warnings` to see why.
 
-Comparisons use saved results. If your key is limited to collections, include an allowed `collection_id` in the request.
+Comparisons use saved results. If your key is limited to collections, include an allowed `collection_id` in the request (for `cohorts`, inside each period).
 
 ## Compare the same lists over time
 

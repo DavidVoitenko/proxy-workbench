@@ -8,7 +8,7 @@ Your script can pick proxies from the latest results, look up past checks and sa
 1. Open Proxy Workbench and turn on **Advanced mode** at the top.
 2. Choose **API Keys** on the left.
 3. If you have no key yet, press **Issue the first key**. The app shows the secret once.
-4. Set your script’s server address to the one shown by the app, usually `http://127.0.0.1:8765`. The paths below already include `/v1`.
+4. Set your script’s server address to the one shown by the app, usually `http://127.0.0.1:8765` (without `/v1`, because the paths below already include `/v1`).
 5. Add the header `Authorization: Bearer <key>` to each request. Replace `<key>` with your secret.
 
 The key needs access to your collection. Use `read.results` for lists, `read.results.detail` for history, `export.create` to create files and `read.export.artifact` to read them.

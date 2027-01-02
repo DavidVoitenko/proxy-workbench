@@ -20,6 +20,8 @@ Workbench writes settings files and reads saved traffic. It does not start the t
 
 ## Create the settings
 
+You can assemble the command in the app on **Rotating Gateway** under **Test your own site: Burp Suite, ZAP, mitmproxy** and copy it, or write it directly in a terminal.
+
 Name the tool, the port, your service and a new folder:
 
 ```sh
@@ -58,7 +60,7 @@ proxy-workbench appsec-tools --tool mitmproxy --port 17890 --password-stdin \
 
 In PowerShell use `Get-Content port-password.txt | proxy-workbench appsec-tools …` instead of `<`.
 
-The login is `workbench` unless you add `--username`. The password is stored in the created files, and ZAP copies it to its own settings in `zap-home`. Do not publish this folder. A login and password must consist of printable ASCII characters. Group ports have no password.
+The login is `workbench` unless you add `--username` (used together with `--password-stdin`). The password is stored in the created files, and ZAP copies it to its own settings in `zap-home`. Do not publish this folder. A login and password must consist of printable ASCII characters (up to 255 characters), and the login cannot contain `:`. Group ports have no password.
 
 ## Burp Suite
 
@@ -132,7 +134,7 @@ This gives the [redirect report](redirect-report.md): chains, loops, a step from
 
 Files up to 64 MiB are accepted. Without `--target` every recorded host counts as yours. A crawler opens each address once, so repeated redirects in `zap.har` can show `target_not_observed`. Traffic of a real browser gives complete chains.
 
-To compare countries, record one HAR for each exit in ZAP or mitmproxy and use `redirect-report --run de de.har --run fr fr.har`. Burp XML works only with `--har`. These source files hold cookies and page text, so keep them private.
+To compare countries, record one HAR for each exit in ZAP or mitmproxy and use `proxy-workbench redirect-report --domain app.example.test --run de de.har --run fr fr.har`. Burp XML works only with `--har`. These source files hold cookies and page text, so keep them private.
 
 ## What was checked
 

@@ -28,9 +28,9 @@ For experienced people. You rent a small server in another country, and the app 
 1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://proxyworkbench.com/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Press **All ways and settings**, then **For experienced people** and **Set up my own server**.
 3. Paste the address of the new server into **Server address**. In **SSH key file on this computer**, type `~/.ssh/id_ed25519`.
-4. In **Cover site**, type a large foreign site that opens where you are. Outsiders will see it instead of your server.
+4. In **Cover site**, type a large foreign site that opens where you are (or leave it empty so the app chooses one). Outsiders will see it instead of your server.
 5. Press **See what will change**. Compare the fingerprint with the one on the hosting site. Different? Stop here.
-6. Press **Set up the server** and wait for **Done**.
+6. Press **Set up the server** and wait for **Done. Servers added: …** (if the hosting panel firewall blocks the ports, the app lists them to open first).
 7. Press **Connect**.
 
 <!-- screenshot: ../assets/screenshots/open/own-server-review.png | alt: The list of changes on the server and its fingerprint -->
@@ -43,7 +43,7 @@ Choose this installation instead of the button above if you want spare entrances
 
 On your computer, open the Proxy Workbench source folder. You need Python 3.11 or later with the packages in `requirements.txt`, OpenSSH and the Go version in `native/android-vpn/engine/go.mod`. Only installation needs Go. The server needs Debian or Ubuntu, an x86-64 or ARM64 processor, Python 3, systemd and nftables or iptables.
 
-In the 4.6 window open **Set up my own server**. Under **Installation method** select **Your own server with three entrances**. If Go or the source files are missing, select **Use standard installation**.
+In Proxy Workbench, open **Set up my own server**. Under **Installation method** select **Your own server with three entrances**. If Go or the source files are missing, select **Use standard installation**.
 
 1. Fill in the fields as above. Press **See what will change**. With the VPN disconnected, the app checks the cover site directly and requests the server key if you left it blank.
 2. Review the ports, programs and SSH fingerprint. If the fingerprint matches the one in your hosting panel, confirm the changes and press **Install three entrances**. The app waits for confirmation before logging in.
@@ -59,7 +59,7 @@ python3 -m proxy_workbench.unblock.servers.strong install SERVER --cover COVER
 
 1. Compare the SSH fingerprint with the hosting panel. If it matches, type `yes`. The defaults are `root`, port 22 and `~/.ssh/id_ed25519`. To change them, add `--user ubuntu`, `--ssh-port 2222` or `--identity PATH` with your own values to each command. The user needs administrator access without a password prompt.
 2. Review the changes. The default ports are 443 for TCP and UDP and 51820 for UDP. To choose others, use `--port` and `--awg-port`. The program adjusts the server firewall. If your host has a separate firewall, open the same ports there. Type `yes` to install. The computer downloads any missing Go modules and the server gets Mihomo from GitHub. Both services run under a separate account called `pwb-strong`.
-3. Open the folder shown. Paste the entire line from `computer.txt` into the key field under **Internet**. For automatic switching, select **The first working one, in order**. On Android, open the QR scanner in Workbench VPN and scan `phone.svg` on your computer screen. Check that you have three entries and keep automatic selection on. If your list already contains other servers, the app may choose them too.
+3. Open the folder shown. Paste the entire line from `computer.txt` into the key field under **Internet**. For automatic switching, open **All ways and settings → Choose which sites go through the connection → More settings → How to choose a server** and select **The first working one, in order**. On Android, open the QR scanner in Workbench VPN and scan `phone.svg` on your computer screen. Check that you have three entries and keep automatic selection on. If your list already contains other servers, the app may choose them too.
 4. Each device gets its own set. Its `.txt` and `.svg` files grant the same access. Treat them like passwords and keep them out of shared folders.
 
 ### Change ports, cover site and keys
@@ -84,10 +84,10 @@ Run `python3 -m proxy_workbench.unblock.servers.strong remove SERVER` to remove 
 ## If it did not work
 
 - **“Could not work with the server.”** Check the address. Some companies use another name instead of `root`, for example `ubuntu`: type it in **User**.
-- **You only got a password.** Open the console of the server on the hosting site and log in. Run this command with your line instead of `LINE`: `umask 077; mkdir -p ~/.ssh; echo 'LINE' >> ~/.ssh/authorized_keys`
+- **You only got a password.** Open the console of the server on the hosting site and log in. Run this command with your line instead of `LINE`: `umask 077; mkdir -p ~/.ssh; printf '\n%s\n' 'LINE' >> ~/.ssh/authorized_keys`
 - **The hosting site shows no fingerprint.** In the same console, run `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`.
 - **“This cover site is not suitable.”** Type another large site.
-- **It worked and then stopped.** Press **Check the server**. If it works, its address may be blocked: ask the hosting company for another one.
-- **You no longer need it.** Press **Remove from the server**. Then delete the server on the hosting site, or you will keep paying.
+- **It worked and then stopped.** In standard installation, press **Check the server**. If it works, its address may be blocked: ask the hosting company for another one.
+- **You no longer need it.** In standard installation, press **Remove from the server** (for three entrances, use the `remove` command above). Then delete the server on the hosting site, or you will keep paying.
 
 Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

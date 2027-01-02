@@ -15,7 +15,7 @@ order: 7.5
 
 1. Go to [Free proxies for Telegram](https://proxyworkbench.com/telegram-proxy.html). Check the time shown for the list.
 2. Press **Open in Telegram** and confirm **Connect Proxy** in the app. If the app does not open, try **Open via t.me**.
-3. To save backups, use **Add one at a time** instead. Each press opens one of the three fastest proxies available. Confirm it in Telegram and return to the page for the next one. Only one proxy is active at a time.
+3. To save backups when at least two proxies are listed, use **Add one at a time** instead. Each press opens one of up to three fastest proxies in the app. Confirm it in Telegram and return to the page for the next one. Only one proxy is active at a time.
 
 The proxy owner can see your IP address and when you connect. Telegram encrypts your messages, so the owner cannot read them. Never share your login code.
 
@@ -23,7 +23,7 @@ If an MTProto proxy has a promoted channel, you’ll see it in your chat list. T
 
 ## If messages stop arriving
 
-Choose a saved backup in Telegram’s proxy settings. Or return to the page, press **Next**, open the new address and confirm again. If none responds, refresh the page to check for a newer list or try the local bridge below.
+Choose a saved backup in Telegram’s proxy settings. Or return to the page, press **Next**, open the new address and confirm again. If none responds, refresh the page to check for a newer list or, on a computer, try the local bridge below.
 
 ## Turn off or remove a proxy
 
@@ -41,10 +41,12 @@ The public lists come from [monosans/proxy-list](https://github.com/monosans/pro
 
 Best for messages on a computer without sending traffic through strangers:
 
-1. Open Proxy Workbench and choose **Internet**.
+1. Open Proxy Workbench and choose **Internet** on the left (on the first launch, choose **Open blocked sites**).
 2. Open **All ways and settings → Free ways: without a server, Telegram → Telegram**.
-3. Press **Turn on for Telegram**, then **Open in Telegram**.
+3. Press **Turn on for Telegram**. When the button changes to **Open in Telegram**, press it again.
 4. In Telegram, press **Connect Proxy** (`127.0.0.1`). Keep Proxy Workbench running while you chat.
+
+This mode connects to Telegram directly without a third-party server, so your provider can see you connect to Telegram and Telegram can see your IP address.
 
 Full steps and how to turn it off later: [Bring Telegram back](telegram.md).
 
@@ -52,9 +54,9 @@ Full steps and how to turn it off later: [Bring Telegram back](telegram.md).
 
 These lists use web checks. You still need to try the proxy in Telegram.
 
-- **From the live page:** open [servers.html](https://proxyworkbench.com/servers.html#links-proxies) and copy `proxies/socks5.txt` (updated every 3 hours by GitHub checks; use the **mirror** link if GitHub does not open). Paste an address into Telegram proxy settings.
-- **In the computer app:** choose **Check → More settings**, select **Telegram web page** under **What do you need?**, and press **Find**. Press **Copy** for a list of working addresses, or turn on **Gateway** (`127.0.0.1:8899`) and press **Open in Telegram Desktop**. See [Find free proxies](find-free-proxies.md) and [One address for my program](one-address.md).
-- **On an Android phone:** in **Workbench VPN**, open **More → Free proxies → Find proxies**, filter by **SOCKS5**, copy an address and paste it in Telegram proxy settings.
+- **From the live page:** open [servers.html](https://proxyworkbench.com/servers.html#links-proxies) and open `proxies/socks5.txt` (updated about every 3 hours by GitHub checks; use the **mirror** link if GitHub does not open). Take a `host:port` address from the file and enter it in Telegram proxy settings.
+- **In the computer app:** choose **Check → More settings**, select **Telegram web page** under **What do you need?**, and press **Find**. Press **Copy** for a list of working addresses, or open **Gateway**, turn it on (`127.0.0.1:8899`), open **More settings** and press **Open in Telegram Desktop** (then enter the **Login** and **Password** shown on the **Gateway** page, because the local gateway requires them). See [Find free proxies](find-free-proxies.md) and [One address for my program](one-address.md).
+- **On an Android phone:** in **Workbench VPN**, open **More → Free proxies**, select **SOCKS5** and tap **Find proxies**. Tap a working proxy, choose **Copy the address** and paste it in Telegram proxy settings.
 
 ## Honestly about free proxies for Telegram
 
