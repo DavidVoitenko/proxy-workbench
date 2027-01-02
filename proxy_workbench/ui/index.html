@@ -1326,9 +1326,9 @@
             </div>
             <fieldset class="ob-choices">
               <legend class="ob-sr" data-i18n="workspace.unblock.routes.title">Which sites go through the connection</legend>
-              <label><input type="radio" name="ob-mode" value="all" checked><span><b data-i18n="workspace.unblock.routes.all">Everything</b><small data-i18n="workspace.unblock.routes.allHint">All sites and programs.</small></span></label>
-              <label><input type="radio" name="ob-mode" value="blocked"><span><b data-i18n="workspace.unblock.routes.blocked">Only sites from my list</b><small data-i18n="workspace.unblock.routes.blockedHint">Other sites open without the VPN. Each site will see your address.</small></span></label>
-              <label><input type="radio" name="ob-mode" value="except"><span><b data-i18n="workspace.unblock.routes.except">Everything except</b><small data-i18n="workspace.unblock.routes.exceptHint">Listed sites open without the VPN. Each site will see your address.</small></span></label>
+              <label><input type="radio" name="ob-mode" value="all" checked><span><b data-i18n="workspace.unblock.routes.all">Everything</b><small data-i18n="workspace.unblock.routes.allHint">All sites you open.</small></span></label>
+              <label><input type="radio" name="ob-mode" value="blocked"><span><b data-i18n="workspace.unblock.routes.blocked">Only sites from my list</b><small data-i18n="workspace.unblock.routes.blockedHint">Other sites open without the VPN and see your real address.</small></span></label>
+              <label><input type="radio" name="ob-mode" value="except"><span><b data-i18n="workspace.unblock.routes.except">Everything except</b><small data-i18n="workspace.unblock.routes.exceptHint">Listed sites open without the VPN and see your real address.</small></span></label>
             </fieldset>
             <div id="ob-domains-box" hidden>
               <label for="ob-domains" data-i18n="workspace.unblock.routes.listBlocked">Sites that go through the connection, one per line</label>
@@ -2963,8 +2963,11 @@
           </div>
         </div>
         <p class="hint" id="ob-pause-why" hidden></p>
-        <p class="hint" id="ob-pause-off-at" hidden></p>
-        <button type="button" class="ob-quiet" id="ob-pause-off" data-i18n="workspace.unblock.pause.off60">Turn off in an hour</button>
+        <div class="ob-pause-later" id="ob-pause-later">
+          <p class="hint" id="ob-pause-off-hint" data-i18n="workspace.unblock.pause.offHint">Or turn the VPN off after an hour and leave it off:</p>
+          <p class="hint" id="ob-pause-off-at" hidden></p>
+          <button type="button" class="ob-quiet" id="ob-pause-off" data-i18n="workspace.unblock.pause.off60">Turn off in an hour</button>
+        </div>
         <div id="ob-pause-message" role="status"></div>
       </details>
       <div class="ob-tip" id="ob-tray-offer" role="status" hidden>
