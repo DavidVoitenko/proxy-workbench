@@ -65,6 +65,12 @@ jobs:
             macOS)
               python -m pip install --quiet --requirement requirements.txt pyinstaller==6.22.3;;
           esac
+      - name: The tests around updates on this system
+        run: >-
+          python -m unittest tests.delivery.test_old_data tests.desktop.updates.test_older_profile tests.desktop.updates.test_newer_copy
+          tests.desktop.updates.test_self_update tests.desktop.updates.test_portable_acceptance150 tests.desktop.test_portable201
+          tests.desktop.test_platform_runtime tests.desktop.test_platform_tray tests.desktop.test_windows_setup tests.desktop.test_windows_login195
+          tests.desktop.test_macstable tests.desktop.test_desktop_recovery183 tests.web.test_light_start tests.gateway.rotation.test_rotation_settings
       - name: A build of the same sources from before
         id: built
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0

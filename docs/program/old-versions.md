@@ -30,7 +30,7 @@ New functions are off after the update, or wait until you choose them.
 | Android | Open the new APK and tap **Update**. A VPN that was on comes back by itself. |
 | Docker | `docker compose pull && docker compose up -d` |
 
-**Is the old app still running?** Just open the new one. It asks the old app to close, takes its place and connects again if you were connected. The connection is interrupted for a few seconds.
+**Is the old app still running?** Just open the new one. It asks the old app to close, takes its place and connects again if you were connected. The connection is interrupted for a few seconds, and sites may open without the VPN in that time. If that matters, close the browser first.
 
 **Start at login** on Windows and Mac moves to the new app as soon as you open it, even if it lies in another folder. You can delete the old folder after that. One exception: a copy from a ZIP that you open beside an installed app does not take its place.
 
