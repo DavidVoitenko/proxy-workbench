@@ -72,11 +72,15 @@ class HealthPage(unittest.TestCase):
         expect(first).to_contain_text('Begin with this: Servers')
         expect(self.page.locator('#ob-health-rows li')).to_have_count(8)
         self.assertEqual(self.sent('health.check'), [dict(action='health.check')])
-        # The state comes every two seconds. Whoever works with the keyboard stays where he is.
+        # A new state of the service does not take the focus of the keyboard away.
         first.get_by_role('button').focus()
         before = len(self.sent('state'))
-        while len(self.sent('state')) < before + 2:
-            self.page.wait_for_timeout(200)
+        self.page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")     # What a return to the tab does.
+        end = time.monotonic() + 20
+        while len(self.sent('state')) == before and time.monotonic() < end:
+            self.page.wait_for_timeout(100)
+        self.assertGreater(len(self.sent('state')), before)
+        self.page.wait_for_timeout(500)
         self.assertEqual(self.page.evaluate('document.activeElement.textContent'), 'Download fresh lists')
         # The button does its work, waits for the end of it, and only then is everything looked at again.
         order, self.stub.steps = self.stub.calls, 2
@@ -161,7 +165,12 @@ class HealthPage(unittest.TestCase):
         state.update(state='signed_in', active=False, goes_on=True)
         expect(said).to_contain_text('The app goes on connecting')
         before = len(self.sent('sign_in.status'))
-        self.page.wait_for_timeout(3500)
+        # The page behind sees by itself that the search goes on, without a press and without another tab.
+        self.assertFalse(self.page.evaluate("document.querySelector('#ob-hero').dataset.phase === 'checking'"))
+        self.stub.state['session'].update(phase='checking')
+        self.stub.state['auto'].update(running=True)
+        self.until("document.querySelector('#ob-hero').dataset.phase === 'checking'")
+        self.page.wait_for_timeout(2000)
         self.assertEqual(len(self.sent('sign_in.status')), before, 'nobody has to be asked any more')
         state.update(goes_on=False)
         for name in ('open', 'no_answer', 'no_browser', 'whole', 'closed', 'stopped', 'timeout', 'signed_in'):

@@ -77,6 +77,7 @@ jobs:
       - run: |
           python -m pip install --only-binary=:all: --requirement requirements.txt playwright==1.66.0
       - name: The self-check and the three pages behind it
+        timeout-minutes: 12
         run: |
           mkdir pages
           PROXY_WORKBENCH_TEST_CHROME=1 PW_PICTURES=pages python -B -W ignore -m unittest -v tests.web.test_health_browser tests.web.test_help_tree_browser

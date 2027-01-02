@@ -161,6 +161,14 @@
       wifi = reply;
       draw();
     }
+    if (turn === looking && wifi?.state === 'signed_in' && wifi.goes_on) follow();
+  }
+  /** The search goes on without a press, but the page behind asks for news only while it knows of work or on a return to it. */
+  async function follow() {
+    for (let turn = 0; turn < 45 && !view?.auto?.running && !view?.session?.running; turn += 1) {
+      document.dispatchEvent(new Event('visibilitychange'));
+      await pause(2000);
+    }
   }
   async function signInAnswer(action, fields) {
     const reply = await call(action, fields).catch(() => null);
