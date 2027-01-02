@@ -5,9 +5,6 @@ name: Nobody stays without internet
 # virtual computer loses its power, sleeps and changes its network as well. See docs/vpn/when-it-breaks.md.
 # The scripts change real settings of the machine. They refuse to start anywhere but on a machine of GitHub.
 on:
-  push:
-    branches: [new48/neverdark]
-    paths: [.github/workflows/neverdark.yml]
   schedule:
     - cron: '37 6 * * 0'
   workflow_dispatch:
@@ -41,16 +38,17 @@ jobs:
       max-parallel: 3
       matrix:
         include:
+          - {os: ubuntu-24.04, way: browser}
+          - {os: ubuntu-24.04, way: computer}
+          - {os: windows-2025, way: browser}
           - {os: windows-2025, way: computer}
+          - {os: macos-15, way: browser}
+          - {os: macos-15, way: computer}
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-
-      - name: Changes that wait for their owners
-        shell: bash
-        run: if test -f .github/neverdark.patch; then tr -d '\r' < .github/neverdark.patch | git apply --whitespace=nowarn -; git diff --stat; fi
 
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
@@ -78,25 +76,33 @@ jobs:
           XDG_CURRENT_DESKTOP: GNOME
         run: python -B packaging/native_checks/neverdark.py ${{ matrix.way }} --only "$ONLY"
 
-  tests:
+  power:
+    name: Power, sleep and network, ${{ matrix.way }} / ubuntu-24.04
+    if: github.event_name != 'schedule' || github.repository == 'DavidVoitenko/proxy-workbench'
     runs-on: ubuntu-24.04
-    needs: moments
-    if: always()
-    timeout-minutes: 40
+    timeout-minutes: 65
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        way: [browser, computer]
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - run: git apply --whitespace=nowarn .github/neverdark.patch
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
-        with:
-          python-version: "3.12"
-      - run: python -m pip install --requirement requirements.txt
-      - shell: bash
-        env:
-          PROXY_WORKBENCH_TEST_CORE_DATA: ${{ runner.temp }}/pinned-core
-          NO_PROXY: 127.0.0.1,localhost
+
+      # The virtual computer gets this folder as it is, so its Python has to be the one of the same Ubuntu.
+      - name: A virtual computer
         run: |
-          python -m proxy_workbench.vpn_distribution --data "$PROXY_WORKBENCH_TEST_CORE_DATA" --download
-          modules=$(git ls-files --others --cached 'tests/unblock/connection/*.py' 'tests/unblock/service/test_*.py' 'tests/network/test_system_proxy*.py' 'tests/desktop/test_*.py' | grep '/test_' | sort -u | sed 's#/#.#g; s#[.]py$##')
-          python -B -m unittest $modules 2>&1 | tail -150
+          sudo apt-get update --quiet
+          sudo apt-get install --yes --no-install-recommends qemu-system-x86 qemu-utils cloud-image-utils python3-venv
+          sudo chmod 666 /dev/kvm
+          sudo install -d -o "$USER" /opt/pwb
+          /usr/bin/python3 -m venv /opt/pwb
+          /opt/pwb/bin/python -m pip install --quiet --requirement requirements.txt
+
+      - name: Cut the power, sleep and change the network
+        env:
+          ONLY: ${{ inputs.only }}
+        run: /opt/pwb/bin/python -B packaging/native_checks/neverdark_power_linux.py ${{ matrix.way }} --only "$ONLY"
