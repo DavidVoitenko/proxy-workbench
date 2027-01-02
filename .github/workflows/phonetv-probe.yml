@@ -1,0 +1,52 @@
+name: Probe for phonetv
+on:
+  push:
+    branches: [new48/phonetv]
+    paths: ['.github/workflows/phonetv-probe.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  look:
+    name: ${{ matrix.what }} / ${{ matrix.image }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - {what: life, image: 'android-36;android-tv;x86_64', device: tv_1080p, gpu: swiftshader_indirect}
+          - {what: life, image: 'android-37.0;google_apis;x86_64', device: pixel, gpu: swangle_indirect}
+          - {what: 'talkback home_network leaktest remote help_walk', image: 'android-37.0;google_apis;x86_64', device: pixel, gpu: swangle_indirect}
+          - {what: 'talkback help_walk', image: 'android-36;google_apis;x86_64', device: pixel, gpu: swangle_indirect}
+          - {what: help_walk, image: 'android-36;android-tv;x86_64', device: tv_1080p, gpu: swiftshader_indirect}
+    env:
+      PHONE: ${{ matrix.device == 'pixel' && '--finger' || '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: test-packages
+          path: packages
+          run-id: 53251239357
+          github-token: ${{ github.token }}
+      - run: native/android-vpn/tests/device/emulator.sh "system-images;${{ matrix.image }}" ${{ matrix.device }} ${{ matrix.gpu }}
+      - env:
+          WHAT: ${{ matrix.what }}
+        run: |
+          cd native/android-vpn/tests/device; P="$GITHUB_WORKSPACE/packages" S=emulator-5554 code=0
+          for what in $WHAT; do
+            echo "######## $what"
+            case $what in
+              life) python3 -I -B life.py "$P/life" $S ;;
+              talkback) python3 -I -B talkback.py "$P/voice" $S ;;
+              home_network) python3 -I -B home_network.py "$P/life" $S ;;
+              leaktest) python3 -I -B leaktest.py "$P/leak" $S ;;
+              remote) python3 -I -B remote.py "$P/workbench-vpn-x86_64-test.apk" $S ;;
+              help_walk) python3 -I -B help_walk.py "$P/workbench-vpn-x86_64-test.apk" $S $PHONE ;;
+            esac || { code=1; echo "######## $what failed"; }
+          done
+          exit $code
