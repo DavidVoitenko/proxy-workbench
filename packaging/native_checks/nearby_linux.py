@@ -300,7 +300,7 @@ class Errands:
         return 'PWB' in run('ippfind', '-T', '4', '_ipp._tcp', '--print-name', check=False, seconds=20)
 
     def airplay(self):
-        """This receiver and this sender do not always agree at once, with the VPN or without it. One sound of four is enough."""
+        """The first sound after a pause is lost between this receiver and this sender, with the VPN and without it."""
         self.tries = [self._tone() for _ in range(4)] if self.patient else [self._tone()]
         return any(self.tries)
 
