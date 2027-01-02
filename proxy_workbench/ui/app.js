@@ -34282,7 +34282,7 @@ function setupToolFinder() {
     dialog.showModal();
     query.focus();
     // Some tools are there only where the system can do it. The first answer comes while the person is typing.
-    if (!toolFactsAsked) askToolFacts().then(() => {
+    if (!toolFactsAsked && document.querySelector('.nav[data-tab="unblock"]:not([data-unavailable])')) askToolFacts().then(() => {
       if (!dialog.open) return;
       entries = findToolDestinations();
       if (!results.contains(document.activeElement)) renderMatches();
