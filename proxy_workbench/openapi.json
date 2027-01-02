@@ -12223,6 +12223,21 @@
                   "minimum": 1,
                   "maximum": 100
                 },
+                "country": {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                "protocol": {
+                  "type": "string",
+                  "enum": [
+                    "all",
+                    "http",
+                    "https",
+                    "socks4",
+                    "socks5"
+                  ],
+                  "maxLength": 4096
+                },
                 "collection_id": {
                   "type": "string",
                   "maxLength": 128
@@ -12350,6 +12365,21 @@
                   "type": "integer",
                   "minimum": 1,
                   "maximum": 1000
+                },
+                "country": {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                "protocol": {
+                  "type": "string",
+                  "enum": [
+                    "all",
+                    "http",
+                    "https",
+                    "socks4",
+                    "socks5"
+                  ],
+                  "maxLength": 4096
                 },
                 "collection_id": {
                   "type": "string",

@@ -294,14 +294,15 @@ def site_address(path, code):
 
 def function_name(text):
     """[name, address or empty] of a line such as **[Country](start/connect.html).** The fastest one."""
-    bold = re.search(r'\*\*(.+?)\*\*', text)[1]
+    # Right to left, and where ** would not work beside a letter, the bold words stand between tags.
+    bold = next(filter(None, re.search(r'\*\*(.+?)\*\*|<b>(.+?)</b>', text).groups()))
     link = re.match(r'\[([^\]]+)\]\(([^)]+)\)', bold)
     return [link[1], link[2]] if link else [bold.rstrip(' ,.:。、，'), '']
 
 
 def news(text):
     """[name, address, the rest, whether the page is only in English] of a line such as **[Pause](start/connect.html#pause).** Five minutes."""
-    return [*function_name(text), re.sub(r'^\*\*.+?\*\*(?:<sup>EN</sup>)?[.。।۔]?\s*', '', text), '<sup>EN</sup>' in text]
+    return [*function_name(text), re.sub(r'^\u200f?(?:\*\*.+?\*\*|<b>.+?</b>)(?:<sup>EN</sup>)?[.。।۔]?\s*', '', text), '<sup>EN</sup>' in text]
 
 
 def app_words(code):

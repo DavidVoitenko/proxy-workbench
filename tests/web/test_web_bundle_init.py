@@ -201,11 +201,18 @@ class BundleInitialisationTests(unittest.TestCase):
             html = response.text
         self.assertEqual(html.count('id="vpn-session-enable"'), 1)
         present = set(re.findall(r'id="([^"]+)"', html))
-        # Rows, dialogs and cards are built at runtime, so an id the script also
-        # emits as markup is legitimately absent from index.html.
-        built_at_runtime = set(re.findall(r'id="([a-zA-Z0-9_-]+)"', self.source))
-        # So is one that the script gives to an element of its own: `place.id = 'name'`.
-        built_at_runtime.update(re.findall(r"\.id = '([a-zA-Z0-9_-]+)'", self.source))
+        # Rows, dialogs and cards are built at runtime, so an id built by app.js
+        # or another local script loaded by the page is legitimately absent from index.html.
+        runtime_sources = [self.source]
+        for script_name in re.findall(r'<script[^>]+src="/([a-zA-Z0-9._-]+\.js)(?:\?[^"]*)?"', html):
+            script_path = APP_JS.parent / script_name
+            if script_path != APP_JS and script_path.is_file():
+                runtime_sources.append(script_path.read_text(encoding="utf-8"))
+        built_at_runtime = set()
+        for script_source in runtime_sources:
+            built_at_runtime.update(re.findall(r'id="([a-zA-Z0-9_-]+)"', script_source))
+            # So is one that a script gives to an element of its own: `place.id = 'name'`.
+            built_at_runtime.update(re.findall(r"\.id = '([a-zA-Z0-9_-]+)'", script_source))
         # `$(preferred) || $(older)` is a deliberate fallback, not a demand for
         # an element that does not exist.
         fallback_only = set()

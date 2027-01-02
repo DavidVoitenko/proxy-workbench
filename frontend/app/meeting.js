@@ -35,7 +35,7 @@ function createMeetingBox({box, action, label, node, button, write, task, run, r
   let found = null;
 
   const fields = () => ({address: place.value.trim(), token: key.value.trim()});
-  const words = state => state === 'ready' ? text(found.only_ipv6 ? 's.ipv6' : 's.ready') :
+  const words = state => state === 'ready' ? (found.only_ipv6 ? text('s.ipv6') : text('s.ready')) :
     label('err.' + state.replace(/_(.)/g, (_, letter) => letter.toUpperCase()));
   function draw() {
     write(said, found ? words(found.state) : '');

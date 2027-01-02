@@ -145,7 +145,7 @@ Version 4.7.0 includes 1,467 functions. Everyday tasks come first, followed by a
 - [Remove all failed servers](../vpn/keys-and-subscriptions.md). Remove all servers that failed their last check in one go.
 - [Refresh server subscriptions automatically](../vpn/keys-and-subscriptions.md). While connected, the app refreshes server lists that are due for an update.
 - [Read a server QR code on a computer](../start/i-have-a-key.md). If your browser can read QR codes, open, paste or drop an image up to 8 MB, or allow camera access. · `Internet → Add a server → Read a server QR code`
-- [See which version of another app has opened a page with our key](../phone/device-bundle.md). Once a week and before a release, keys of an own server are checked in v2rayNG, sing-box, Hiddify, Xray and Mihomo. The version and the date stand beside the app. · `Internet → All ways and settings → Connect a phone, TV, box or router → Choose another app; proxy-workbench vpn-compat --apps`
+- [See which version of another app has opened a page with our key](../phone/device-bundle.md). Once a week and before a release, keys of an own server are checked in v2rayNG, sing-box, Hiddify, Xray and Mihomo. The version and the date stand beside the app. · `Internet → All ways and settings → Connect a phone, a TV, a console or a router → Choose another app; proxy-workbench vpn-compat --apps`
 
 **Ways around blocks**
 

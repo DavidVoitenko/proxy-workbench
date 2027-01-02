@@ -44,7 +44,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Kesalahan aplikasi
 - Permintaan terlalu lama; operasi mungkin tetap selesai di latar belakang.
 - Server tidak dapat dijangkau. Apakah aplikasi masih berjalan?
-- Operasi tidak dapat diselesaikan. Segarkan halaman dan periksa pengaturan.
+- Operasi tidak dapat diselesaikan. Segarkan halaman dan periksa setelan.
 - Koneksi gagal. Periksa jaringan dan alamat layanan.
 - Tunggu minimal … detik sebelum mencoba lagi.
 - Akses ditolak. Periksa izin dan alamat yang diminta.
@@ -136,6 +136,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 
 - Server sebelumnya tidak merespons atau tidak cocok. Koneksi tetap seperti semula.
 - Tidak ada server yang merespons. Coba negara lain atau ganti jaringan.
+- Tidak ada server di negara ini yang berfungsi sekarang. Pilih negara lain.
 - Server tidak berfungsi saat ini. Periksa lagi nanti atau gunakan server lain.
 - Server tidak merespons. Jaringan ini mungkin memblokirnya. Pilih server lain.
 - Server menolak koneksi. Kemungkinan server sedang mati. Pilih yang lain.
@@ -225,9 +226,13 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 [Hubungkan server Anda sendiri](i-have-a-key.id.md)
 
 - Ini tidak tampak seperti tautan atau proxy. Salin lagi dari huruf pertama sampai terakhir.
+- Kolom masih kosong. Tempel seluruh tautan di sana, dari huruf pertama sampai terakhir.
 - Aplikasi tidak mendukung jenis server ini. Minta jenis lain dari pemberinya.
 - Ini file OpenVPN. Simpan teksnya sebagai file berakhiran .ovpn, lalu pilih di halaman Internet, tombol “Saya punya file .conf atau .ovpn”. Di sana aplikasi akan meminta kata sandi atau memberi tahu jika ada masalah.
 - Terlalu banyak kunci sekaligus. Tambahkan secara bertahap atau hapus yang tidak diperlukan.
+- Kunci SSH ini punya kata sandi sendiri, dan aplikasi tidak bisa memasukkannya. Minta kunci tanpa kata sandi.
+- Server Anda terkunci dan sistem tidak memberikan kuncinya. Buka penyimpanan kata sandi komputer lalu coba lagi. Tidak ada yang dihapus.
+- Sistem tidak lagi menyimpan kunci penguncian server Anda. Buka halaman penguncian: gunakan cadangan server, atau mulai dari awal tanpa server itu.
 - Langganan gagal dimuat. Kunci sebelumnya tetap tersimpan. Periksa alamat atau coba dari jaringan lain.
 - Alamat langganan harus diawali https://. Periksa lalu tempel lagi.
 - Tambahkan tautan server, pindai kode QR, atau pilih cara tanpa server terlebih dahulu.
@@ -300,7 +305,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Bagian lain dari aplikasi ini sedang memakai setelan proxy komputer. Matikan di sana terlebih dahulu.
 - Windows memakai skrip penyiapan proxy. Matikan “Gunakan skrip penyiapan” di setelan proxy Windows lalu coba lagi.
 - Tidak terhubung untuk torrent: VPN lain aktif. Matikan lalu coba lagi.
-- Pulihkan pengaturan proxy sistem di antarmuka.
+- Pulihkan setelan proxy sistem di antarmuka.
 - Kesalahan proxy sistem. Buka antarmuka.
 
 <a id="whole"></a>
@@ -396,6 +401,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 
 [Perbaiki internet setelah VPN](fix-internet.id.md)
 
+- Setelan internet dari koneksi sebelumnya belum kembali. Kembalikan dulu, lalu hubungkan lagi.
 - Pemeriksaan atau perubahan gagal diselesaikan. Periksa lagi untuk mengembalikan langkah yang sudah selesai.
 - Terdapat setelan organisasi atau aturan DNS. Hubungi administrator Anda. Hanya dapat diperiksa.
 - Perlindungan, koneksi, atau pemulihan sedang aktif. Periksa kontrol VPN, proxy, dan DNS di aplikasi. Hanya dapat diperiksa.
@@ -425,6 +431,8 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 
 - Router belum mengonfirmasi. Coba lagi saat berada di jaringan rumah.
 - Salinan aplikasi lain sedang memakai setelan. Tutup lalu coba lagi.
+- Setelan internet sebelumnya belum kembali. Coba lagi: sistem mungkin meminta kata sandi.
+- Aplikasi dijalankan dari terminal, jadi dihapus dari sana juga: proxy-workbench unblock undo --everything
 - Tidak berhasil. Coba lagi.
 
 <a id="dns"></a>
@@ -443,6 +451,9 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 [Buka situs yang diblokir dengan satu tombol](connect.id.md)
 
 - Tor gagal dimulai. Pasang Tor Browser lalu coba lagi.
+- Tor sudah berjalan, di sini atau di salinan lain aplikasi. Matikan di sana lalu coba lagi.
+- Tor belum terhubung sekarang. Aktifkan lalu tunggu sampai terhubung.
+- Bagian aplikasi ini tidak tersedia untuk komputer Anda. Pilih cara lain.
 - Bridge ini tidak berfungsi. Ambil yang baru lalu tempel seluruhnya.
 - Terima ketentuan layanan terlebih dahulu.
 - Cloudflare menolak memberikan kunci. Coba lagi nanti atau hubungkan dengan kunci lain terlebih dahulu.
@@ -461,6 +472,8 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 [Siapkan server Anda sendiri](own-server.id.md)
 
 - Tidak dapat terhubung ke server. Periksa alamat, pengguna, file kunci, dan sidik jari.
+- Server tidak merespons. Periksa alamatnya dan pastikan sudah aktif di panel hosting.
+- Komputer ini tidak punya program ssh. Di Windows, tambahkan “Klien OpenSSH” di fitur opsional; di Linux, instal openssh-client. Lalu coba lagi.
 - Situs samaran ini tidak cocok. Pilih situs besar lain.
 - Pengguna ini tidak diizinkan menyiapkan server tanpa kata sandi. Masuk sebagai root atau izinkan sudo tanpa kata sandi untuk pengguna ini.
 - Server tidak memiliki Python 3. Pasang di sana dengan “apt install python3” lalu coba lagi.
@@ -544,6 +557,8 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 [Bagikan internet dengan orang terdekat](help-relatives.id.md)
 
 - Penyedia internet Anda tidak mengizinkan orang lain terhubung ke komputer ini. Coba penyedia lain atau siapkan server sendiri.
+- Router tidak membuka akses masuk ke komputer ini. Aktifkan UPnP di setelannya atau siapkan server sendiri.
+- Server ini hanya aktif di komputer Anda, seperti Tor atau tunnel. Tidak berguna bagi orang lain. Pilih server lain.
 - Port di komputer ini sedang dipakai. Tutup program yang menggunakannya lalu coba lagi.
 - Undangan sebelumnya sudah tidak berlaku. Salin lagi lalu kirim yang baru.
 - Anda menyetujui jumlah orang yang lebih sedikit. Untuk mengundang lebih banyak, berhenti berbagi lalu tinjau perubahannya lagi: yang sedang terhubung akan terputus sebentar.
@@ -637,6 +652,11 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Pilih kode negara dua huruf yang valid.
 - Gagal memuat daftar server terbaru bertanda tangan. Periksa koneksi lalu coba lagi.
 - Bagian aplikasi gagal diunduh atau dijalankan. Periksa internet lalu coba lagi.
+- Sebagian aplikasi gagal diunduh. Yang sudah terunduh tetap tersimpan: coba lagi untuk melanjutkannya.
+- Salinan lain aplikasi sedang mengubah daftar server. Tutup atau tunggu sebentar, lalu coba lagi.
+- Sudah ada item dengan nama ini. Pilih folder atau nama lain.
+- File ini dibuat oleh versi aplikasi yang lebih baru. Perbarui aplikasi lalu coba lagi.
+- Sudah tidak ada di sini: telah dihapus atau dipindahkan.
 - Aplikasi tidak dapat diunduh dari mana pun. Hubungkan dulu atau coba lagi nanti.
 - File rusak atau berubah saat dikirim. Minta dikirim ulang.
 - Pilih file terlebih dahulu.
@@ -672,7 +692,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 
 <a id="fields"></a>
 
-### Pengaturan
+### Setelan
 
 [Periksa daftar proxy saya sendiri](check-my-list.id.md)
 
@@ -687,6 +707,14 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Header layanan harus berupa JSON yang valid.
 - Masukkan URL untuk setiap layanan.
 - Tidak dapat membaca sumber. Periksa alamat dan format daftar.
+- Pilih sumber dari katalog atau masukkan alamat daftar.
+- Daftar tidak sesuai format yang dipilih, atau formatnya telah diubah situs. Periksa format sumber atau pilih sumber lain.
+- Alamat sumber ini mengarah ke tempat lain. Buka di browser lalu masukkan alamat akhir daftarnya.
+- Sumber ini beberapa kali gagal dan beristirahat sebentar. Aplikasi akan mencobanya lagi nanti.
+- Situs sumber ini tidak mengizinkan program membaca daftarnya. Pilih sumber lain.
+- Sumber tidak merespons tepat waktu. Coba lagi nanti atau pilih sumber lain.
+- Situs menolak alamat ini atau meminta Anda masuk.
+- Daftar ini terlalu panjang untuk jendela ini. Simpan sebagai file di halaman hasil.
 - Clash hanya mendukung HTTP dan SOCKS5, tetapi tidak ada proxy jenis itu yang ditemukan. Pilih protokol HTTP atau SOCKS5 lalu cari lagi.
 
 <a id="checks"></a>
@@ -695,7 +723,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 
 [Periksa daftar proxy saya sendiri](check-my-list.id.md)
 
-- **Proxy menolak kredensial**<br>Periksa login dan kata sandi akses lalu ganti kata sandi: hasil pemeriksaan lama tidak dibawa.
+- **Proxy menolak kredensial**<br>Periksa login dan kata sandi akses lalu ganti kata sandi: hasil pemeriksaan lama tidak berlaku lagi.
 - **Respons melebihi batas**<br>Naikkan max\_bytes untuk target ini atau kurangi ukuran unduhan.
 - **Respons lebih kecil dari batas minimum**<br>Bandingkan ukuran minimum dengan respons normal dari target.
 - **Kuota habis**<br>Naikkan kuota permintaan, byte, atau waktu, atau perkecil ukuran tugas.
@@ -703,9 +731,9 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - **Isi respons tidak sesuai aturan**<br>Target mengirim konten berbeda. Perbarui aturan pemeriksaan atau pilih target lain.
 - **Respons terpotong**<br>Koneksi terputus saat transfer, hal yang biasa terjadi pada alamat tidak stabil.
 - **Jenis konten tidak terduga**<br>Periksa Content-Type yang diharapkan. Target mungkin mengembalikan halaman error.
-- **Perangkat ini tidak dapat meresolusi nama**<br>Periksa setelan DNS dan VPN: tanpa resolusi nama, tidak ada yang dapat diukur.
+- **Perangkat ini tidak dapat menerjemahkan nama**<br>Periksa setelan DNS dan VPN: tanpa resolusi nama, tidak ada yang dapat diukur.
 - **Perangkat ini tidak memiliki jaringan**<br>Hubungkan kembali jaringan lalu coba lagi. Tidak ada alamat yang ditandai buruk karena gangguan terjadi di sini.
-- **Nama tidak teresolusi ke alamat**<br>Periksa DNS dan format nama: tanpa catatan A/AAAA, alamat tidak dapat diukur.
+- **Nama gagal diterjemahkan ke alamat**<br>Periksa DNS dan format nama: tanpa catatan A/AAAA, alamat tidak dapat diukur.
 - **DNS tidak merespons tepat waktu**<br>Coba lagi nanti atau ganti resolver: terlalu banyak nama paralel membebani DNS.
 - **Kunci atau klien melampaui batas permintaan**<br>Tunggu sesuai Retry-After dan kurangi frekuensi permintaan ke API.
 - **File atau sumber tidak dikenali**<br>Periksa formatnya: TXT, CSV, JSON, atau URI. Baris yang gagal terlihat di laporan impor.
@@ -713,8 +741,8 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - **Batas paralel tercapai**<br>Kurangi jumlah pemeriksaan bersamaan atau naikkan batas jika perangkat mampu.
 - **Kredensial belum diisi**<br>Atur akses untuk alamat ini: tanpa login dan kata sandi, proxy berautentikasi tidak dapat lolos.
 - **Penyimpanan rahasia terkunci**<br>Buka kunci penyimpanan lalu coba lagi: tanpa akses, kata sandi tidak dimasukkan dan alamat tidak bisa lolos.
-- **Belum ada snapshot yang diterbitkan**<br>Jalankan pemeriksaan dan terbitkan daftar; konsumen tidak berpindah hasil secara diam-diam.
-- **Pool kosong**<br>Kekurangan ditampilkan dengan jumlah dan alasan. Fallback langsung dilarang: isi ulang dari cadangan dan sumber.
+- **Belum ada snapshot yang diterbitkan**<br>Jalankan pemeriksaan dan terbitkan daftar; aplikasi klien tidak berganti hasil secara diam-diam.
+- **Pool kosong**<br>Kekurangan ditampilkan dengan jumlah dan alasan. Peralihan langsung dilarang: isi ulang dari cadangan dan sumber.
 - **Snapshot sudah kedaluwarsa**<br>Terbitkan snapshot baru: snapshot kedaluwarsa tidak boleh disajikan sebagai terbaru, tetapi baris terbarunya tetap ada.
 - **Jam mundur**<br>Pengukuran sebelumnya tidak berlaku setelah jam mundur. Perbaiki jam lalu ukur ulang.
 - **Waktu baris berada di masa depan**<br>Periksa jam perangkat lalu ukur ulang; waktu yang mencurigakan tidak pernah dianggap baru.
@@ -745,13 +773,13 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - **Pemeriksaan reputasi tidak memberi hasil**<br>DNSBL tidak tersedia atau mengalami kesalahan. Status tetap tidak diketahui dan alamat tidak ditandai buruk.
 - **Sumber menghasilkan kandidat melebihi batas**<br>Naikkan batas kandidat atau pilih sumber yang lebih kecil; sisanya tidak akan diperiksa.
 - **Sumber menjawab tanpa alamat**<br>Format respons berubah atau daftar telah ditarik. Perbarui adaptor sumber.
-- **Sumber bukan UTF-8**<br>Ubah pengkodean sumber atau gunakan adaptor teks yang mencari alamat dalam pengkodean apa pun.
+- **Sumber bukan UTF-8**<br>Ubah pengodean sumber atau gunakan adaptor teks yang mencari alamat dalam pengodean apa pun.
 - **Baris sumber melebihi batas**<br>Sumber mengembalikan baris yang sangat panjang. Batasi byte per baris atau gunakan sumber lain.
 - **Sumber mengarah ke alamat pribadi atau metadata**<br>Pengumpulan publik tidak mengakses alamat internal. Hapus sumber tersebut atau aktifkan mode tepercaya secara eksplisit.
 - **Sumber melebihi batas**<br>Naikkan batas byte sumber atau aktifkan pengambilan bertahap.
 - **Sumber tidak dapat diunduh**<br>Periksa jaringan dan URL sumber; data sumber terakhir yang berhasil tetap disimpan.
 - **Target tidak tersedia untuk semua alamat**<br>Ganti target atau coba lagi nanti. Ini bukan kesalahan alamat dan tidak menurunkan reputasinya.
-- **Koneksi ditolak**<br>Tidak ada layanan yang mendengarkan di port itu. Periksa port sumber atau coba lagi pada putaran berikutnya.
+- **Koneksi ditolak**<br>Tidak ada layanan yang aktif di port itu. Periksa port sumber atau coba lagi pada putaran berikutnya.
 - **Koneksi direset**<br>Alamat mereset koneksi tepat setelah diterima. Coba lagi nanti atau kecualikan.
 - **Tidak ada jawaban saat menghubungkan**<br>Naikkan batas waktu koneksi atau kurangi jumlah alamat sekaligus; port mungkin difilter.
 - **Target tidak merespons tepat waktu**<br>Naikkan batas waktu atau coba target lain: target saat ini mungkin lambat atau tidak dapat dijangkau.
@@ -1066,6 +1094,7 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 [Pilih apa yang melewati VPN](whole-computer.id.md)
 
 - Android memerlukan izin Anda untuk terhubung.
+- This way needs your yes, and there is none now. Choose below.
 - Android tidak menerima izin VPN dari Anda. Ketuk tombol lagi dan setujui di jendela Android.
 - Izin VPN belum diberikan.
 - Android mungkin menghentikan VPN untuk menghemat baterai.
@@ -1073,9 +1102,12 @@ Temukan kata-kata yang Anda lihat. Di dekatnya tertulis apa yang harus dilakukan
 - Batasan data latar belakang mungkin menghentikan VPN.
 - Sebagian notifikasi mati. Anda mungkin melewatkan perubahan status VPN.
 - Aplikasi ini tidak bisa dikecualikan dari VPN: ….
+- This app cannot be chosen: it is the VPN itself or a part of the system.
 - Pilihan aplikasi sudah kedaluwarsa. Tunnel dijeda. Putuskan koneksi lalu pilih lagi.
 - Periksa aplikasi, daftar server, dan izin. Lalu lintas berjalan seperti biasa.
 - Periksa izin dan server Anda.
+- Tor is switched off in the settings. Turn it on there.
+- First accept the terms of Cloudflare on the page WARP.
 - Periksa izin dan daftar server yang tersimpan.
 - Berjalan melalui VPN. Di mobil, aplikasi ini mungkin tidak bisa dimulai.
 

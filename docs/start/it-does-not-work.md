@@ -153,7 +153,7 @@ See [how to open it safely](../program/download-warnings.md#if-your-system-warns
 <a id="android-blocked"></a>
 
 <details markdown="1">
-<summary>The internet works, but this network blocks everything we tried.</summary>
+<summary>The internet works, but this network blocks everything we tried. Another network helps most.</summary>
 
 **Which network?**
 
@@ -167,7 +167,7 @@ See [how to open it safely](../program/download-warnings.md#if-your-system-warns
 <a id="android-offline"></a>
 
 <details markdown="1">
-<summary>The network is on, but the internet does not answer.</summary>
+<summary>The network is on, but the internet does not answer. Check the router or the balance, or take another network.</summary>
 
 There is no internet. Check Wi-Fi, mobile data or your balance and try again.<br>[Connected, but nothing opens](connected-but-nothing-opens.md)
 
@@ -176,7 +176,7 @@ There is no internet. Check Wi-Fi, mobile data or your balance and try again.<br
 <a id="android-country"></a>
 
 <details markdown="1">
-<summary>No server in this country answers now.</summary>
+<summary>No server in this country answers right now. Try later, or choose “Take the fastest country” under “Other ways”.</summary>
 
 Take the fastest country<br>[Choose a country](choose-country.md)
 
@@ -194,7 +194,7 @@ Open VPN settings<br>[How to turn off or remove any VPN](turn-off-vpn.md)
 <a id="android-permission"></a>
 
 <details markdown="1">
-<summary>Android needs your permission to connect.</summary>
+<summary>Android needs your permission for the VPN. Agree in its window.</summary>
 
 Android did not get your permission for the VPN. Tap the button again and agree in the window of Android.<br>[What permissions does Workbench VPN need on Android?](android-permissions.md)
 

@@ -136,6 +136,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 
 - Máy chủ trước không phản hồi hoặc không phù hợp. Kết nối vẫn giữ nguyên như cũ.
 - Không có máy chủ nào phản hồi. Hãy thử quốc gia khác hoặc đổi mạng.
+- Hiện không có máy chủ nào hoạt động ở quốc gia này. Hãy chọn quốc gia khác.
 - Máy chủ hiện không hoạt động. Hãy kiểm tra lại sau hoặc chọn máy chủ khác.
 - Máy chủ không phản hồi. Mạng này có thể đang chặn nó. Hãy chọn máy chủ khác.
 - Máy chủ từ chối kết nối. Có thể máy chủ đang tắt. Hãy chọn máy chủ khác.
@@ -225,9 +226,13 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 [Kết nối máy chủ riêng của bạn](i-have-a-key.vi.md)
 
 - Đây không giống liên kết hoặc proxy. Hãy sao chép lại từ ký tự đầu đến ký tự cuối.
+- Ô này đang trống. Hãy dán toàn bộ liên kết vào đây, từ ký tự đầu đến ký tự cuối.
 - Ứng dụng không hỗ trợ loại máy chủ này. Hãy xin loại khác từ nơi bạn nhận nó.
 - Đây là tệp OpenVPN. Hãy lưu văn bản này thành tệp đuôi .ovpn rồi chọn ở trang Internet, nút “Tôi có tệp .conf hoặc .ovpn”. Ở đó ứng dụng sẽ hỏi mật khẩu hoặc báo lỗi.
 - Quá nhiều khóa cùng lúc. Hãy thêm từng phần hoặc xóa bớt khóa không cần.
+- Khóa SSH này có mật khẩu riêng mà ứng dụng không nhập được. Hãy xin khóa không có mật khẩu.
+- Máy chủ của bạn đang được khóa bảo vệ nhưng hệ thống không cấp khóa mở. Hãy mở khóa kho mật khẩu của máy tính rồi thử lại. Không có gì bị xóa.
+- Hệ thống không còn chìa mở khóa các máy chủ của bạn. Hãy mở trang “Bảo vệ khóa bằng kho khóa hệ thống” để dùng bản sao máy chủ hoặc bắt đầu lại mà không cần chúng.
 - Không tải được gói đăng ký. Các khóa cũ vẫn được giữ. Hãy kiểm tra địa chỉ hoặc thử mạng khác.
 - Địa chỉ gói đăng ký phải bắt đầu bằng https://. Hãy kiểm tra rồi dán lại.
 - Trước tiên hãy thêm liên kết máy chủ, quét mã QR hoặc chọn cách không dùng máy chủ.
@@ -396,6 +401,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 
 [Sửa Internet sau khi dùng VPN](fix-internet.vi.md)
 
+- Cài đặt Internet từ lần kết nối trước chưa được khôi phục. Hãy khôi phục trước rồi kết nối lại.
 - Không thể hoàn tất kiểm tra hoặc thay đổi. Hãy kiểm tra lại để hoàn tác các bước đã xong.
 - Có cài đặt của tổ chức hoặc quy tắc DNS. Hãy hỏi quản trị viên. Chỉ cho phép kiểm tra.
 - Tính năng bảo vệ, kết nối hoặc khôi phục đang hoạt động. Hãy kiểm tra mục VPN, proxy và DNS trong ứng dụng. Chỉ cho phép kiểm tra.
@@ -425,6 +431,8 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 
 - Bộ định tuyến chưa xác nhận. Hãy thử lại trong mạng nhà bạn.
 - Một bản sao khác của ứng dụng đang giữ cài đặt. Hãy đóng nó rồi thử lại.
+- Cài đặt Internet cũ chưa được khôi phục. Hãy thử lại: hệ thống có thể hỏi mật khẩu.
+- Ứng dụng đang chạy từ terminal nên hãy gỡ ngay trong đó: proxy-workbench unblock undo --everything
 - Không thành công. Hãy thử lại.
 
 <a id="dns"></a>
@@ -443,6 +451,9 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 [Mở trang web bị chặn chỉ với một nút](connect.vi.md)
 
 - Tor không khởi động được. Hãy cài Tor Browser rồi thử lại.
+- Tor đang chạy ở đây hoặc trong bản sao khác của ứng dụng. Hãy tắt ở đó rồi thử lại.
+- Tor hiện chưa kết nối. Hãy bật lên và chờ tới khi kết nối xong.
+- Phần này của ứng dụng không có cho máy tính của bạn. Hãy chọn cách khác.
 - Các cầu nối này không hoạt động. Hãy lấy cầu nối mới và dán đầy đủ.
 - Trước tiên hãy chấp nhận điều khoản của dịch vụ.
 - Cloudflare từ chối cấp khóa. Hãy thử lại sau hoặc kết nối bằng khóa khác trước.
@@ -461,6 +472,8 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 [Thiết lập máy chủ riêng của bạn](own-server.vi.md)
 
 - Không thể thao tác với máy chủ. Hãy kiểm tra địa chỉ, người dùng, tệp khóa và dấu vân tay.
+- Máy chủ không phản hồi. Hãy kiểm tra địa chỉ và đảm bảo máy chủ đang bật trong bảng quản trị hosting.
+- Máy tính này thiếu chương trình ssh. Trên Windows, thêm “OpenSSH Client” ở mục Tính năng tùy chọn; trên Linux, cài openssh-client rồi thử lại.
 - Trang web ngụy trang này không phù hợp. Hãy chọn một trang lớn khác.
 - Người dùng này không thể thiết lập máy chủ mà không nhập mật khẩu. Hãy đăng nhập bằng root hoặc cho phép dùng sudo không cần mật khẩu.
 - Máy chủ chưa có Python 3. Hãy cài bằng “apt install python3” rồi thử lại.
@@ -544,6 +557,8 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 [Chia sẻ mạng Internet với người thân](help-relatives.vi.md)
 
 - Nhà mạng không cho người khác kết nối vào máy tính này. Hãy thử nhà mạng khác hoặc thiết lập máy chủ riêng.
+- Bộ định tuyến chưa mở đường vào máy tính này. Hãy bật UPnP trong cài đặt của nó hoặc thiết lập máy chủ riêng.
+- Máy chủ này chỉ chạy trên máy tính của bạn, như Tor hoặc đường hầm. Người khác không dùng được. Hãy chọn máy chủ khác.
 - Cổng trên máy tính này đang bị chiếm. Hãy đóng chương trình đang dùng cổng đó rồi thử lại.
 - Lời mời trước không còn hiệu lực. Hãy sao chép lại và gửi lời mời mới.
 - Bạn đã đồng ý với số người ít hơn. Để mời thêm, hãy dừng chia sẻ và xem lại thay đổi: những người đang kết nối sẽ bị ngắt trong giây lát.
@@ -637,6 +652,11 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Chọn mã quốc gia hợp lệ gồm hai chữ cái.
 - Không thể tải danh sách máy chủ mới đã ký. Kiểm tra kết nối rồi thử lại.
 - Một phần của ứng dụng không tải được hoặc không khởi động. Hãy kiểm tra internet rồi thử lại.
+- Một phần ứng dụng chưa tải xong. Dữ liệu đã tải vẫn được giữ lại: hãy thử lại để tải tiếp.
+- Một bản sao khác của ứng dụng đang sửa danh sách máy chủ. Hãy đóng nó hoặc chờ một lát rồi thử lại.
+- Đã có mục trùng tên này. Hãy chọn thư mục khác hoặc đổi tên khác.
+- Tệp này do phiên bản ứng dụng mới hơn tạo ra. Hãy cập nhật ứng dụng rồi thử lại.
+- Mục này không còn ở đây nữa: đã bị xóa hoặc chuyển đi trước đó.
 - Không thể tải ứng dụng từ nguồn nào. Hãy kết nối trước hoặc thử lại sau.
 - Tệp bị hỏng hoặc đã bị thay đổi khi truyền. Hãy xin gửi lại.
 - Hãy chọn một tệp trước.
@@ -687,6 +707,14 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Tiêu đề HTTP dịch vụ phải là JSON hợp lệ.
 - Nhập URL cho từng dịch vụ.
 - Không thể đọc nguồn. Kiểm tra địa chỉ danh sách và định dạng.
+- Chọn một nguồn trong danh mục hoặc nhập địa chỉ danh sách.
+- Danh sách không đúng định dạng đã chọn hoặc trang web đã đổi nó. Hãy kiểm tra định dạng nguồn hoặc chọn nguồn khác.
+- Địa chỉ nguồn này dẫn sang nơi khác. Hãy mở nó bằng trình duyệt rồi nhập địa chỉ cuối cùng của danh sách.
+- Nguồn này đã lỗi vài lần nên đang tạm nghỉ. Ứng dụng sẽ tự thử lại sau.
+- Trang web của nguồn này không cho phép chương trình đọc danh sách. Hãy chọn nguồn khác.
+- Nguồn không phản hồi kịp thời. Hãy thử lại sau hoặc chọn nguồn khác.
+- Trang web không cho địa chỉ này truy cập hoặc yêu cầu đăng nhập.
+- Danh sách quá dài cho cửa sổ này. Hãy lưu thành tệp ở trang Kết quả.
 - Clash chỉ hỗ trợ HTTP và SOCKS5, nhưng không tìm thấy proxy nào thuộc loại này. Hãy chọn giao thức HTTP hoặc SOCKS5 rồi tìm lại.
 
 <a id="checks"></a>
@@ -714,7 +742,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - **Chưa cung cấp thông tin đăng nhập**<br>Thiết lập quyền truy cập cho địa chỉ: thiếu tên đăng nhập và mật khẩu thì proxy có xác thực không thể qua.
 - **Kho bí mật đang bị khóa**<br>Mở khóa kho rồi thử lại: khi không có quyền truy cập, mật khẩu không được điền và địa chỉ không thể qua.
 - **Chưa có bản chụp nào được phát hành**<br>Chạy kiểm tra và phát hành một bộ dữ liệu; các bên dùng không tự động đổi đầu ra.
-- **Nhóm proxy đang trống**<br>Mức thiếu hụt được nêu rõ số lượng và lý do. Không được chuyển thẳng dự phòng: hãy bổ sung từ kho dự phòng và các nguồn.
+- **Nhóm proxy đang trống**<br>Mức thiếu hụt được nêu rõ số lượng và lý do. Không được kết nối trực tiếp dự phòng: hãy bổ sung từ kho dự phòng và các nguồn.
 - **Bản chụp đã cũ**<br>Phát hành bản chụp mới: không được dùng bản hết hạn như hiện hành, nhưng các dòng còn mới vẫn giữ nguyên.
 - **Đồng hồ đã bị lùi lại**<br>Phép đo trước đó không còn hiệu lực sau khi đồng hồ lùi. Hãy chỉnh đồng hồ rồi đo lại.
 - **Thời gian của dòng nằm ở tương lai**<br>Kiểm tra đồng hồ thiết bị rồi đo lại; thời gian đáng ngờ không bao giờ được tính là mới.
@@ -730,7 +758,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - **Tác vụ kết thúc với lỗi**<br>Mở nhật ký tác vụ và chạy lại; dữ liệu đã thu thập không bị mất.
 - **Kiểm tra JSON thất bại**<br>Kiểm tra định dạng JSON và quy tắc cho các trường bắt buộc.
 - **Chưa cấu hình vùng DNSBL**<br>Cấu hình vùng DNSBL trong hồ sơ hoặc tắt chế độ kiểm tra uy tín nghiêm ngặt.
-- **Danh sách xuất không có địa chỉ nào**<br>Kiểm tra các bộ đếm phễu lọc: giai đoạn làm rơi địa chỉ được nêu bên dưới.
+- **Danh sách xuất không có địa chỉ nào**<br>Kiểm tra các bộ đếm phễu lọc: giai đoạn có địa chỉ bị loại được nêu bên dưới.
 - **Các nguồn không trả về ứng viên nào**<br>Thêm hoặc bật một nguồn rồi thu thập lại; danh sách ứng viên vẫn trống cho đến khi đó.
 - **Yêu cầu bị từ chối do giới hạn tần suất**<br>Chờ đúng thời gian được nêu và giảm tần suất; nguồn và đích được tính riêng.
 - **Thiếu hồ sơ để tái lập phép đo**<br>Truyền cấu hình hồ sơ, nếu không sẽ không rõ đích, thời gian chờ và điều kiện kiểm tra.
@@ -740,9 +768,9 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - **Không có địa chỉ nào trong phạm vi kiểm tra**<br>Bỏ bộ lọc hoặc thêm địa chỉ ứng viên: hiện không có địa chỉ nào trong bộ sưu tập khớp.
 - **Địa chỉ nằm ngoài phạm vi kiểm tra**<br>Nới lỏng bộ lọc (quốc gia, giao thức, hosting) hoặc thêm địa chỉ vào bộ sưu tập phù hợp.
 - **Tất cả đều đạt kiểm tra nhưng không có gì được xuất**<br>Nới lỏng bộ lọc xuất dữ liệu (quốc gia, độ trễ, truy vấn, hosting) hoặc bỏ chặn cho lựa chọn này.
-- **Địa chỉ bị liệt kê trong DNSBL**<br>Đây là trạng thái của địa chỉ, không phải lỗi kiểm tra. Chờ được gỡ tên hoặc tắt chế độ nghiêm ngặt.
+- **Địa chỉ bị liệt kê trong DNSBL**<br>Đây là trạng thái của địa chỉ, không phải lỗi kiểm tra. Chờ được gỡ tên hoặc nới lỏng chế độ nghiêm ngặt.
 - **Chưa cố định phạm vi kiểm tra**<br>Cố định bộ sưu tập, hồ sơ và phiên bản: thiếu chúng thì không thể giải thích hoặc lặp lại kết quả.
-- **Bộ lọc uy tín không đưa ra kết luận**<br>DNSBL không khả dụng hoặc bị lỗi. Kết luận giữ nguyên unknown; địa chỉ không bị đánh dấu xấu.
+- **Bộ lọc uy tín không đưa ra kết luận**<br>DNSBL không khả dụng hoặc bị lỗi. Kết luận vẫn là không xác định; địa chỉ không bị đánh dấu xấu.
 - **Nguồn trả về nhiều ứng viên hơn mức cho phép**<br>Tăng giới hạn ứng viên hoặc chọn nguồn nhỏ hơn; phần dư sẽ không được kiểm tra.
 - **Nguồn phản hồi nhưng không có địa chỉ**<br>Định dạng phản hồi đã đổi hoặc danh sách bị gỡ. Hãy cập nhật bộ điều hợp nguồn.
 - **Nguồn không phải UTF-8**<br>Chuyển mã lại nguồn hoặc dùng bộ điều hợp văn bản tìm địa chỉ theo mọi bảng mã.
@@ -750,7 +778,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - **Nguồn trỏ tới địa chỉ riêng hoặc địa chỉ nội bộ**<br>Thu thập công khai không truy cập địa chỉ nội bộ. Gỡ nguồn này hoặc bật rõ chế độ tin cậy.
 - **Nguồn vượt quá giới hạn**<br>Tăng giới hạn byte của nguồn hoặc bật tải theo trang.
 - **Không thể tải xuống các nguồn**<br>Kiểm tra mạng và URL nguồn; dữ liệu tốt gần nhất của nguồn vẫn được giữ lại.
-- **Đích không khả dụng với mọi địa chỉ**<br>Đổi đích hoặc thử lại sau. Đây không phải lỗi của địa chỉ và không làm giảm uy tín của chúng.
+- **Đích không khả dụng với mọi địa chỉ**<br>Đây không phải lỗi của các địa chỉ và không làm giảm uy tín của chúng.
 - **Kết nối bị từ chối**<br>Không có dịch vụ nào lắng nghe trên cổng đó. Kiểm tra cổng nguồn hoặc để lại cho lượt sau.
 - **Kết nối bị đặt lại**<br>Địa chỉ ngắt kết nối ngay sau khi chấp nhận. Thử lại sau hoặc loại bỏ địa chỉ này.
 - **Không có phản hồi khi kết nối**<br>Tăng thời gian chờ kết nối hoặc giảm số địa chỉ mỗi lượt; cổng có thể đang bị lọc.
@@ -758,7 +786,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - **Thời gian đo nằm ở tương lai**<br>Kiểm tra đồng hồ thiết bị. Thời gian đáng ngờ không kéo dài thời hạn của dòng.
 - **Không rõ thời gian đo**<br>Dòng không có thời gian đo không chứng minh được gì. Hãy đo lại.
 - **Giả mạo trang web: hiển thị chứng chỉ giả**<br>Đừng dùng proxy này cho các trang quan trọng: nó thay thế chứng chỉ TLS. Với proxy cá nhân hoặc công ty, hãy kiểm tra xem có bộ lọc của công ty không.
-- **Chứng chỉ TLS không hợp lệ**<br>Đối chiếu tên máy chủ với chứng chỉ, kiểm tra đồng hồ thiết bị, hạn dùng và chuỗi tin cậy. Giữ nguyên bật kiểm tra TLS.
+- **Chứng chỉ TLS không hợp lệ**<br>Đối chiếu tên máy chủ với chứng chỉ, kiểm tra đồng hồ thiết bị, hạn dùng và chuỗi tin cậy. Hãy giữ bật kiểm tra TLS.
 - **Lỗi TLS**<br>Kiểm tra đồng hồ hệ thống và chuỗi chứng chỉ; có thể dùng CA riêng cho phạm vi tin cậy.
 - **Kết quả đã hết hạn**<br>Chạy kiểm tra lại hoặc tăng max-age trong phiên bản hồ sơ nếu phù hợp.
 - **Địa chỉ không chấp nhận kết nối**<br>Kiểm tra xem cổng có đang mở không và nhà mạng có chặn địa chỉ này không.
@@ -773,7 +801,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 
 - **Phiên hiện tại không còn hiệu lực.**<br>Tải lại trang này để kết nối lại.
 - **Một thao tác khác vẫn đang dùng dữ liệu này.**<br>Chờ thao tác đó hoàn tất. Làm mới danh sách trước khi thử lại.
-- **Lựa chọn đã thay đổi hoặc xác nhận đã hết hạn.**<br>Làm mới danh sách, chọn lại các mục và xem lại bản tính trước mới.
+- **Lựa chọn đã thay đổi hoặc xác nhận đã hết hạn.**<br>Làm mới danh sách, chọn lại các mục và xem lại bản xem trước mới.
 - **Không thể đọc hoặc lưu dữ liệu cục bộ.**<br>Không thể truy cập dữ liệu cục bộ. Kiểm tra quyền thư mục và dung lượng trống.
 - **Kho mật khẩu đã chọn hiện không khả dụng.**<br>Mở khóa kho mật khẩu đã chọn và xác nhận tài khoản gốc vẫn còn ở đó.
 - **Yêu cầu hoặc lựa chọn vượt quá giới hạn.**<br>Giảm số mục chọn hoặc dung lượng tệp và kiểm tra lại giới hạn yêu cầu.
@@ -1066,6 +1094,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 [Chọn những gì đi qua VPN](whole-computer.vi.md)
 
 - Android cần bạn cho phép kết nối.
+- This way needs your yes, and there is none now. Choose below.
 - Android chưa nhận được sự cho phép dùng VPN. Hãy chạm nút lần nữa và đồng ý trong cửa sổ Android.
 - Chưa được cấp quyền VPN.
 - Android có thể dừng VPN để tiết kiệm pin.
@@ -1073,9 +1102,12 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Giới hạn dữ liệu nền có thể dừng VPN.
 - Một số thông báo đang tắt. Bạn có thể bỏ lỡ khi trạng thái VPN thay đổi.
 - Không thể để ứng dụng này nằm ngoài VPN: ….
+- This app cannot be chosen: it is the VPN itself or a part of the system.
 - Danh sách ứng dụng đã cũ. Đường hầm đã tạm dừng. Hãy ngắt kết nối rồi chọn lại.
 - Kiểm tra ứng dụng, nhóm máy chủ và quyền. Lưu lượng vẫn hoạt động bình thường.
 - Kiểm tra quyền và máy chủ của bạn.
+- Tor is switched off in the settings. Turn it on there.
+- First accept the terms of Cloudflare on the page WARP.
 - Kiểm tra quyền và nhóm máy chủ đã lưu.
 - Đang đi qua VPN. Trên xe có thể không khởi động được.
 

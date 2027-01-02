@@ -678,7 +678,8 @@ process.stdout.write(JSON.stringify({items: liveFeed.items.length, html: contain
         self.assertEqual(answer['items'], 2)
         self.assertIn('http://11.0.0.1:8080', answer['html'])
         self.assertIn('data-code="UNREACHABLE"', answer['html'])
-        self.assertIn('measured', answer['html'])
+        self.assertIn('feed.code.ok', answer['html'])
+        self.assertIn('feed.code.unreachable', answer['html'])
         self.assertEqual(answer['cursor'], 'job:abc:3')
 
     def test_the_page_no_longer_scans_the_log_for_ok_or_pass(self):
@@ -691,7 +692,7 @@ process.stdout.write(JSON.stringify({items: liveFeed.items.length, html: contain
 process.stdout.write(JSON.stringify({known: codeLabel('OK'), unknown: codeLabel('E_SOMETHING_NEW')}));
 """, self.harness())
         answer = json.loads(out)
-        self.assertEqual(answer['known'], 'measured')
+        self.assertEqual(answer['known'], 'feed.code.ok')
         self.assertEqual(answer['unknown'], 'E_SOMETHING_NEW')
 
 
