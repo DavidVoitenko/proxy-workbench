@@ -184,8 +184,9 @@ class Operations:
     def compare_exchange(self, expected, replacement):
         KDE.validate(replacement)
         starting = replacement.get('ProxyType') == '1'
-        if starting and os.environ.get('PROXY_WORKBENCH_SYSTEM_PROXY') != '1':
+        if starting and os.environ.get('PROXY_WORKBENCH_SYSTEM_PROXY') == '0':
             return False
+        from . import system_proxy_runtime as runtime
         path, scope = _location()
         data, mode = _contents(path)
         fields = _edit(data)
@@ -215,9 +216,18 @@ class Operations:
                     _durable_file(stream.fileno())
                 if not unchanged():
                     return False
-                os.replace(saved, path)
+                armed = runtime.arm_linux_recovery() is not None if starting else False
+                replaced = False
+                try:
+                    os.replace(saved, path)
+                    replaced = True
+                finally:
+                    if starting and armed and not replaced:
+                        runtime.disarm_linux_recovery()
         _sync_directory(path.parent)
         current = self.read()
         if current.scope != scope or not KDE.same(current.fields, replacement):
             raise ProxyError('write_failed')
+        if not starting:
+            runtime.disarm_linux_recovery()
         return True

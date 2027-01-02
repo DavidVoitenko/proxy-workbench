@@ -2,7 +2,7 @@
 layout: guide
 lang: en
 title: "Free VPN for Linux without registration"
-description: "Start the AppImage without FUSE, install with pipx, show a Wayland tray icon and restore proxy settings on GNOME and KDE Plasma."
+description: "Install .deb/.rpm, build with PKGBUILD, start the AppImage without FUSE, use pipx and switch system proxy on GNOME, Mint (Cinnamon), MATE, Pantheon, Unity, Budgie and KDE Plasma."
 entrance: open
 order: 64
 ---
@@ -11,9 +11,17 @@ order: 64
 
 [Русский](free-vpn-linux.ru.md)
 
-You can run Proxy Workbench without an account or installation. On Ubuntu, Debian, Fedora, Arch Linux, Linux Mint and openSUSE, start with the AppImage. A browser is enough to open the interface.
+You can run Proxy Workbench without an account. On Ubuntu, Debian, Linux Mint, Kali, Zorin OS, Fedora and openSUSE, install the native `.deb` or `.rpm` package by double-clicking it, or run the portable AppImage. On Arch Linux, build the local `PKGBUILD`. A browser is enough to open the interface.
 
 <p class="actions"><a class="button" href="https://proxyworkbench.com/download.html">Download Proxy Workbench</a></p>
+
+## Install with a double-click (`.deb`, `.rpm`, Arch `PKGBUILD`)
+
+- **Ubuntu, Debian, Linux Mint, Kali, Zorin OS:** download `proxy-workbench_<version>_amd64.deb` (or `_arm64.deb` for `aarch64`), double-click it or run `sudo apt install ./proxy-workbench_<version>_amd64.deb`.
+- **Fedora, openSUSE:** download `proxy-workbench-<version>-1.x86_64.rpm` (or `.aarch64.rpm`), double-click it or run `sudo dnf install ./proxy-workbench-<version>-1.x86_64.rpm` (on openSUSE: `sudo zypper install ./proxy-workbench-<version>-1.x86_64.rpm`).
+- **Arch Linux:** build locally from `packaging/linux_packages/PKGBUILD` and `proxy-workbench.install` with `makepkg -si` (not published to AUR).
+
+Installed packages add a menu entry, an icon and `/usr/bin/proxy-workbench`, keep your data in your own home folder, upgrade cleanly over an older version and restore an active system proxy on removal.
 
 ## Start the AppImage without FUSE
 
@@ -32,19 +40,14 @@ Prefer an installation? Try the [one-command installer](connect.md#one-command).
 
 ## Connect and restore settings
 
-1. On **GNOME**, start the app as usual. Use a regular account with permission to change GNOME settings. The AppImage needs the `gsettings` and `gdbus` commands.
-2. On **KDE Plasma**, the system proxy starts off. To opt in, quit the app completely and start it with the command below. For pipx use `PROXY_WORKBENCH_SYSTEM_PROXY=1 proxy-workbench`.
-
-   ```sh
-   PROXY_WORKBENCH_SYSTEM_PROXY=1 APPIMAGE_EXTRACT_AND_RUN=1 ./Workbench.AppImage
-   ```
-
+1. On **GNOME, Cinnamon (Linux Mint), MATE, Pantheon, Unity, Budgie** and **KDE Plasma**, start the app as usual. Use a regular account with permission to change desktop settings. The AppImage uses `gsettings` and `gdbus` on GNOME-family desktops and updates `~/.config/kioslaverc` atomically on KDE Plasma. No environment variable is needed. Set `PROXY_WORKBENCH_SYSTEM_PROXY=0` to keep the system proxy off.
+2. On **XFCE** (including the default Kali desktop) and **LXQt**, there is no common desktop proxy setting for browsers. Instead of silently leaving sites direct, choose **Whole computer** or open a **Browser window through VPN**. On Kali with GNOME or KDE Plasma, system proxy switching works automatically.
 3. Open **Internet** and press **Connect**. Read the warning. To use only your own servers, choose **Only without other people’s servers**. Operators of free servers can see destinations and unencrypted data. [Read about the risks](is-it-safe.md).
-4. **Disconnect** restores the previous settings. On KDE, omit `PROXY_WORKBENCH_SYSTEM_PROXY=1` the next time you start the app to leave this option off.
+4. **Disconnect** restores the previous settings.
 
 The system proxy affects only apps that follow the desktop HTTP and HTTPS settings. Site exceptions stay in place. Other apps and DNS requests can still go directly. KDE needs the usual `~/.config` folder without a configured proxy or administrator policy. Restart any app that still uses the old address.
 
-After a crash a separate process tries to restore your settings. If a warning remains, open the same copy under the same account. For a connection made through **Gateway**, select **Check recovery** if shown, then **Restore previous settings**. The app preserves manual edits. Check them in the desktop network settings.
+While the proxy is active, the app keeps a one-time autostart entry (`~/.config/autostart/proxy-workbench-restore-proxy.desktop`) for your account. After a crash, a power cut or a shutdown, it restores your previous values and removes itself. If another program now owns the proxy, it leaves those settings untouched. If a warning remains, open the same copy under the same account. For a connection made through **Gateway**, select **Check recovery** if shown, then **Restore previous settings**. The app preserves manual edits. Check them in the desktop network settings.
 
 ## Entire computer and sleep
 
@@ -63,7 +66,7 @@ If you want the icon, install with `pipx install --system-site-packages 'proxy-w
 ## Update or uninstall
 
 - Before updating, disconnect and quit the app. Back up the AppImage and its `.profile` folder together. To update in a separate folder, use the [commands that check both copies](../program/portable.md#manage-a-linux-appimage-without-a-python-installation). For a standard pipx installation, run `pipx upgrade proxy-workbench`.
-- Before uninstalling, [restore your computer settings](remove-the-app.md). Then delete the AppImage or run `pipx uninstall proxy-workbench`. If you used the one-command installer, run `curl -fsSL https://proxyworkbench.com/install.sh | sh -s -- --uninstall`. You can keep the data separately.
+- Before uninstalling, [restore your computer settings](remove-the-app.md). Removing a `.deb`, `.rpm` or Arch package also tries to restore any active system proxy left by the program. Then delete the AppImage or run `pipx uninstall proxy-workbench`. If you used the one-command installer, run `curl -fsSL https://proxyworkbench.com/install.sh | sh -s -- --uninstall`. You can keep the data separately.
 
 ## If it did not work
 

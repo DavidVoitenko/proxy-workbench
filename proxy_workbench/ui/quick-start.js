@@ -240,7 +240,7 @@
   }
 
   function update() {
-    $('quick-run').disabled = $('quick-customize').disabled = !initialized || submitting || state.running;
+    $('quick-run').disabled = $('quick-customize').disabled = !settings || submitting || Boolean(state.running);
     const hideStop = !job || state.job?.id !== job.id || !state.running;
     if (hideStop && document.activeElement === $('quick-stop')) status.focus();
     $('quick-stop').hidden = hideStop;
@@ -283,7 +283,7 @@
   country.addEventListener('input', syncNextAction);
   form.addEventListener('submit', async event => {
     event.preventDefault();
-    if (submitting || state.running || !form.reportValidity()) return;
+    if (!settings || submitting || state.running || !form.reportValidity()) return;
     submitting = true;
     resetOutput();
     job = null;
@@ -298,7 +298,7 @@
       const submitted = await api('/api/start', {action:'run', settings:profile, quick_start:true,
         quick_all_sources:$('quick-all').checked});
       job = {id:submitted.id, want:profile.want, telegram:profile.protocol === 'socks5', need, wanted};
-      if (preference === null) changeMode(mode.getAttribute('aria-pressed') === 'true');
+      if (initialized && preference === null) changeMode(mode.getAttribute('aria-pressed') === 'true');
       await poll();
     } catch (error) {
       status.textContent = error.message || t('error.app');
@@ -333,7 +333,17 @@
     } else downloadFile('clash.yaml', $('quick-connect'));
   });
   document.addEventListener('pwb:language', translate);
+  document.addEventListener('pwb:settings', () => { update(); initialize(); });
+  document.addEventListener('pwb:collection', () => { update(); initialize(); });
   document.addEventListener('pwb:state', () => { initialize(); update(); });
+  if (!settings && typeof setTimeout === 'function') {
+    let attempts = 0;
+    const waitForSettings = () => {
+      if (settings) { update(); initialize(); return; }
+      if (++attempts < 300) setTimeout(waitForSettings, 40);
+    };
+    setTimeout(waitForSettings, 40);
+  }
   translate();
   initialize();
 })();

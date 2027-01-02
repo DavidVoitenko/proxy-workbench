@@ -35,18 +35,23 @@ class Plasma(unittest.TestCase):
         self.switch.run(PORT, stop=Stop(), probe=lambda p: HEALTHY, confirmed=True, **kw)
 
     def test_default_and_explicit_disable_leave_kde_alone(self):
-        for value in (None, '0', 'true'):
-            with self.subTest(value=value), patch.dict(os.environ):
-                os.environ.pop('PROXY_WORKBENCH_SYSTEM_PROXY')
-                if value:
-                    os.environ['PROXY_WORKBENCH_SYSTEM_PROXY'] = value
-                self.assertIsNone(runtime.configured(None))
-                self.assertFalse(runtime.native()[1].write_supported)
-                self.assertFalse(self.path.exists())
+        # KDE is enabled by default without PROXY_WORKBENCH_SYSTEM_PROXY.
+        with patch.dict(os.environ):
+            os.environ.pop('PROXY_WORKBENCH_SYSTEM_PROXY', None)
+            manager = runtime.configured(None)
+            self.assertIsNotNone(manager)
+            self.addCleanup(manager.close)
+            self.assertTrue(manager.status()['available'])
+            self.assertEqual(runtime.native()[0].name, 'kde')
+            self.assertTrue(runtime.native()[1].write_supported)
+            self.assertFalse(self.path.exists())
+        # Explicit disable turns KDE off.
+        with patch.dict(os.environ, PROXY_WORKBENCH_SYSTEM_PROXY='0'):
+            self.assertIsNone(runtime.configured(None))
+            self.assertFalse(self.ops.compare_exchange(self.ops.read(), self.switch.adapter.target(PORT)))
+            self.assertFalse(self.path.exists())
         self.assertEqual(self.switch.adapter.name, 'kde')
         self.assertTrue(self.ops.write_supported)
-        with patch.dict(os.environ, PROXY_WORKBENCH_SYSTEM_PROXY='0'):
-            self.assertFalse(self.ops.compare_exchange(self.ops.read(), self.switch.adapter.target(PORT)))
         with patch.object(os, 'geteuid', return_value=0):
             self.assertFalse(self.ops.write_supported)
         with self.assertRaisesRegex(sp.ProxyError, 'switch_requires_consent'):

@@ -806,6 +806,30 @@
   "guide_ok": true
  },
  {
+  "id": "install-linux-packages",
+  "group": "Установка, перенос и удаление",
+  "level": "simple",
+  "ru": "Установить пакет .deb, .rpm или собрать PKGBUILD на Linux",
+  "en": "Install a .deb, .rpm package or build PKGBUILD on Linux",
+  "what_ru": "Ставит Proxy Workbench двойным щелчком с пунктом меню и значком, обновляет поверх старой версии и возвращает системный прокси при удалении.",
+  "what_en": "Installs Proxy Workbench by double-click with a menu entry and icon, upgrades over an older version and restores the system proxy on removal.",
+  "where": "packaging/linux_packages/build.py (.deb/.rpm) и packaging/linux_packages/PKGBUILD (Arch Linux)",
+  "guide": "docs/start/free-vpn-linux.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "linux-desktop-proxy-auto",
+  "group": "Установка, перенос и удаление",
+  "level": "simple",
+  "ru": "Автоматический системный прокси на Mint, KDE и других рабочих столах Linux",
+  "en": "One-click system proxy on Mint, KDE and other Linux desktops",
+  "what_ru": "Включает системный прокси в GNOME, Cinnamon, MATE, Pantheon, Unity, Budgie и KDE Plasma (в том числе на Kali с GNOME/KDE) без переменных окружения; на XFCE (Kali по умолчанию) и LXQt предлагает «Весь компьютер» или окно браузера через VPN. Возвращает настройки после отключения света одноразовой записью автозапуска.",
+  "what_en": "Enables system proxy switching on GNOME, Cinnamon, MATE, Pantheon, Unity, Budgie and KDE Plasma (including Kali on GNOME/KDE) without environment variables; on XFCE (default Kali) and LXQt offers Whole computer or a browser window through the VPN. Restores previous values after a power cut via a one-time autostart entry.",
+  "where": "Интернет → Подключить (PROXY_WORKBENCH_SYSTEM_PROXY=0 отключает)",
+  "guide": "docs/start/free-vpn-linux.ru.md",
+  "guide_ok": true
+ },
+ {
   "id": "install-android-apk",
   "group": "Установка, перенос и удаление",
   "level": "simple",

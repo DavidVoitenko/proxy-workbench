@@ -25,7 +25,10 @@ COPY proxy_workbench/ ./proxy_workbench/
 COPY examples/gallery/*.json ./proxy_workbench/gallery/
 COPY proxytool.py examples/service.example.json ./
 COPY LICENSE THIRD_PARTY_NOTICES.md ./
-RUN groupadd --gid 10001 workbench \
+RUN PYTHONHASHSEED=1 python -m compileall -q --invalidation-mode=checked-hash \
+        /app/proxy_workbench /app/proxytool.py \
+        "$(python -c 'import sysconfig; print(sysconfig.get_path("purelib"))')" \
+    && groupadd --gid 10001 workbench \
     && useradd --create-home --uid 10001 --gid 10001 --shell /usr/sbin/nologin workbench \
     && install -d -m 0700 -o workbench -g workbench /app/data \
     && install -d -m 0700 -o root -g root /app/gateway

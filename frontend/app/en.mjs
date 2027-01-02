@@ -9756,6 +9756,8 @@ export default {
     'workspace.unblock.err.tor': "Tor did not start. Install Tor Browser and try again.",
     'workspace.unblock.err.bridges': "These bridges do not work. Get new ones and paste them in full.",
     'workspace.unblock.err.system': "The computer settings did not change. Set the address yourself or try again.",
+    'workspace.unblock.err.desktopNoProxy': "This desktop has no common proxy setting for browsers. Turn on Whole computer or open a browser window through the VPN.",
+    'workspace.unblock.home.openBrowserVpn': "Browser window through VPN",
     'workspace.unblock.err.port': "The port on this computer is taken. Close the program that uses it and try again.",
     'workspace.unblock.err.storage': "Could not save. Check free space and access to the app folder.",
     'workspace.unblock.err.offline': "There is no internet. Check Wi-Fi or the cable and try again.",

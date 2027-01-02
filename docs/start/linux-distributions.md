@@ -2,22 +2,31 @@
 layout: guide
 lang: en
 title: "Linux distributions"
-description: "What the first run from source needs on each Linux distribution, with a worked Debian example."
+description: "What the first run from source needs on each Linux distribution, plus native .deb/.rpm packages and Arch PKGBUILD."
 entrance: expert
 order: 70
 ---
 
 # Linux distributions
 
-What the first run from source needs on each distribution, from trying it there. One section per distribution; add yours below the table. The ready AppImage needs none of this: see the download section on the [site](https://proxyworkbench.com/).
+What the first run from source needs on each distribution. Ready `.deb`, `.rpm`, Arch `PKGBUILD` and AppImage files need none of this: see the download section on the [site](https://proxyworkbench.com/) and [free-vpn-linux](free-vpn-linux.md).
 
-| Distribution | Tested on | Install first | First run |
-|---|---|---|---|
-| Debian | 13 (trixie), x86_64, Python 3.13 | `sudo apt install git python3 python3-venv` | `./run.sh --version` prints `Proxy Workbench 4.7.0` |
+`./run.sh` reads `/etc/os-release` safely (without executing it) and prints the one right command for your system if Python 3.11+ or `venv` is missing. If this run itself created a partial `.venv` and then failed, `./run.sh` removes only that new `.venv`; a `.venv` that already existed is never deleted.
 
-## Debian
+| Distribution | Install first | Ready package |
+|---|---|---|
+| Debian | `sudo apt install git python3 python3-venv` | `.deb` (`amd64` / `arm64`) or AppImage |
+| Ubuntu | `sudo apt install git python3 python3-venv` | `.deb` (`amd64` / `arm64`) or AppImage |
+| Linux Mint | `sudo apt install git python3 python3-venv` | `.deb` (`amd64` / `arm64`) or AppImage |
+| Kali | `sudo apt install git python3 python3-venv` | `.deb` (`amd64` / `arm64`) or AppImage |
+| Zorin OS | `sudo apt install git python3 python3-venv` | `.deb` (`amd64` / `arm64`) or AppImage |
+| Fedora | `sudo dnf install git python3 python3-pip` | `.rpm` (`x86_64` / `aarch64`) or AppImage |
+| openSUSE | `sudo zypper install git python3 python3-pip` | `.rpm` (`x86_64` / `aarch64`) or AppImage |
+| Arch Linux | `sudo pacman -S git python` | Local `packaging/linux_packages/PKGBUILD` or AppImage |
 
-Debian keeps the part of Python that creates a virtual environment (`ensurepip`) in a separate package, so `python3` alone is not enough:
+## Debian, Ubuntu, Linux Mint, Kali and Zorin OS
+
+These distributions keep `ensurepip` in a separate `python3-venv` package, so `python3` alone is not enough:
 
 ```bash
 sudo apt install git python3 python3-venv
@@ -26,8 +35,14 @@ cd proxy-workbench
 ./run.sh --version
 ```
 
-Without `python3-venv`, Python says that `ensurepip is not available` and names the package, and `./run.sh` stops with `Could not create .venv.` The failed attempt leaves a `.venv` folder without pip. After installing the package, delete that folder (`rm -r .venv`) and run `./run.sh` again.
+On a failed first attempt without `python3-venv`, `./run.sh` removes the partial `.venv` it created and prints `sudo apt install python3 python3-venv`.
 
-After that, `./run.sh --version` creates `.venv`, installs the requirements and prints `Proxy Workbench 4.7.0`. Run `./run.sh` without `--version` to start the program: its window opens in your browser.
+## Fedora, openSUSE and Arch Linux
+
+- **Fedora:** `sudo dnf install git python3 python3-pip`
+- **openSUSE:** `sudo zypper install git python3 python3-pip`
+- **Arch Linux:** `sudo pacman -S git python`
+
+After installing the prerequisites, run `./run.sh --version` to verify and `./run.sh` to open the interface in your browser.
 
 `python3-tk` is optional. Only the small window that asks which browser to start in `./run.sh launch-local --choose-browser` uses it. Without it, that command says `Cannot open the dialog. Use --browser and --port.`

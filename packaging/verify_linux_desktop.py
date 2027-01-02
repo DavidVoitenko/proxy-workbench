@@ -97,10 +97,23 @@ def main():
     original = b'[Proxy Settings]\nProxyType=0\nNoProxyFor=internal.invalid\n'
     with KDE_FILE.open('xb') as stream:
         stream.write(original)
-    for desktop, backend in (('KDE', 'file'), ('GNOME', 'bindings'), ('GNOME', 'commands')):
-        os.environ.update(XDG_CURRENT_DESKTOP=desktop, PROXY_WORKBENCH_SYSTEM_PROXY='1')
+    for desktop, backend in (
+        ('KDE', 'file'),
+        ('GNOME', 'bindings'),
+        ('GNOME', 'commands'),
+        ('X-Cinnamon', 'bindings'),
+        ('MATE', 'bindings'),
+        ('Pantheon', 'bindings'),
+        ('Unity', 'bindings'),
+        ('Budgie', 'bindings'),
+    ):
+        os.environ.update(XDG_CURRENT_DESKTOP=desktop)
+        os.environ.pop('PROXY_WORKBENCH_SYSTEM_PROXY', None)
         if desktop == 'KDE':
             os.environ.update(KDE_FULL_SESSION='true', KDE_SESSION_VERSION='5')
+        else:
+            os.environ.pop('KDE_FULL_SESSION', None)
+            os.environ.pop('KDE_SESSION_VERSION', None)
         check_route(False)
         for action in ('stop', 'crash'):
             done = subprocess.run([sys.executable, __file__, backend, action], timeout=90)
@@ -112,10 +125,32 @@ def main():
                     raise RuntimeError('Watcher did not finish restoration')
                 time.sleep(.1)
             check_route(False)
+            entry = runtime.linux_recovery_entry_path(create=False)
+            if entry is not None and entry.exists():
+                raise RuntimeError(f'{desktop} {backend} left one-time recovery autostart entry after {action}')
             if KDE_FILE.read_bytes() != original:
                 raise RuntimeError('KDE original settings changed')
             print(desktop, backend, action, 'verified', flush=True)
-        if backend != 'commands':
+        # Simulated power cut without watcher: one-time autostart entry restores settings and removes itself.
+        switch = sp.Switch(runtime.default_dir(), *runtime.native())
+        with switch._guard():
+            initial = switch.operations.read()
+            record = switch._record(initial, PORT, watch=hashlib.sha256(b'power').hexdigest())
+            switch._save(record)
+            if not switch.operations.compare_exchange(initial, switch.adapter.target(PORT)):
+                raise RuntimeError(f'{desktop} {backend} failed to activate for power-cut check')
+        check_route(True)
+        entry = runtime.linux_recovery_entry_path(create=False)
+        if entry is None or not entry.is_file():
+            raise RuntimeError(f'{desktop} {backend} did not create one-time recovery autostart entry')
+        if runtime.restore_after_power_loss(runtime.default_dir()) != 0:
+            raise RuntimeError(f'{desktop} {backend} failed power-cut recovery')
+        check_route(False)
+        if (runtime.default_dir() / 'system-proxy-recovery.json').exists():
+            raise RuntimeError(f'{desktop} {backend} left recovery journal after power-cut recovery')
+        if entry.exists():
+            raise RuntimeError(f'{desktop} {backend} left one-time recovery autostart entry after power-cut recovery')
+        if backend != 'commands' and desktop in ('KDE', 'GNOME'):
             image_recovery()
             if KDE_FILE.read_bytes() != original:
                 raise RuntimeError('AppImage changed the original settings')

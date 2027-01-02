@@ -1,0 +1,56 @@
+_pwb_refresh_menus() {
+  if command -v update-desktop-database >/dev/null 2>&1; then
+    update-desktop-database -q /usr/share/applications || true
+  fi
+  if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor || true
+  fi
+}
+
+_pwb_restore_proxies() {
+  [ -x /usr/bin/proxy-workbench ] || return 0
+  [ -r /etc/passwd ] || return 0
+  while IFS=: read -r pwb_user _ pwb_uid _ _ pwb_home _; do
+    case "$pwb_uid" in
+      ""|*[!0-9]*) continue ;;
+    esac
+    if [ "$pwb_uid" -lt 1000 ] || [ "$pwb_uid" -ge 65534 ]; then
+      continue
+    fi
+    [ -n "$pwb_home" ] && [ -d "$pwb_home" ] && [ ! -L "$pwb_home" ] || continue
+    journal="$pwb_home/.proxy-workbench/system-proxy/system-proxy-recovery.json"
+    entry="$pwb_home/.config/autostart/proxy-workbench-restore-proxy.desktop"
+    if [ ! -e "$journal" ] && [ ! -e "$entry" ]; then
+      continue
+    fi
+    runtime="/run/user/$pwb_uid"
+    bus="unix:path=$runtime/bus"
+    if [ -S "$runtime/bus" ]; then
+      if command -v runuser >/dev/null 2>&1; then
+        runuser -u "$pwb_user" -- env HOME="$pwb_home" XDG_RUNTIME_DIR="$runtime" DBUS_SESSION_BUS_ADDRESS="$bus" /usr/bin/proxy-workbench --restore-system-proxy >/dev/null 2>&1 || true
+      elif command -v su >/dev/null 2>&1; then
+        su -s /bin/sh - "$pwb_user" -c "XDG_RUNTIME_DIR=/run/user/$pwb_uid DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$pwb_uid/bus exec /usr/bin/proxy-workbench --restore-system-proxy" >/dev/null 2>&1 || true
+      fi
+    elif command -v runuser >/dev/null 2>&1; then
+      runuser -u "$pwb_user" -- env HOME="$pwb_home" /usr/bin/proxy-workbench --restore-system-proxy >/dev/null 2>&1 || true
+    elif command -v su >/dev/null 2>&1; then
+      su -s /bin/sh - "$pwb_user" -c 'exec /usr/bin/proxy-workbench --restore-system-proxy' >/dev/null 2>&1 || true
+    fi
+  done < /etc/passwd
+}
+
+post_install() {
+  _pwb_refresh_menus
+}
+
+post_upgrade() {
+  _pwb_refresh_menus
+}
+
+pre_remove() {
+  _pwb_restore_proxies
+}
+
+post_remove() {
+  _pwb_refresh_menus
+}

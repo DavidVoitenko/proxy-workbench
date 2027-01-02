@@ -90,7 +90,7 @@ def appdir(path, *, publishers=None):
     path.mkdir(mode=0o700)
     payload = path / 'usr/share/proxy-workbench'
     payload.parent.mkdir(parents=True)
-    receipt = source.build(payload, publishers=publishers)
+    receipt = source.build(payload, publishers=publishers, compile_pyc=True)
     _metadata(path, payload, APP_RUN)
     return dict(receipt, format='AppDir', python_bundled=False)
 

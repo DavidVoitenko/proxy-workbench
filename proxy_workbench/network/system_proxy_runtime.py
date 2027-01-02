@@ -1,15 +1,54 @@
 """One opt-in desktop session per user. No system access on page load."""
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
+import re
 import secrets
+import stat
 import sys
+import tempfile
 import threading
 import time
 import weakref
 
+from proxy_workbench.base.file_vault import _durable_file, _sync_directory
+from proxy_workbench.base.maintenance import exclusive_lock
 from . import system_proxy as sp
+
+
+NO_SYSTEM_PROXY_DESKTOPS = frozenset({'xfce', 'lxqt'})
+LINUX_RECOVERY_DESKTOP = 'proxy-workbench-restore-proxy.desktop'
+LINUX_RECOVERY_MARKER = 'X-Proxy-Workbench-Recovery=true'
+
+
+def linux_desktop(environ=None):
+    """Classify XDG_CURRENT_DESKTOP into 'gnome', 'kde', 'xfce', 'lxqt' or ''."""
+    from .system_proxy_gnome import GNOME_DESKTOPS
+    env = os.environ if environ is None else environ
+    tokens = {part.strip().casefold() for part in env.get('XDG_CURRENT_DESKTOP', '').split(':') if part.strip()}
+    if tokens & GNOME_DESKTOPS:
+        return 'gnome'
+    if 'kde' in tokens:
+        return 'kde'
+    if 'xfce' in tokens:
+        return 'xfce'
+    if 'lxqt' in tokens:
+        return 'lxqt'
+    return ''
+
+
+def desktop_proxy_info(environ=None):
+    """Describe whether this desktop has a common proxy setting for browsers."""
+    if not sys.platform.startswith('linux'):
+        return dict(supported=True, desktop='', reason='')
+    desktop = linux_desktop(environ)
+    if desktop in ('gnome', 'kde'):
+        return dict(supported=True, desktop=desktop, reason='')
+    if desktop in NO_SYSTEM_PROXY_DESKTOPS:
+        return dict(supported=False, desktop=desktop, reason='desktop_no_system_proxy')
+    return dict(supported=False, desktop=desktop, reason='system_proxy_unsupported')
 
 
 def select(app, *, allow_public=False):
@@ -31,10 +70,7 @@ def native():
         from .system_proxy_windows import Operations
         return sp.Windows, Operations()
     if sys.platform.startswith('linux'):
-        desktops = os.environ.get('XDG_CURRENT_DESKTOP', '').split(':')
-        if ('KDE' in desktops and 'GNOME' not in desktops
-                and (os.environ.get('PROXY_WORKBENCH_SYSTEM_PROXY') == '1'
-                     or (default_dir() / 'system-proxy-recovery.json').exists())):
+        if linux_desktop() == 'kde':
             from .system_proxy_kde import KDE, Operations
             return KDE, Operations()
         from .system_proxy_gnome import DesktopGNOME, desktop_operations
@@ -44,7 +80,7 @@ def native():
 
 def configured(app):
     default = '1' if sys.platform in ('darwin', 'win32') else '0'
-    if sys.platform == 'linux' and 'GNOME' in os.environ.get('XDG_CURRENT_DESKTOP', '').split(':'):
+    if sys.platform.startswith('linux') and linux_desktop() in ('gnome', 'kde'):
         default = '1'
     enabled = os.environ.get('PROXY_WORKBENCH_SYSTEM_PROXY', default) == '1'
     directory = default_dir()
@@ -129,6 +165,9 @@ class Manager:
                             code='session_busy', available=False, holder=holder.owner if holder else 'other')
             elif self.switch.journal.exists():
                 state, available = 'recovery', self.supported
+            if not self.supported and state == 'off' and not code and sys.platform.startswith('linux'):
+                if linux_desktop() in NO_SYSTEM_PROXY_DESKTOPS:
+                    code = 'desktop_no_system_proxy'
             return dict(state=state, port=self._choice.port if self._choice else None,
                         personal_only=self.personal_only, personal=bool(self._choice and self._choice.personal),
                         code=code, available=available)
@@ -235,6 +274,8 @@ class Manager:
             self.switch.release(confirmed=confirmed, reviewed=plan)
         except RuntimeError:
             raise sp.ProxyError('session_busy') from None
+        if sys.platform.startswith('linux'):
+            disarm_linux_recovery()
         with self._lock:
             if self._thread is None:
                 self._state, self._code = 'off', ''
@@ -271,12 +312,19 @@ class Manager:
                 self.switch.release(confirmed=True, reviewed=reviewed)
             elif choice is None:
                 self.switch.recover(confirmed=True, reviewed=reviewed)
+                if sys.platform.startswith('linux') and not self.switch.journal.exists():
+                    disarm_linux_recovery()
             elif not self._stop.is_set():
                 self.switch.run(choice.port, probe=choice.probe, confirmed=True,
                                 stop=self._stop, allow_public=not choice.personal, on_active=self._active,
                                 watch=self._watch)
+                if sys.platform.startswith('linux') and not self.switch.journal.exists():
+                    disarm_linux_recovery()
         except Exception as exc:
             code = _code(exc)
+            if (sys.platform.startswith('linux') and not isinstance(exc, RuntimeError)
+                    and not self.switch.journal.exists()):
+                disarm_linux_recovery()
             if code == 'write_failed' and getattr(self.switch.operations, 'denied', False) is True:
                 # The user closed the system password window or cannot open one.
                 code = 'authorization_denied'
@@ -338,3 +386,302 @@ class Manager:
             if choice.personal == public:
                 raise sp.ProxyError('stale_review')
             return self._launch(choice)
+
+
+_TERMINAL_RECOVERY_ERRORS = frozenset({
+    'settings_changed', 'scope_changed', 'unsupported_settings',
+    'pac_in_use', 'invalid_recovery_journal',
+})
+
+
+def _linux_login_home():
+    if not sys.platform.startswith('linux'):
+        return None
+    try:
+        uid = os.getuid()
+        geteuid = getattr(os, 'geteuid', lambda: uid)
+        if not uid or uid != geteuid():
+            return None
+        getgid = getattr(os, 'getgid', None)
+        getegid = getattr(os, 'getegid', None)
+        if getgid is not None and getegid is not None and getgid() != getegid():
+            return None
+        import pwd
+        from proxy_workbench.desktop.updates import portable_profile
+        home = Path(pwd.getpwuid(uid).pw_dir)
+        if not home.is_absolute():
+            return None
+        login = portable_profile.login or os.environ
+        config_home = login.get('XDG_CONFIG_HOME')
+        if config_home not in (None, '', str(home / '.config')):
+            return None
+        info = home.lstat()
+        if not stat.S_ISDIR(info.st_mode) or info.st_uid != uid:
+            return None
+        return home
+    except (ImportError, KeyError, OSError, AttributeError, ValueError):
+        return None
+
+
+def linux_recovery_entry_path(*, create=False):
+    """Return the per-user one-time autostart .desktop path, or None if unsafe/unavailable."""
+    home = _linux_login_home()
+    if home is None:
+        return None
+    uid = os.getuid()
+    config = home / '.config'
+    autostart = config / 'autostart'
+    for folder in (config, autostart):
+        if folder.is_symlink():
+            return None
+        if not folder.exists():
+            if not create:
+                return None
+            try:
+                folder.mkdir(mode=0o700)
+            except FileExistsError:
+                pass
+            except OSError:
+                return None
+        try:
+            info = folder.lstat()
+        except OSError:
+            return None
+        if not stat.S_ISDIR(info.st_mode) or info.st_uid != uid or info.st_mode & 0o022:
+            return None
+    return autostart / LINUX_RECOVERY_DESKTOP
+
+
+def _desktop_quote(arg):
+    if any(ch in arg for ch in '\r\n\0'):
+        raise ValueError('invalid recovery command character')
+    escaped = re.sub(r'(["`\$\\])', r'\\\1', arg)
+    return '"' + escaped.replace('\\', '\\\\').replace('%', '%%') + '"'
+
+
+_REAL_EXECUTABLE = sys.executable
+
+
+def _linux_recovery_command():
+    executable = getattr(sys, 'executable', _REAL_EXECUTABLE)
+    if getattr(sys, 'frozen', False):
+        image = os.environ.get('APPIMAGE')
+        if image:
+            image_path = Path(image)
+            if image_path.is_absolute() and not image_path.is_symlink() and image_path.is_file():
+                return ('env', 'APPIMAGE_EXTRACT_AND_RUN=1', str(image_path), '--restore-system-proxy')
+        appdir_raw = os.environ.get('APPDIR')
+        if appdir_raw:
+            appdir = Path(appdir_raw)
+            if ((appdir / 'usr/share/proxy-workbench/installed-package').is_file()
+                    and Path('/usr/bin/proxy-workbench').is_file()):
+                return ('/usr/bin/proxy-workbench', '--restore-system-proxy')
+            if (appdir / 'AppRun').is_file():
+                return (str(appdir / 'AppRun'), '--restore-system-proxy')
+        return (executable, '--restore-system-proxy')
+    return (executable, '-m', 'proxy_workbench.network.system_proxy_runtime', '--restore-after-power-loss')
+
+
+def _is_recovery_entry(path):
+    try:
+        info = path.lstat()
+        if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
+                or info.st_uid != os.getuid() or info.st_size > 4096):
+            return False
+        flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
+        with os.fdopen(os.open(path, flags), 'rb') as stream:
+            if not os.path.samestat(info, os.fstat(stream.fileno())):
+                return False
+            raw = stream.read(4097)
+        return len(raw) <= 4096 and LINUX_RECOVERY_MARKER.encode('ascii') in raw.splitlines()
+    except OSError:
+        return False
+
+
+def _linux_recovery_workdir():
+    if getattr(sys, 'frozen', False):
+        return None
+    root = Path(__file__).resolve().parents[2]
+    if 'site-packages' in root.parts or 'dist-packages' in root.parts:
+        return None
+    if not (root / 'proxy_workbench' / '__init__.py').is_file():
+        return None
+    text = str(root)
+    if any(ch in text for ch in '\r\n\0'):
+        return None
+    return text.replace('\\', '\\\\')
+
+
+def arm_linux_recovery():
+    """Install a one-time per-user autostart entry that restores our proxy after a power cut."""
+    if not sys.platform.startswith('linux'):
+        return None
+    path = linux_recovery_entry_path(create=True)
+    if path is None:
+        return None
+    if os.path.lexists(path) and not _is_recovery_entry(path):
+        return None
+    try:
+        command = ' '.join(_desktop_quote(part) for part in _linux_recovery_command())
+    except ValueError:
+        return None
+    lines = [
+        '[Desktop Entry]',
+        'Type=Application',
+        'Name=Proxy Workbench proxy recovery',
+        f'Exec={command}',
+    ]
+    workdir = _linux_recovery_workdir()
+    if workdir is not None:
+        lines.append(f'Path={workdir}')
+    lines.extend((
+        'Terminal=false',
+        'NoDisplay=true',
+        'X-GNOME-Autostart-enabled=true',
+        LINUX_RECOVERY_MARKER,
+        '',
+    ))
+    content = '\n'.join(lines).encode('utf-8')
+    temp_path = None
+    try:
+        fd, raw_name = tempfile.mkstemp(dir=path.parent, prefix='.pwb-restore-', suffix='.tmp')
+        temp_path = Path(raw_name)
+        with os.fdopen(fd, 'wb') as stream:
+            os.fchmod(stream.fileno(), 0o600)
+            stream.write(content)
+            stream.flush()
+            _durable_file(stream.fileno())
+        os.replace(temp_path, path)
+        temp_path = None
+        _sync_directory(path.parent)
+        return path
+    except OSError:
+        if temp_path is not None:
+            try:
+                temp_path.unlink()
+            except OSError:
+                pass
+        return None
+
+
+def disarm_linux_recovery():
+    """Remove our one-time recovery autostart entry if it exists and carries our marker."""
+    if not sys.platform.startswith('linux'):
+        return False
+    path = linux_recovery_entry_path(create=False)
+    if path is None or not os.path.lexists(path):
+        return False
+    if not _is_recovery_entry(path):
+        return False
+    try:
+        path.unlink()
+        _sync_directory(path.parent)
+        return True
+    except OSError:
+        return False
+
+
+def _journal_platform(directory):
+    journal = directory / 'system-proxy-recovery.json'
+    info = journal.lstat()
+    if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size > 8192
+            or info.st_uid != os.getuid() or info.st_mode & 0o077):
+        raise sp.ProxyError('invalid_recovery_journal')
+    flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
+    with os.fdopen(os.open(journal, flags), 'rb') as stream:
+        raw = stream.read(8193)
+    body = json.loads(raw.partition(b'\n')[2])
+    platform = body.get('platform') if type(body) is dict else None
+    if platform not in ('gnome', 'kde'):
+        raise sp.ProxyError('invalid_recovery_journal')
+    return platform
+
+
+def _recovery_backend(platform):
+    if platform == 'kde':
+        from .system_proxy_kde import KDE, Operations
+        return KDE, Operations()
+    from .system_proxy_gnome import DesktopGNOME, desktop_operations
+    return DesktopGNOME, desktop_operations(allow_recovery=True)
+
+
+def restore_after_power_loss(directory=None):
+    """One-time recovery: restore our proxy settings if still ours, then remove the autostart entry."""
+    if not sys.platform.startswith('linux'):
+        return 0
+    try:
+        uid = os.getuid()
+        if not uid or os.geteuid() != uid or os.geteuid() == 0:
+            return 1
+    except AttributeError:
+        return 1
+    directory = Path(directory) if directory is not None else default_dir()
+    try:
+        check_storage(directory)
+        lock_path = directory / 'system-proxy.lock'
+        if lock_path.is_symlink():
+            return 0
+        if not directory.exists():
+            disarm_linux_recovery()
+            return 0
+        with exclusive_lock(lock_path):
+            disarm = False
+            restore_bus = False
+            previous_bus = os.environ.get('DBUS_SESSION_BUS_ADDRESS')
+            try:
+                journal = directory / 'system-proxy-recovery.json'
+                if not journal.exists():
+                    disarm = True
+                    return 0
+                platform = _journal_platform(directory)
+                if platform == 'gnome' and not previous_bus:
+                    bus_path = Path(f'/run/user/{uid}/bus')
+                    try:
+                        bus_info = bus_path.lstat()
+                    except OSError:
+                        bus_info = None
+                    if (bus_info is not None and stat.S_ISSOCK(bus_info.st_mode)
+                            and bus_info.st_uid == uid):
+                        os.environ['DBUS_SESSION_BUS_ADDRESS'] = f'unix:path={bus_path}'
+                        restore_bus = True
+                adapter, operations = _recovery_backend(platform)
+                switch = sp.Switch(directory, adapter, operations)
+                record = switch._load()
+                switch._restore(record, after_crash=True)
+                disarm = not journal.exists()
+                return 0
+            except sp.ProxyError as exc:
+                # Only remove the one-time entry when the journal is invalid or another
+                # program owns the proxy; keep it on transient errors (e.g. D-Bus not ready).
+                if str(exc) in _TERMINAL_RECOVERY_ERRORS:
+                    disarm = True
+                return 0
+            except (ValueError, KeyError):
+                disarm = True
+                return 0
+            except (OSError, RuntimeError):
+                return 0
+            finally:
+                if restore_bus:
+                    if previous_bus is None:
+                        os.environ.pop('DBUS_SESSION_BUS_ADDRESS', None)
+                    else:
+                        os.environ['DBUS_SESSION_BUS_ADDRESS'] = previous_bus
+                if disarm:
+                    disarm_linux_recovery()
+    except RuntimeError:
+        # Another Proxy Workbench process holds the lock; leave both proxy and autostart entry alone.
+        return 0
+    except (sp.ProxyError, OSError):
+        return 0
+
+
+def main(argv=None):
+    args = list(sys.argv[1:] if argv is None else argv)
+    if args == ['--restore-after-power-loss']:
+        return restore_after_power_loss()
+    return 2
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
