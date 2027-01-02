@@ -12,7 +12,7 @@
 from __future__ import annotations
 
 import asyncio
-from contextlib import nullcontext, suppress
+from contextlib import suppress
 from dataclasses import dataclass
 import ipaddress
 import os
@@ -147,12 +147,11 @@ def _socks5_udp_header(target_host, target_port):
     return b'\x00\x00\x00\x04' + ip.packed + struct.pack('!H', target_port)
 
 
-def socks5_stun(port, targets, *, login=None, line=None, timeout=3.0, rounds=3, max_bytes=_MAX_STUN_BYTES):
+def socks5_stun(port, targets, *, login=None, timeout=3.0, rounds=3, max_bytes=_MAX_STUN_BYTES):
     """Send bounded STUN Binding Requests through a local SOCKS5 relay.
 
     Returns None when the local port or UDP relay cannot be opened, else a dict with
-    `ok`, `delay_ms`, `ports`, `sent`, `got`. `line` is the socket for a server beside the connection: the core knows its
-    datagrams by their port and not by the login, see `runtime_guests`.
+    `ok`, `delay_ms`, `ports`, `sent`, `got`.
     """
     from ..truth import _payload
 
@@ -167,7 +166,7 @@ def socks5_stun(port, targets, *, login=None, line=None, timeout=3.0, rounds=3, 
         with socket.create_connection(('127.0.0.1', port), timeout=timeout) as stream:
             relay = _socks5_relay(stream, login=login)
             family = socket.AF_INET6 if ':' in relay[0] else socket.AF_INET
-            with nullcontext(line) if line is not None else socket.socket(family, socket.SOCK_DGRAM) as line:
+            with socket.socket(family, socket.SOCK_DGRAM) as line:
                 asked = {}
                 answered_ports = set()
                 best_ms = None
@@ -252,7 +251,7 @@ def _call_app_specs(app):
     return key, (spec,)
 
 
-async def _check_calls_on(node, port, login, specs, timeout=3.0, line=None):
+async def _check_calls_on(node, port, login, specs, timeout=3.0):
     """Return `(all_ok, rows, best_udp_ms)` for the given node and call apps."""
     if not carries_udp(node):
         rows = [
@@ -263,7 +262,7 @@ async def _check_calls_on(node, port, login, specs, timeout=3.0, line=None):
         return False, rows, None
     udp_targets = tuple(dict.fromkeys(target for spec in specs for target in spec.udp_targets))
     network = fit._Through(port, login)
-    stun_task = blocking(socks5_stun, port, udp_targets, login=login, line=line, timeout=timeout)
+    stun_task = blocking(socks5_stun, port, udp_targets, login=login, timeout=timeout)
     signal_tasks = [_probe_signal(network, spec.signal_targets, timeout) for spec in specs]
     stun_res, *sig_results = await asyncio.gather(stun_task, *signal_tasks)
     udp_ok = bool(stun_res and stun_res.get('ok'))
@@ -282,9 +281,6 @@ async def _check_calls_on(node, port, login, specs, timeout=3.0, line=None):
 
 def _beside_calls(session, nodes, specs, required_sites, stopped):
     """Test call UDP/STUN + signaling + required sites on guest candidates without touching traffic."""
-    from ..test_call import own_line
-    lines = {node.key: own_line() for node in nodes}
-
     async def check(rows):
         if stopped():
             return []
@@ -292,7 +288,7 @@ def _beside_calls(session, nodes, specs, required_sites, stopped):
         async def one(way, port, user, password):
             node = way[0]
             login = (user, password)
-            all_ok, _, udp_ms = await _check_calls_on(node, port, login, specs, timeout=3.0, line=lines[node.key])
+            all_ok, _, udp_ms = await _check_calls_on(node, port, login, specs, timeout=3.0)
             sites_ok = True
             if all_ok and required_sites:
                 found = await fit._ask(fit._Through(port, login), required_sites, 4)
@@ -301,11 +297,7 @@ def _beside_calls(session, nodes, specs, required_sites, stopped):
 
         return await asyncio.gather(*(one(*row) for row in rows))
 
-    try:
-        return session.beside([(node,) for node in nodes], lambda rows: asyncio.run(check(rows)), lines)
-    finally:
-        for line in lines.values():
-            line.close()
+    return session.beside([(node,) for node in nodes], lambda rows: asyncio.run(check(rows)))
 
 
 def _can_suggest_calls(settings):

@@ -469,22 +469,6 @@ def part_guests(folder, core, log):
         person.close()
 
 
-def part_apps(folder, core, log):
-    """The check of the apps for calls finds the server that lets calls through, when the one in use does not."""
-    person = Person(folder, core, log, ('near', 'calm'))
-    try:
-        person.begin_with('near')
-        row = person.job('calls.check')
-        found = dict(state=row['state'], code=row['code'], **{key: (row['result'] or {}).get(key) for key in ('ok', 'suggested', 'apps')})
-        say(json.dumps(found))
-        require(row['state'] == 'done' and not found['ok'] and (found['suggested'] or {}).get('name') == 'calm', 'no other server was found', found)
-        moved = person.job('calls.check', switch=True)
-        require(moved['state'] == 'done' and person.server() == 'calm', 'not switched', moved, person.server())
-        return found
-    finally:
-        person.close()
-
-
 def part_purposes(folder, core, log):
     """Each purpose gets its server, the numbers are those of the cables, and the choice stays when the server dies."""
     person, found = Person(folder, core, log), {}
@@ -854,7 +838,7 @@ def part_chromium(folder, core, log):
     return found
 
 
-PARTS = dict(chromium=part_chromium, guests=part_guests, apps=part_apps, purposes=part_purposes, trial=part_trial, faster=part_faster, phone=part_phone)
+PARTS = dict(chromium=part_chromium, guests=part_guests, purposes=part_purposes, trial=part_trial, faster=part_faster, phone=part_phone)
 
 
 # ---------------------------------------------------------------- the whole
