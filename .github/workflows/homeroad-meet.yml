@@ -1,0 +1,38 @@
+name: Home without an open port, only the networks
+
+on:
+  push:
+    branches: [new48/homeroad]
+    paths: [.github/workflows/homeroad-meet.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: homeroad-meet
+  cancel-in-progress: false
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHON_KEYRING_BACKEND: keyring.backends.null.Keyring
+
+jobs:
+  meet:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install --requirement requirements.txt
+      - run: |
+          sudo apt-get update --quiet
+          sudo apt-get install --yes --no-install-recommends miniupnpd-nftables nftables openssl curl
+      - run: sudo -E "$(command -v python)" -B -m proxy_workbench.vpn_distribution --data "$RUNNER_TEMP/core" --download
+      - run: sudo -E "$(command -v python)" -B packaging/native_checks/friend_router_linux.py --core "$RUNNER_TEMP/core"
+      - if: ${{ !cancelled() }}
+        # The public meeting point: only whether it answers. A name that nobody has, and no address of this machine in the question.
+        run: python -B -c 'from proxy_workbench.unblock.sharing import meeting; print(meeting.knock(meeting.Point()), meeting.network())'
