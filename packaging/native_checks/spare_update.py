@@ -38,7 +38,7 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / 'packaging'), str(Path(__file__).resolve().parent)]
 
-from split_tun import disposable, require, wait  # noqa: E402
+from split_tun import CheckFailed, disposable, require, wait  # noqa: E402
 
 OLDER = '4.6.9'
 COMMIT = 'c' * 40
@@ -546,7 +546,8 @@ class Phone:
         row = wait(lambda: re.search(r'_id=(\d+)', self.shell(
             'content', 'query', '--uri', 'content://media/external/file', '--projection', '_id', '--where', f"\"_data='{place}'\"", check=False)),
             'not_scanned', 40, 2)
-        self.shell('am', 'start', '-W', '-a', 'android.intent.action.VIEW', '-d', f'content://media/external/file/{row[1]}', '-t', 'application/octet-stream',
+        # Android does not let the administrator hand on a file, and the ordinary account of adb may.
+        self.shell('su', '2000', 'am', 'start', '-W', '-a', 'android.intent.action.VIEW', '-d', f'content://media/external/file/{row[1]}', '-t', 'application/octet-stream',
                    '--grant-read-uri-permission', '-n', f'{APP}/{MAIN}')
 
     def install(self):
@@ -651,7 +652,7 @@ def check_phone(apk, serial, trial, shots):
         except BaseException:
             phone.device.shot('at the end')
             print('\n'.join(line[:240] for line in phone.device.adb('logcat', '-d', check=False).splitlines()
-                            if re.search('proxyworkbench|AndroidRuntime', line))[-6000:], flush=True)
+                            if re.search('proxyworkbench|FATAL|UriGrants|Permission Denial', line) and 'uiautomator' not in line)[-6000:], flush=True)
             raise
 
 
@@ -666,6 +667,14 @@ def main(argv=None):
         parser.add_argument('--' + name, type=Path)
     args = parser.parse_args(argv)
     disposable(('linux', 'darwin', 'win32'))
+    try:
+        return run(args)
+    except CheckFailed as error:
+        say(f'FAILED {error.code}: {error.detail}')
+        raise
+
+
+def run(args):
     if args.step == 'make':
         make(args.release, args.fresh, args.out)
     elif args.step == 'before':

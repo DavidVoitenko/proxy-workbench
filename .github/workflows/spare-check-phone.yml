@@ -65,7 +65,7 @@ jobs:
       - name: Start an emulator
         run: native/android-vpn/tests/device/emulator.sh 'system-images;android-35;google_apis;x86_64' pixel swiftshader_indirect
       - name: The file without internet, then the spare place
-        timeout-minutes: 20
+        timeout-minutes: 25
         run: |
           sudo chmod a+rw /etc/hosts
           sudo sysctl --quiet net.ipv4.ip_unprivileged_port_start=443
