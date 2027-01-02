@@ -33,7 +33,7 @@ sudo zypper install --allow-unsigned-rpm ./proxy-workbench-*.rpm
 
 Первая строка для Debian и родственных систем, вторая для Fedora, третья для openSUSE. Подходят Ubuntu 22.04, Linux Mint 21, Debian 12, openSUSE Leap 16 и всё, что новее.
 
-**Новая версия:** установите новый файл поверх старого, затем закройте программу и откройте снова. Ваши серверы, списки и настройки остаются в домашней папке. Для **Arch Linux** готового пакета нет. Положите [`PKGBUILD`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/packaging/linux_packages/PKGBUILD) и [`proxy-workbench.install`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/packaging/linux_packages/proxy-workbench.install) в пустую папку и выполните в ней `makepkg -si`. В каталоги Arch мы программу не отправляли.
+**Новая версия:** программа сама скачает и проверит новый файл. Нажмите **Открыть файл** в разделе **Как это работает → Обновления**, установите его поверх старого, затем закройте программу и откройте снова. Ваши серверы, списки и настройки остаются в домашней папке. Для **Arch Linux** готового пакета нет. Положите [`PKGBUILD`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/packaging/linux_packages/PKGBUILD) и [`proxy-workbench.install`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/packaging/linux_packages/proxy-workbench.install) в пустую папку и выполните в ней `makepkg -si`. В каталоги Arch мы программу не отправляли.
 
 Установленная программа и AppImage хранят данные отдельно. Чтобы взять свои серверы с собой, откройте в программе [Перенести на другой компьютер](new-computer.ru.md).
 

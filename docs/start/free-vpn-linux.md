@@ -33,7 +33,7 @@ sudo zypper install --allow-unsigned-rpm ./proxy-workbench-*.rpm
 
 The first line is for Debian and its relatives, the second for Fedora, the third for openSUSE. You need Ubuntu 22.04, Linux Mint 21, Debian 12, openSUSE Leap 16 or anything newer.
 
-**A new version:** install the new file over the old one, then quit the app and open it again. Your servers, lists and settings stay in your home folder. **Arch Linux** has no finished package. Put [`PKGBUILD`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/packaging/linux_packages/PKGBUILD) and [`proxy-workbench.install`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/packaging/linux_packages/proxy-workbench.install) into an empty folder and run `makepkg -si` there. We have put the program into no catalogue of Arch.
+**A new version:** the app downloads and checks the new file by itself. Press **Open the file** under **How it works → Updates**, install it over the old one, then quit the app and open it again. Your servers, lists and settings stay in your home folder. **Arch Linux** has no finished package. Put [`PKGBUILD`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/packaging/linux_packages/PKGBUILD) and [`proxy-workbench.install`](https://github.com/DavidVoitenko/proxy-workbench/blob/main/packaging/linux_packages/proxy-workbench.install) into an empty folder and run `makepkg -si` there. We have put the program into no catalogue of Arch.
 
 The installed program and an AppImage keep their data apart. To take your servers along, use [Move to another computer](new-computer.md) in the app.
 

@@ -26,6 +26,7 @@ import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from proxy_workbench.network import linux_next_login, system_proxy_runtime  # noqa: E402
+from proxy_workbench.unblock.service.ports import command as apart  # noqa: E402
 
 PROGRAM = '/usr/bin/proxy-workbench'
 LOGIN = 'tester', secrets.token_hex(12)
@@ -74,13 +75,15 @@ class Exit(socketserver.StreamRequestHandler):
                     (self.connection if one is far else far).sendall(data)
 
 
-def asks(name, program, env):
-    """Whether this browser comes out at the far end."""
+def asks(name, program, env, port=None):
+    """Whether this browser comes out at the far end. With `port` it is the separate window that the page offers."""
     host = f'pwb-{name}-{secrets.token_hex(4)}.invalid'
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         command = ([program, '--headless', '--no-remote', '--profile', folder, '--screenshot', folder + '/a.png', f'http://{host}/']
                    if name == 'firefox' else
                    [program, '--headless=new', '--no-sandbox', '--disable-gpu', '--user-data-dir=' + folder, '--dump-dom', f'http://{host}/'])
+        if port:
+            command = [program, '--headless=new', '--no-sandbox', '--disable-gpu', *apart(program, folder, port)[1:-1], '--dump-dom', f'http://{host}/']
         child = subprocess.Popen(command, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         end = time.monotonic() + 20
         while child.poll() is None and time.monotonic() < end and host not in ASKED:
@@ -169,6 +172,11 @@ def main():
         print(f'{desktop}: through the program: {", ".join(through)}', flush=True)
         if through != expected:
             raise SystemExit(f'FAILED: {desktop}: expected {expected}')
+        for name in set(browsers) - set(through):
+            port = int(subprocess.run(['gsettings', 'get', 'org.gnome.system.proxy.http', 'port'], capture_output=True, text=True).stdout)
+            if not asks(name, browsers[name], env, port):
+                raise SystemExit(f'FAILED: {desktop}: the separate window of {name} does not use the connection')
+            print(f'{desktop}: a separate window of {name} goes through the program', flush=True)
         child.send_signal(signal.SIGINT)
         child.wait(60)
         back('an ordinary end')
