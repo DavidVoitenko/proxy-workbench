@@ -75,6 +75,9 @@ class Service:
                     nodes=[dict(id=MINE, source='personal', enabled=True, kind='vless', security='reality')])
 
     async def hold(self, name, tool):
+        if old := self.tools.pop(name, None):   # As the real one does.
+            async with asyncio.timeout(2):
+                await old.close()
         self.tools[name] = tool
 
 
@@ -168,9 +171,10 @@ class Everything(Case):
     async def test_it_waits_for_the_vpn_and_comes_back_with_it(self):
         service = self.service
         self.assertEqual(await self.codes(ipv6_off=True), [])
-        service.connection.calm = False
+        service.connection.calm = False                     # The server changes: nothing is taken down for that.
         await self.until(lambda: self.manager.reason == 'vpn_needed')
         self.assertFalse(self.manager.open)
+        self.assertTrue(service.device.known)
         service.connection.session = None                   # The session has ended and another one begins.
         await asyncio.sleep(.05)
         self.assertEqual(self.manager.reason, 'vpn_needed')
@@ -181,6 +185,23 @@ class Everything(Case):
         self.assertIn(('home.open', OWN, [TV]), service.device.asked)
         service.device.link = False                         # The core of this moment is gone.
         await self.until(lambda: self.manager.reason == 'vpn_needed')
+
+    async def test_a_second_start_replaces_the_first_one(self):
+        self.assertEqual(await self.codes([TV]), [])
+        self.assertEqual(await self.codes([TV, BOX]), [])
+        self.assertEqual([row['address'] for row in self.manager.status()['devices']], [TV, BOX])
+        self.assertEqual(await self.codes([ROUTER]), ['device_is_router'])
+        self.assertEqual((self.manager.status()['on'], self.service.tools, self.service.device.known), (False, {}, False))
+
+    async def test_a_router_that_is_forgotten_for_a_moment_is_still_the_same(self):
+        self.enterContext(mock.patch.object(home, 'BLANK', 30))
+        self.assertEqual(await self.codes(), [])
+        self.service.place = None
+        await asyncio.sleep(.08)
+        self.assertTrue(self.manager.open)
+        await self.until(lambda: self.manager.reason == 'other_network')
+        self.service.place = 'home'
+        await self.until(lambda: self.manager.open)
 
     async def test_strangers_and_another_network_never_come_in_later(self):
         service = self.service

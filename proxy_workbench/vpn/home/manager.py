@@ -32,6 +32,7 @@ from . import desktop, discovery
 EVERYTHING, WEB = 'everything', 'web'
 NAME = 'home_gateway'                   # Of the tool, of the saved choice and of the actions.
 LOOK = 2.0                              # Seconds between two looks at the way of the devices.
+BLANK = 5                               # Looks in a row that see no router, before this may be another network.
 #: The devices ask this address for names. Nothing goes there: the VPN of this computer answers such questions itself.
 DNS = '1.1.1.1'
 PORTS = (53, 80, 443)
@@ -69,28 +70,26 @@ class Manager:
     def __init__(self, service):
         self._service, self._turn = service, asyncio.Lock()
         self._task = self._gateway = self._added = None
-        self._seen, self._read = {}, {}
         self._clear()
 
     def _clear(self):
         self.on, self.mode, self.devices, self.server = False, None, (), None
         self.own = self.card = self.sign = None
         self.strangers, self.open, self.reason = False, False, ''
-        self._seen.clear()
-        self._read.clear()
+        self._blank, self._seen, self._read = 0, {}, {}
 
     # What the page shows
 
     def status(self):
         """Answers at once: everything that takes time is in `discover` and in the watch."""
         connection, saved = self._service.connection, self._service.private.get(NAME) or {}
-        rows = []
-        if self.on:
-            for device in self.devices:
-                row = numbers(self.own, self.card, device, self.mode)
-                at = self._gateway.seen.get(device) if self._gateway else self._seen.get(device)
-                rows.append(dict(row, seen=None if at is None else max(0, int(time.monotonic() - at))))
-        return dict(on=self.on, mode=self.mode, open=self.open, reason=self.reason, devices=rows, server=self.server,
+        # Another thread asks this while the loop may be ending it.
+        on, own, card, mode, gateway, rows = self.on, self.own, self.card, self.mode, self._gateway, []
+        on = on and card is not None
+        for device in self.devices if on else ():
+            at = (gateway.seen if gateway else self._seen).get(device)
+            rows.append(dict(numbers(own, card, device, mode), seen=None if at is None else max(0, int(time.monotonic() - at))))
+        return dict(on=on, mode=mode, open=self.open, reason=self.reason, devices=rows, server=self.server,
                     everything=elevated_home.supported(), web=sys.platform != 'linux', captured=connection.captured(),
                     protected=bool(nearby._protected(self._service)), strangers=self._strangers(),
                     servers=own_servers(self._service),
@@ -245,7 +244,6 @@ class Manager:
                 if self.reason and self.mode == WEB:
                     # The ports belong to other programs again. What was told on the page stays there.
                     reason = self.reason
-                    self._service.tools.pop(NAME, None)
                     await self._end(task=False)
                     self.reason = reason
                     return
@@ -255,14 +253,17 @@ class Manager:
         if own != self.own or (card.name, card.network) != (self.card.name, self.card.network):
             return False
         sign = await blocking(self._sign)
-        return sign == self.sign or self.sign is None
+        self._blank = self._blank + 1 if sign is None else 0    # The system forgets the router for a moment now and then.
+        return self.sign is None or sign == self.sign or 0 < self._blank < BLANK
 
     async def _look_everything(self):
         """Why the devices have no way at this moment, or an empty text. Opens it as soon as nothing speaks against it."""
         connection = self._service.connection
+        if not connection.captured():           # The session is over, and its end has closed the way.
+            return 'vpn_needed'
         if nearby._protected(self._service):
             reason = 'protected'
-        elif not connection.captured() or not connection.steady() or (connection.settings or {}).get('without_server'):
+        elif (connection.settings or {}).get('without_server'):
             reason = 'vpn_needed'
         elif not (connection._card and connection._card.direct_private):
             reason = 'home_closed'
@@ -278,10 +279,12 @@ class Manager:
             except UnblockError as exc:
                 return 'forwarding_on' if exc.detail == 'forwarding' else 'vpn_needed' if (
                     exc.code == 'controller_unavailable') else 'failed'
-            if answer.get('open'):
+            # While the server changes, the way stays: the core refuses what it cannot send.
+            if not answer.get('open') or not connection.steady():
+                return 'vpn_needed'
+            with suppress(UnblockError):        # Only the line "last seen" depends on it.
                 await blocking(self._notice_traffic)
-                return ''
-            return 'vpn_needed'
+            return ''
         with suppress(UnblockError):            # The VPN can work and must not carry them all the same.
             await self._ask('home.close')
         return reason
@@ -315,11 +318,11 @@ class Manager:
     async def stop(self):
         """Everything on this computer is as before. The devices need their own settings back, and the page says so."""
         async with self._turn:
-            self._service.tools.pop(NAME, None)
             await self._end()
         return dict(stopped=True)
 
     async def _end(self, task=True):
+        self._service.tools.pop(NAME, None)     # First: whoever registers the next one would close this and wait for ever.
         watch, self._task = self._task, None
         if task and watch is not None and watch is not asyncio.current_task():
             watch.cancel()
