@@ -41,7 +41,8 @@ import org.proxyworkbench.vpn.state.Json;
 public final class KitFile implements java.io.Closeable {
     private static final String PURPOSE = "proxy-workbench/offline-pack/v1\0", TRIP = "proxy-workbench/trip-kit/v1", TABLE = "TRIP-KIT.json", LIST = "fresh.txt";
     private static final int MAX_LINE = 64 << 10, MAX_TABLE = 256 << 10, MAX_LIST = 8 << 20, MAX_FILES = 40;
-    private static final long MAX_KIT = 2L << 30;
+    /** The file of the project has the installers of all systems, which is more than half a gigabyte. */
+    public static final long MAX_KIT = 2L << 30;
     /** GitHub makes a new list every three hours. One of more than three days has hardly a server that still works. */
     public static final long FRESH = 3 * 86_400;
     private static final Pattern HEAD = Pattern.compile("(# signed 1 (\\S+) (\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ) (\\d{1,4}) ([0-9a-f,]*)) ([A-Za-z0-9+/]{86}==)");
