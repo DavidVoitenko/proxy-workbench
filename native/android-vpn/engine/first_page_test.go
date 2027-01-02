@@ -167,7 +167,8 @@ func searchAndOpen(t *testing.T, l *phoneLine, list []map[string]any) (result fi
 		}
 	}
 	near.Close()
-	s := startCalm(t, openRequest{Nodes: []map[string]any{list[winner]}, Pick: 0, Everything: true, Strangers: []int{0}})
+	// Not as a stranger's: through one of those the page of this test, which has no encryption, would stay closed.
+	s := startCalm(t, openRequest{Nodes: []map[string]any{list[winner]}, Pick: 0, Everything: true})
 	s.until("open", func(event any) bool { return event == byte('+') })
 	result.open = time.Since(began)
 	s.stop()
