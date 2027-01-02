@@ -216,6 +216,20 @@ class OneLink(Place):
         self.assertEqual((said, out.write.call_args_list), ([], []))
         self.assertEqual([path for path in self.home.rglob('*') if path.is_file() and LINK[:20] in path.read_text(errors='ignore')], [])
 
+    def test_a_second_copy_of_macos_hears_its_link_as_an_event(self):
+        from proxy_workbench.desktop import macos_events
+        sent = []
+        with patch.object(desktop.sys, 'platform', 'darwin'), patch.object(desktop, 'frozen', return_value=True), \
+                patch.object(desktop, 'macos_bundle', return_value=Path('/Applications/Proxy Workbench.app')), \
+                patch.object(macos_events, 'launched_with', return_value=LINK), patch.dict(os.environ), \
+                patch.object(desktop, 'resolve_layout', return_value=self.layout), \
+                patch.object(desktop.DesktopHost, 'claim', return_value=False), \
+                patch.object(links, 'hand_over', lambda layout, link: sent.append(link) or True):
+            self.assertEqual(commands.main(['--data', str(self.layout.data)]), 0)
+        self.assertEqual(sent, [LINK])
+        with patch.object(macos_events, 'launched_with', side_effect=AssertionError('asked without a reason')):
+            self.assertIsNone(links.started_by())
+
     def test_a_closing_program_does_not_take_it(self):
         running = SimpleNamespace(control='x', token='t')
         answers = [dict(ok=False, error='starting'), dict(ok=True)]
@@ -235,6 +249,13 @@ class OneLink(Place):
 
 @unittest.skipUnless(sys.platform == 'darwin', 'Launch Services')
 class Mac(unittest.TestCase):
+    def test_nobody_has_started_this_process_with_a_link(self):
+        code = ('import time\nfrom proxy_workbench.desktop import macos_events as e\nbegan = time.monotonic()\n'
+                'print(e.launched_with(.4), time.monotonic() - began < 5)')
+        done = subprocess.run([sys.executable, '-c', code], capture_output=True, text=True, timeout=60,
+                              cwd=Path(__file__).resolve().parents[2])
+        self.assertEqual(done.stdout.split(), ['None', 'True'], done.stderr[-800:])
+
     def test_reading_who_opens_a_link(self):
         self.assertEqual(links._macos_opener('proxy-workbench-nobody'), '')
         self.assertTrue(links._macos_opener('https'))

@@ -34,7 +34,6 @@ def main(argv=None):
 
     argv, link = link_handler.split(sys.argv[1:] if argv is None else argv)
     given, environment = list(argv), dict(os.environ)
-    clicked = [link_handler.FLAG, link] if link else []     # A start after an update gets it once more.
     # Resolve --data before taking the instance lock. Otherwise two folders
     # share one host, while its interface and journal point at different data.
     data_parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
@@ -74,8 +73,9 @@ def main(argv=None):
     from .updates import self_update
     if self_update.wait_for_install(layout) and frozen():
         # This is still the program from before the exchange.
-        return self_update.start_again([*given, *clicked], environment)
+        return self_update.start_again([*given, *([link_handler.FLAG, link] if link else [])], environment)
     if not host.claim():
+        link = link or link_handler.started_by()
         if link and link_handler.hand_over(layout, link):
             return 0
         if (forwarded := host.forward()) >= 0:
@@ -84,7 +84,7 @@ def main(argv=None):
     before = updater.before_start(quiet=host.background)
     if before is not None:
         host.release()
-        return before([*given, *clicked], environment)
+        return before([*given, *([link_handler.FLAG, link] if link else [])], environment)
     if link and link_handler.enabled(layout):
         link_handler.WAITING.put(link, told=False)          # The page that opens now asks about it.
     try:

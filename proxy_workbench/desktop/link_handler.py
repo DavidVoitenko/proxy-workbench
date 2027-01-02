@@ -27,6 +27,7 @@ MAX_LINK = 32 * 1024            # The control channel and the command line of Wi
 KEEP = 600.0                    # A link nobody looks at is forgotten after this many seconds.
 TAB_PAUSE = 3.0                 # A page that sends link after link does not fill the browser with tabs.
 HAND_OVER = 10.0
+FIRST_EVENT = 3.0               # macOS tells a copy at once why it was started. Started from a terminal it hears nothing.
 MARK = 'ProxyWorkbenchLinks'    # Our name inside an entry of the registry or a `.desktop` file.
 DESKTOP_NAME = 'proxy-workbench-links.desktop'
 BUNDLE_ID = 'org.proxyworkbench.app'
@@ -51,6 +52,15 @@ def clean(text):
         return None
     text = text.strip()
     return text if _LINK.fullmatch(text) else None
+
+
+def started_by():
+    """On macOS the link of a second copy comes as an event and not in the command line."""
+    from .host import frozen, macos_bundle, sys
+    if sys.platform != 'darwin' or not frozen() or not macos_bundle():
+        return None
+    from .macos_events import launched_with
+    return clean(launched_with(FIRST_EVENT))
 
 
 class Waiting:

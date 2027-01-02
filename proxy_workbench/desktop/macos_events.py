@@ -8,6 +8,7 @@ events for it. One thread does that here. The menu bar helper is another process
 from __future__ import annotations
 
 import ctypes as c
+import queue
 import sys
 import threading
 
@@ -17,7 +18,7 @@ _LINK = int.from_bytes(b'GURL', 'big')
 _DIRECT, _UTF8 = int.from_bytes(b'----', 'big'), int.from_bytes(b'utf8', 'big')
 #: What a person asks for, and the class and the name of its event. `link` is a click on a link of a kind that the bundle names.
 EVENTS = {'reopen': (_CORE, int.from_bytes(b'rapp', 'big')), 'quit': (_CORE, int.from_bytes(b'quit', 'big')),
-          'link': (_LINK, _LINK)}
+          'link': (_LINK, _LINK), 'open': (_CORE, int.from_bytes(b'oapp', 'big'))}
 THREAD = 'desktop-apple-events'
 _SIZE = 1 << 16
 _LONGEST = 32 * 1024                    # of a link, see `link_handler.MAX_LINK`
@@ -58,6 +59,21 @@ def _link(services, action):
             threading.Thread(target=action, args=(text,), name='desktop-apple-event', daemon=True).start()
         return 0
     return _Handler(handler)
+
+
+def launched_with(seconds):
+    """The link that has started this copy, or None.
+
+    macOS gives a link to the copy that it has started itself. One from the login item or from an update is unknown to it, so
+    a click starts a second copy, and that one learns only from its first event why it runs.
+    """
+    first = queue.SimpleQueue()
+    if listen({'open': lambda: first.put(None), 'reopen': lambda: first.put(None), 'link': first.put}) is None:
+        return None
+    try:
+        return first.get(timeout=seconds)
+    except queue.Empty:
+        return None
 
 
 def listen(actions):

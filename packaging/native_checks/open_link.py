@@ -65,12 +65,18 @@ def click(text):
 
 
 class Program:
-    def __init__(self, layout, command, environment):
-        self.layout, self.command, self.environment, self.session = layout, command, environment, None
+    def __init__(self, layout, command, environment, bundle=None):
+        self.layout, self.command, self.environment, self.session, self.bundle = layout, command, environment, None, bundle
 
-    def start(self):
-        subprocess.Popen([*self.command, '--no-browser', '--no-gateway', '--no-api', '--no-tray'], env=self.environment, cwd=ROOT,
-                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    def start(self, by_system=True):
+        """`by_system`: as from the Finder. Otherwise as the login item of macOS does it, which the system does not count."""
+        options = ['--no-browser', '--no-gateway', '--no-api', '--no-tray']
+        command = [*self.command, *options]
+        if self.bundle and by_system:
+            command = ['/usr/bin/open', '--env', 'PROXY_WORKBENCH_UPDATES=off', '--env', 'PROXY_WORKBENCH_LANG=en', str(self.bundle),
+                       '--args', *options]
+        subprocess.Popen(command, env=self.environment, cwd=ROOT, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL)
         self.reached()
 
     def reached(self):
@@ -157,7 +163,7 @@ def main():
             command = [str(args.program.resolve())] if args.program else [sys.executable, str(ROOT / 'proxy_workbench' / 'desktop.py')]
             command += ['--data', str(home / 'data')]
             layout = desktop.resolve_layout()
-        program = Program(layout, command, environment)
+        program = Program(layout, command, environment, args.app and args.app.resolve())
         try:
             run(program, home, layout)
         finally:
@@ -204,6 +210,14 @@ def run(program, home, layout):
     require(program.ask('link.preview')['servers'][0]['address'] == '192.0.2.4:443', 'another link')
     require(program.saved() == ['192.0.2.3'], 'a server was saved without a question')
     print('ok    a click starts a program that does not run, with the same question', flush=True)
+
+    if MAC:
+        program.stop()
+        program.start(by_system=False)
+        click(link(6))
+        wait(program.waiting, 'the link did not reach a program that the login item has started', 60)
+        require(program.ask('link.preview')['servers'][0]['address'] == '192.0.2.6:443', 'another link')
+        print('ok    a click also reaches a program that macOS has not started itself', flush=True)
 
     now = program.ask('links.turn', on=False)
     require(now.get('on') is False, f'the switch does not turn off: {now}')
