@@ -4,6 +4,7 @@ import http.server
 import ipaddress
 import json
 import secrets
+import shutil
 import socket
 import ssl
 import threading
@@ -19,6 +20,8 @@ from proxy_workbench.unblock.sharing import family_links, friend, home_exit, hom
 from proxy_workbench.unblock.sharing.friend import Settings
 from proxy_workbench.unblock.ways import stun
 from tests.unblock.service import test_unblock_service as fixture
+from tests.support import web_support
+from tests.unblock.sharing.test_home_exit import stage
 from tests.unblock.sharing.test_unblock_friend import LOCAL, PUBLIC, Case, FakeCore, FakePorts, until
 
 
@@ -220,6 +223,34 @@ class Look(MeetCase):
         self.meet.full = True
         self.fails('meeting_full', meeting.try_name, point, [PUBLIC + ':9'])
         self.fails('meeting_silent', meeting.ask, meeting.Point('https://localhost:1'), 'POST', '')
+
+
+class Why(MeetCase):
+    def test_the_other_side_learns_why_a_home_does_not_answer(self):
+        plan = server.create_plan('203.0.113.1', cover='cover.example', users=['g1'])
+
+        def why(**more):
+            self.at = self.point(**more)
+            return meeting.why(links.parse_link(links.to_link(meeting.node(self.at, plan, 'g1'))))
+        self.assertEqual(why(), dict(state='home_away', host='localhost'))
+        self.assertNotIn(PUBLIC, json.dumps(self.meet.log))         # The address of this network is not in the question.
+        self.assertEqual(why(shift=900)['state'], 'home_away')      # The home comes first: without it no network helps.
+        self.patch(meeting, 'knock', lambda point: 'here')
+        self.assertEqual([why()['state'], why(shift=900)['state']], ['ready', 'meeting_random'])
+        self.patch(meeting, 'knock', lambda point: self.fail('a network without UDP needs no more questions'))
+        self.patch(meeting, '_seen', lambda servers, family: {})
+        self.assertEqual(why()['state'], 'meeting_udp')
+
+    def test_only_homes_with_a_meeting_point_that_we_understand_are_asked(self):
+        plan = server.create_plan('203.0.113.1', cover='cover.example', users=['g1'])
+        node = meeting.node(meeting.Point(), plan, 'g1')
+        self.assertEqual(meeting.met(node).url, 'https://realm.hy2.io')
+        realm = node.options['realm-opts']
+        for change in ({'enable': False}, {'server-url': 'http://meet.example.org'}, {'sni': 'x.example'}):
+            with self.subTest(change):
+                other = node.replace(realm_opts={**realm, **change})
+                self.assertIsNone(meeting.met(other))
+                self.fails('unsupported_link', meeting.why, other)
 
 
 class DoorTests(MeetCase):
@@ -526,6 +557,130 @@ class Actions(fixture.Case):
         self.assertEqual(self.ports.log, [])
         self.ok('sharing.start', confirm=shown['confirm'], agree=True)
         self.assertTrue(self.tool('sharing')['running'])
+
+
+    def test_a_saved_home_can_be_asked_about(self):
+        plan = server.create_plan('203.0.113.1', cover='cover.example', users=['g1'])
+        node = meeting.node(meeting.Point(), plan, 'g1')
+        self.ok('add', text='\n'.join([links.to_link(node), 'vless://a8f5f167-44f4-4d8c-8b0e-8f5f167f44f4@b.example.org:443?security=tls#Other']))
+        ident, = self.ok('family.homes')['homes']
+        self.enterContext(patch.object(meeting, 'why', lambda node: dict(state='home_away', host=node.server)))
+        self.assertEqual(self.ok('family.why', id=ident)['state'], 'home_away')
+        self.assertEqual(self.act('family.why', id='0' * 16)['code'], 'unknown_node')
+        self.service.save_options(dict(hide_address=True))
+        self.assertEqual(self.act('family.why', id=ident)['code'], 'shows_address')
+        self.assertEqual(self.ok('family.why', id=ident, agree=True)['state'], 'home_away')
+        self.enterContext(patch.object(self.service.connection, 'view', lambda: dict(device=True, phase='connected')))
+        self.assertEqual(self.act('family.why', id=ident, agree=True)['code'], 'vpn_is_on')
+
+
+@unittest.skipUnless(shutil.which('node'), 'node is not installed')
+class Window(unittest.TestCase):
+    def test_the_way_without_a_port_in_the_window(self):
+        web_support.node_ok(stage() + r"""
+(async () => {
+  const panel = el('homeexit'), box = part('meeting');
+  const named = type => box.children.flatMap(function walk(item) { return [...(item.type === type ? [item] : []), ...item.children.flatMap(walk)]; })[0];
+  const place = named('text'), key = named('password');
+  answers['homeexit.saved'] = {devices: [], forwarded: false, autostart: false, host: null, meeting: {on: false, own: ''}, asks: false};
+  panel.open = true;
+  await panel.fire('toggle');
+  assert.equal(box.hidden, true);
+  // The port of the router is the first choice: where it opens, nobody hears of a meeting point.
+  answers['homeexit.check'] = {state: 'ready', why: null, ipv6: false, port: 8443, computer: '192.168.7.5', address: '9.9.9.7'};
+  await part('check').fire('click');
+  assert.equal(box.hidden, true);
+
+  // Behind the address of a provider it is offered, with who sees what, and nobody is asked yet.
+  answers['homeexit.check'] = {state: 'no', why: 'shared', ipv6: false, port: 8443, computer: '192.168.7.5', address: '9.9.9.7'};
+  await part('check').fire('click');
+  assert.deepEqual([box.hidden, part('form').hidden, calls.some(([action]) => action === 'homeexit.meeting')], [false, true, false]);
+  for (const word of ['how', 'sees', 'public', 'needs', 'checkHint']) assert.ok(box.words().includes('meeting.' + word), word);
+
+  // A network that cannot do it says so, and there is no switch.
+  answers['homeexit.meeting'] = {state: 'meeting_random', host: 'realm.hy2.io', own: false, only_ipv6: false};
+  await press(box, 'meeting.check');
+  assert.deepEqual([box.words().includes('err.meetingRandom'), part('form').hidden], [true, true]);
+
+  // An own meeting point is another question.
+  place.value = ' meet.example.org ';
+  key.value = 'sekret';
+  await place.fire('input');
+  assert.equal(box.words().includes('err.meetingRandom'), false);
+  answers['homeexit.meeting'] = {state: 'ready', host: 'meet.example.org', own: true, only_ipv6: false};
+  await press(box, 'meeting.check');
+  assert.deepEqual(calls.at(-1), ['homeexit.meeting', {address: 'meet.example.org', token: 'sekret'}]);
+  assert.deepEqual([part('form').hidden, part('host-box').hidden, part('myself-box').hidden, part('myself').required], [false, true, true, false]);
+
+  // The review is about this way. Somebody who hides his address sees who will see it, and can leave it closed.
+  answers['homeexit.preview'] = {confirm: 'one', router: [], computer: ['50000/udp'], devices: ['Phone'], meeting: 'meet.example.org', open: true};
+  part('name').value = 'Phone';
+  await part('form').fire('submit');
+  assert.deepEqual(calls.at(-1), ['homeexit.preview', {name: 'Phone', title: 'homeexit.place', forwarded: false, autostart: false, host: '',
+    meeting: true, address: 'meet.example.org', token: 'sekret'}]);
+  assert.ok(part('ports').textContent.startsWith('homeexit.meetingPorts'));
+  const seen = part('open').words();
+  assert.ok(seen.includes('homeexit.openDevices') && seen.includes('homeexit.openSites') && seen.includes('homeexit.openMeeting:{"host":"meet.example.org"}'));
+  assert.deepEqual([part('open').hidden, part('leave').hidden, part('start').textContent], [false, false, 'homeexit.openAnyway']);
+  await part('leave').fire('click');
+  assert.deepEqual([part('review').hidden, calls.some(([action]) => action === 'homeexit.start')], [true, false]);
+  await part('form').fire('submit');
+  answers['homeexit.start'] = {code: {device: 'g1', name: 'Phone', link: 'hysteria2+realm://k@meet.example.org/h1', invite: 'x', qr_svg: '<svg>'}};
+  await part('start').fire('click');
+  assert.deepEqual(calls.at(-1), ['homeexit.start', {confirm: 'one', agree: true}]);
+  assert.ok(part('code').words().includes('homeexit.codeMet'));
+
+  // Without a hidden address there is no such question.
+  answers['homeexit.preview'] = {...answers['homeexit.preview'], open: false};
+  await part('form').fire('submit');
+  assert.deepEqual([part('open').hidden, part('leave').hidden, part('start').textContent], [true, true, 'turnOn']);
+  await part('start').fire('click');
+  assert.deepEqual(calls.at(-1), ['homeexit.start', {confirm: 'one'}]);
+
+  // On: where the home waits. The name at the meeting point goes with the last device, and the window says what stays.
+  const phone = {id: 'g1', name: 'Phone', online: false, used: 0, seen: null, away: false, outdated: false}, laptop = {...phone, id: 'g2', name: 'Laptop'};
+  home = {running: true, phase: 'running', online: 0, vpn: false, only_ipv6: false, away: false, asks: false, hidden: true,
+    meeting: {host: 'meet.example.org', own: true, silent: false}, devices: [phone, laptop]};
+  page.render();
+  assert.deepEqual(part('notes').words(), ['homeexit.meetingOn:{"host":"meet.example.org"}', 'homeexit.notAway', 'homeexit.notMet', 'homeexit.openKnown']);
+  await press(part('list'), 'devices.remove');
+  assert.ok(questions.at(-1).endsWith('homeexit.removeMet'));
+  home = {...home, meeting: {...home.meeting, silent: true}, devices: [phone]};
+  page.render();
+  assert.ok(part('notes').words().includes('homeexit.meetingSilent:{"host":"meet.example.org"}'));
+  await press(part('list'), 'devices.remove');
+  assert.ok(questions.at(-1).endsWith('homeexit.removeLast'));
+
+  // A wish that came later: the door is open, the window says so and can close it.
+  assert.equal(part('question').hidden, true);
+  home = {...home, asks: true};
+  page.render();
+  assert.deepEqual(part('question').words(), ['homeexit.openLater', 'homeexit.leaveOpen', 'turnOff']);
+  await press(part('question'), 'homeexit.leaveOpen');
+  assert.ok(calls.some(([action, fields]) => action === 'homeexit.answer' && fields.open === true));
+  await press(part('question'), 'turnOff');
+  assert.ok(calls.some(([action]) => action === 'homeexit.stop'));
+
+  // After a restart it waits for the answer, and not for the network.
+  answers['homeexit.saved'] = {devices: ['Phone'], forwarded: false, autostart: true, host: null, meeting: {on: true, own: 'meet.example.org'}, asks: true};
+  home = {running: false, waiting: true};
+  panel.open = false;
+  await panel.fire('toggle');
+  panel.open = true;
+  await panel.fire('toggle');
+  assert.deepEqual([part('question').words(), part('now').textContent], [['homeexit.openWaits', 'homeexit.openAnyway', 'homeexit.leaveClosed'], '']);
+
+  // A home that has gone this way before keeps it without a new check.
+  home = {running: false, waiting: false};
+  page.render();
+  assert.deepEqual([box.hidden, part('form').hidden, part('host-box').hidden], [false, false, true]);
+  key.value = '';
+  await part('form').fire('submit');
+  assert.deepEqual(calls.at(-1)[1].meeting, true);
+  assert.deepEqual([calls.at(-1)[1].address, calls.at(-1)[1].token], ['meet.example.org', '']);
+  assert.deepEqual(failed, []);
+})().catch(error => { console.error(error); process.exit(1); });
+""")
 
 
 class Family(Case):

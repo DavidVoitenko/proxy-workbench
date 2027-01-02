@@ -306,13 +306,21 @@ def look(point):
                 only_ipv6=code is None and ':' in found.usable)
 
 
+def met(node):
+    """The meeting point of a saved home, None for every other server. One with TLS settings of its own is not ours."""
+    realm = node.options.get('realm-opts') or {}
+    if not realm.get('enable') or realm.keys() & {'sni', 'name-cert-verify', 'fingerprint', 'skip-cert-verify'}:
+        return None
+    with suppress(UnblockError):
+        return Point(realm.get('server-url', ''), realm.get('token', ''), realm.get('realm-id', ''),
+                     tuple(realm.get('stun-servers') or ()))
+
+
 def why(node):
     """The other side: what a saved home that does not answer has to say. Asks the servers that its code names."""
-    realm = node.options.get('realm-opts') or {}
-    if not realm.get('enable'):
+    point = met(node)
+    if point is None:
         raise UnblockError('unsupported_link')
-    point = Point(realm.get('server-url', ''), realm.get('token', ''), realm.get('realm-id', ''),
-                  tuple(realm.get('stun-servers') or ()))
     code = network(point.stun).refusal
     if code in (None, 'meeting_random'):
         try:

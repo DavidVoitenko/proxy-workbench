@@ -196,6 +196,33 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     part('move-hint').hidden = Boolean(point);
   }
 
+  // The other side: a home that is saved here and does not answer.
+  let homes = [], homesDrawn = '';
+  const readHomes = () => task('family.homes').then(found => { homes = found.homes || []; renderHomes(); }, () => {});
+  function renderHomes() {
+    const rows = nodes().filter(row => homes.includes(row.id)).map(row => [row.id, nameOf(row)]);
+    part('homes').hidden = !rows.length;
+    const signature = JSON.stringify([lang, rows]), select = part('home'), current = select.value;
+    if (signature === homesDrawn) return;
+    homesDrawn = signature;
+    select.replaceChildren(...rows.map(([id, name]) => new Option(name, id)));
+    if (rows.some(row => row[0] === current)) select.value = current;
+    clear(part('because'));
+  }
+  part('home').addEventListener('change', () => clear(part('because')));
+  submit('why', () => {
+    const id = part('home').value;
+    clear(part('because'));
+    if (!id) return;
+    run(async () => {
+      const {state} = await task('family.why', {id});
+      if (!panel.open || part('home').value !== id) return;
+      part('because').textContent = state === 'ready' ? text('whyReady') :
+        label('err.' + state.replace(/_(.)/g, (_, letter) => letter.toUpperCase()));
+      part('because').hidden = false;
+    });
+  });
+
   submit('limits', () => {
     const selected = guest();
     if (!selected || !window.confirm(text('confirmLimits', {name: named(selected.name)}))) return;
@@ -300,8 +327,12 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     closeMembers();
   });
   panel.addEventListener('toggle', () => {
-    if (panel.open) return render();
+    if (panel.open) {
+      render();
+      return readHomes();
+    }
     closeLan();
+    clear(part('because'));
     closeMembers();
     forget();
     cancel();
@@ -328,6 +359,7 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     }
     part('make').disabled = !source.value;
     if (part('send-empty')) part('send-empty').hidden = items.length > 0;
+    renderHomes();
     part('outdated').hidden = !guest()?.outdated;
     if (guest()?.outdated && !part('output').hidden) forget();
     part('guests').hidden = !guests.length;

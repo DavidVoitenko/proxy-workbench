@@ -8,6 +8,7 @@ from __future__ import annotations
 from ..nodes.model import UnblockError
 from ..service import wake
 from ..service.jobs import action, blocking, job
+from ..service.truth import ask_first
 from . import meeting
 
 
@@ -56,10 +57,16 @@ def saved(sharing):
     return dict(on=sharing.meets, own=point.place_text if point is not None and point.own else '')
 
 
+def _directly(service):
+    """Through a VPN of the whole computer every answer would be about the VPN and not about this network."""
+    session = service.connection.view()
+    if session.get('device') is True and session.get('phase') not in (None, 'stopped'):
+        raise UnblockError('vpn_is_on')
+
+
 async def _look(service, job, sharing, address, token, agree):
     ask_open(service, agree)
-    if service.connection.view().get('device') is True and service.connection.view().get('phase') not in (None, 'stopped'):
-        raise UnblockError('vpn_is_on')
+    _directly(service)
     point = meeting.choose(address, token, sharing.point)
     job.answer = await blocking(meeting.look, point)
     return point
@@ -94,6 +101,28 @@ def way(service):
     chosen = friend.next_point
     return dict(saved(friend), next=None if chosen is None else dict(host=chosen.place[0], own=chosen.own),
                 open=conflict(service))
+
+
+def _homes(service):
+    return {public['id']: entry.node for entry, public in service.entries()
+            if entry.enabled and entry.node.source == 'personal' and meeting.met(entry.node) is not None}
+
+
+@action('family.homes')
+def homes(service):
+    """The saved homes that are found through a meeting point. Only their numbers, the page knows the names."""
+    return dict(homes=list(_homes(service)))
+
+
+@job('family.why', wait=True, key='family.why', id=str, agree=(bool, False))
+async def why(service, job, id, agree):
+    """Why a saved home does not answer: this network, the meeting point or the home itself. Connects to nothing."""
+    node = _homes(service).get(id)
+    if node is None:
+        raise UnblockError('unknown_node')
+    ask_first(service, agree)
+    _directly(service)
+    job.answer = await blocking(meeting.why, node)
 
 
 @action('homeexit.answer', open=bool)

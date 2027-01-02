@@ -370,19 +370,17 @@ class Actions(fixture.Case):
         self.assertIsNone(self.service.marks.get('homeexit'))
 
 
-@unittest.skipUnless(shutil.which('node'), 'node is not installed')
-class Window(unittest.TestCase):
-    """The panel with stand-ins for the page: what it says, asks for and forgets."""
-
-    def test_the_way_in_the_window(self):
-        source = (Path(__file__).resolve().parents[3] / 'frontend' / 'app' / 'home-exit.js').read_text(encoding='utf-8')
-        web_support.node_ok(r"""
+def stage():
+    """The panel with stand-ins for the page around it. A script of a check goes after it."""
+    folder = Path(__file__).resolve().parents[3] / 'frontend' / 'app'
+    source = ''.join((folder / name).read_text(encoding='utf-8') for name in ('meeting.js', 'home-exit.js'))
+    return r"""
 const assert = require('node:assert/strict');
 let lang = 'en';
 const elements = new Map();
 function make(id) {
   const listeners = new Map();
-  return {id, value: '', textContent: '', hidden: false, open: false, checked: false, required: false, children: [], attributes: {},
+  return {id, value: '', textContent: '', hidden: false, open: false, checked: false, required: false, children: [], attributes: {}, dataset: {},
     addEventListener(type, run) { listeners.set(type, [...(listeners.get(type) || []), run]); },
     async fire(type) { for (const run of listeners.get(type) || []) await run({preventDefault() {}}); },
     replaceChildren(...items) { this.children = items; }, append(...items) { this.children.push(...items); },
@@ -402,7 +400,8 @@ const task = async (action, fields = {}) => {
   return answer || {};
 };
 const work = async (area, run) => { try { await run(); } catch (error) { failed.push(error.code); } page.render(); };
-globalThis.window = {confirm: () => true};
+const questions = [];
+globalThis.window = {confirm: words => { questions.push(words); return true; }};
 """ + source + r"""
 const part = name => el('homeexit-' + name);
 const page = createHomeExitPage({el, label, node, button, write: (item, text) => { item.textContent = text; },
@@ -416,6 +415,15 @@ const press = (box, key) => {
 };
 const said = () => part('verdict').words().join('\n');
 
+"""
+
+
+@unittest.skipUnless(shutil.which('node'), 'node is not installed')
+class Window(unittest.TestCase):
+    """What the panel says, asks for and forgets."""
+
+    def test_the_way_in_the_window(self):
+        web_support.node_ok(stage() + r"""
 (async () => {
   const panel = el('homeexit');
   answers['homeexit.saved'] = {devices: [], forwarded: false, autostart: false, host: null};
