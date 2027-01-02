@@ -12,6 +12,29 @@ env:
   PYTHONDONTWRITEBYTECODE: "1"
   PYTHONUTF8: "1"
 jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version: '1.27.5'
+          cache-dependency-path: native/android-vpn/engine/go.sum
+      - run: python -m pip install -q --requirement requirements.txt
+      - run: python -m unittest $(ls tests/unblock/nodes/test_fresh*.py tests/unblock/nodes/test_keep_fresh.py tests/unblock/nodes/test_left_out.py tests/unblock/nodes/test_reliable.py tests/unblock/nodes/test_unblock_sources.py tests/unblock/sharing/test_iphone*.py | sed 's/\.py$//; s#/#.#g') 2>&1 | tail -150
+        shell: bash -o pipefail {0}
+      - if: always()
+        working-directory: native/android-vpn/engine
+        run: |
+          gofmt -d seedtool.go honesttool.go honesttool_test.go
+          go vet -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier . || true
+          go test -count=1 -mod=readonly -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -run 'TestPlacedNodes|TestHonest|Seed|TestOnlyProxies|TestOpens' -v . 2>&1 | grep -E '^(=== RUN|---|FAIL|ok|panic|\s+\S+_test.go)' | grep -v '=== RUN'
   trial:
     runs-on: ubuntu-latest
     timeout-minutes: 75
@@ -37,5 +60,5 @@ jobs:
         if: always()
         with:
           name: trial
-          path: ${{ runner.temp }}/trial/*.json
+          path: ${{ runner.temp }}/trial
           retention-days: 1

@@ -6,6 +6,10 @@ The workflow "Fresh public servers" runs this on a GitHub runner with the engine
 `native/android-vpn/engine` (`--placed` flag). Every server is asked at most once per run; only
 servers that open a page and show a real exit country (without WARP hiding it) are kept.
 
+What our last list had is asked first and is not lost when a list of somebody else does not arrive (fresh_known.py).
+Machines and owners take turns (fresh_turns.py), a server that shows false pages leaves (fresh_honest.py), and the
+summary says what every open list has given (fresh_sources.py).
+
 Every decision (country names, titles, ordering, per-country limits, rare-country protection,
 link rendering and summary JSON) lives in plain functions with no network calls.
 """
@@ -49,13 +53,18 @@ def _load_sibling(name: str, filename: str):
 
 fresh_life = _load_sibling('fresh_life', 'fresh_life.py')
 fresh_quality = _load_sibling('fresh_quality', 'fresh_quality.py')
+fresh_turns = _load_sibling('fresh_turns', 'fresh_turns.py')
+fresh_known = _load_sibling('fresh_known', 'fresh_known.py')
+fresh_sources = _load_sibling('fresh_sources', 'fresh_sources.py')
+fresh_honest = _load_sibling('fresh_honest', 'fresh_honest.py')
 left_out = _load_sibling('left_out', 'left_out.py')
 
 PER_COUNTRY = 100
 MAX_TOTAL = 3000
 COUNTRY_FILE_LIMIT = 400
 PER_SUBNET = 3
-MAX_CANDIDATES = 10_000
+#: On 2 January 2027 the lists had 12,944 candidates, and one round through all of them took under five minutes.
+MAX_CANDIDATES = 16_000
 BATCH_SIZE = 1000
 BUDGET_SECONDS = 1500
 LEAST_SERVERS = 100
@@ -456,14 +465,20 @@ def exportable(node: Node) -> bool:
     return True
 
 
-def order_candidates(nodes, limit: int = MAX_CANDIDATES) -> list[Node]:
-    """Filter suspicious nodes, deduplicate endpoints, and test rare claimed countries first."""
+def order_candidates(nodes, limit: int = MAX_CANDIDATES, *, known=frozenset()) -> list[Node]:
+    """Filter suspicious nodes, deduplicate endpoints, and test rare claimed countries first.
+
+    `known`: short keys of those that have answered in the last day. They come before all others, whatever the limit is.
+    """
     # public_nodes.collect() already enforces public_host() on upstream lists.
     clean_nodes, _ = fresh_quality.filter_suspicious_nodes(
         (node for node in nodes if exportable(node)),
         check_public=False,
     )
-    deduped_nodes, _ = fresh_quality.dedupe_candidates(clean_nodes)
+    deduped_nodes, _ = fresh_quality.dedupe_candidates(clean_nodes, known=known)
+    result = [node for node in deduped_nodes if node.key[:16] in known][:limit]
+    if result:
+        deduped_nodes = [node for node in deduped_nodes if node.key[:16] not in known]
     groups: dict[str, list[Node]] = defaultdict(list)
     unnamed: list[Node] = []
     for node in deduped_nodes:
@@ -473,20 +488,25 @@ def order_candidates(nodes, limit: int = MAX_CANDIDATES) -> list[Node]:
         else:
             unnamed.append(node)
     ordered_codes = sorted(groups, key=lambda code: (len(groups[code]), code))
-    result: list[Node] = []
     for turn in zip_longest(*(groups[code] for code in ordered_codes)):
         for node in turn:
             if node is not None:
-                result.append(node)
                 if len(result) >= limit:
                     return result
+                result.append(node)
     if unnamed and len(result) < limit:
         result.extend(unnamed[:limit - len(result)])
     return result
 
 
-def choose_for_country(rows: list[Measured], *, limit: int = PER_COUNTRY, per_subnet: int = PER_SUBNET) -> list[Measured]:
-    """Best servers for one country, deduplicating endpoints and preferring subnet diversity."""
+def choose_for_country(
+    rows: list[Measured],
+    *,
+    limit: int = PER_COUNTRY,
+    per_subnet: int = PER_SUBNET,
+    owner_of: dict[str, str] | None = None,
+) -> list[Measured]:
+    """Best servers for one country: every machine once before any second door to it, owners and subnets in turn."""
     best: dict[str, Measured] = {}
     for row in rows:
         if row.delay <= 0:
@@ -494,20 +514,8 @@ def choose_for_country(rows: list[Measured], *, limit: int = PER_COUNTRY, per_su
         previous = best.get(row.node.key)
         if previous is None or rank_key(row) < rank_key(previous):
             best[row.node.key] = row
-    candidates, _ = fresh_quality.dedupe_measured(best.values(), rank_key)
-    seen_subnet: dict[str, int] = defaultdict(int)
-    diverse: list[Measured] = []
-    overflow: list[Measured] = []
-    for row in candidates:
-        near = subnet(row.node.server)
-        if seen_subnet[near] < per_subnet:
-            seen_subnet[near] += 1
-            diverse.append(row)
-        else:
-            overflow.append(row)
-    chosen = (diverse + overflow)[:max(0, limit)]
-    chosen.sort(key=rank_key)
-    return chosen
+    candidates, _ = fresh_quality.dedupe_measured(best.values(), rank_key, by_exit=False)
+    return fresh_turns.arrange(candidates, rank_key, near=subnet, owner_of=owner_of, per_subnet=per_subnet)[:max(0, limit)]
 
 
 def allocate_limits(by_country: dict[str, list[Measured]], *, total: int = MAX_TOTAL) -> dict[str, int]:
@@ -560,8 +568,9 @@ def select_servers(
         if code is None or row.delay <= 0:
             continue
         grouped[code].append(_normalize_measured(row, code))
+    owner_of = fresh_turns.owners(measured)
     by_country = {
-        code: choose_for_country(rows, limit=per_country, per_subnet=per_subnet)
+        code: choose_for_country(rows, limit=per_country, per_subnet=per_subnet, owner_of=owner_of)
         for code, rows in grouped.items()
     }
     quota = allocate_limits(by_country, total=total)
@@ -597,8 +606,9 @@ def select_country_files(
         if code is None or row.delay <= 0:
             continue
         grouped[code].append(_normalize_measured(row, code))
+    owner_of = fresh_turns.owners(measured)
     return {
-        code: choose_for_country(grouped[code], limit=limit, per_subnet=per_subnet)
+        code: choose_for_country(grouped[code], limit=limit, per_subnet=per_subnet, owner_of=owner_of)
         for code in sorted(grouped)
     }
 
@@ -629,17 +639,22 @@ def build_summary(
     reliable: dict | None = None,
     deduped: int = 0,
     spoof_dropped: int = 0,
+    sources: dict | None = None,
+    honest: dict | None = None,
+    carried: int = 0,
 ) -> dict:
     """Small JSON summary next to fresh.txt: timestamp, counts, and per-country stats."""
     counts: dict[str, int] = defaultdict(int)
     delays: dict[str, list[int]] = defaultdict(list)
     life_vals: dict[str, list[int]] = defaultdict(list)
     speed_vals: dict[str, list[int]] = defaultdict(list)
+    machines: dict[str, set[str]] = defaultdict(set)
     for row in chosen:
         code = valid_country(row.country)
         if code is None:
             continue
         counts[code] += 1
+        machines[code].add(fresh_turns.machine(row))
         delays[code].append(int(row.delay))
         life_vals[code].append(max(0, int(row.life_hours)))
         if row.kbps > 0:
@@ -653,6 +668,8 @@ def build_summary(
         'answered': int(answered),
         'published': len(chosen),
         'countries': {code: counts[code] for code in sorted(counts)},
+        # Several entries can lead to one machine. So many different ones there are.
+        'machines': {code: len(machines[code]) for code in sorted(machines)},
         'median_ms': {code: int(round(statistics.median(delays[code]))) for code in sorted(delays)},
         'median_life_h': {code: int(round(statistics.median(life_vals[code]))) for code in sorted(life_vals)},
     }
@@ -669,6 +686,12 @@ def build_summary(
         summary['deduped'] = int(deduped)
     if int(spoof_dropped) > 0:
         summary['spoof_dropped'] = int(spoof_dropped)
+    if int(carried) > 0:
+        summary['carried'] = int(carried)
+    if honest:
+        summary['false_pages'] = honest
+    if sources:
+        summary['sources'] = sources
     return summary
 
 
@@ -774,13 +797,7 @@ def run_engine(
 
 async def collect_upstream(fetch=None, timeout: float = 120.0):
     """Collect nodes from all upstream catalog lists, excluding our own fresh list."""
-    return await public_nodes.collect(
-        fetch,
-        consent=True,
-        sources=upstream_sources(),
-        limit=public_nodes.MAX_LISTED,
-        timeout=timeout,
-    )
+    return await fresh_sources.collect(fetch, upstream_sources(), timeout=timeout)
 
 
 def _atomic_write(path: Path, text: str) -> None:
@@ -795,6 +812,15 @@ def _atomic_write(path: Path, text: str) -> None:
         except OSError:
             pass
         raise
+
+
+def _poor_lists(prev_dir: Path | None) -> frozenset[str]:
+    if prev_dir is None:
+        return frozenset()
+    try:
+        return fresh_sources.poor(json.loads((prev_dir / 'fresh.json').read_text(encoding='utf-8')))
+    except (OSError, ValueError, RecursionError):
+        return frozenset()
 
 
 def _parse_now_timestamp(now: str | None) -> tuple[str, int]:
@@ -834,6 +860,7 @@ def main(
     parser.add_argument('--speed-budget', type=int, default=240, help='max total seconds for speed checks')
     parser.add_argument('--recheck-wait', type=int, default=0, help='seconds to wait before second verification pass')
     parser.add_argument('--recheck-budget', type=int, default=180, help='seconds budget for second verification pass')
+    parser.add_argument('--honest-budget', type=int, default=0, help='seconds for a look at false certificates and pages')
     parser.add_argument('--reliable-limit', type=int, default=fresh_quality.RELIABLE_MAX, help='max servers in reliable.txt')
     args = parser.parse_args(argv)
 
@@ -853,12 +880,23 @@ def main(
         print(f'Upstream lists unavailable ({exc.code}): keeping the previous list.', file=sys.stderr)
         return 2
 
+    before = fresh_known.previous(args.prev_dir)
+    unlisted, unlisted_keys = fresh_known.carried(before, set(collected.named), prev_life, now_ts)
+    if collected.silent:
+        print(f'Lists that did not arrive: {", ".join(collected.silent)}.', file=sys.stderr)
     # Servers whose owners asked to be left out are not even asked.
-    kept_nodes = left_out.keep_nodes(collected.nodes)
+    kept_nodes = left_out.keep_nodes([*collected.nodes, *unlisted])
+    stay_out = prev_stability.false_pages
+    if stay_out:
+        kept_nodes = [node for node in kept_nodes if fresh_honest.mark(fresh_quality.canonical_host(node.server)) not in stay_out]
     # public_nodes.collect() already enforces public_host() on upstream lists.
     clean_nodes, spoof_counts = fresh_quality.filter_suspicious_nodes(kept_nodes, check_public=False)
     spoof_dropped = sum(spoof_counts.values())
-    candidates = order_candidates(clean_nodes, limit=args.max_candidates)
+    known = fresh_known.answered(prev_life, prev_stability)
+    everyone = order_candidates(clean_nodes, limit=len(clean_nodes), known=known)
+    candidates = fresh_sources.last(everyone, collected, _poor_lists(args.prev_dir), known)[:max(0, args.max_candidates)]
+    asked_keys = {node.key for node in candidates}
+    again = [node for node in fresh_known.few(before, countries.from_title) if node.key in asked_keys]
     if not candidates:
         print('No exportable upstream servers found: keeping the previous list.', file=sys.stderr)
         return 2
@@ -888,6 +926,7 @@ def main(
                     runner=runner,
                     clock=clock,
                     sleeper=sleeper,
+                    again=again,
                 )
         else:
             measured, asked, opened = run_engine(
@@ -902,6 +941,14 @@ def main(
     except (subprocess.SubprocessError, OSError, ValueError) as exc:
         print(f'Probe failed ({type(exc).__name__}).', file=sys.stderr)
         return 1
+
+    answered_keys = {row.node.key for row in measured}
+    false_marks, honest = set(), {}
+    if args.honest_budget > 0:
+        looked_at = [row.node for row in measured if fresh_honest.due(row.node.key, prev_life, now_ts)]
+        false, looked = fresh_honest.look(args.engine, looked_at, budget=args.honest_budget, runner=runner, clock=clock)
+        measured, false_marks = fresh_honest.without(measured, false, fresh_quality.canonical_host)
+        honest = {'looked': looked, 'dropped': len(answered_keys) - len(measured)}
 
     enriched = []
     for row in measured:
@@ -921,7 +968,8 @@ def main(
             verified_twice=row.verified_twice,
         ))
 
-    deduped_enriched, deduped_dropped = fresh_quality.dedupe_measured(enriched, rank_key)
+    # Two doors to one machine stay two entries, as another protocol can pass where the first one is closed.
+    deduped_enriched, deduped_dropped = fresh_quality.dedupe_measured(enriched, rank_key, by_exit=False)
     chosen, counts = select_servers(deduped_enriched, per_country=args.per_country, total=args.total)
     answered = len(deduped_enriched)
     if len(chosen) < args.least:
@@ -953,6 +1001,9 @@ def main(
         reliable=reliable_meta,
         deduped=deduped_dropped,
         spoof_dropped=spoof_dropped,
+        sources=fresh_sources.results(collected, {node.key for node in candidates[:asked]}, answered_keys),
+        honest=honest,
+        carried=sum(row.node.key[:16] in unlisted_keys for row in measured),
     )
     args.out_dir.mkdir(parents=True, exist_ok=True)
     _atomic_write(args.out_dir / 'fresh.txt', text)
@@ -966,17 +1017,16 @@ def main(
         for code, rows in country_files.items():
             if rows:
                 _atomic_write(servers_dir / f'{code}.txt', render_links(rows))
-    published_keys = {fresh_life.server_key(row.node) for row in chosen}
-    for rows in country_files.values():
-        for row in rows:
-            published_keys.add(fresh_life.server_key(row.node))
-    new_life = fresh_life.update_life(prev_life, published_keys, now_ts)
+    # What answered has passed, also when its country was full or another entry of the same endpoint was better.
+    passed = {fresh_life.server_key(row.node) for row in measured}
+    new_life = fresh_life.update_life(prev_life, passed, now_ts, unlisted=unlisted_keys)
     fresh_life.save_life(args.out_dir / 'life.json', new_life, stamp)
-    new_stability = fresh_quality.update_stability(prev_stability, published_keys, now_ts)
+    new_stability = fresh_quality.update_stability(prev_stability, passed, now_ts, false_marks=false_marks)
     fresh_quality.save_stability(args.out_dir / 'stability.json', new_stability, stamp)
     print(
         f'asked={asked} opened={opened} answered={answered} '
-        f'published={len(chosen)} reliable={len(reliable_rows)} countries={len(counts)}'
+        f'published={len(chosen)} machines={sum(summary["machines"].values())} reliable={len(reliable_rows)} '
+        f'countries={len(counts)} carried={summary.get("carried", 0)} false_pages={len(false_marks)}'
     )
     return 0
 

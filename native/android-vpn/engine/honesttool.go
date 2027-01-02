@@ -14,8 +14,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-
-	C "github.com/metacubex/mihomo/constant"
 )
 
 const (
@@ -38,18 +36,16 @@ var plainPages = []plainPage{
 	{"http://detectportal.firefox.com/success.txt", http.StatusOK, "success"},
 }
 
-// honestResult says what a server did with pages. A server that is silent here is not in the answer as spoiled: silence is
-// no proof, and whether it works is a question of --placed.
+// honestResult says what a server did with pages. Silence is no proof: whether a server works is a question of --placed.
 type honestResult struct {
 	At     int    `json:"at"`
 	Forged bool   `json:"forged,omitempty"` // a false certificate for a known site, twice in a row
 	Plain  int    `json:"plain"`            // how many unprotected pages came back as their owners publish them
 	Other  int    `json:"other"`            // and how many came back as something else, also at the second look
-	What   string `json:"what,omitempty"`
 }
 
 // plainLook opens one unprotected page. An error is silence, not a changed page.
-func plainLook(ctx context.Context, client *http.Client, page plainPage) (same, other bool, what string) {
+func plainLook(ctx context.Context, client *http.Client, page plainPage) (same, other bool) {
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, page.Address, nil)
 	if err != nil {
 		return
@@ -64,28 +60,25 @@ func plainLook(ctx context.Context, client *http.Client, page plainPage) (same, 
 	if err != nil {
 		return
 	}
-	text := strings.TrimSpace(string(body))
-	if reply.StatusCode == page.Status && text == page.Text {
-		return true, false, ""
-	}
-	return false, true, reply.Status + " " + reply.Header.Get("Location") + " " + text[:min(len(text), 160)]
+	same = reply.StatusCode == page.Status && strings.TrimSpace(string(body)) == page.Text
+	return same, !same
 }
 
-func lookHonest(ctx context.Context, proxy C.Proxy, at int) honestResult {
-	dial, result := via(proxy), honestResult{At: at}
+func lookHonest(ctx context.Context, dial dialing, at int) honestResult {
+	result := honestResult{At: at}
 	forged := make(chan bool, 1)
 	go func() { forged <- forges(dial) }()
 	client := siteClient(dial, proxyTime)
 	defer client.CloseIdleConnections()
 	for _, page := range plainPages {
-		same, other, _ := plainLook(ctx, client, page)
-		if other {
-			if same, other, result.What = plainLook(ctx, client, page); other {
-				result.Other++
-			}
+		same, other := plainLook(ctx, client, page)
+		if other { // the site itself may have stumbled once
+			same, other = plainLook(ctx, client, page)
 		}
 		if same {
 			result.Plain++
+		} else if other {
+			result.Other++
 		}
 	}
 	result.Forged = <-forged
@@ -117,7 +110,7 @@ func honestNodes(from io.Reader, to io.Writer, limit time.Duration) error {
 				if ctx.Err() != nil {
 					return
 				}
-				results <- lookHonest(ctx, proxies[at], at)
+				results <- lookHonest(ctx, via(proxies[at]), at)
 			}
 		})
 	}

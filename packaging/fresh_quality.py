@@ -8,8 +8,8 @@ from __future__ import annotations
 from collections import defaultdict
 from dataclasses import dataclass
 import datetime
+import importlib.util
 import ipaddress
-from itertools import zip_longest
 import json
 import os
 from pathlib import Path
@@ -30,13 +30,15 @@ STABILITY_SCHEMA = 1
 STABILITY_WINDOW_HOURS = 24
 STABILITY_MAX_RUNS = 16
 STABILITY_MAX_ENTRIES = 12_000
-STABILITY_MAX_BYTES = 300_000
+STABILITY_MAX_BYTES = 480_000
 
 RELIABLE_MAX = 100
 RELIABLE_PER_COUNTRY = 5
 RELIABLE_PER_SUBNET = 1
 RELIABLE_MAX_DELAY_MS = 1500
+RELIABLE_OWNER_SHARE = 0.4
 MAX_PER_ENDPOINT_CANDIDATES = 2
+LATE_BUDGET_SECONDS = 40
 MAX_SANE_DELAY_MS = 15_000
 BRANCH_MAX_BYTES = 8 * 1024 * 1024
 MIN_COUNTRY_LINES = 20
@@ -52,16 +54,27 @@ _COUNTRY_PROFILE_RE = re.compile(r'^([A-Z]{2})\.(?:json|yaml)$')
 _BUCKET_KEYS = ('about_1h', 'about_3h', 'about_6h')
 
 
+def _neighbour(name: str):
+    """Another file of this folder: this one is also loaded by its path."""
+    if name not in sys.modules:
+        spec = importlib.util.spec_from_file_location(name, Path(__file__).with_name(f'{name}.py'))
+        sys.modules[name] = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(sys.modules[name])
+    return sys.modules[name]
+
+
 @dataclass(frozen=True)
 class StabilityState:
     """Rolling 24-hour pass/fail bitmasks per hashed server key."""
 
     run_times: tuple[int, ...] = ()
     entries: dict[str, tuple[int, int]] | None = None
+    false_pages: dict[str, int] | None = None       # servers that stay out, see fresh_honest.py
 
     def __post_init__(self) -> None:
-        if self.entries is None:
-            object.__setattr__(self, 'entries', {})
+        for name in ('entries', 'false_pages'):
+            if getattr(self, name) is None:
+                object.__setattr__(self, name, {})
 
 
 def _is_strict_int(value: object) -> bool:
@@ -265,8 +278,9 @@ def _candidate_preference(node: Node) -> tuple[bool, bool, bool, str]:
 def dedupe_candidates(
     nodes,
     max_per_endpoint: int = MAX_PER_ENDPOINT_CANDIDATES,
+    known=frozenset(),
 ) -> tuple[list[Node], int]:
-    """Keep up to `max_per_endpoint` best variants per `(kind, host, port)` endpoint."""
+    """Keep up to `max_per_endpoint` variants per `(kind, host, port)` endpoint: those that have answered, then the best."""
     cap = max(1, int(max_per_endpoint))
     grouped: dict[tuple[str, str, int], list[Node]] = defaultdict(list)
     order: list[tuple[str, str, int]] = []
@@ -283,14 +297,14 @@ def dedupe_candidates(
         grouped[eid].append(node)
     kept: list[Node] = []
     for eid in order:
-        variants = sorted(grouped[eid], key=_candidate_preference)
+        variants = sorted(grouped[eid], key=lambda node: (node.key[:16] not in known, *_candidate_preference(node)))
         kept.extend(variants[:cap])
         dropped += max(0, len(variants) - cap)
     return kept, dropped
 
 
-def dedupe_measured(rows, rank_fn) -> tuple[list, int]:
-    """Keep at most 1 best-ranked row per endpoint and per `(country, exit_ip)` when known."""
+def dedupe_measured(rows, rank_fn, *, by_exit: bool = True) -> tuple[list, int]:
+    """Keep at most 1 best-ranked row per endpoint and, `by_exit`, per `(country, exit_ip)` when known."""
     ordered = sorted(rows, key=rank_fn)
     seen_endpoints: set[tuple[str, str, int]] = set()
     seen_exits: set[tuple[str, str]] = set()
@@ -301,7 +315,7 @@ def dedupe_measured(rows, rank_fn) -> tuple[list, int]:
         if eid in seen_endpoints:
             dropped += 1
             continue
-        exit_ip = valid_global_exit_ip(getattr(row, 'exit_ip', ''))
+        exit_ip = valid_global_exit_ip(getattr(row, 'exit_ip', '')) if by_exit else None
         if exit_ip is not None:
             exit_key = (str(row.country).upper(), exit_ip)
             if exit_key in seen_exits:
@@ -327,8 +341,13 @@ def recheck_survivors(
     runner=subprocess.run,
     clock=time.monotonic,
     sleeper=time.sleep,
+    again=(),
 ) -> tuple[list, dict]:
-    """Wait `wait_seconds`, re-probe Pass 1 survivors, drop dropouts and exit-country flips."""
+    """Wait `wait_seconds`, re-probe Pass 1 survivors, drop dropouts and exit-country flips.
+
+    `again`: silent servers of countries that have hardly any. They are asked now and, if they answer, once more: in
+    the list stands nobody who has not answered twice.
+    """
     if wait_seconds <= 0 or not pass1_rows:
         return list(pass1_rows), {}
     pause = max(0.0, float(wait_seconds))
@@ -342,7 +361,9 @@ def recheck_survivors(
         if prev is None or row.delay < prev.delay:
             first_by_key[row.node.key] = row
 
-    nodes = [row.node for row in first_by_key.values()]
+    tested = len(first_by_key)
+    late = [node for node in again if node.key not in first_by_key]
+    nodes = [row.node for row in first_by_key.values()] + late
     pass2_rows, _, _ = run_engine_fn(
         engine,
         nodes,
@@ -352,6 +373,13 @@ def recheck_survivors(
         runner=runner,
         clock=clock,
     )
+
+    wanted = {node.key for node in late}
+    if came := [row for row in pass2_rows if row.node.key in wanted]:
+        sleeper(pause / 2)
+        third, _, _ = run_engine_fn(engine, [row.node for row in came], batch_size=batch_size, budget=LATE_BUDGET_SECONDS,
+                                    speed_budget=0, runner=runner, clock=clock)
+        first_by_key.update((row.node.key, row) for row in third)
 
     country_changed = 0
     confirmed: dict[str, object] = {}
@@ -384,7 +412,7 @@ def recheck_survivors(
 
     stats = {
         'wait_s': int(round(pause)),
-        'tested': len(first_by_key),
+        'tested': tested,
         'passed': len(confirmed),
         'country_changed': country_changed,
     }
@@ -438,7 +466,7 @@ def load_stability(path: Path | None, *, now_ts: int | None = None) -> Stability
         if not (0 <= first_ts <= max_ts):
             continue
         entries[key] = (mask, first_ts)
-    return StabilityState(tuple(runs), entries)
+    return StabilityState(tuple(runs), entries, _neighbour('fresh_honest').clean(doc.get('false_pages'), now_ts))
 
 
 def _kept_run_indices(run_times: tuple[int, ...], now_ts: int) -> list[int]:
@@ -519,11 +547,13 @@ def update_stability(
     passed_keys: set[str],
     now_ts: int,
     *,
+    false_marks=(),
     max_entries: int = STABILITY_MAX_ENTRIES,
     max_bytes: int = STABILITY_MAX_BYTES,
 ) -> StabilityState:
     """Advance rolling 24h stability state by one run and enforce entry and byte bounds."""
     ts = int(now_ts)
+    out = _neighbour('fresh_honest').clean({**dict.fromkeys(false_marks, ts), **(prev.false_pages or {})}, ts)
     kept_idx = _kept_run_indices(prev.run_times, ts)
     new_runs = (ts, *(prev.run_times[idx] for idx in kept_idx))
     old_entries = prev.entries or {}
@@ -552,7 +582,7 @@ def update_stability(
         max_entries=max_entries,
         max_bytes=max_bytes,
     )
-    return StabilityState(new_runs, trimmed)
+    return StabilityState(new_runs, trimmed, out)
 
 
 def format_stability(state: StabilityState, updated_at: str = '') -> str:
@@ -567,6 +597,8 @@ def format_stability(state: StabilityState, updated_at: str = '') -> str:
             for key, (mask, first_ts) in sorted(entries.items())
         },
     }
+    if state.false_pages:
+        payload['false_pages'] = dict(sorted(state.false_pages.items()))
     return json.dumps(payload, ensure_ascii=True, separators=(',', ':')) + '\n'
 
 
@@ -607,23 +639,6 @@ def _is_secondary_reliable(row, max_delay: int) -> bool:
     return row.checks >= 2
 
 
-def _rotate_protocols(rows: list) -> list:
-    """Reorder rows inside one country by rotating protocols while preserving relative rank."""
-    by_proto: dict[str, list] = defaultdict(list)
-    proto_order: list[str] = []
-    for row in rows:
-        kind = row.node.kind
-        if kind not in by_proto:
-            proto_order.append(kind)
-        by_proto[kind].append(row)
-    result: list = []
-    for turn in zip_longest(*(by_proto[k] for k in proto_order)):
-        for row in turn:
-            if row is not None:
-                result.append(row)
-    return result
-
-
 def select_reliable(
     rows: list,
     *,
@@ -632,78 +647,72 @@ def select_reliable(
     per_country: int = RELIABLE_PER_COUNTRY,
     per_subnet: int = RELIABLE_PER_SUBNET,
     max_delay: int = RELIABLE_MAX_DELAY_MS,
+    owner_share: float = RELIABLE_OWNER_SHARE,
+    owner_of: dict | None = None,
 ) -> list:
-    """Pick a short, diverse, high-stability list for the very first Connect press."""
+    """Pick a short, diverse, high-stability list for the very first Connect press.
+
+    The countries take turns. In every turn a country gives its best server, but one owner gets no more than
+    `owner_share` of any beginning of the list while others have equally steady servers.
+    """
     cap = max(0, int(limit))
     if cap == 0 or not rows:
         return []
     clean = [row for row in rows if row.delay > 0 and suspicious_reason(row.node) is None]
     deduped, _ = dedupe_measured(clean, rank_fn)
-    if not deduped:
-        return []
-
+    turns = _neighbour('fresh_turns')
+    shares = turns.Shares(turns.owners(rows) if owner_of is None else owner_of, owner_share)
     pools = [
         [r for r in deduped if _is_primary_reliable(r, max_delay)],
         [r for r in deduped if _is_secondary_reliable(r, max_delay)],
         [r for r in deduped if r.delay <= max_delay * 2],
     ]
-    seen_keys: set[str] = set()
+    result: list = []
     seen_hosts: set[str] = set()
     seen_subnets: dict[str, int] = defaultdict(int)
-    by_country: dict[str, list] = defaultdict(list)
-    chosen_count = 0
+    per_code: dict[str, int] = defaultdict(int)
+    kinds: dict[str, int] = defaultdict(int)
+
+    def free(row) -> bool:
+        host = canonical_host(row.node.server)
+        return host not in seen_hosts and seen_subnets[_subnet_of(host)] < per_subnet
+
+    def preference(row):
+        # Programs that check certificates on every connection drop the others, so these only fill a gap.
+        rank = rank_fn(row)
+        return bool(row.node.options.get('skip-cert-verify')), rank[:2], kinds[row.node.kind], rank
 
     for pool in pools:
-        if chosen_count >= cap:
-            break
-        # Prefer TLS-verified servers within the same rank tier.
-        ordered = sorted(
-            pool,
-            key=lambda r: (bool(r.node.options.get('skip-cert-verify')), rank_fn(r)),
-        )
-        for row in ordered:
-            if chosen_count >= cap:
-                break
-            if row.node.key in seen_keys:
-                continue
-            code = row.country
-            if len(by_country.get(code, ())) >= per_country:
-                continue
-            host = canonical_host(row.node.server)
-            if host in seen_hosts:
-                continue
-            near = _subnet_of(host)
-            if seen_subnets[near] >= per_subnet:
-                continue
-            seen_keys.add(row.node.key)
-            seen_hosts.add(host)
-            seen_subnets[near] += 1
-            by_country[code].append(row)
-            chosen_count += 1
-
-    if not by_country:
-        return []
-    for code in list(by_country):
-        by_country[code] = _rotate_protocols(by_country[code])
-
-    ordered_codes = sorted(
-        by_country,
-        key=lambda code: (
-            stability_tier(
-                getattr(by_country[code][0], 'passes_24h', 0),
-                getattr(by_country[code][0], 'attempts_24h', 0),
-            ),
-            rank_fn(by_country[code][0]),
-            code,
-        ),
-    )
-    result: list = []
-    for turn in zip_longest(*(by_country[code] for code in ordered_codes)):
-        for row in turn:
-            if row is not None:
-                result.append(row)
-                if len(result) >= cap:
-                    return result
+        groups: dict[str, list] = defaultdict(list)
+        for row in pool:
+            groups[row.country].append(row)
+        order = sorted(groups, key=lambda code: (min(rank_fn(row) for row in groups[code]), code))
+        # First within the share, then whoever is left: a full list of one owner is better than a short one.
+        for strict in (True, False):
+            moved = True
+            while moved and len(result) < cap:
+                moved = False
+                for code in order:
+                    if len(result) >= cap:
+                        break
+                    if per_code[code] >= per_country:
+                        continue
+                    groups[code] = [row for row in groups[code] if free(row)]
+                    fair = [row for row in groups[code] if not shares.over(row)]
+                    # A country that has no server in the list yet may take one over the share.
+                    offered = fair or (groups[code] if not strict or not per_code[code] else [])
+                    if not offered:
+                        continue
+                    row = min(offered, key=preference)
+                    groups[code].remove(row)
+                    host = canonical_host(row.node.server)
+                    seen_hosts.add(host)
+                    seen_subnets[_subnet_of(host)] += 1
+                    per_code[code] += 1
+                    kinds[row.node.kind] += 1
+                    shares.add(row)
+                    result.append(row)
+                    moved = True
     return result
 
 
