@@ -70,12 +70,13 @@ def main(argv=None):
     except ValueError as exc:
         print(str(exc), file=sys.stderr, flush=True)
         return 2
+    if not link and not host.background:
+        link = link_handler.started_by(layout)
     from .updates import self_update
     if self_update.wait_for_install(layout) and frozen():
         # This is still the program from before the exchange.
         return self_update.start_again([*given, *([link_handler.FLAG, link] if link else [])], environment)
     if not host.claim():
-        link = link or link_handler.started_by()
         if link and link_handler.hand_over(layout, link):
             return 0
         if (forwarded := host.forward()) >= 0:

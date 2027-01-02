@@ -54,10 +54,10 @@ def clean(text):
     return text if _LINK.fullmatch(text) else None
 
 
-def started_by():
-    """On macOS the link of a second copy comes as an event and not in the command line."""
+def started_by(layout):
+    """On macOS the link that starts a copy comes as an event and not in the command line. Asked only while the switch is on."""
     from .host import frozen, macos_bundle, sys
-    if sys.platform != 'darwin' or not frozen() or not macos_bundle():
+    if sys.platform != 'darwin' or not frozen() or not macos_bundle() or not enabled(layout):
         return None
     from .macos_events import launched_with
     return clean(launched_with(FIRST_EVENT))
