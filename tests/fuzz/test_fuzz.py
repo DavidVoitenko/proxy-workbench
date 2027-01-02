@@ -129,10 +129,12 @@ class Engine(unittest.TestCase):
             out = io.StringIO()
             with tempfile.TemporaryDirectory() as folder, redirect_stdout(out), redirect_stderr(io.StringIO()), \
                     patch.object(run, 'one', return_value=('link', *found)), \
-                    patch.object(run, 'ProcessPoolExecutor', side_effect=lambda jobs: _Here()):
+                    patch.object(run, 'ProcessPoolExecutor', side_effect=lambda jobs, workers: _Here()) as pool:
                 self.assertEqual(run.main(['--only', 'link', '--minutes', '.01', '--out', folder]), code)
                 self.assertEqual(len(list(Path(folder).iterdir())), 2 * code)
             self.assertEqual('KeyError: x at a.py:1' in out.getvalue(), bool(code))
+            # A copied process would share the event loop of the readers with the others.
+            self.assertEqual(pool.call_args.args[1].get_start_method(), 'spawn')
 
 
 class _Here:
