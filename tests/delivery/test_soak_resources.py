@@ -133,19 +133,20 @@ class DesktopWeek(unittest.TestCase):
     def test_process_counts_native_sockets_and_children(self):
         sample = soak['process_snapshot']
         soak['warm_up']()
-        before = sample()
-        # Windows counts a socket only when it has an address.
-        with socket.create_server(('127.0.0.1', 0)) as sock, subprocess.Popen(
-                [sys.executable, '-B', '-c', 'import sys; sys.stdin.buffer.read(1)'], stdin=subprocess.PIPE) as child:
-            try:
-                opened = sample()
-                self.assertGreaterEqual(sock.fileno(), 0)
-                self.assertEqual(opened['sockets'], before['sockets'] + 1)
-                self.assertEqual(opened['children'], before['children'] + 1)
-                self.assertGreaterEqual(opened['files'], before['files'] + 2)
-            finally:
-                child.communicate(timeout=10)
-        closed = sample()
+        for _ in range(2):                  # Windows keeps something of the first round for the next ones.
+            before = sample()
+            # Windows counts a socket only when it has an address.
+            with socket.create_server(('127.0.0.1', 0)) as sock, subprocess.Popen(
+                    [sys.executable, '-B', '-c', 'import sys; sys.stdin.buffer.read(1)'], stdin=subprocess.PIPE) as child:
+                try:
+                    opened = sample()
+                    self.assertGreaterEqual(sock.fileno(), 0)
+                    self.assertEqual(opened['sockets'], before['sockets'] + 1)
+                    self.assertEqual(opened['children'], before['children'] + 1)
+                    self.assertGreaterEqual(opened['files'], before['files'] + 2)
+                finally:
+                    child.communicate(timeout=10)
+            closed = sample()
         for field in ('sockets', 'children', 'files'):
             self.assertEqual(closed[field], before[field])
         release = threading.Event()

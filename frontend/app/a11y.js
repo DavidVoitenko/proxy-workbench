@@ -96,6 +96,11 @@
       const next = ['ob-again', 'ob-open-anyway', 'ob-cancel'].map($).find(seen);
       if (!next) return;
       had = false;
+      const note = $('ob-note');
+      if (next.getAttribute('aria-describedby') === 'ob-note' && note?.getAttribute('aria-live') === 'polite') {
+        note.setAttribute('aria-live', 'off'); // the button says it now, and once is enough
+        setTimeout(() => note.setAttribute('aria-live', 'polite'), 1000);
+      }
       next.focus({ preventScroll: true });
     }).observe(hero, { attributes: true, attributeFilter: ['hidden', 'inert', 'data-phase', 'class'], subtree: true });
   }

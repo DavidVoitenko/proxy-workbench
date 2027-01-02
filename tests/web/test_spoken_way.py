@@ -37,7 +37,7 @@ SPEAK = """(() => {
       if (about(focused) !== more) said.push(more = about(focused));
     }
   };
-  new MutationObserver(look).observe(document, {subtree: true, childList: true, attributes: true, characterData: true});
+  new MutationObserver(() => requestAnimationFrame(look)).observe(document, {subtree: true, childList: true, attributes: true, characterData: true});
   document.addEventListener('focusin', event => {
     [focused, words, more] = [event.target, name(event.target), about(event.target)];
     said.push(clean([words, focused.tagName === 'BUTTON' ? BUTTON : '', pressed(focused), more].join(' ')));
