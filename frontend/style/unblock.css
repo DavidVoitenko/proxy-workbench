@@ -1210,6 +1210,7 @@ html:has(#page-unblock dialog[open]) { overflow: hidden; }
   .ob-flow > div { text-align: start; padding-inline: 16px; }
   #page-unblock .ob-shield { margin-bottom: 14px !important; }
   #page-unblock .ob-scope { margin: -4px 0 14px; text-align: start; }
+  #page-unblock #ob-past-fix { width: 100%; margin-bottom: 14px; }
   #ob-progress { margin-bottom: 16px; text-align: start; max-width: none !important; }
   #page-unblock .ob-calls { justify-content: center; }
   #page-unblock #ob-next { width: 100%; }

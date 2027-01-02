@@ -4158,7 +4158,7 @@
       write(el('place-name'), name);
       const pace = label(!code ? 'home.countryUnchecked' : current.latency_ms <= 120 ? 'home.fastNow' : current.latency_ms <= 280 ? 'home.normalNow' : 'home.slowNow');
       // Where the country is known from and when the server was tested stands in the list behind the card.
-      write(el('place-speed'), [pace, speed(current.latency_ms)].filter(Boolean).join(' · '));
+      write(el('place-speed'), [pace, (speed(current.latency_ms) || '').replace(/\s/g, '\u00a0')].filter(Boolean).join(' · '));
       el('place').title = [stranger ? label('home.freeServer') : nameOf(current), row && serverPlace(row, {showCountry: false})].filter(Boolean).join(' · ');
     }
     renderFlow(on);
