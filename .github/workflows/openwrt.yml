@@ -97,8 +97,8 @@ jobs:
           BASE="${OPENWRT_MIRROR}/${OPENWRT_VERSION}/targets/x86/64"
           mkdir -p "$RUNNER_TEMP/openwrt"
           cd "$RUNNER_TEMP/openwrt"
-          curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 --max-time 120 -o sha256sums "${BASE}/sha256sums"
-          curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 --max-time 400 -o "${OPENWRT_SDK_NAME}.tar.zst" "${BASE}/${OPENWRT_SDK_NAME}.tar.zst"
+          curl -fsSL --proto '=https' --proto-redir '=https' --retry 4 --retry-all-errors --max-time 120 -o sha256sums "${BASE}/sha256sums"
+          curl -fsSL --proto '=https' --proto-redir '=https' --retry 4 --retry-all-errors --max-time 400 -o "${OPENWRT_SDK_NAME}.tar.zst" "${BASE}/${OPENWRT_SDK_NAME}.tar.zst"
           grep " \*${OPENWRT_SDK_NAME}.tar.zst$" sha256sums | sha256sum -c -
           tar --zstd -xf "${OPENWRT_SDK_NAME}.tar.zst"
       - name: Build luci-app-proxy-workbench
@@ -179,8 +179,8 @@ jobs:
           ROOTFS="openwrt-${OPENWRT_VERSION}-x86-64-rootfs.tar.gz"
           mkdir "$RUNNER_TEMP/rootfs"
           cd "$RUNNER_TEMP/rootfs"
-          curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 --max-time 120 -o ../sha256sums "${BASE}/sha256sums"
-          curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 --max-time 180 --max-filesize 33554432 -o "$ROOTFS" "${BASE}/${ROOTFS}"
+          curl -fsSL --proto '=https' --proto-redir '=https' --retry 4 --retry-all-errors --max-time 120 -o ../sha256sums "${BASE}/sha256sums"
+          curl -fsSL --proto '=https' --proto-redir '=https' --retry 4 --retry-all-errors --max-time 180 --max-filesize 33554432 -o "$ROOTFS" "${BASE}/${ROOTFS}"
           grep " \*${ROOTFS}$" ../sha256sums | sha256sum -c -
           case "$OPENWRT_VERSION" in
             24.*) install='grep -qx "option check_signature" /etc/opkg.conf &&
@@ -271,7 +271,7 @@ jobs:
           sudo apt-get install -y -qq qemu-system-x86 gawk zstd unzip file rsync libncurses-dev > /dev/null
           NAME="openwrt-imagebuilder-${OPENWRT_VERSION}-x86-64.Linux-x86_64"
           cd "$RUNNER_TEMP"
-          curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 --max-time 400 -o "$NAME.tar.zst" "${OPENWRT_MIRROR}/${OPENWRT_VERSION}/targets/x86/64/$NAME.tar.zst"
+          curl -fsSL --proto '=https' --proto-redir '=https' --retry 4 --retry-all-errors --max-time 400 -o "$NAME.tar.zst" "${OPENWRT_MIRROR}/${OPENWRT_VERSION}/targets/x86/64/$NAME.tar.zst"
           grep " \*$NAME.tar.zst$" sha256sums | sha256sum -c -
           tar --zstd -xf "$NAME.tar.zst"
           sudo ssh-keygen -q -t ed25519 -N '' -f /root/.ssh/router-of-the-test
