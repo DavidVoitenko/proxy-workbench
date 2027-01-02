@@ -173,6 +173,21 @@ class GateTests(GateCase):
         self.assertTrue(way.opens('cdn.scripts.example', 443))
         self.assertEqual([*way.asked], ['login.provider.example'])
 
+    async def test_a_page_of_endless_beginnings_holds_nobody_up(self):
+        way = await self.gate()
+        began = time.monotonic()
+        for text in (b'<meta ' * 90000, b'<form action=' * 40000, b'location=' * 58000):
+            way._learn('http://wifi.harbor-hotel.example/', 200, [], text[:16384 + sign_in.LINE])
+        self.assertLess(time.monotonic() - began, 5)
+
+    async def test_an_address_that_comes_in_two_parts_is_found(self):
+        way = await self.gate()
+        source, target = asyncio.StreamReader(), mock.Mock(drain=mock.AsyncMock())
+        source.feed_data(b'x' * 16380 + b'<form action="http://door.harbor.example:8080/in">')
+        source.feed_eof()
+        await way._copy(source, target, ('http://wifi.harbor-hotel.example/', 200, []))
+        self.assertTrue(way.opens('door.harbor.example', 8080))
+
     async def test_a_page_opens_only_so_many_sites_by_itself(self):
         way = await self.gate(how=''.join(f'<iframe src="http://door.site{number}.example/">' for number in range(40)))
         await way.look()

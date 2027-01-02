@@ -38,12 +38,13 @@ SECONDS = 600                       # The window closes after that, whatever hap
 LOOK, PATIENCE = 3.0, 8.0           # Seconds between two questions whether the network is open, and for one answer.
 MOST = 12                           # Sites that may belong to one page without a word of the person.
 HEAD, PAGE = 64 * 1024, 512 * 1024  # How much of an answer is looked at.
+LINE = 1024                         # An address may be cut in two by the network.
 _HEADS = frozenset({'connection', 'proxy-connection', 'keep-alive', 'proxy-authorization', 'accept-encoding', 'upgrade'})
 #: Where an answer leads: a refresh, the target of a form, a frame, or a line of script.
 _LEADS = re.compile(
-    rb'''(?is)<meta\b[^>]*?\burl\s*=\s*['"]?([^"'>\s]+)|<form\b[^>]*?\baction\s*=\s*["']?([^"'>\s]+)'''
-    rb'''|<i?frame\b[^>]*?\bsrc\s*=\s*["']?([^"'>\s]+)'''
-    rb'''|\blocation(?:\.href|\.replace|\.assign)?\s*(?:=|\()\s*["']([^"'\s]+)["']''')
+    rb'''(?is)<meta\b[^>]{0,500}?\burl\s{0,9}=\s{0,9}['"]?([^"'>\s]{1,500})|<form\b[^>]{0,500}?\baction\s{0,9}=\s{0,9}["']?([^"'>\s]{1,500})'''
+    rb'''|<i?frame\b[^>]{0,500}?\bsrc\s{0,9}=\s{0,9}["']?([^"'>\s]{1,500})'''
+    rb'''|\blocation(?:\.href|\.replace|\.assign)?\s{0,9}[=(]\s{0,9}["']([^"'\s]{1,500})["']''')
 _CHUNK = re.compile(rb'\r\n[0-9a-fA-F]{1,8}\r\n')
 _DIGITS = re.compile(r'(?:[0-9]+|0x[0-9a-f]*)(?:\.(?:[0-9]+|0x[0-9a-f]*)){0,3}')
 _NAME = re.compile(r'(?=.{1,253}\Z)[a-z0-9_](?:[a-z0-9_-]{0,62})(?:\.[a-z0-9_](?:[a-z0-9_-]{0,62}))*')
@@ -304,12 +305,12 @@ class Gate:
             await asyncio.gather(up, return_exceptions=True)
 
     async def _copy(self, source, target, page=None):
-        seen = b''
+        before, read = b'', 0
         with suppress(OSError):
             while part := await source.read(16384):
-                if page is not None and len(seen) < PAGE:
-                    seen += part                # Before the window has it, or it would be quicker than we are.
-                    self._learn(*page, seen)
+                if page is not None and read < PAGE:        # Before the window has it, or it would be quicker than we are.
+                    self._learn(*page, before + part)
+                    before, read = (before + part)[-LINE:], read + len(part)
                 target.write(part)
                 await target.drain()
 
@@ -413,10 +414,10 @@ class SignIn:
 
     async def _put_away(self, gate):
         await gate.close()
-        browser, self._browser = self._browser, None
-        if browser is not None:
+        if (browser := self._browser) is not None:
             from proxy_workbench.gateway import launch_browser
             await blocking(launch_browser.close_isolated, *browser)
+            self._browser = None                # Only now. Until then the end of the application looks after it.
 
     def _go_on(self):
         """The search that has met this page waits for its next turn. That is now. Whether anything goes on by itself."""
