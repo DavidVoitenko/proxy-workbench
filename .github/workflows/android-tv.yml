@@ -309,6 +309,7 @@ jobs:
     timeout-minutes: 60
     strategy:
       fail-fast: false
+      max-parallel: 3
       matrix:
         include:
           - {name: Android 8.0, image: 'system-images;android-26;default;x86_64', device: pixel}
