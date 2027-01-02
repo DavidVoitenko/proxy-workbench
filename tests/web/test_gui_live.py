@@ -215,6 +215,18 @@ assert.equal(state.label,'Сканирование');
 assert.equal(timers.size,0);
 """)
 
+    def test_a_file_that_was_put_aside_is_told_once(self):
+        self.js("""
+const told = [];
+globalThis.t = (key, values) => key + ' ' + values.names;
+globalThis.toast = (text, error) => told.push([text, error]);
+receiveState({checked:1});
+receiveState({checked:2, damaged_files:['gui-settings.json','proxies.sqlite3']});
+receiveState({checked:3, damaged_files:['gui-settings.json','proxies.sqlite3']});
+assert.deepEqual(told, [['toast.damagedFiles gui-settings.json, proxies.sqlite3', true]]);
+assert.deepEqual(painted, [1,2,3]);
+""")
+
     def test_disconnect_polls_then_reconnects_and_hidden_tabs_unsubscribe(self):
         self.js("""
 let attempts = 0, last;
