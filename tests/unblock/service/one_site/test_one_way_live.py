@@ -45,6 +45,13 @@ def free_port():
         return probe.getsockname()[1]
 
 
+def own_address():
+    """An address of this computer in its network. A server on 127.0.0.1 is a helper, and no site is pinned to one."""
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+        probe.connect(('192.0.2.1', 9))         # Nothing is sent. The system only looks for the way.
+        return probe.getsockname()[0]
+
+
 @unittest.skipUnless(base.LIVE, 'PROXY_WORKBENCH_TEST_CORE_DATA is not set')
 class Live(unittest.TestCase):
     def setUp(self):
@@ -128,7 +135,7 @@ class Live(unittest.TestCase):
         self.addCleanup(found.shutdown)
         return found.server_address[1]
 
-    def far(self, name='Far', *closed):
+    def far(self, name='Far', *closed, host='127.0.0.1'):
         """A server of the person: one more core, in which every name leads to the other page. It refuses those in `closed`."""
         port, folder = free_port(), self.folder / name
         folder.mkdir()
@@ -138,7 +145,7 @@ class Live(unittest.TestCase):
         (folder / 'config.json').write_text(json.dumps({
             'mode': 'rule', 'log-level': 'silent', 'ipv6': True, 'hosts': names,
             'rules': [*(f'DOMAIN,{site},REJECT' for site in closed), 'MATCH,DIRECT'],
-            'listeners': [{'name': 'in', 'type': 'shadowsocks', 'port': port, 'listen': '127.0.0.1',
+            'listeners': [{'name': 'in', 'type': 'shadowsocks', 'port': port, 'listen': host,
                            'cipher': 'aes-128-gcm', 'password': PASSWORD, 'udp': False}]}))
         process = subprocess.Popen([self.binary, '-d', str(folder), '-f', str(folder / 'config.json')],
                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -147,9 +154,9 @@ class Live(unittest.TestCase):
 
         def ready():
             with socket.socket() as probe:
-                return probe.connect_ex(('127.0.0.1', port)) == 0
+                return probe.connect_ex((host, port)) == 0
         until(ready)
-        return link(name, port, host='127.0.0.1')
+        return link(name, port, host=host)
 
     def open(self, name):
         """A page that stays open, like in a browser: (the connection, who answered)."""
@@ -246,7 +253,8 @@ class OneWay(Live):
 class Pinned(Live):
     def test_another_server_for_a_site_and_a_pin_that_opens_at_once(self):
         self.refused.clear()
-        found, act = self.service(self.far('First', 'shop.example'), strategy='fallback')
+        host = own_address()
+        found, act = self.service(self.far('First', 'shop.example', host=host), strategy='fallback')
         session, names = found.connection.session, {}
 
         def job(action, **fields):
@@ -278,7 +286,7 @@ class Pinned(Live):
             finally:
                 print(f'{time.monotonic() - begun:6.2f} {what}')
         self.assertFalse(opens('shop.example'))
-        act('add', text=self.far('Second'))
+        act('add', text=self.far('Second', host=host))
         names.update({row['name']: row['id'] for row in act('state')['nodes']})
         moved = job('sites.retry', site='shop.example')
         self.assertEqual((moved['changed'], moved['current']), (True, names['Second']))
