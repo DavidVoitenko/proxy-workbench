@@ -186,6 +186,19 @@ class Page(unittest.TestCase):
         with mock.patch.object(desktop, 'resolve_layout', return_value=resolved):
             self.assertIs(open_link._layout(fake_service), resolved)
 
+    def test_static_file_input_and_walkthrough_guards(self):
+        root = Path(__file__).resolve().parents[3]
+        index = (root / 'proxy_workbench/ui/index.html').read_text(encoding='utf-8')
+        self.assertIn('id="ob-wg-conf-file" class="ob-sr" accept=".conf,.ovpn,.crt,.cer,.pem,.key,.ca,.txt,.auth,.ta" multiple', index)
+        game_js = (root / 'frontend/app/game-ui.js').read_text(encoding='utf-8')
+        self.assertIn("const tile = $('ob-ways-game');", game_js)
+        self.assertIn('if (tile) tile.hidden = !supported;', game_js)
+        home_exit_js = (root / 'frontend/app/home-exit.js').read_text(encoding='utf-8')
+        self.assertIn('const point = home.meeting?.host ? home.meeting : null', home_exit_js)
+        self.assertIn('tools().homeexit?.meeting?.host', home_exit_js)
+        family_js = (root / 'frontend/app/family.js').read_text(encoding='utf-8')
+        self.assertIn('const point = meeting?.host ? meeting : null;', family_js)
+
 
 if __name__ == '__main__':
     unittest.main()
