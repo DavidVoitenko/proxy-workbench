@@ -250,10 +250,10 @@
 
   const cleanCounts = obj => {
     const out = {};
-    if (!obj || typeof obj !== 'object') return out;
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return out;
     for (const [k, v] of Object.entries(obj)) {
       const code = String(k).trim().toUpperCase();
-      if (/^[A-Z]{2}$/.test(code) && Number.isInteger(v) && v >= 0) {
+      if (/^[A-Z]{2}$/.test(code) && code !== 'XX' && code !== 'ZZ' && Number.isInteger(v) && v > 0) {
         out[code] = v;
       }
     }
@@ -262,22 +262,21 @@
 
   const validateSummary = raw => {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    if (typeof raw.checked_at !== 'string' || !Number.isFinite(Date.parse(raw.checked_at))) return null;
+    if (!Number.isInteger(raw.published) || raw.published < 0) return null;
     const countries = cleanCounts(raw.countries);
-    const published = Number.isInteger(raw.published) && raw.published >= 0
-      ? raw.published
-      : Object.values(countries).reduce((a, b) => a + b, 0);
     const bestMs = cleanCounts(raw.best_ms);
-    const kinds = raw.kinds && typeof raw.kinds === 'object' ? {
+    const kinds = raw.kinds && typeof raw.kinds === 'object' && !Array.isArray(raw.kinds) ? {
       http: Number.isInteger(raw.kinds.http) && raw.kinds.http >= 0 ? raw.kinds.http : 0,
       socks5: Number.isInteger(raw.kinds.socks5) && raw.kinds.socks5 >= 0 ? raw.kinds.socks5 : 0,
     } : null;
     return {
-      checked_at: typeof raw.checked_at === 'string' ? raw.checked_at : '',
-      published,
+      checked_at: raw.checked_at,
+      published: raw.published,
       countries,
       best_ms: bestMs,
       kinds,
-      proxies: raw.proxies && typeof raw.proxies === 'object' ? validateSummary(raw.proxies) : null,
+      proxies: raw.proxies && typeof raw.proxies === 'object' && !Array.isArray(raw.proxies) ? validateSummary(raw.proxies) : null,
     };
   };
 
@@ -360,7 +359,7 @@
 
     for (const [rawCode, stats] of Object.entries(raw.countries)) {
       const code = String(rawCode).trim().toUpperCase();
-      if (!/^[A-Z]{2}$/.test(code) || code === 'XX' || !isPlainObj(stats)) continue;
+      if (!/^[A-Z]{2}$/.test(code) || code === 'XX' || code === 'ZZ' || !isPlainObj(stats)) continue;
       for (const svc of services) {
         if (!Object.prototype.hasOwnProperty.call(stats, svc.id)) continue;
         const cell = stats[svc.id];
@@ -395,26 +394,39 @@
   };
 
   // A blocked network often lets the headers through and then goes quiet. The time covers the whole reply.
-  async function fetchWithTimeout(url, ms = FETCH_TIMEOUT_MS) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), ms);
+  async function fetchWithTimeout(url, ms = FETCH_TIMEOUT_MS, maxBytes = MAX_BYTES) {
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), ms) : null;
     try {
-      const res = await fetch(url, { cache: 'no-store', signal: controller.signal });
-      if (!res.ok) throw new Error('bad_response');
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let text = '';
-      let left = MAX_BYTES;
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) return JSON.parse(text + decoder.decode());
-        left -= value.byteLength;
-        if (left < 0) throw new Error('too_large');
-        text += decoder.decode(value, { stream: true });
+      const opts = { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' };
+      if (controller) opts.signal = controller.signal;
+      const res = await fetch(url, opts);
+      if (res.status !== 200 || !res.body || typeof res.body.getReader !== 'function') {
+        throw new Error('bad_response');
       }
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder('utf-8', { fatal: true });
+      let total = 0;
+      let text = '';
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          total += value.byteLength;
+          if (total > maxBytes) {
+            reader.cancel().catch(() => {});
+            throw new Error('too_large');
+          }
+          text += decoder.decode(value, { stream: true });
+        }
+        text += decoder.decode();
+      } finally {
+        reader.releaseLock();
+      }
+      return JSON.parse(text);
     } finally {
-      clearTimeout(timer);
-      controller.abort();
+      if (timer !== null) clearTimeout(timer);
+      if (controller) controller.abort();
     }
   }
 

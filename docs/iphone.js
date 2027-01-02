@@ -459,7 +459,7 @@
     return null;
   };
 
-  const validCountry = code => typeof code === 'string' && COUNTRY_RE.test(code) ? code : 'ALL';
+  const validCountry = code => typeof code === 'string' && COUNTRY_RE.test(code) && code !== 'XX' && code !== 'ZZ' ? code : 'ALL';
   const validApp = id => (id && Object.hasOwn(APPS, id)) ? id : 'sing-box';
 
   const listUrl = (base, country) => {
@@ -525,7 +525,7 @@
       const singBox = Number.isSafeInteger(rp.sing_box) && rp.sing_box > 0 ? rp.sing_box : 0;
       const clash = Number.isSafeInteger(rp.clash) && rp.clash > 0 ? rp.clash : 0;
       const profCountries = Array.isArray(rp.countries)
-        ? rp.countries.filter(code => typeof code === 'string' && COUNTRY_RE.test(code))
+        ? rp.countries.filter(code => typeof code === 'string' && COUNTRY_RE.test(code) && code !== 'XX' && code !== 'ZZ')
         : [];
       iphoneProfiles = { singBox, clash, countries: profCountries };
       if (Object.hasOwn(rp, 'by_format')) {
@@ -540,7 +540,7 @@
         iphoneProfiles.smart = ['json', 'yaml'].filter(ext => {
           const codes = rp.smart[ext]?.countries;
           return (ext === 'json' ? singBox : clash) > 0 && Array.isArray(codes) &&
-            codes.length <= 676 && codes.every(code => typeof code === 'string' && COUNTRY_RE.test(code));
+            codes.length <= 676 && codes.every(code => typeof code === 'string' && COUNTRY_RE.test(code) && code !== 'XX' && code !== 'ZZ');
         });
       }
     }
@@ -558,7 +558,7 @@
         return code;
       }
     };
-    const entries = Object.entries(counts || {}).filter(([code, n]) => COUNTRY_RE.test(code) && Number.isSafeInteger(n) && n > 0);
+    const entries = Object.entries(counts || {}).filter(([code, n]) => COUNTRY_RE.test(code) && code !== 'XX' && code !== 'ZZ' && Number.isSafeInteger(n) && n > 0);
     const filtered = entries.filter(([, n]) => n >= 10);
     const chosen = filtered.length ? filtered : entries;
     return chosen
@@ -792,11 +792,22 @@
     }
   };
 
+  let verification;
+  const selectApp = nextApp => {
+    state.app = validApp(nextApp);
+    state.unavailable = false;
+    if (!canChooseGroups()) {
+      verification?.abort();
+      verification = null;
+      state.checking = false;
+      state.smart = false;
+    }
+    render();
+  };
+
   appButtons.forEach((btn, index) => {
     btn.addEventListener('click', () => {
-      state.app = validApp(btn.dataset.app);
-      state.unavailable = false;
-      render();
+      selectApp(btn.dataset.app);
     });
     btn.addEventListener('keydown', event => {
       const rtl = getComputedStyle(btn.parentElement).direction === 'rtl';
@@ -808,14 +819,11 @@
       if (!step) return;
       event.preventDefault();
       const target = appButtons[(index + step + appButtons.length) % appButtons.length];
-      state.app = validApp(target.dataset.app);
-      state.unavailable = false;
-      render();
+      selectApp(target.dataset.app);
       target.focus();
     });
   });
 
-  let verification;
   if (smartCheck) {
     smartCheck.addEventListener('change', async () => {
       verification?.abort();
@@ -830,7 +838,7 @@
       verification = attempt;
       const data = await fetchFresh(base, attempt).catch(() => null);
       if (verification !== attempt) return;
-      if (!data && mirrorBox) mirrorBox.hidden = false;
+      if (!data && base === state.base && mirrorBox) mirrorBox.hidden = false;
       verification = null;
       state.checking = false;
       state.smartFormats = base === state.base ? data?.iphoneProfiles?.smart || [] : [];
@@ -840,7 +848,8 @@
       }
       if (data && base === state.base) {
         const stale = Date.now() - data.checkedAt.getTime() > STALE_HOURS * 36e5;
-        $('check-stale').hidden = !stale;
+        const staleNote = $('check-stale');
+        if (staleNote) staleNote.hidden = !stale;
         if (stale) {
           statusEl.hidden = loadBtn.hidden = false;
           statusEl.classList.remove('is-live', 'is-error');
@@ -859,6 +868,11 @@
   if (countrySelect) {
     countrySelect.addEventListener('change', () => {
       state.country = validCountry(countrySelect.value);
+      if (state.country !== 'ALL') {
+        verification?.abort();
+        verification = null;
+        state.checking = false;
+      }
       render();
     });
   }
