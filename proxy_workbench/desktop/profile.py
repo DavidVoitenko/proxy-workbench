@@ -650,6 +650,8 @@ def _write_json(path, payload):
     try:
         with handle:
             json.dump(payload, handle, ensure_ascii=False, indent=2, sort_keys=True)
+            handle.flush()
+            os.fsync(handle.fileno())           # Without it a power cut can leave the new name with an empty file.
         patiently(lambda: os.replace(handle.name, path), BRIEF)
     except BaseException:
         _unlink(handle.name)
