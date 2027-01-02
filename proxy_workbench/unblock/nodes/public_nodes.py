@@ -662,7 +662,7 @@ def plain(node):
 
 def _whole(raw):
     """The complete entries of a list that was cut: whole lines, and of base64 whole groups of four."""
-    text = bytes(raw).rstrip()
+    text = bytes(raw)
     if re.fullmatch(rb'[A-Za-z0-9+/_\s-]+', text):
         text = b''.join(text.split())
         text = base64.b64decode(text[:len(text) // 4 * 4], altchars=b'-_' if set(text) & set(b'-_') else None)
