@@ -62,6 +62,7 @@ class Readers(unittest.TestCase):
                     self.assertIsNone(engine.problem(target, data))
         for nest in engine.DEEP:
             self.assertIsNone(engine.problem(READERS['import-document'], '"method": ' + nest))
+            self.assertIsNone(engine.problem(READERS['trip-kit'], json.dumps(KIT | dict(manifest=nest)).encode()))
 
     def test_a_damaged_archive_of_a_kit_has_a_reason_and_an_old_packing_is_refused(self):
         with tempfile.TemporaryDirectory() as folder:

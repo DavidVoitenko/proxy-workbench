@@ -274,7 +274,7 @@ def _read_pack_header(pack_path: Path, public_key_file: Path | None) -> tuple[di
         return document, public
     except (VpnError, preflight.Refusal) as exc:
         raise UnblockError(str(exc)) from None
-    except (OSError, ValueError, TypeError):
+    except (OSError, ValueError, TypeError, RecursionError):
         raise UnblockError('invalid_pack') from None
 
 
@@ -1086,7 +1086,7 @@ def verify_kit(
 
     try:
         manifest = json.loads(files[MANIFEST].decode('utf-8'), object_pairs_hook=preflight._unique)
-    except (UnicodeDecodeError, ValueError, preflight.Refusal):
+    except (ValueError, RecursionError, preflight.Refusal):
         raise UnblockError('invalid_kit') from None
 
     expected_keys = {

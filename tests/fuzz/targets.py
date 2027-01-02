@@ -294,7 +294,8 @@ def kit_file(raw):
         manifest = kit.get('manifest')
         if type(manifest) is dict and manifest.get('files') == 'right':
             manifest['files'] = [dict(path=name, size=len(body), sha256=hashlib.sha256(body).hexdigest()) for name, body in files.items()]
-        files[trip_kit.MANIFEST] = json.dumps(manifest).encode()
+        # A text stands there as it is, so the table itself can be damaged as well.
+        files[trip_kit.MANIFEST] = (manifest if type(manifest) is str else json.dumps(manifest)).encode('utf-8', 'surrogatepass')
         stream = io.BytesIO()
         with warnings.catch_warnings(), zipfile.ZipFile(stream, 'w', zipfile.ZIP_DEFLATED) as archive:
             warnings.simplefilter('ignore')
