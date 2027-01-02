@@ -1903,7 +1903,7 @@
           <details id="ob-receive">
             <summary data-i18n="workspace.unblock.receive.title">I was given a file</summary>
             <form id="ob-receive-form" autocomplete="off">
-              <label><span data-i18n="workspace.unblock.receive.file">The file you were given (.pwopen)</span><input id="ob-receive-file" type="file" accept=".pwopen"></label>
+              <label><span data-i18n="workspace.unblock.receive.file">The file you were given: .pwopen, .pwpack or .zip</span><input id="ob-receive-file" type="file" accept=".pwopen,.pwpack,.zip"></label>
               <label><span data-i18n="workspace.unblock.receive.password">Password, if there is one</span><input id="ob-receive-password" type="password" maxlength="200" autocomplete="off"></label>
               <div class="ob-actions"><button type="submit" class="button primary" data-i18n="workspace.unblock.receive.check">Check the file</button></div>
             </form>
@@ -2529,8 +2529,30 @@
     <div hidden data-ob-part="purpose"></div>
     <!-- A TV or a console goes online through this computer. The script of the same name puts it into its place on the page "Internet". -->
     <div hidden data-ob-part="home-gateway"></div>
-    <!-- A kit from a USB stick: is it real, fresh and for these systems. The script of the same name puts it into its place on the page "Internet". -->
-    <div hidden data-ob-part="open-kit"></div>
+    <!-- A kit from a USB stick: is it real, fresh and for these systems. The script of the same name puts it into "I was given a file". -->
+    <div hidden data-ob-part="open-kit">
+      <p class="hint" id="ob-kit-drop" data-i18n="workspace.unblock.openKit.drop">Or drop the file anywhere on this page. It is checked without internet, and nothing is started.</p>
+      <details id="ob-kit-folder">
+        <summary data-i18n="workspace.unblock.openKit.folder">The travel kit is a folder</summary>
+        <form id="ob-kit-folder-form" autocomplete="off" novalidate>
+          <label><span data-i18n="workspace.unblock.openKit.path">Full path to the folder</span><input id="ob-kit-path" type="text" maxlength="4096" spellcheck="false" autocapitalize="off" autocomplete="off" dir="ltr"></label>
+          <div class="ob-actions"><button type="submit" class="button light" data-i18n="workspace.unblock.openKit.check">Check the folder</button></div>
+        </form>
+      </details>
+      <section id="ob-kit-result" class="ob-review" aria-labelledby="ob-kit-title" hidden>
+        <h3 id="ob-kit-title" tabindex="-1"></h3>
+        <dl class="ob-facts" id="ob-kit-facts"></dl>
+        <div id="ob-kit-warnings" role="alert"></div>
+        <div class="ob-actions" id="ob-kit-actions"></div>
+        <fieldset class="ob-choices" id="ob-kit-others" hidden>
+          <legend data-i18n="workspace.unblock.openKit.others">Installers for other devices</legend>
+          <div id="ob-kit-files"></div>
+          <label class="check-label" id="ob-kit-anyway-row" hidden><input type="checkbox" id="ob-kit-anyway" autocomplete="off"><span data-i18n="workspace.unblock.receive.anyway">Save them anyway</span></label>
+          <div class="ob-actions"><button type="button" class="button light" id="ob-kit-save" disabled data-i18n="workspace.unblock.openKit.save">Save the chosen files</button></div>
+        </fieldset>
+        <div id="ob-kit-saved"></div>
+      </section>
+    </div>
     <!-- Pause, the server from before and the icon next to the clock. The script of the same name puts it into its place on the page "Internet". -->
     <div hidden data-ob-part="desk-controls"></div>
 

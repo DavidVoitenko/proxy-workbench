@@ -13,6 +13,7 @@ import json
 import os
 from pathlib import Path
 import secrets
+import shutil
 import socket
 import subprocess
 import sys
@@ -291,6 +292,36 @@ class SelfUpdate:
         finally:
             self._step('')
 
+    def bring(self, version):
+        """The new version out of a file without internet. `open_kit` has saved it and the signature that vouches for it."""
+        from proxy_workbench.unblock.nodes.model import UnblockError
+        from proxy_workbench.unblock.sharing import open_kit
+        with self._wake:
+            if self.place.target is None or self._closed or self._busy or not _newer(version, self.current):
+                raise ValueError('nothing to install')
+            self._busy = 'looking'
+        name, received = self.place.file(version), self.data / 'unblock' / 'received'
+        try:
+            digest = open_kit.sealed(received, version).get(name)
+            if digest is None or rollout.stopped(self.data, version):
+                raise Problem('not_ready')
+            self._clear()
+            self.folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+            file = self.folder / name
+            shutil.copyfile(received / name, file)
+            if release.file_digest(file) != digest:
+                file.unlink(missing_ok=True)
+                raise Problem('wrong_checksum')
+            self._save(version=version, notes='', code='')
+            self._keep(version, name, digest, file)
+        except (UnblockError, Problem, OSError) as exc:
+            # The page has offered only what fits, so something has changed on the disk meanwhile.
+            self._save(code=exc.code if isinstance(exc, Problem) else
+                       'no_space' if isinstance(exc, OSError) and release._full(exc) else 'wrong_checksum')
+            raise ValueError('nothing to install') from None
+        finally:
+            self._step('')
+
     def _usable(self, ready):
         return bool(ready) and (self.folder / ready['file']).is_file()
 
@@ -305,6 +336,10 @@ class SelfUpdate:
         file = self.source.fetch(version, name, digest, self.folder, proxy=proxy, active=self._still,
                                  progress=self._progress)
         self._record_source(version)
+        self._keep(version, name, digest, file)
+
+    def _keep(self, version, name, digest, file):
+        """A checked file in the folder of the updates is ready for the press, or for the next end of the program."""
         by_hand = not os.access(self.place.target.parent, os.W_OK | os.X_OK)
         if self.place.kind == 'macos-app':
             install.quarantine(file)
@@ -344,6 +379,8 @@ class SelfUpdate:
             self._ask('check')
         elif payload == {'action': 'self-install'}:
             self.install()
+        elif set(payload) == {'action', 'version'} and name == 'self-kit' and release.VERSION.fullmatch(str(payload['version'])):
+            self.bring(payload['version'])
         elif (name == 'self-fallback' and set(payload) <= {'action', 'enabled', 'mirror'}
               and type(payload.get('enabled')) is bool
               and ('mirror' not in payload or type(payload['mirror']) is str)):

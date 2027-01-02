@@ -277,6 +277,18 @@
     update({action: 'self-install'});
   }
 
+  // A new version out of a file without internet, see open-kit.js. The service has saved and checked it, here it is installed
+  // like every other one. The portable folder of Windows needs another file than such a kit has.
+  globalThis.pwbKitUpdate = {
+    can: () => Boolean(data?.own?.can_install) && ['windows-setup', 'macos-app', 'appimage'].includes(data.own.kind),
+    async run(version) {
+      await update({action: 'self-kit', version});
+      if (data?.own?.version !== version || !['ready', 'by_hand'].includes(data.own.phase)) return false;
+      await installNow();
+      return true;
+    }
+  };
+
   function waitForNewVersion() {
     clearTimeout(timer);
     sequence++;

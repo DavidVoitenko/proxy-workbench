@@ -21,7 +21,7 @@ from . import (
     auto as service_auto, check as service_check, countries as service_countries, devices as service_devices,
     files as service_files,
     game as service_game,
-    guard as service_guard, many as service_many, moving as service_moving,
+    guard as service_guard, kit as service_kit, many as service_many, moving as service_moving,
     network as service_network, programs as service_programs, proxies as service_proxies, servers as service_servers,
     shield as service_shield, sites as service_sites, strange as service_strange, truth as service_truth,
     undo as service_undo, repair as service_repair, wireguard_conf as service_wireguard_conf,

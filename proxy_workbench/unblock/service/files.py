@@ -435,6 +435,7 @@ class Uploads:
     """
 
     PART, IDLE, RESERVE = 4 << 20, 900, 256 << 20      # bytes, seconds without a part, bytes that stay free
+    LIMIT = 2 << 30                                     # a file with the installers of all systems, see `open_kit`
 
     def __init__(self, folder, clock=time.monotonic):
         self.folder, self._clock, self._lock = Path(folder) / 'uploads', clock, threading.Lock()
@@ -443,8 +444,7 @@ class Uploads:
         self._seen = 0.0
 
     def begin(self, size):
-        from ..sharing.handoff import MAX_BUNDLE
-        if not 0 < size <= MAX_BUNDLE:
+        if not 0 < size <= self.LIMIT:
             raise UnblockError('file_too_large' if size > 0 else 'empty_file')
         with self._lock:
             self._drop()
@@ -739,13 +739,14 @@ async def handoff_create(service, job, ids, files, components, days, reserve):
     return dict(path=str(path), size=size, nodes=len(nodes), skipped=skipped)
 
 
-async def _receive(service, nodes):
+async def _receive(service, nodes, *, fresh=False):
     """Add the keys somebody gave. The same file or codes may come twice, and then nothing is new.
 
-    Servers of strangers go to the reserve and stay strangers' servers: they are used only after a consent.
+    Servers of strangers go to the reserve and stay strangers' servers: they are used only after a consent. `fresh`: they
+    come from a dated list of the project, so they go before those that are here.
     """
     strangers = [node for node in nodes if node.source == 'public']
-    reserve = await blocking(service.reserve.merge, strangers, time.time()) if strangers else 0
+    reserve = await blocking(service.reserve.merge, strangers, time.time(), first=fresh) if strangers else 0
     nodes = [node for node in nodes if node.source != 'public']
     if not nodes:
         return dict(added=0, duplicates=0, reserve=reserve)

@@ -27019,6 +27019,12 @@ html[data-theme="light"] #page-unblock #ob-game .ob-facts dd[data-tone="bad"] { 
 /* What the VPN is for, and a test call */
 /* A TV or a console goes online through this computer */
 /* A kit from a USB stick: is it real, fresh and for these systems */
+#page-unblock #ob-receive.ob-kit-over { outline: 2px dashed var(--pw-accent); outline-offset: 4px; }
+#page-unblock #ob-receive > :is(#ob-kit-drop, #ob-kit-folder, #ob-kit-result) { margin-top: 14px; }
+#page-unblock #ob-kit-result .ob-facts dd { font-family: inherit; font-size: 14px; }
+#page-unblock #ob-kit-files { display: flex; flex-direction: column; gap: 8px; }
+#page-unblock #ob-kit-warnings { display: flex; flex-direction: column; gap: 8px; }
+#page-unblock #ob-kit-title { font-size: 17px; }
 /* Pause, the server from before and the icon next to the clock */
 
 /* ==========================================================================

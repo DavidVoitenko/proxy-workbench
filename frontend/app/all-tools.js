@@ -26,6 +26,7 @@ const TOOL_TILES = {
     volunteer: ['users', 'amber', '#ob-volunteer > summary'],
     handoff: ['send', 'green', '#ob-handoff > summary'],
     tripkit: ['box', 'blue', '#ob-tripkit > summary'],
+    openfile: ['file', 'green', '#ob-receive-file'],
   },
   find: {
     country: ['globe', 'green', '#ob-countries > summary'],

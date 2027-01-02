@@ -91,7 +91,8 @@ def platforms(version):
             if name.endswith(('-setup.exe', '.dmg', '.AppImage', '.apk'))}
 
 
-def _fresh(raw):
+def _fresh(raw, *, stale=False):
+    """The date and the servers of a signed list. With `stale` one older than three days counts as well, if it is complete."""
     _require(0 < len(raw) <= public_nodes.MAX_BYTES and not getattr(raw, 'cut', False), 'invalid_list')
     first, _, body = raw.partition(b'\n')
     _require(len(first) <= check.MAX_MANIFEST and body.count(b'\n') <= public_nodes.MAX_LISTED, 'invalid_list')
@@ -101,7 +102,8 @@ def _fresh(raw):
     signature = first.rsplit(b' ', 1)[1]
     _require(base64.b64encode(base64.b64decode(signature)) == signature, 'invalid_list_signature')
     now = _now()
-    _require(stamp is not None and stamp <= now and signed_list.whole(raw, sure, now), 'expired_or_incomplete_list')
+    _require(stamp is not None and stamp <= now and signed_list.whole(raw, sure, int(stamp) if stale else now),
+             'expired_or_incomplete_list')
     nodes = unique(public_nodes._usable(sure, allow_plain=False)[0])
     _require(nodes, 'no_usable_servers')
     return int(stamp), nodes
@@ -127,10 +129,12 @@ def _inventory(document, *, oldest=None):
     return line, size
 
 
-def _copy(source, output, row):
+def _copy(source, output, row, tell=None):
     digest = hashlib.sha256()
     left = row['size']
     while left:
+        if tell is not None:
+            tell(source.tell())
         block = source.read(min(left, dist._CHUNK))
         _require(block, 'incomplete_pack')
         if output is not None:
@@ -140,27 +144,37 @@ def _copy(source, output, row):
     _require(digest.hexdigest() == row['sha256'], 'file_mismatch')
 
 
-def _read_pack(path, public, destination):
+def head(source, public, *, oldest=None):
+    """The signed beginning of an open file: the inventory, its bytes with the signature, and how long the file has to be."""
+    line = source.readline(check.MAX_MANIFEST + 1)
+    _require(len(line) <= check.MAX_MANIFEST, 'invalid_pack')
+    _require(line.endswith(b'\n'), 'incomplete_pack')
+    signature = source.read(64)
+    _signature(public, line, signature)
+    document = json.loads(line, object_pairs_hook=check._unique)
+    canonical, size = _inventory(document, oldest=oldest)
+    _require(line == canonical, 'invalid_pack')
+    return document, line + signature, size
+
+
+def _read_pack(path, public, destination, *, oldest=None, stale=False, only=None, tell=None):
+    """Check every byte. `destination` gets the installers, or those of `only`. `stale` is for a look: the caller says it."""
     with dist._read(dist._local(path), private=False) as (source, info):
         _require(64 < info.st_size <= MAX_PACK, 'invalid_pack_size')
-        line = source.readline(check.MAX_MANIFEST + 1)
-        _require(len(line) <= check.MAX_MANIFEST and line.endswith(b'\n'), 'invalid_pack')
-        _signature(public, line, source.read(64))
-        document = json.loads(line, object_pairs_hook=check._unique)
-        canonical, size = _inventory(document)
-        _require(line == canonical and size == info.st_size, 'invalid_pack')
+        document, _, size = head(source, public, oldest=oldest)
+        _require(size == info.st_size, 'incomplete_pack')
         files = document['files']
         raw = source.read(files[_FRESH]['size'])
         _require(len(raw) == files[_FRESH]['size'] and _sha(raw) == files[_FRESH]['sha256'], 'file_mismatch')
-        stamp, nodes = _fresh(raw)
+        stamp, nodes = _fresh(raw, stale=stale)
         _require(document['expires'] == stamp + signed_list.FRESH, 'invalid_expiry')
         for name in sorted(files.keys() - {_FRESH}):
-            if destination is None:
-                _copy(source, None, files[name])
+            if destination is None or only is not None and name not in only:
+                _copy(source, None, files[name], tell)
             else:
                 folder, stage = destination
                 with stage.write(folder / name, sha256=files[name]['sha256']) as stream:
-                    _copy(source, stream, files[name])
+                    _copy(source, stream, files[name], tell)
                     handoff._mark_downloaded(folder / name)
         _require(not source.read(1), 'invalid_pack')
     return dict(document, bytes=size, servers=len(nodes)), nodes

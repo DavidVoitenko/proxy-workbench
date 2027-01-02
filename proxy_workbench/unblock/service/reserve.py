@@ -147,14 +147,17 @@ class Reserve:
             nodes += [found] if all(node.key != found.key for node in nodes) else []
             self.save(nodes, self._read()[0].get('checked_at') or 0, [*worked, ident])
 
-    def merge(self, nodes, at):
-        """Take servers from a hand-off file. What is here already stays. Returns the number of new ones."""
+    def merge(self, nodes, at, *, first=False):
+        """Take servers from a hand-off file. What is here already stays. Returns the number of new ones.
+
+        With `first` they are newer than what is here. A full reserve then keeps them and lets old ones go.
+        """
         body, rows = self._read(sure=True)
         mine = [node for node, _ in rows]
         known = {node.key for node in mine}
         fresh = [node for node in nodes if node.source == 'public' and node.key not in known]
         if fresh:
-            self.save([*mine, *fresh], body.get('checked_at') or at)
+            self.save([*fresh, *mine] if first else [*mine, *fresh], body.get('checked_at') or at)
         return len(fresh)
 
     async def refresh(self, job=None, *, strict=False):

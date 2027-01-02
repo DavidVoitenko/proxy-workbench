@@ -9,6 +9,7 @@ Builds a verified folder or ZIP archive containing:
 * ``iphone/`` — optional sing-box JSON and Clash/Mihomo YAML profiles;
 * ``README-<lang>.txt`` / ``README-<lang>.html`` — short memo in the user's
   language (all 24 UI languages supported, RTL-aware);
+* ``updates.json`` — the signed note of the project about the installers, when a spare place has it, see ``spare_note``;
 * ``SHA256SUMS.txt`` and ``TRIP-KIT.json`` — exact sizes and SHA-256 digests.
 
 Nothing is installed, executed or sent anywhere. Every signed list, installer
@@ -20,6 +21,7 @@ from __future__ import annotations
 import asyncio
 import base64
 from contextlib import suppress
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 import hashlib
 import html
@@ -36,9 +38,11 @@ import zipfile
 from proxy_workbench.base.branding import PRODUCT_NAME, PRODUCT_VERSION
 from proxy_workbench.base.local_files import local_path
 from proxy_workbench.delivery import (
+    fallback_sources,
     offline_delivery,
     offline_kit as kit,
     offline_pack as pack,
+    spare_note,
     update_preflight as preflight,
 )
 from proxy_workbench.unblock.nodes import opens, public_nodes, signed_list
@@ -261,15 +265,9 @@ def _read_pack_header(pack_path: Path, public_key_file: Path | None) -> dict:
         with dist._read(dist._local(pack_path), private=False) as (source, info):
             if not (64 < info.st_size <= pack.MAX_PACK):
                 raise VpnError('invalid_pack_size')
-            line = source.readline(preflight.MAX_MANIFEST + 1)
-            if len(line) > preflight.MAX_MANIFEST or not line.endswith(b'\n'):
-                raise VpnError('invalid_pack')
-            sig = source.read(64)
-            pack._signature(public, line, sig)
-            document = json.loads(line, object_pairs_hook=preflight._unique)
-            canonical, size = pack._inventory(document)
-            if line != canonical or size != info.st_size:
-                raise VpnError('invalid_pack')
+            document, _, size = pack.head(source, public)
+            if size != info.st_size:
+                raise VpnError('incomplete_pack')
         return document
     except VpnError as exc:
         raise UnblockError(exc.code) from None
@@ -532,6 +530,26 @@ def _render_memo(
 </html>
 """
     return txt_bytes, page.encode('utf-8')
+
+
+def _check_note(raw: bytes):
+    """The signed note of the project about the files of a release. It lets a kit prove its installers without a network."""
+    try:
+        return spare_note.read(raw)
+    except spare_note.Refused as exc:
+        raise UnblockError('invalid_list_signature' if exc.code == 'not_signed' else 'invalid_kit') from None
+
+
+async def _find_note(fetch, installers: dict[str, bytes]) -> bytes | None:
+    """That note, if a place has one about exactly these installers. Without it the kit is as good as before."""
+    for root in (fallback_sources.GITHUB_RAW_UPDATES, fallback_sources.JSDELIVR_UPDATES) if fetch and installers else ():
+        raw = await _call_fetch(fetch, f'{root}/{spare_note.NAME}')
+        if raw is not None and len(raw) <= spare_note.MAX_NOTE:
+            with suppress(spare_note.Refused):
+                known = spare_note.read(raw).files
+                if all(name in known and known[name].sha256 == _sha256(body) for name, body in installers.items()):
+                    return raw
+    return None
 
 
 def _sums_bytes(file_map: dict[str, bytes]) -> bytes:
@@ -859,6 +877,9 @@ async def build(
             iphone_files[f'iphone/iphone-{cc.lower()}-clash.yaml'] = cl_built.body
 
     payload_files: dict[str, bytes] = {}
+    note = await _find_note(fetch, {name.removeprefix('installers/'): body for name, body in installer_files.items()})
+    if note is not None:
+        payload_files[spare_note.NAME] = note
     payload_files.update(server_files)
     payload_files.update(installer_files)
     payload_files.update(iphone_files)
@@ -1055,6 +1076,20 @@ def _read_zip_files(archive_path: Path) -> dict[str, bytes]:
     return files
 
 
+@dataclass(frozen=True)
+class Kit:
+    """A kit in which every byte was compared. Who made it is another question: see `verdict` of each installer."""
+
+    version: str
+    country: str
+    format: str
+    made: int                           # the oldest of its signed lists
+    nodes: tuple = field(repr=False)
+    installers: tuple = field(repr=False)
+    iphone: bool = False
+    summary: dict = field(default_factory=dict, repr=False)
+
+
 def verify_kit(
     path: Path,
     *,
@@ -1063,6 +1098,15 @@ def verify_kit(
     allow_expired: bool = False,
 ) -> dict:
     """Verify a travel kit folder or ZIP archive completely offline."""
+    return _opened(path, password, clock, allow_expired).summary
+
+
+def open_kit(path: Path, *, password: str | None = None, clock=time.time) -> Kit:
+    """The same with what is inside. An old list is no error here, the caller says how old it is."""
+    return _opened(path, password, clock, True)
+
+
+def _opened(path, password, clock, allow_expired) -> Kit:
     target = Path(path)
     if target.is_symlink():
         raise UnblockError('unsafe_path')
@@ -1151,9 +1195,14 @@ def verify_kit(
     has_pwopen = False
     verified_stamps: list[int] = []
     actual_installers: list[str] = []
+    servers: list = []
+    installers: list = []
     allowed_assets = {_asset_name(pid, ver) for pid in PLATFORMS}
     expected_pwopen = f'trip-{cc.lower()}{handoff.SUFFIX}'
-    known = handoff._Known(listed=handoff._listed)
+    note = files.get(spare_note.NAME)
+    if note is not None:
+        _check_note(note)
+    known = handoff._Known(() if note is None else (note,), listed=handoff._listed)
 
     for rel in sorted(payload_keys):
         raw = files[rel]
@@ -1162,7 +1211,7 @@ def verify_kit(
             if name == expected_pwopen:
                 # Without password, verify ZIP structure and manifest layout only.
                 if password is not None:
-                    handoff.open_bundle(raw, password, clock=lambda: now)
+                    servers[:0] = handoff.open_bundle(raw, password, clock=lambda: now).nodes
                 else:
                     try:
                         archive, found = handoff._directory(handoff._load(raw))
@@ -1178,7 +1227,8 @@ def verify_kit(
                     list_id = f'servers/{name}'
                 else:
                     raise UnblockError('unexpected_file', rel)
-                stamp, _ = _verify_signed_list(list_id, raw, now=now, allow_expired=allow_expired)
+                stamp, listed = _verify_signed_list(list_id, raw, now=now, allow_expired=allow_expired)
+                servers.extend(listed)
                 verified_stamps.append(stamp)
                 servers_verified += 1
         elif rel.startswith('installers/'):
@@ -1191,6 +1241,7 @@ def verify_kit(
             if verdict.code == 'altered':
                 raise UnblockError('file_altered', name)
             actual_installers.append(name)
+            installers.append(handoff.Item(name, len(raw), _sha256(raw), verdict, content=raw))
             installers_verified += 1
         elif rel.startswith('iphone/'):
             try:
@@ -1210,7 +1261,7 @@ def verify_kit(
             except Exception:
                 raise UnblockError('invalid_core_config', rel) from None
             iphone_verified += 1
-        elif rel in (f'README-{lang}.txt', f'README-{lang}.html'):
+        elif rel in (f'README-{lang}.txt', f'README-{lang}.html', spare_note.NAME):
             continue
         else:
             raise UnblockError('unexpected_file', rel)
@@ -1224,7 +1275,7 @@ def verify_kit(
     if manifest['has_iphone'] != bool(iphone_verified):
         raise UnblockError('file_mismatch')
 
-    return dict(
+    return Kit(ver, cc, fmt, min(verified_stamps), tuple(unique(servers)), tuple(installers), bool(iphone_verified), dict(
         ok=True,
         country=cc,
         language=lang,
@@ -1235,4 +1286,4 @@ def verify_kit(
         installers_verified=installers_verified,
         iphone_verified=iphone_verified,
         expires=manifest['expires'],
-    )
+    ))
