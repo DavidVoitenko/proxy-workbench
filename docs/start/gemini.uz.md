@@ -15,7 +15,7 @@ Google Gemini mamlakatingizda qo‘llab-quvvatlanmasligini yozadi yoki VPN ulang
 
 ## Bosqichma-bosqich nimalarni tekshirish kerak
 
-1. Kompyuterda **Barcha usullar va sozlamalar**, keyin **Sun’iy intellekt xizmatlari uchun: ChatGPT, Claude, Gemini** bo‘limini oching, Gemini’ni belgilang va **Usul topish va ulanish** tugmasini bosing ([ChatGPT va boshqa sun’iy intellekt xizmatlari](ai-services.uz.md)). Android’da **Yana** → **Sun’iy intellekt xizmatlari** bo‘limini oching va Gemini’ni tanlang.
+1. Kompyuterda **Barcha usullar va sozlamalar**, keyin **Sun’iy intellekt xizmatlari uchun: ChatGPT, Claude, Gemini** bo‘limini oching, Gemini’ni belgilang va **Usul topish va ulanish** tugmasini bosing ([ChatGPT va boshqa sun’iy intellekt xizmatlari](ai-services.uz.md)). Android’da **Yana** → **Sun’iy intellekt xizmatlari uchun** bo‘limini oching va Gemini’ni tanlang.
 2. [Ulanishni tekshirish sahifasida](https://proxyworkbench.com/vpn-check.uz.html) saytlar ko‘rayotgan mamlakatni tekshiring va uni Google’ning [Gemini qo‘llab-quvvatlanadigan mamlakatlar ro‘yxati](https://support.google.com/gemini/answer/13594961) bilan solishtiring.
 3. Saqlangan cookie fayllarisiz sinash uchun `gemini.google.com` manzilini yangi maxfiy (inkognito) oynada oching.
 4. Google hisobingiz mamlakati, yosh talabi va to‘lov profilini tekshiring. Google faqat IP manzilingizni emas, hisob bog‘langan mamlakatni hamda ish, maktab yoki Family Link qoidalarini ham tekshiradi. Doimiy ko‘chib o‘tgan bo‘lsangiz va ko‘rsatilgan mamlakat noto‘g‘ri bo‘lsa, [Google mamlakat bog‘lash shakli](https://policies.google.com/country-association-form)ni ko‘rib chiqing.

@@ -24,7 +24,7 @@ Roblox tidak terbuka, gagal memuat permainan, atau terputus di jaringan Anda.
 ## Di ponsel Android
 
 1. Buka [Workbench VPN](phone-android.id.md), lalu ketuk **Hubungkan**. Pastikan aplikasi terhubung melalui server, bukan **Tanpa server**.
-2. Ketuk **Lainnya**, lalu **Permainan dan panggilan**, kemudian tekan **Cari server permainan** (atau pilih **Untuk apa: semua** → **Permainan** di layar utama).
+2. Ketuk **Lainnya**, lalu **Game dan panggilan**, kemudian tekan **Cari server untuk game** (atau pilih **Untuk apa: semua** → **Gim** di layar utama).
 3. Agar hanya Roblox yang memakai VPN, centang Roblox di bawah **Hanya permainan yang menggunakan VPN**. Aplikasi lain terhubung langsung dan melihat alamat asli Anda.
 
 ## Apa kata aturan Roblox

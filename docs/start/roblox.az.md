@@ -24,7 +24,7 @@ Roblox açılmır, oyunları yükləmir və ya şəbəkənizdə bağlantı kəsi
 ## Android telefonda
 
 1. [Workbench VPN](phone-android.az.md) tətbiqini açın və **Qoşul** düyməsinə toxunun. **Serversiz** deyil, bir server üzərindən qoşulduğuna əmin olun.
-2. **Daha çox**, sonra **Oyunlar və zənglər** bölməsinə toxunun və **Oyunlar üçün server tapın** düyməsini basın (və ya əsas ekranda **Nə üçün: hər şey** → **Oyunlar** seçin).
+2. **Daha çox**, sonra **Oyunlar və zənglər** bölməsinə toxunun və **Oyunlar üçün server tap** düyməsini basın (və ya əsas ekranda **Nə üçün: hər şey** → **Oyunlar** seçin).
 3. VPN-dən yalnız Roblox-u keçirmək üçün **VPN-dən yalnız oyun istifadə etsin** altında onu işarələyin. Digər tətbiqlər birbaşa gedir və əsl ünvanınızı görür.
 
 ## Roblox qaydaları nə deyir

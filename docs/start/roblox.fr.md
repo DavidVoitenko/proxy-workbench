@@ -24,7 +24,7 @@ Roblox ne s’ouvre pas, ne charge pas les jeux ou se déconnecte sur votre rés
 ## Sur un téléphone Android
 
 1. Ouvrez [Workbench VPN](phone-android.fr.md) et touchez **Se connecter**. Vérifiez qu’il se connecte via un serveur, et non **Sans serveur**.
-2. Touchez **Plus**, puis **Jeux et appels**, et touchez **Trouver un serveur de jeu** (ou choisissez **Usage : tout** → **Jeux** sur l’écran d’accueil).
+2. Touchez **Plus**, puis **Jeux et appels**, et touchez **Trouver un serveur pour les jeux** (ou choisissez **Usage : tout** → **Jeux** sur l’écran d’accueil).
 3. Si vous acceptez que les applications non cochées se connectent directement et montrent votre adresse aux sites, sélectionnez Roblox sous **Seul le jeu utilise le VPN**. Vérifiez les autres choix et touchez **Reconnecter** si le bouton apparaît.
 
 ## Ce que disent les règles de Roblox

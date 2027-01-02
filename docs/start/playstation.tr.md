@@ -45,7 +45,7 @@ Windows 11 24H2 veya sonraki sürümlerde VPN'in kendisini proxy ayarı olmadan 
 
 - PlayStation Store, video uygulamaları ve oyun indirmeleri VPN'den geçer (yalnızca TCP).
 - Çevrimiçi oyunlar çoğunlukla UDP kullanır ve proxy'yi atlar. Çevrimiçi oyun için bir yönlendiricide [kendi sunucunuz](i-have-a-key.tr.md), Windows 11 24H2 ve sonraki sürümlerde geçici Wi-Fi ağı (yukarıda anlatılan) veya kendi sunucunuzla kablolu bir Linux bilgisayarda [tüm ev için VPN](home-gateway.tr.md) gerekir (ücretsiz sunucular mağaza, video ve indirmelere uygundur; arkadaşlarla çevrimiçi oyuna değil). [TV, oyun konsolu veya yönlendirici](tv-console-router.tr.md) rehberine bakın.
-- Android telefonda izin yalnızca bu oturum boyunca geçerlidir. VPN veya Wi-Fi kesilirse paylaşım otomatik olarak durur. Bitirmek için cihazın yanındaki **Kes**'e veya **Paylaşımı kapat**'a dokunun.
+- Android telefonda izin yalnızca bu oturum boyunca geçerlidir. VPN veya Wi-Fi kesilirse paylaşım otomatik olarak durur. Bitirmek için cihazın yanındaki **Bağlantıyı kes**'e veya **Paylaşımı kapat**'a dokunun.
 - Bilgisayarda erişim aynı ev ağında yeniden başlatmadan sonra da kayıtlı kalır (aynı anda en fazla 8 cihaz). Bitirmek için cihazın yanındaki **Kaldır**'ı veya **Tüm cihazlar için kapatın**'ı kullanın.
 - Paylaşım durduğunda veya bilgisayar kapalı olduğunda PlayStation'ın interneti olmaz. Aynı **Proxy Sunucusu** menüsünü açın ve **Kullanma** olarak ayarlayın.
 

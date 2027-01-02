@@ -35,7 +35,7 @@ Mit `/check` vergleichen Sie Adressen. Tippen Sie vor dem Verbinden auf die erst
 
 **Freunden empfehlen** öffnet die Chat-Auswahl. Die Karte enthält nur einen öffentlichen Link zum Bot. Sie wählen den Empfänger selbst und bestätigen vor dem Senden. Für andere Geräte nutzen Sie `/android` und `/desktop`.
 
-**Wo ist der Kanal?** Neuigkeiten und neue Versionen stehen im Telegram-Kanal [@ProxyWorkbench](https://t.me/ProxyWorkbench). Das ist nicht der Bot: Der Bot richtet alles ein, der Kanal veröffentlicht nur News. Tippen Sie auf dem ersten Bildschirm des Bots auf **News im Kanal** (neben **Website**) oder neben **Freunden empfehlen** nach **Es funktioniert**. In der Mini App öffnen Sie **Hilfe** und suchen **Wir im Netz**. Der Befehl `/links` zeigt den Kanal, die [Website](https://proxyworkbench.com/), GitHub, YouTube, TikTok und Instagram. Ein Link öffnet sich erst, wenn Sie ihn antippen.
+**Wo ist der Kanal?** Neuigkeiten und neue Versionen stehen im Telegram-Kanal [@ProxyWorkbench](https://t.me/ProxyWorkbench). Das ist nicht der Bot: Der Bot richtet alles ein, der Kanal veröffentlicht nur News. Tippen Sie auf dem ersten Bildschirm des Bots auf **News im Kanal** (neben **Website**) oder neben **Freunden empfehlen** nach **Es funktioniert**. In der Mini App öffnen Sie **Hilfe** und suchen **Wo Sie uns finden**. Der Befehl `/links` zeigt den Kanal, die [Website](https://proxyworkbench.com/), GitHub, YouTube, TikTok und Instagram. Ein Link öffnet sich erst, wenn Sie ihn antippen.
 
 ## Server von jemandem nutzen, den Sie kennen
 

@@ -24,8 +24,8 @@ Roblox ağınızda açılmıyor, oyunları yüklemiyor veya bağlantısı kopuyo
 ## Android telefonda
 
 1. [Workbench VPN](phone-android.tr.md) uygulamasını açın ve **Bağlan** düğmesine dokunun. **Sunucusuz** değil, bir sunucu üzerinden bağlandığından emin olun.
-2. **Daha fazla**, ardından **Oyunlar ve aramalar** seçeneğine dokunun ve **Oyun sunucusu bul** düğmesine basın (veya ana ekranda **Ne için: her şey** → **Oyunlar** seçin).
-3. Seçilmeyen uygulamaların doğrudan bağlanmasına ve adresinizi sitelere göstermesine onay veriyorsanız **VPN'yi yalnızca oyun kullansın** altında Roblox'u seçin. Diğer seçimleri gözden geçirin ve görünürse **Yeniden bağlan** düğmesine dokunun.
+2. **Daha fazla**, ardından **Oyunlar ve aramalar** seçeneğine dokunun ve **Oyunlar için sunucu bul** düğmesine basın (veya ana ekranda **Ne için: her şey** → **Oyunlar** seçin).
+3. Seçilmeyen uygulamaların doğrudan bağlanmasına ve adresinizi sitelere göstermesine onay veriyorsanız **VPN’i yalnızca oyun kullansın** altında Roblox'u seçin. Diğer seçimleri gözden geçirin ve görünürse **Yeniden bağlan** düğmesine dokunun.
 
 ## Roblox kuralları ne diyor
 

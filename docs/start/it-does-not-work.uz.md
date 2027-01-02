@@ -260,7 +260,7 @@ Hozir shu qismni suratga oling: internet bo‘lmasa, bu sahifani qayta ocholmays
 
 ## Hammasi joyidami
 
-Android ilovasida **Yana**, keyin **Yordam** bo‘limini oching va birinchi qatordagi **Hammasi joyidami**ni bosing. Ulanish amalga oshmagandan keyin shu qator **Boshqa yo‘llar** ostida ham chiqadi.
+Android ilovasida **Yana**, keyin **Yordam** bo‘limini oching va birinchi qatordagi **Hammasi joyidami**ni bosing. Ulanish amalga oshmagandan keyin shu qator **Boshqa usullar** ostida ham chiqadi.
 
 1. **Tekshirish**ni bosing.
 2. Bir necha soniya kuting. Ilova internetni, telefon sozlamalarini, serverlar ro‘yxatini va VPNni tekshiradi, avval nimani tuzatish kerakligini aytadi.

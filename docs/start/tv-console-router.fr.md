@@ -54,7 +54,7 @@ Certaines applications ignorent le proxy Wi-Fi et contournent l’ordinateur. Lo
 Sur un téléviseur Android TV, Google TV ou un boîtier TV, installez Workbench VPN directement sur le téléviseur. Pour une PlayStation, une Switch, un autre téléviseur avec un menu de proxy ou une tablette connectés au même Wi-Fi ou au point d’accès du téléphone, celui-ci peut partager son VPN ([pourquoi un point d’accès classique contourne le VPN](android-hotspot-vpn.fr.md)) :
 
 1. Connectez Workbench VPN sur le téléphone à un serveur. Le mode de contournement direct ne permet pas le partage.
-2. Sur la page principale, touchez **Partager le VPN avec une télé** (ou ouvrez **Plus → Partager le VPN**) et touchez **Activer le partage**. L’**Adresse** et le **Port** s’affichent sur la page (généralement le port `8899`).
+2. Sur la page principale, touchez **Partager le VPN avec un téléviseur** (ou ouvrez **Plus → Partager le VPN**) et touchez **Activer le partage**. L’**Adresse** et le **Port** s’affichent sur la page (généralement le port `8899`).
 3. Sur le téléviseur, la console ou la tablette, ouvrez les réglages réseau, connectez-vous au même Wi-Fi ou point d’accès, choisissez un proxy manuel et saisissez cette adresse et ce port. Laissez le nom d’utilisateur et le mot de passe vides.
 4. Quand l’appareil se connecte, le téléphone vous demande si c’est le vôtre. Touchez **Oui**. L’appareil apparaît sous **Appareils autorisés** et reste autorisé pour cette session seulement.
 

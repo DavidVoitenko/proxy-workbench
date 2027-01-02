@@ -35,7 +35,7 @@ Użyj `/check`, aby porównać adresy. Stuknij pierwszy wiersz przed połączeni
 
 **Powiedz znajomemu** otwiera wybór czatu. Karta zawiera tylko publiczny link do bota. Sam wybierasz odbiorcę i potwierdzasz wysłanie. Dla innych urządzeń użyj `/android` i `/desktop`.
 
-**Gdzie jest kanał?** Nowości i nowe wersje znajdziesz na kanale w Telegramie [@ProxyWorkbench](https://t.me/ProxyWorkbench). To nie jest bot: bot służy do konfiguracji, a kanał tylko publikuje nowości. Stuknij **Nowości na kanale** na pierwszym ekranie bota (obok **Strona**) albo obok **Powiedz znajomemu** po stuknięciu **Działa**. W Mini App otwórz **Pomoc** i znajdź **Jesteśmy w sieci**. Polecenie `/links` pokazuje kanał, [stronę](https://proxyworkbench.com/), GitHub, YouTube, TikTok i Instagram. Link otwiera się dopiero po stuknięciu.
+**Gdzie jest kanał?** Nowości i nowe wersje znajdziesz na kanale w Telegramie [@ProxyWorkbench](https://t.me/ProxyWorkbench). To nie jest bot: bot służy do konfiguracji, a kanał tylko publikuje nowości. Stuknij **Nowości na kanale** na pierwszym ekranie bota (obok **Strona**) albo obok **Powiedz znajomemu** po stuknięciu **Działa**. W Mini App otwórz **Pomoc** i znajdź **Znajdź nas w sieci**. Polecenie `/links` pokazuje kanał, [stronę](https://proxyworkbench.com/), GitHub, YouTube, TikTok i Instagram. Link otwiera się dopiero po stuknięciu.
 
 ## Użyj serwera od znajomej osoby
 

@@ -27,7 +27,7 @@ Bạn đã mua một proxy và muốn máy tính hoặc điện thoại ra mạn
 
 ## Trên điện thoại
 
-- **Android:** trong [Workbench VPN](phone-android.vi.md), chạm **Thêm**, rồi chạm **Proxy của tôi**. Dán dòng đó vào rồi chạm **Kiểm tra và kết nối**.
+- **Android:** trong [Workbench VPN](phone-android.vi.md), chạm **Thêm**, rồi chạm **Máy chủ hoặc proxy của tôi**. Dán dòng đó vào rồi chạm **Kiểm tra và kết nối**.
 - **iPhone:** thêm proxy trên máy tính trước, sau đó [chuyển sang điện thoại bằng mã](phone-iphone.vi.md#3-dùng-proxy-riêng).
 
 ## Một địa chỉ hay nhiều địa chỉ

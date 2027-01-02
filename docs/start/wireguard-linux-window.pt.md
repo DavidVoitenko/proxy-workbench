@@ -26,7 +26,7 @@ Se preferir colar o texto manualmente, abra **Tenho meu próprio proxy**, cole o
 
 ## Modo nativo do NetworkManager (sem colar chaves)
 
-Se você quiser que o NetworkManager do Linux cuide do túnel sem colar chaves em uma caixa de texto, inicie o Desktop com `PROXY_WORKBENCH_HOST_VPN=1` (precisa de NetworkManager, `nmcli`, `busctl` com JSON e PyGObject). Desative o acesso LAN ao gateway, abra **Gateway → WireGuard temporário**, digite o caminho completo do seu arquivo `.conf` (permissões `0400` ou `0600`), depois pressione **Revisar o registro → Registrar perfil** e **Rever ligação → Ligar VPN**. Requisitos completos: [guia de perfil WireGuard](../vpn/wireguard-profile.md) (em russo).
+Se você quiser que o NetworkManager do Linux cuide do túnel sem colar chaves em uma caixa de texto, inicie o Desktop com `PROXY_WORKBENCH_HOST_VPN=1` (precisa de NetworkManager, `nmcli`, `busctl` com JSON e PyGObject). Desative o acesso LAN ao gateway, abra **Gateway → WireGuard temporário**, digite o caminho completo do seu arquivo `.conf` (permissões `0400` ou `0600`), depois pressione **Revisar o registro → Registrar perfil** e **Rever conexão → Conectar**. Requisitos completos: [guia de perfil WireGuard](../vpn/wireguard-profile.md) (em russo).
 
 ## Se não funcionou
 

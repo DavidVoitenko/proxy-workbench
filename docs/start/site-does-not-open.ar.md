@@ -17,7 +17,7 @@ order: 2
 
 ## ما عليك فعله
 
-1. افتح Proxy Workbench واختر **الإنترنت** على اليسار. هل التطبيق غير مثبت بعد؟ [نزّله](https://proxyworkbench.com/download.ar.html) و[افتحه بأمان](../program/download-warnings.md#if-your-system-warns-about-a-download). على هاتف Android، افتح [Workbench VPN](phone-android.ar.md)، واضغط **المزيد**، ثم **هل تعذّر فتح الموقع؟** اكتب الموقع واضغط **تحقق**: سيخبرك التطبيق بما يجب فعله.
+1. افتح Proxy Workbench واختر **الإنترنت** على اليسار. هل التطبيق غير مثبت بعد؟ [نزّله](https://proxyworkbench.com/download.ar.html) و[افتحه بأمان](../program/download-warnings.md#if-your-system-warns-about-a-download). على هاتف Android، افتح [Workbench VPN](phone-android.ar.md)، واضغط **المزيد**، ثم **هل تعذّر فتح موقع؟** اكتب الموقع واضغط **تحقق**: سيخبرك التطبيق بما يجب فعله.
 2. اضغط **كل الطرق والإعدادات**، ثم **معرفة سبب عدم فتح موقع**.
 3. اكتب الموقع، مثلًا `example.org`. لتطبيق مراسلة، اكتب موقعه: `whatsapp.com` أو `signal.org` أو `discord.com`. أما Telegram فله [زره الخاص](telegram.ar.md).
 4. اضغط **معرفة السبب**. بعد انتظار قصير سترى السبب بكلمات واضحة، مثلًا **تحجب شبكتك هذا الموقع**.

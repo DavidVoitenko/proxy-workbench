@@ -20,7 +20,7 @@ Bạn muốn chuyển sang Proxy Workbench từ ứng dụng VPN hoặc proxy kh
 1. Trong ứng dụng cũ (như Hiddify, v2rayN, Nekobox, Clash, Outline, WireGuard hoặc AmneziaVPN), sao chép liên kết máy chủ hoặc URL đăng ký, hoặc xuất tệp cấu hình. Giữ kín các khóa của bạn.
 2. Ngắt kết nối và đóng ứng dụng VPN cũ để hai ứng dụng không xung đột với nhau ([Cách tắt hoặc gỡ bất kỳ VPN nào](turn-off-vpn.vi.md)).
 3. Mở Proxy Workbench, vào **Internet** rồi nhấn **Tôi có proxy riêng**.
-4. Dán liên kết hoặc đăng ký `https://`, hoặc nhấn **Định dạng khác được hỗ trợ → Mở tệp** để tải tệp `.conf`, YAML hoặc JSON. Trên Android, mở **Thêm → Proxy của tôi**, sau đó dán, chạm **Quét mã QR** hoặc **Mở tệp**.
+4. Dán liên kết hoặc đăng ký `https://`, hoặc nhấn **Định dạng khác được hỗ trợ → Mở tệp** để tải tệp `.conf`, YAML hoặc JSON. Trên Android, mở **Thêm → Máy chủ hoặc proxy của tôi**, sau đó dán, chạm **Quét mã QR** hoặc **Mở tệp**.
 5. Nhấn **Kiểm tra và kết nối**. Nếu bạn có ngoại lệ trang web đi thẳng (như ngân hàng), hãy thêm trong **Tất cả cách và cài đặt → Chọn trang web đi qua kết nối → Tất cả, trừ** ([Chọn phần nào đi qua VPN](whole-computer.vi.md)).
 
 ## Nếu không hoạt động

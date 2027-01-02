@@ -17,7 +17,7 @@ order: 2
 
 ## Nə etməli
 
-1. Proxy Workbench-i açın və solda **İnternet** bölməsini seçin. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz şəkildə açın](../program/download-warnings.md#if-your-system-warns-about-a-download). Android telefonda [Workbench VPN](phone-android.az.md)-i açın, **Daha çox**, sonra **Sayt açılmır?** seçiminə toxunun. Saytı yazın və **Yoxlayın** düyməsinə toxunun: tətbiq nə etməli olduğunuzu deyəcək.
+1. Proxy Workbench-i açın və solda **İnternet** bölməsini seçin. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz şəkildə açın](../program/download-warnings.md#if-your-system-warns-about-a-download). Android telefonda [Workbench VPN](phone-android.az.md)-i açın, **Daha çox**, sonra **Sayt açılmır?** seçiminə toxunun. Saytı yazın və **Yoxla** düyməsinə toxunun: tətbiq nə etməli olduğunuzu deyəcək.
 2. **Bütün üsullar və ayarlar**, sonra **Saytın niyə açılmadığını öyrən** düyməsinə basın.
 3. Saytı yazın, məsələn `example.org`. Messencer üçün onun saytını yazın: `whatsapp.com`, `signal.org` və ya `discord.com`. Telegram-ın [öz düyməsi](telegram.az.md) var.
 4. **Öyrən** düyməsinə basın. Bir az gözlədikdən sonra səbəbi sadə sözlərlə görəcəksiniz, məsələn **Şəbəkəniz bu saytı bloklayır**.

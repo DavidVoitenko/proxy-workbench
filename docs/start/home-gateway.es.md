@@ -34,7 +34,7 @@ Si no tiene un ordenador Linux conectado por cable y encendido todo el tiempo, l
 - [Android TV y Google TV](android-tv.es.md): instale Workbench VPN directamente en el televisor.
 - Samsung, LG y Apple TV: un cable HDMI, duplicación de pantalla completa o un router ([televisor, consola o router](tv-console-router.es.md)).
 
-Ejecute un contenedor en ese ordenador Linux y cambie solo **IP**, **Puerta de enlace** y **DNS** en el dispositivo. No se instala nada en la consola ni en el televisor, y el router sigue igual.
+Ejecute un contenedor en ese ordenador Linux y cambie solo **IP**, **Pasarela** y **DNS** en el dispositivo. No se instala nada en la consola ni en el televisor, y el router sigue igual.
 
 > **Límites reales:** los servidores gratuitos pertenecen a desconocidos y sus dueños ven qué sitios abre su casa (bancos, servicios de pago, cuentas de vendedores y servicios públicos [de nuestra lista](../vpn/finance-domain-sources.md) van directamente salvo que active ocultar dirección). Los servidores gratuitos sirven para la tienda, vídeo y descargas, **no** para juegos en línea con amigos: son lentos para jugar y a menudo no pasan UDP. Para jugar en línea o para uso diario en casa, es mejor [su propio servidor](i-have-a-key.es.md).
 
@@ -93,7 +93,7 @@ Necesita un puerto Ethernet en el router o un adaptador compatible. Conecte el o
 
 ## Pasos para un televisor
 
-Los nombres de los menús varían ligeramente según el modelo y el año. Introduzca los cuatro números que muestra el comando `steps` (IP del dispositivo, máscara de subred o longitud de prefijo, puerta de enlace y DNS). Tanto en **Puerta de enlace** como en **DNS** va la dirección del contenedor.
+Los nombres de los menús varían ligeramente según el modelo y el año. Introduzca los cuatro números que muestra el comando `steps` (IP del dispositivo, máscara de subred o longitud de prefijo, puerta de enlace y DNS). Tanto en **Pasarela** como en **DNS** va la dirección del contenedor.
 
 - **Android TV / Google TV:** si el televisor permite instalar archivos APK, es más sencillo instalar [Workbench VPN directamente en el televisor](android-tv.es.md) sin ordenador Linux. Para usar la pasarela doméstica, abra **Ajustes → Red e Internet → su red Wi-Fi o Ethernet → Configuración de IP → Estática**. Introduzca la IP del dispositivo, la puerta de enlace, la longitud de prefijo (por ejemplo `24`) y DNS 1.
 - **Samsung (Tizen):** abra **Ajustes → General (o Conexión) → Red → Estado de red → Config. IP**. Cambie **Config. IP** a **Introducir manualmente** (y **Config. DNS** a **Introducir manualmente** si aparece aparte), luego rellene Dirección IP, Máscara de subred, Puerta de enlace y Servidor DNS.
@@ -201,7 +201,7 @@ Qué necesita y límites reales:
 
 - Los puertos 53, 80 y 443 deben estar libres en `--host` (en macOS, abrir puertos por debajo de 1024 requiere permisos de administrador, por ejemplo `sudo`).
 - Este modo solo admite HTTP y HTTPS por IPv4 con nombre de sitio visible (SNI). No admite UDP, juegos en línea ni SNI oculto (ECH).
-- En cada dispositivo elija IPv4 **Manual** (o **Estático**). Conserve su propia dirección IP y su máscara de subred. Ponga solo en **Puerta de enlace** y **DNS** la dirección del ordenador (`--host`). Para devolver un dispositivo a internet normal, vuelva a cambiar su IP y DNS a **Automático**.
+- En cada dispositivo elija IPv4 **Manual** (o **Estático**). Conserve su propia dirección IP y su máscara de subred. Ponga solo en **Pasarela** y **DNS** la dirección del ordenador (`--host`). Para devolver un dispositivo a internet normal, vuelva a cambiar su IP y DNS a **Automático**.
 
 ## Tráfico nocturno de los dispositivos de casa
 

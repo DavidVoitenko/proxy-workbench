@@ -17,7 +17,7 @@ Les messages WhatsApp ne partent pas, ou les appels audio et vidéo restent en r
 
 1. Ouvrez [Workbench VPN](phone-android.fr.md), touchez **Usage : tout**, puis choisissez **Appels** pour que l’application sélectionne des serveurs qui laissent passer l’UDP avec un délai faible et régulier.
 2. Touchez **Se connecter** et assurez-vous que la connexion passe par un serveur, et non par **Sans serveur**.
-3. Si les appels saccadent encore, ouvrez **Plus** → **Jeux et appels** et touchez **Trouver un serveur de jeu** pour comparer les temps de réponse UDP.
+3. Si les appels saccadent encore, ouvrez **Plus** → **Jeux et appels** et touchez **Trouver un serveur pour les jeux** pour comparer les temps de réponse UDP.
 
 ## Appels et messages sur un ordinateur
 

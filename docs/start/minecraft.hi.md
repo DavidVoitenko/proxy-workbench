@@ -25,7 +25,7 @@ VPN या प्रॉक्सी चालू होने पर कोई M
 
 ## Android फ़ोन पर
 
-1. [Workbench VPN](phone-android.hi.md) खोलें और **और**, फिर **VPN कौन-से ऐप इस्तेमाल करें** पर टैप करें।
+1. [Workbench VPN](phone-android.hi.md) खोलें और **और**, फिर **VPN किन ऐप पर चले** पर टैप करें।
 2. Minecraft बंद कर दें ताकि वह सीधे चले और बाकी ऐप VPN पर रहें।
 3. Minecraft बंद करके फिर से खोलें।
 

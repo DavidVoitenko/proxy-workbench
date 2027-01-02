@@ -240,7 +240,7 @@ A conexão já está ativa. Recarregue a página do site.<br>[Um site ou mensage
 ## Seu próprio proxy não responde
 
 1. Pressione **Todos os métodos e ajustes**, depois **Para quem entende do assunto** e **Meus servidores**.
-2. Pressione **Verificar todas**. Um proxy ou servidor que funciona mostra um número, por exemplo **84 ms**.
+2. Pressione **Verificar todos**. Um proxy ou servidor que funciona mostra um número, por exemplo **84 ms**.
 3. Todos mostram **Não funciona**? Peça outro proxy ao vendedor. Ou remova-os, volte para **Internet** e pressione **Conectar**: o aplicativo procura servidores gratuitos.
 
 <!-- screenshot: ../assets/screenshots/open/keys-checked.png | alt: Lista de servidores após a verificação, com os tempos e a indicação Não funciona -->
@@ -260,7 +260,7 @@ Tire uma foto desta parte agora: sem internet, você não vai conseguir abri-la.
 
 ## Está tudo certo
 
-No aplicativo Android, abra **Mais**, depois **Ajuda** e toque na primeira linha, **Está tudo certo**. A mesma linha também aparece após uma conexão malsucedida, em **Outras opções**.
+No aplicativo Android, abra **Mais**, depois **Ajuda** e toque na primeira linha, **Está tudo certo?**. A mesma linha também aparece após uma conexão malsucedida, em **Outras opções**.
 
 1. Toque em **Verificar**.
 2. Espere alguns segundos. O aplicativo verifica a internet, as configurações do celular, as listas de servidores e a VPN, e informa o que corrigir primeiro.

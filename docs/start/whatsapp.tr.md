@@ -17,7 +17,7 @@ WhatsApp mesajları gitmiyor ya da sesli ve görüntülü aramalar “yeniden ba
 
 1. [Workbench VPN](phone-android.tr.md) uygulamasını açın, **Ne için: her şey** seçeneğine dokunun ve uygulamanın UDP'yi düşük ve dengeli gecikmeyle geçiren sunucuları seçmesi için **Aramalar** öğesini seçin.
 2. **Bağlan** düğmesine dokunun ve **Sunucusuz** yerine bir sunucu üzerinden bağlandığından emin olun.
-3. Aramalar hâlâ takılıyorsa UDP yanıt sürelerini karşılaştırmak için **Daha fazla** → **Oyunlar ve aramalar** bölümünü açıp **Oyun sunucusu bul** seçeneğine dokunun.
+3. Aramalar hâlâ takılıyorsa UDP yanıt sürelerini karşılaştırmak için **Daha fazla** → **Oyunlar ve aramalar** bölümünü açıp **Oyunlar için sunucu bul** seçeneğine dokunun.
 
 ## Bilgisayarda aramalar ve mesajlar
 

@@ -39,7 +39,7 @@ Mientras el interruptor esté activado, la aplicación solo usará opciones a tr
 
 Los sitios que se abren directamente siempre ven su dirección.
 
-En **Reglas de sitios listas**, elija los conjuntos, compruebe qué sitios se abren directamente y guarde. Los sitios fuera de la VPN ven su IP. Acepte solo si eso es lo que quiere. Sus propias reglas tienen prioridad. Desmarque los conjuntos y guarde para conservar solo sus reglas.
+En **Reglas listas para sitios**, elija los conjuntos, compruebe qué sitios se abren directamente y guarde. Los sitios fuera de la VPN ven su IP. Acepte solo si eso es lo que quiere. Sus propias reglas tienen prioridad. Desmarque los conjuntos y guarde para conservar solo sus reglas.
 
 ## Solo algunos programas
 

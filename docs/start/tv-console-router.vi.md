@@ -56,7 +56,7 @@ Trên Android TV, Google TV hoặc đầu TV, hãy cài Workbench VPN ngay trên
 1. Kết nối Workbench VPN trên điện thoại qua một máy chủ. Chế độ trực tiếp không dùng máy chủ không thể chia sẻ.
 2. Trên trang chính, chạm **Chia sẻ VPN cho TV** (hoặc mở **Thêm → Chia sẻ VPN**) rồi chạm **Bật chia sẻ**. **Địa chỉ** và **Cổng** sẽ hiện trên trang (thường là cổng `8899`).
 3. Trên TV, máy chơi game hoặc máy tính bảng, mở cài đặt mạng, kết nối vào cùng mạng Wi-Fi hoặc điểm phát sóng, chọn proxy thủ công rồi nhập địa chỉ và cổng đó. Để trống tên đăng nhập và mật khẩu.
-4. Khi thiết bị kết nối, điện thoại sẽ hỏi đó có phải thiết bị của bạn không. Chạm **Cho phép**. Thiết bị sẽ hiện dưới mục **Thiết bị được phép** và chỉ được phép trong phiên này.
+4. Khi thiết bị kết nối, điện thoại sẽ hỏi đó có phải thiết bị của bạn không. Chạm **Có, cho phép**. Thiết bị sẽ hiện dưới mục **Thiết bị được phép** và chỉ được phép trong phiên này.
 
 Khi dùng cài đặt proxy trên TV hoặc máy chơi game, cửa hàng, video và tệp tải xuống đi qua điện thoại (chỉ TCP), còn trò chơi trực tuyến và các ứng dụng bỏ qua proxy thiết bị sẽ đi ngoài proxy. Việc chia sẻ tự dừng khi mất VPN hoặc Wi-Fi, và bạn có thể chạm **Ngắt kết nối** bên cạnh bất kỳ thiết bị được phép nào hoặc chạm **Tắt chia sẻ** bất cứ lúc nào. Sau đó, hãy tắt proxy trên TV hoặc máy chơi game để thiết bị có mạng lại.
 
@@ -69,7 +69,7 @@ Khi dùng cài đặt proxy trên TV hoặc máy chơi game, cửa hàng, video 
    - **Điện thoại Android khác:** tải Workbench VPN trực tiếp từ điện thoại đầu tiên nếu cần, rồi chạm **Kết nối qua điện thoại này** để thêm điện thoại này làm máy chủ và kết nối. Cuộc gọi và trò chơi trực tuyến cũng hoạt động qua điện thoại đầu tiên khi máy chủ hiện tại của nó hỗ trợ UDP. Các bước đặt proxy Wi-Fi thủ công cũng được hiển thị.
    - **Windows, macOS và Linux:** dùng địa chỉ tập lệnh cài đặt tự động (`/proxy.pac`) trong cài đặt proxy của hệ thống, hoặc đặt proxy thủ công.
    - **ChromeOS, trình duyệt trên TV và máy chơi game:** nhập địa chỉ và cổng thủ công, để trống tên đăng nhập và mật khẩu.
-4. Khi thiết bị kia thực sự dùng proxy, điện thoại đầu tiên sẽ hỏi đó có phải thiết bị của bạn không. Việc mở trang hướng dẫn hoặc `/proxy.pac` không kích hoạt câu hỏi này. Chạm **Cho phép** một lần cho phiên này.
+4. Khi thiết bị kia thực sự dùng proxy, điện thoại đầu tiên sẽ hỏi đó có phải thiết bị của bạn không. Việc mở trang hướng dẫn hoặc `/proxy.pac` không kích hoạt câu hỏi này. Chạm **Có, cho phép** một lần cho phiên này.
 
 Tệp `/proxy.pac` gửi các trang công cộng qua điện thoại mà không quay về kết nối trực tiếp, và chỉ giữ kết nối trực tiếp cho địa chỉ mạng gia đình. Qua proxy, trình duyệt, video và tệp tải xuống đi qua điện thoại, còn hầu hết trò chơi trực tuyến và một số ứng dụng bỏ qua proxy và đi ngoài proxy. Điện thoại Android khác có cài Workbench VPN sẽ gửi mọi ứng dụng qua điện thoại đầu tiên, kể cả cuộc gọi và trò chơi UDP khi máy chủ hỗ trợ UDP. Khi ngừng chia sẻ, hãy tắt proxy trên thiết bị kia để thiết bị có mạng lại.
 

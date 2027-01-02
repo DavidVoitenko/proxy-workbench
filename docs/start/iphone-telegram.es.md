@@ -33,9 +33,9 @@ El bot muestra cuántos servidores respondieron y hace cuánto se comprobaron. U
 
 Use `/check` para comparar direcciones. Pulse la primera fila antes de conectarse, active la VPN en sing-box y compruebe la segunda fila. Un cambio de dirección por sí solo no demuestra que la VPN esté activa. El comando `/proxy` ofrece un [proxy solo para Telegram](free-telegram-proxy.es.md). Confírmelo en Telegram. Para desactivarlo, abra los ajustes de proxy de Telegram.
 
-**Contar a un amigo** abre el selector de chats. La tarjeta solo contiene un enlace público al bot. Usted elige el destinatario y confirma antes de enviar. Para otros dispositivos use `/android` y `/desktop`.
+**Recomendar a un amigo** abre el selector de chats. La tarjeta solo contiene un enlace público al bot. Usted elige el destinatario y confirma antes de enviar. Para otros dispositivos use `/android` y `/desktop`.
 
-**¿Dónde está el canal?** Las noticias y las nuevas versiones se publican en el canal de Telegram [@ProxyWorkbench](https://t.me/ProxyWorkbench). No es el bot: el bot sirve para configurar, el canal solo publica noticias. Pulse **Novedades del canal** en la primera pantalla del bot (junto a **Sitio web**) o al lado de **Contar a un amigo** tras pulsar **Funciona**. En la Mini App, abra **Ayuda** y busque **Encuéntrenos en internet**. El comando `/links` muestra el canal, el [sitio web](https://proxyworkbench.com/), GitHub, YouTube, TikTok e Instagram. Los enlaces solo se abren cuando usted los pulsa.
+**¿Dónde está el canal?** Las noticias y las nuevas versiones se publican en el canal de Telegram [@ProxyWorkbench](https://t.me/ProxyWorkbench). No es el bot: el bot sirve para configurar, el canal solo publica noticias. Pulse **Novedades del canal** en la primera pantalla del bot (junto a **Sitio web**) o al lado de **Recomendar a un amigo** tras pulsar **Funciona**. En la Mini App, abra **Ayuda** y busque **Dónde encontrarnos**. El comando `/links` muestra el canal, el [sitio web](https://proxyworkbench.com/), GitHub, YouTube, TikTok e Instagram. Los enlaces solo se abren cuando usted los pulsa.
 
 ## Usar un servidor de alguien de confianza
 

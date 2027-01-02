@@ -240,7 +240,7 @@ La conexión ya está activa. Vuelva a cargar la página del sitio.<br>[No se ab
 ## Su propio proxy no responde
 
 1. Pulse **Todas las opciones y ajustes**, después **Para usuarios con experiencia** y **Mis servidores**.
-2. Pulse **Comprobar todas**. Junto a un proxy o servidor que funciona aparecerá un número, por ejemplo **84 ms**.
+2. Pulse **Comprobar todos**. Junto a un proxy o servidor que funciona aparecerá un número, por ejemplo **84 ms**.
 3. ¿En todos aparece **No funciona**? Pida otro proxy al vendedor. O elimínelos, vuelva a **Internet** y pulse **Conectar**: la aplicación buscará servidores gratuitos.
 
 <!-- screenshot: ../assets/screenshots/open/keys-checked.png | alt: Lista de servidores después de comprobarlos, con los tiempos y la marca No funciona -->

@@ -58,7 +58,7 @@ Android TV, Google TV veya TV kutusunda Workbench VPN'i doğrudan TV'ye yükleyi
 3. TV'de, konsolda veya tablette ağ ayarlarını açın, aynı Wi-Fi ağına ya da erişim noktasına bağlanın, el ile proxy seçip bu adresi ve bağlantı noktasını girin. Kullanıcı adı ve parolayı boş bırakın.
 4. Cihaz bağlanınca telefon bunun size ait olup olmadığını sorar. **Evet**'e dokunun. Cihaz **İzin verilen cihazlar** altında görünür ve yalnızca bu oturum boyunca izinli kalır.
 
-TV veya konsolda proxy ayarıyla mağaza, video ve indirmeler telefon üzerinden geçer (yalnızca TCP). Çevrimiçi oyunlar ve cihaz proxy'sini yok sayan uygulamalar proxy'yi atlar. VPN veya Wi-Fi kesilince paylaşım otomatik durur. İstediğiniz zaman izin verilen bir cihazın yanındaki **Kes**'e veya **Paylaşımı kapat**'a dokunabilirsiniz. Ardından internetin yeniden çalışması için TV ya da konsoldaki proxy'yi kapatın.
+TV veya konsolda proxy ayarıyla mağaza, video ve indirmeler telefon üzerinden geçer (yalnızca TCP). Çevrimiçi oyunlar ve cihaz proxy'sini yok sayan uygulamalar proxy'yi atlar. VPN veya Wi-Fi kesilince paylaşım otomatik durur. İstediğiniz zaman izin verilen bir cihazın yanındaki **Bağlantıyı kes**'e veya **Paylaşımı kapat**'a dokunabilirsiniz. Ardından internetin yeniden çalışması için TV ya da konsoldaki proxy'yi kapatın.
 
 ## Herhangi bir cihazla QR kodu üzerinden VPN paylaşma
 

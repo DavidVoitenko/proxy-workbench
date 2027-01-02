@@ -17,7 +17,7 @@ order: 2
 
 ## কী করবেন
 
-1. Proxy Workbench খুলুন এবং বাঁ দিক থেকে **ইন্টারনেট** বেছে নিন। অ্যাপটি নেই? [ডাউনলোড করুন](https://proxyworkbench.com/download.bn.html) এবং [নিরাপদে খুলুন](../program/download-warnings.md#if-your-system-warns-about-a-download)। Android ফোনে [Workbench VPN](phone-android.bn.md) খুলুন, **আরও** চাপুন, তারপর **সাইট খুলছে না?** চাপুন। সাইটের নাম লিখে **পরীক্ষা করুন** চাপলে অ্যাপ কী করতে হবে তা বলবে।
+1. Proxy Workbench খুলুন এবং বাঁ দিক থেকে **ইন্টারনেট** বেছে নিন। অ্যাপটি নেই? [ডাউনলোড করুন](https://proxyworkbench.com/download.bn.html) এবং [নিরাপদে খুলুন](../program/download-warnings.md#if-your-system-warns-about-a-download)। Android ফোনে [Workbench VPN](phone-android.bn.md) খুলুন, **আরও** চাপুন, তারপর **কোনো সাইট খুলছে না?** চাপুন। সাইটের নাম লিখে **পরীক্ষা করুন** চাপলে অ্যাপ কী করতে হবে তা বলবে।
 2. **সব উপায় ও সেটিংস** চাপুন, তারপর **কোনো সাইট কেন খোলে না জানুন** চাপুন।
 3. সাইটের ঠিকানা লিখুন, যেমন `example.org`। মেসেঞ্জারের জন্য তার ওয়েবসাইট লিখুন: `whatsapp.com`, `signal.org` বা `discord.com`। Telegram-এর [নিজের বোতাম](telegram.bn.md) আছে।
 4. **জানুন** চাপুন। একটু অপেক্ষা করলেই সহজ ভাষায় কারণ দেখা যাবে, যেমন **আপনার নেটওয়ার্ক এই সাইটটি আটকে দেয়**।

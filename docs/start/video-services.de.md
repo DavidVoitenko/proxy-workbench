@@ -19,7 +19,7 @@ Große Streaming-Plattformen blockieren bekannte VPN- und Rechenzentrumsadressen
 
 1. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://proxyworkbench.com/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Klicken Sie auf **Land** und wählen Sie das gewünschte Land ([Ein Land auswählen](choose-country.de.md)).
-3. Öffnen Sie **Alle Wege und Einstellungen** → **Seiten festlegen, die sich öffnen müssen** → **Welche Webseiten müssen sich öffnen?**, geben Sie die Adresse der Website ein (zum Beispiel `youtube.com`), klicken Sie auf **Speichern** und dann auf **Verbinden**.
+3. Öffnen Sie **Alle Wege und Einstellungen** → **Seiten festlegen, die sich öffnen müssen** → **Welche Websites müssen sich öffnen?**, geben Sie die Adresse der Website ein (zum Beispiel `youtube.com`), klicken Sie auf **Speichern** und dann auf **Verbinden**.
 4. Klicken Sie auf **Geschwindigkeit und Sauberkeit**, um die Geschwindigkeit zu testen und zu sehen, ob die Serveradresse als Proxy markiert ist ([Geschwindigkeit und Adresse prüfen](check-connection.de.md)).
 5. Wenn Sie eine Desktop-Video-App statt des Browsers nutzen, schalten Sie **Ganzer Computer** ein ([Festlegen, was durch das VPN läuft](whole-computer.de.md)).
 

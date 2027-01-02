@@ -19,7 +19,7 @@ Büyük yayın platformları bölgesel lisanslama nedeniyle bilinen VPN ve veri 
 
 1. Proxy Workbench'i açıp soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://proxyworkbench.com/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. **Ülke** düğmesine basın ve ihtiyacınız olan ülkeyi seçin ([Ülke seçin](choose-country.tr.md)).
-3. **Tüm yöntemler ve ayarlar** → **Açılması gereken siteleri belirle** → **Hangi siteler açılmalı?** yolunu açın, site adresini yazın (örneğin `youtube.com`), **Kaydet**'e ve ardından **Bağlan** düğmesine basın.
+3. **Tüm yöntemler ve ayarlar** → **Açılması gereken siteleri belirleyin** → **Hangi siteler açılmalı?** yolunu açın, site adresini yazın (örneğin `youtube.com`), **Kaydet**'e ve ardından **Bağlan** düğmesine basın.
 4. Aktarım hızını ve sunucu adresinin proxy olarak işaretlenip işaretlenmediğini kontrol etmek için **Hız ve adres temizliği** seçeneğine tıklayın ([Hızı ve adresi kontrol edin](check-connection.tr.md)).
 5. Tarayıcı yerine masaüstü video uygulaması kullanıyorsanız **Tüm bilgisayar** seçeneğini açın ([VPN'den nelerin geçeceğini seçin](whole-computer.tr.md)).
 

@@ -23,7 +23,7 @@ No iPhone ou iPad, configure o [sing-box](iphone-auto-switch.pt.md) ou o [seu pr
 ## Ao abrir um app
 
 1. Em **Atalhos → Automação**, toque em **+**, escolha **App** e selecione um ou mais apps.
-2. Escolha **É Aberto** e **Executar Imediatamente**, se aparecer. Toque em **Seguinte** e escolha “Ativar VPN”. Se aparecer uma automação em branco, adicione Executar Atalho e selecione “Ativar VPN”.
+2. Escolha **É Aberto** e **Executar Imediatamente**, se aparecer. Toque em **Próximo** e escolha “Ativar VPN”. Se aparecer uma automação em branco, adicione Executar Atalho e selecione “Ativar VPN”.
 3. Salve, abra um dos apps escolhidos e confira em Ajustes → VPN. Isso liga a VPN para todo o aparelho. A conexão pode levar um instante; se até o primeiro acesso precisar passar pela VPN, conecte-se antes de abrir o app.
 
 ## Ao entrar em um Wi-Fi desconhecido

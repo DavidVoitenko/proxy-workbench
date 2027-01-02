@@ -33,9 +33,9 @@ Bot, kaç sunucunun yanıt verdiğini ve en son ne zaman kontrol edildiklerini g
 
 Adresleri karşılaştırmak için `/check` kullanın. Bağlanmadan önce ilk satıra dokunun, sing-box’ta VPN’i açın ve ikinci satırı kontrol edin. Yalnızca adresin değişmesi VPN’in açık olduğunu kanıtlamaz. `/proxy` komutu yalnızca Telegram için bir proxy sunar; Telegram içinde onaylayın. Kapatmak için Telegram’ın proxy ayarlarını açın.
 
-**Bir arkadaşına anlat** sohbet seçiciyi açar. Kartta yalnızca botun herkese açık bağlantısı bulunur; alıcıyı siz seçer ve göndermeden önce onaylarsınız. Diğer cihazlar için `/android` ve `/desktop` kullanın.
+**Arkadaşınıza anlatın** sohbet seçiciyi açar. Kartta yalnızca botun herkese açık bağlantısı bulunur; alıcıyı siz seçer ve göndermeden önce onaylarsınız. Diğer cihazlar için `/android` ve `/desktop` kullanın.
 
-**Kanal nerede?** Haberler ve yeni sürümler [@ProxyWorkbench](https://t.me/ProxyWorkbench) Telegram kanalında paylaşılır. Bu bir bot değildir: bot kurulum yapar, kanal yalnızca haber yayımlar. Botun ilk ekranında (**Web sitesi** yanında) veya **Çalışıyor** düğmesine bastıktan sonra **Bir arkadaşına anlat** yanında **Kanaldan haberler** seçeneğine dokunun. Mini App’te **Yardım** bölümünü açıp **Bizi takip edin** kısmına bakın. `/links` komutu kanalı, [web sitesini](https://proxyworkbench.com/), GitHub, YouTube, TikTok ve Instagram’ı gösterir. Bir bağlantı yalnızca siz dokunduğunuzda açılır.
+**Kanal nerede?** Haberler ve yeni sürümler [@ProxyWorkbench](https://t.me/ProxyWorkbench) Telegram kanalında paylaşılır. Bu bir bot değildir: bot kurulum yapar, kanal yalnızca haber yayımlar. Botun ilk ekranında (**Web sitesi** yanında) veya **Çalışıyor** düğmesine bastıktan sonra **Arkadaşınıza anlatın** yanında **Kanaldan haberler** seçeneğine dokunun. Mini App’te **Yardım** bölümünü açıp **Bizi internette bulun** kısmına bakın. `/links` komutu kanalı, [web sitesini](https://proxyworkbench.com/), GitHub, YouTube, TikTok ve Instagram’ı gösterir. Bir bağlantı yalnızca siz dokunduğunuzda açılır.
 
 ## Tanıdığınız birinin sunucusunu kullanma
 

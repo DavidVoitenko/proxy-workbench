@@ -22,7 +22,7 @@ Android 8 veya daha yeni bir sürüm gerekir, hesap gerekmez.
 1. Tablette [indirme sayfasını](https://proxyworkbench.com/download.tr.html#android) açın ve Android dosyasına (`.apk`) dokunun. Önce `ARM64` sürümünü indirin; tablet reddederse `ARMv7` (Chromebook veya emülatörde `x86-64`) kullanın.
 2. İndirilen dosyayı açın. İstendiğinde tarayıcınızın uygulama yüklemesine izin verin, ardından **Yükle** seçeneğine dokunun.
 3. **Workbench VPN**’i açın, **Başla**, ardından **Bağlan** seçeneğine dokunun.
-4. Ücretsiz yabancı sunucuları dahil etmek için **Anladım, bağlan** seçeneğini, atlamak için **Yabancıların sunucuları olmadan** seçeneğini seçin.
+4. Ücretsiz yabancı sunucuları dahil etmek için **Anladım, bağlan** seçeneğini, atlamak için **Başkalarının sunucuları olmadan** seçeneğini seçin.
 5. Android VPN izin isteğini onaylayın ([Google](https://support.google.com/android/answer/9089766)).
 6. **Bağlandı** yazmasını bekleyin, ardından Android ayarlarında tarayıcınız için bilinmeyen uygulama yükleme iznini kapatın.
 

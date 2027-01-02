@@ -83,7 +83,7 @@ Sin ningún ajuste, la aplicación lee las listas de servidores desde GitHub y, 
 
 <img src="../assets/screenshots/open/handoff-page.webp" alt="Código y número para el otro dispositivo" width="440">
 
-Desde un teléfono Android es más sencillo: pulse **Más**, luego **Compartir la aplicación**, **¿No puedes abrir GitHub?** y **Compartir por Wi-Fi**. El Wi-Fi no necesita internet; basta con el punto de acceso de un teléfono.
+Desde un teléfono Android es más sencillo: pulse **Más**, luego **Compartir la aplicación**, **¿No puede abrir GitHub?** y **Compartir por Wi-Fi**. El Wi-Fi no necesita internet; basta con el punto de acceso de un teléfono.
 
 ## Llévela en una memoria USB
 

@@ -24,7 +24,7 @@ Rapat Zoom macet, suara terputus, atau gagal terhubung di jaringan Anda.
 ## Di ponsel Android
 
 1. Buka [Workbench VPN](phone-android.id.md), ketuk **Untuk apa: semua**, lalu pilih **Panggilan**.
-2. Ketuk **Hubungkan**, lalu periksa jeda UDP di **Lainnya** → **Permainan dan panggilan** jika suara tertunda.
+2. Ketuk **Hubungkan**, lalu periksa jeda UDP di **Lainnya** → **Game dan panggilan** jika suara tertunda.
 
 Server publik gratis dapat melambat atau terputus di tengah panggilan. Untuk panggilan kerja atau rapat panjang, [server Anda sendiri](own-server.id.md) lebih stabil.
 

@@ -83,7 +83,7 @@ Ohne besondere Einstellung lädt die App Serverlisten von GitHub und, wenn GitHu
 
 <img src="../assets/screenshots/open/handoff-page.webp" alt="Code und Zahl für das andere Gerät" width="440">
 
-Mit einem Android-Handy geht es kürzer: Tippen Sie auf **Mehr**, dann auf **App teilen**, **GitHub öffnet sich nicht?** und **Über WLAN teilen**. Das WLAN braucht keinen Internetzugang. Der Hotspot eines Handys genügt.
+Mit einem Android-Handy geht es kürzer: Tippen Sie auf **Mehr**, dann auf **App teilen**, **GitHub nicht erreichbar?** und **Über WLAN teilen**. Das WLAN braucht keinen Internetzugang. Der Hotspot eines Handys genügt.
 
 ## Sie nehmen alles auf einem USB-Stick mit
 

@@ -54,11 +54,11 @@ Bəzi tətbiqlər Wi-Fi proxy-sini nəzərə almır və kompüterdən yan keçir
 Android TV, Google TV və ya TV pristavkada Workbench VPN-i birbaşa televizora quraşdırın. PlayStation, Switch, proxy menyusu olan başqa televizor, yaxud eyni Wi-Fi və ya telefonun giriş nöqtəsindəki planşet üçün telefon öz VPN-ini paylaşa bilər ([adi giriş nöqtəsinin VPN-dən niyə yan keçdiyi](android-hotspot-vpn.az.md)):
 
 1. Telefonda Workbench VPN-i bir server vasitəsilə qoşun. Birbaşa yan keçmə rejimi paylaşa bilmir.
-2. Əsas səhifədə **VPN-i televizorla paylaş** düyməsinə toxunun (və ya **Daha çox → VPN-i paylaş** bölməsini açın) və **Paylaşımı yandırın** düyməsinə toxunun. Səhifədə **Ünvan** və **Port** görünür (adətən `8899` portu).
+2. Əsas səhifədə **VPN-i televizorla paylaş** düyməsinə toxunun (və ya **Daha çox → VPN-i paylaş** bölməsini açın) və **Paylaşımı yandır** düyməsinə toxunun. Səhifədə **Ünvan** və **Port** görünür (adətən `8899` portu).
 3. Televizor, konsol və ya planşetdə şəbəkə ayarlarını açın, eyni Wi-Fi və ya giriş nöqtəsinə qoşulun, əl ilə proxy seçin və həmin ünvanla portu daxil edin. İstifadəçi adı və parol xanalarını boş saxlayın.
-4. Cihaz qoşulanda telefon onun sizə aid olub-olmadığını soruşur. **Bəli, icazə verin** düyməsinə toxunun. Cihaz **İcazə verilən cihazlar** altında görünür və yalnız bu sessiya üçün icazəli qalır.
+4. Cihaz qoşulanda telefon onun sizə aid olub-olmadığını soruşur. **Bəli, icazə ver** düyməsinə toxunun. Cihaz **İcazə verilən cihazlar** altında görünür və yalnız bu sessiya üçün icazəli qalır.
 
-Televizor və ya konsolda proxy ayarı ilə mağaza, video və yükləmələr telefondan keçir (yalnız TCP), onlayn oyunlar və cihaz proxy-sini nəzərə almayan tətbiqlər isə yan keçir. VPN və ya Wi-Fi kəsiləndə paylaşım avtomatik dayanır; istənilən vaxt icazə verilən cihazın yanındakı **Bağlantını kəsin** və ya **Paylaşımı söndürün** düyməsinə toxuna bilərsiniz. Sonra televizorda və ya konsolda proxy-ni söndürün ki, yenidən interneti olsun.
+Televizor və ya konsolda proxy ayarı ilə mağaza, video və yükləmələr telefondan keçir (yalnız TCP), onlayn oyunlar və cihaz proxy-sini nəzərə almayan tətbiqlər isə yan keçir. VPN və ya Wi-Fi kəsiləndə paylaşım avtomatik dayanır; istənilən vaxt icazə verilən cihazın yanındakı **Bağlantını kəsin** və ya **Paylaşımı söndür** düyməsinə toxuna bilərsiniz. Sonra televizorda və ya konsolda proxy-ni söndürün ki, yenidən interneti olsun.
 
 ## QR kodla VPN-i istənilən cihazla paylaşın
 
@@ -69,7 +69,7 @@ Televizor və ya konsolda proxy ayarı ilə mağaza, video və yükləmələr te
    - **Başqa Android telefon:** lazımdırsa Workbench VPN-i birbaşa birinci telefondan yükləyin, sonra bu telefonu server kimi əlavə edib qoşulmaq üçün **Bu telefon vasitəsilə qoşulun** düyməsinə toxunun. Birinci telefonun cari serveri UDP ötürürsə, zənglər və onlayn oyunlar da onun vasitəsilə işləyir. Əl ilə Wi-Fi proxy addımları da göstərilir.
    - **Windows, macOS və Linux:** sistem proxy ayarlarında avtomatik quraşdırma skriptinin ünvanını (`/proxy.pac`) istifadə edin və ya əl ilə proxy quraşdırın.
    - **ChromeOS, televizor və konsol brauzerləri:** ünvanı və portu əl ilə daxil edin, istifadəçi adı və parol xanalarını boş saxlayın.
-4. Digər cihaz proxy-dən həqiqətən istifadə edəndə birinci telefon cihazın sizə aid olub-olmadığını soruşur. Quraşdırma səhifəsini və ya `/proxy.pac` faylını açmaq bu sualı yaratmır. Bu sessiya üçün bir dəfə **Bəli, icazə verin** düyməsinə toxunun.
+4. Digər cihaz proxy-dən həqiqətən istifadə edəndə birinci telefon cihazın sizə aid olub-olmadığını soruşur. Quraşdırma səhifəsini və ya `/proxy.pac` faylını açmaq bu sualı yaratmır. Bu sessiya üçün bir dəfə **Bəli, icazə ver** düyməsinə toxunun.
 
 `/proxy.pac` faylı ictimai saytları birbaşa bağlantıya qayıtmadan telefondan keçirir və yalnız ev şəbəkəsi ünvanlarını birbaşa saxlayır. Proxy vasitəsilə brauzerlər, video və yükləmələr telefondan keçir, əksər onlayn oyunlar və bəzi tətbiqlər isə proxy-ni nəzərə almayıb yan keçir. Workbench VPN quraşdırılmış başqa Android telefon bütün tətbiqləri, server UDP dəstəklədikdə isə UDP zənglərini və oyunları da birinci telefondan keçirir. Paylaşım bitəndə digər cihazda proxy-ni söndürün ki, yenidən interneti olsun.
 

@@ -34,7 +34,7 @@ Sürekli açık kablolu bir Linux bilgisayarınız yoksa Docker ağ geçidi size
 - [Android TV ve Google TV](android-tv.tr.md): Workbench VPN'i doğrudan TV'ye yükleyin.
 - Samsung, LG ve Apple TV: HDMI kablosu, tüm ekran yansıtma veya yönlendirici ([TV, oyun konsolu veya yönlendirici](tv-console-router.tr.md)).
 
-O Linux bilgisayarda tek bir kapsayıcı çalıştırırsınız ve cihazda yalnızca **IP**, **Ağ Geçidi** ve **DNS** değiştirirsiniz. Konsola veya TV'ye hiçbir şey yüklenmez, yönlendirici de olduğu gibi kalır.
+O Linux bilgisayarda tek bir kapsayıcı çalıştırırsınız ve cihazda yalnızca **IP**, **Ağ geçidi** ve **DNS** değiştirirsiniz. Konsola veya TV'ye hiçbir şey yüklenmez, yönlendirici de olduğu gibi kalır.
 
 > **Dürüst sınırlar:** ücretsiz sunucular yabancılara aittir ve sahipleri evinizin hangi siteleri açtığını görür (bankalar, ödeme servisleri, satıcı hesapları ve devlet servisleri [listemizden](../vpn/finance-domain-sources.md) adres gizleme açılmadıkça doğrudan gider). Ücretsiz sunucular mağaza, video ve indirmeler için işe yarar, arkadaşlarla çevrimiçi oyunlar için **uygun değildir**: çevrimiçi oyunlarda yavaştır ve çoğu zaman UDP geçirmez. Çevrimiçi oyun veya günlük ev kullanımı için [kendi sunucunuz](i-have-a-key.tr.md) daha iyidir.
 
@@ -93,7 +93,7 @@ Yönlendiricide bir Ethernet bağlantı noktası veya uyumlu bir adaptör gereki
 
 ## TV için adımlar
 
-Menü adları modele ve yıla göre biraz değişebilir. `steps` komutunun yazdırdığı dört sayıyı girin (cihaz IP'si, alt ağ maskesi veya önek uzunluğu, ağ geçidi ve DNS). Hem **Ağ Geçidi** hem de **DNS** kapsayıcının adresini alır.
+Menü adları modele ve yıla göre biraz değişebilir. `steps` komutunun yazdırdığı dört sayıyı girin (cihaz IP'si, alt ağ maskesi veya önek uzunluğu, ağ geçidi ve DNS). Hem **Ağ geçidi** hem de **DNS** kapsayıcının adresini alır.
 
 - **Android TV / Google TV:** TV APK dosyalarını yüklemeye izin veriyorsa [Workbench VPN'i doğrudan TV'ye yüklemek](android-tv.tr.md) daha kolaydır ve Linux bilgisayar gerektirmez. Bunun yerine ev ağ geçidini kullanmak için **Ayarlar → Ağ ve İnternet → Wi-Fi veya Ethernet ağınız → IP ayarları → Statik** yolunu açın. Cihaz IP'si, ağ geçidi, önek uzunluğu (örneğin `24`) ve DNS 1 değerlerini girin.
 - **Samsung (Tizen):** **Ayarlar → Genel** (veya **Bağlantı**) **→ Ağ → Ağ Durumu → IP Ayarları** yolunu açın. **IP ayarı** seçeneğini **Elle gir** konumuna (ayrıca gösteriliyorsa **DNS ayarı** seçeneğini de **Elle gir** konumuna) alın ve IP Adresi, Alt Ağ Maskesi, Ağ Geçidi ve DNS Sunucusu değerlerini doldurun.
@@ -201,7 +201,7 @@ Gerekenler ve dürüst sınırlar:
 
 - `--host` üzerinde 53, 80 ve 443 bağlantı noktaları boş olmalıdır (macOS'ta 1024'ün altındaki bağlantı noktalarını açmak için yönetici izni gerekir, örneğin `sudo`).
 - Bu mod yalnızca görünür site adına (SNI) sahip IPv4 HTTP ve HTTPS trafiğini işler. UDP, çevrimiçi oyunlar ve gizli SNI (ECH) desteklenmez.
-- Her cihazda **Elle** (veya **Statik**) IPv4 seçin. Cihazın kendi IP adresini ve alt ağ maskesini koruyun. Yalnızca **Ağ Geçidi** ve **DNS** alanlarına bilgisayarın adresini (`--host`) yazın. Bir cihazı normal internete döndürmek için IP ve DNS ayarlarını yeniden **Otomatik** konumuna alın.
+- Her cihazda **Elle** (veya **Statik**) IPv4 seçin. Cihazın kendi IP adresini ve alt ağ maskesini koruyun. Yalnızca **Ağ geçidi** ve **DNS** alanlarına bilgisayarın adresini (`--host`) yazın. Bir cihazı normal internete döndürmek için IP ve DNS ayarlarını yeniden **Otomatik** konumuna alın.
 
 ## Ev cihazlarının gece trafiği
 

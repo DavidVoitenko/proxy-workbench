@@ -50,7 +50,7 @@ VPN-i söndürdükdə cihazda qalır, sildikdə isə pozulur. Ödənişli plan h
 
 VPN arxasında proksi və ya DNS ayarı buraxa bilər. Əvvəlcə kompüteri yenidən başladın, sonra bura baxın. İş kompüterində bu ayarlar qəsdən ola bilər.
 
-- **Windows, proksi.** **Ayarlar → Şəbəkə və internet → Proksi**: **Proksi serverdən istifadə et** yanındakı **Quraşdır** düyməsinə basın, söndürün və **Saxla** düyməsinə basın. **Quraşdırma skriptindən istifadə et** üçün də eynisini edin ([Microsoft](https://support.microsoft.com/en-us/windows/experience/connectivity-networking/use-a-proxy-server-in-windows)).
+- **Windows, proksi.** **Ayarlar → Şəbəkə və internet → Proxy**: **Proksi serverdən istifadə et** yanındakı **Quraşdır** düyməsinə basın, söndürün və **Saxla** düyməsinə basın. **Quraşdırma skriptindən istifadə et** üçün də eynisini edin ([Microsoft](https://support.microsoft.com/en-us/windows/experience/connectivity-networking/use-a-proxy-server-in-windows)).
 - **Windows, DNS.** **Ayarlar → Şəbəkə və internet → Wi-Fi** və ya **Ethernet**, şəbəkənizi açın, **IP təyinatı** yanındakı **Redaktə et** düyməsinə basın, **Avtomatik (DHCP)** seçin və **Saxla** düyməsinə basın ([Microsoft](https://support.microsoft.com/en-us/windows/experience/connectivity-networking/essential-network-settings-and-tasks-in-windows)). Əvvəlcə köhnə dəyərləri qeyd edin.
 - **Mac, proksi.** **System Settings → Network**, bağlantınız, **Details → Proxies**: özünüz qurmadığınız proksiləri söndürün, sonra **OK** düyməsinə basın.
 - **Mac, DNS.** Eyni **Details**, sonra **DNS**: özünüz əlavə etmədiyiniz serveri seçin və minus düyməsinə basın ([Apple](https://support.apple.com/guide/mac-help/mh14127/mac)).

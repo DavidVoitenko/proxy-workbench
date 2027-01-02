@@ -18,7 +18,7 @@ PUBG Mobile ou Free Fire n’arrive pas à rejoindre les serveurs de partie ou s
 1. Ouvrez [Workbench VPN](phone-android.fr.md), touchez **Usage : tout** et choisissez **Jeux** pour chercher un serveur avec l’UDP et une faible latence.
 2. Touchez **Se connecter**. Vérifiez que l’application a trouvé un serveur.
 3. Ouvrez **Plus**, puis **Jeux et appels**, pour voir le temps de réponse UDP du serveur.
-4. Touchez **Trouver un serveur de jeu** pour comparer les serveurs et passer à un serveur plus rapide s’il y en a un.
+4. Touchez **Trouver un serveur pour les jeux** pour comparer les serveurs et passer à un serveur plus rapide s’il y en a un.
 5. Si vous acceptez que les applications non cochées se connectent directement et montrent votre adresse aux sites, sélectionnez PUBG Mobile ou Free Fire sous **Seul le jeu utilise le VPN**. Vérifiez les autres choix et touchez **Reconnecter** si le bouton apparaît.
 6. Lancez le jeu et vérifiez la connexion en partie. Pour un iPhone, consultez [Votre iPhone : la solution adaptée](iphone.fr.md).
 
@@ -28,7 +28,7 @@ Un VPN fait rarement baisser le ping : il aide quand le jeu ou ses serveurs sont
 
 ## Si ça n’a pas marché
 
-- Les appels et les jeux risquent de ne pas fonctionner ici. Ce serveur transmet mal l’UDP. Sur Android, touchez **Trouver un serveur de jeu** ou choisissez un pays proche sous **Pays**.
+- Les appels et les jeux risquent de ne pas fonctionner ici. Ce serveur transmet mal l’UDP. Sur Android, touchez **Trouver un serveur pour les jeux** ou choisissez un pays proche sous **Pays**.
 - La recherche n’est pas disponible. La recherche pour les jeux demande un seul serveur. Gardez la double protection activée si vous en avez besoin.
 - Latence élevée. Fermez les téléchargements en arrière-plan et vérifiez la stabilité de votre signal mobile ou Wi-Fi. Si le jeu n’est pas bloqué, se déconnecter donne généralement un meilleur ping.
 

@@ -17,7 +17,7 @@ order: 2
 
 ## کیا کرنا ہے
 
-1. Proxy Workbench کھولیں اور بائیں طرف **انٹرنیٹ** منتخب کریں۔ ایپ ابھی نہیں ہے؟ [ڈاؤن لوڈ کریں](https://proxyworkbench.com/download.ur.html) اور [محفوظ طریقے سے کھولیں](../program/download-warnings.md#if-your-system-warns-about-a-download)۔ Android فون پر [Workbench VPN](phone-android.ur.md) کھولیں، **مزید** اور پھر **ویب سائٹ نہیں کھلتی؟** پر ٹیپ کریں۔ ویب سائٹ کا نام لکھیں اور **جانچیں** پر ٹیپ کریں: ایپ بتائے گی کہ کیا کرنا ہے۔
+1. Proxy Workbench کھولیں اور بائیں طرف **انٹرنیٹ** منتخب کریں۔ ایپ ابھی نہیں ہے؟ [ڈاؤن لوڈ کریں](https://proxyworkbench.com/download.ur.html) اور [محفوظ طریقے سے کھولیں](../program/download-warnings.md#if-your-system-warns-about-a-download)۔ Android فون پر [Workbench VPN](phone-android.ur.md) کھولیں، **مزید** اور پھر **کوئی ویب سائٹ نہیں کھلتی؟** پر ٹیپ کریں۔ ویب سائٹ کا نام لکھیں اور **جانچیں** پر ٹیپ کریں: ایپ بتائے گی کہ کیا کرنا ہے۔
 2. **تمام طریقے اور ترتیبات** دبائیں، پھر **پتا لگائیں کہ ویب سائٹ کیوں نہیں کھلتی**۔
 3. ویب سائٹ لکھیں، مثلاً `example.org`۔ میسنجر کے لیے اس کی ویب سائٹ لکھیں: `whatsapp.com`، `signal.org` یا `discord.com`۔ Telegram کے لیے [اس کا اپنا بٹن](telegram.ur.md) ہے۔
 4. **معلوم کریں** دبائیں۔ چند لمحے بعد آپ کو سادہ الفاظ میں وجہ نظر آئے گی، مثلاً **آپ کا نیٹ ورک اس ویب سائٹ کو روکتا ہے**۔

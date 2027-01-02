@@ -43,7 +43,7 @@ Windows 11 24H2 veya daha yenisinde VPN’in kendisini proxy ayarı olmadan geç
 
 - Nintendo eShop, güncellemeler, indirmeler ve videolar VPN’den geçer (yalnızca TCP).
 - Çevrimiçi oyunlar çoğunlukla UDP kullanır ve proxy üzerinden geçmez. Çevrimiçi oyun için [kendi sunucunuzun](i-have-a-key.tr.md) bulunduğu bir yönlendirici veya yukarıda anlatılan Windows 11 24H2+ üzerindeki geçici Wi-Fi ağı gerekir. [TV, oyun konsolu veya yönlendirici](tv-console-router.tr.md) rehberine bakın.
-- Android telefonda izin yalnızca bu oturum boyunca geçerlidir. VPN veya Wi-Fi bağlantısı kesilirse paylaşım otomatik olarak durur. Cihazın yanındaki **Kes**’e veya **Paylaşımı kapat**’a dokunarak paylaşımı bitirin.
+- Android telefonda izin yalnızca bu oturum boyunca geçerlidir. VPN veya Wi-Fi bağlantısı kesilirse paylaşım otomatik olarak durur. Cihazın yanındaki **Bağlantıyı kes**’e veya **Paylaşımı kapat**’a dokunarak paylaşımı bitirin.
 - Bilgisayarda erişim aynı ev ağında yeniden başlatmanın ardından da kayıtlı kalır (aynı anda en fazla 8 cihaz). Cihazın yanındaki **Kaldır**’ı veya **Tüm cihazlar için kapatın**’ı kullanarak erişimi bitirin.
 - Paylaşım durduğunda veya bilgisayar kapalı olduğunda konsol internete bağlanamaz. Proxy Ayarları’nı Kapalı yapıp Kaydet’i seçin.
 

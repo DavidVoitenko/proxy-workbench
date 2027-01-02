@@ -17,7 +17,7 @@ order: 2
 
 ## چه‌کار کنید
 
-1. Proxy Workbench را باز کنید و از سمت چپ **اینترنت** را انتخاب کنید. هنوز برنامه را ندارید؟ [آن را بارگیری کنید](https://proxyworkbench.com/download.fa.html) و [با خیال راحت بازش کنید](../program/download-warnings.md#if-your-system-warns-about-a-download). در گوشی Android، برنامهٔ [Workbench VPN](phone-android.fa.md) را باز کنید، روی **بیشتر** و سپس **سایت باز نمی‌شود؟** بزنید. آدرس سایت را بنویسید و **بررسی** را بزنید: برنامه می‌گوید چه‌کار کنید.
+1. Proxy Workbench را باز کنید و از سمت چپ **اینترنت** را انتخاب کنید. هنوز برنامه را ندارید؟ [آن را بارگیری کنید](https://proxyworkbench.com/download.fa.html) و [با خیال راحت بازش کنید](../program/download-warnings.md#if-your-system-warns-about-a-download). در گوشی Android، برنامهٔ [Workbench VPN](phone-android.fa.md) را باز کنید، روی **بیشتر** و سپس **سایتی باز نمی‌شود؟** بزنید. آدرس سایت را بنویسید و **بررسی** را بزنید: برنامه می‌گوید چه‌کار کنید.
 2. **همهٔ روش‌ها و تنظیمات** و سپس **پیدا کردن دلیل باز نشدن یک سایت** را بزنید.
 3. آدرس سایت را بنویسید، مثلاً `example.org`. برای پیام‌رسان، آدرس سایت آن را بنویسید: `whatsapp.com`، `signal.org` یا `discord.com`. Telegram [دکمهٔ خودش](telegram.fa.md) را دارد.
 4. **بررسی علت** را بزنید. پس از یک مکث کوتاه، دلیل را با زبان ساده می‌بینید، مثلاً **شبکهٔ شما این سایت را مسدود می‌کند**.

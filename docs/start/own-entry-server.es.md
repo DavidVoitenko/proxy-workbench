@@ -29,7 +29,7 @@ Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la apl
 4. **Alquilar un servidor dentro del país.** Contrate el más barato, por horas. La aplicación muestra una línea que empieza por `ssh-ed25519`: péguela donde el pedido solicite una clave SSH. Escriba la dirección del servidor nuevo y pulse **Continuar**.
 5. **Comprobar su dirección.** Vuelva a conectarse al punto de acceso del teléfono y pulse **Comprobar desde este ordenador**. Esta comprobación decide.
    - **Se puede acceder a la dirección.** Vaya al paso 6.
-   - **No se puede.** Contrate primero una dirección nueva y luego elimine el servidor antiguo. De lo contrario, podrían asignarle otra vez la misma. Escriba la dirección nueva y pulse **Tomar otra dirección**.
+   - **No se puede.** Contrate primero una dirección nueva y luego elimine el servidor antiguo. De lo contrario, podrían asignarle otra vez la misma. Escriba la dirección nueva y pulse **Obtener otra dirección**.
 6. **Configurar el servidor.** Conecte el ordenador a su internet habitual y pulse **Empezar a configurar**. Compare la huella con la que aparece en la web de alojamiento. ¿Coinciden? Pulse **Son iguales**, lea la lista de cambios y pulse **Configurar el servidor**.
 7. **Comprobar los dos servidores juntos.** Vuelva a conectarse al punto de acceso y pulse **Comprobar desde este ordenador**. Cuando aparezca **Todo funciona**, pulse **Conectar**.
 

@@ -27,7 +27,7 @@ Proxy almısınız və kompüterin ya da telefonun VPN kimi onun vasitəsilə in
 
 ## Telefonda
 
-- **Android:** [Workbench VPN](phone-android.az.md) tətbiqində **Daha çox**, sonra **Öz serveriniz və ya proxy** bölməsinə toxunun. Sətri yapışdırın və **Yoxlayın və qoşulun** düyməsinə toxunun.
+- **Android:** [Workbench VPN](phone-android.az.md) tətbiqində **Daha çox**, sonra **Öz serveriniz və ya proxy** bölməsinə toxunun. Sətri yapışdırın və **Yoxla və qoşul** düyməsinə toxunun.
 - **iPhone:** proxy-ni kompüterdə əlavə edin, sonra [kodla ötürün](phone-iphone.az.md#3-öz-proksimlə).
 
 ## Bir ünvan, yoxsa çox

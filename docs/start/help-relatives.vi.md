@@ -37,7 +37,7 @@ Dành cho người có kinh nghiệm. Bạn sống ở nơi các trang web mở 
 2. Dán toàn bộ lời mời rồi nhấn **Thêm**.
 3. Quay lại trang đầu tiên rồi nhấn **Kết nối**.
 
-Trên điện thoại Android, chạm **Thêm**, sau đó chọn **Proxy của tôi** rồi dán lời mời vào đó. Trên iPhone, chọn [cách thứ ba](phone-iphone.vi.md#3-dùng-proxy-riêng). Họ chưa có ứng dụng và không tải được? [Chuyển ứng dụng không cần Internet](without-internet.vi.md).
+Trên điện thoại Android, chạm **Thêm**, sau đó chọn **Máy chủ hoặc proxy của tôi** rồi dán lời mời vào đó. Trên iPhone, chọn [cách thứ ba](phone-iphone.vi.md#3-dùng-proxy-riêng). Họ chưa có ứng dụng và không tải được? [Chuyển ứng dụng không cần Internet](without-internet.vi.md).
 
 ## Nếu không hoạt động
 

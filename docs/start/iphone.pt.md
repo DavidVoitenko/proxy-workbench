@@ -116,7 +116,7 @@ Use o **Karing** se o Hiddify não aparecer na sua App Store, não conectar ou s
 
 1. Instale o [Karing](https://apps.apple.com/app/id6472431552) pela App Store.
 2. Abra a [página de servidores](https://proxyworkbench.com/servers.pt.html) no iPhone e toque em **Copiar link** na linha do país desejado (evite o seu próprio país). Se o GitHub não abrir, segure o dedo no link **espelho** ao lado e copie-o no lugar.
-3. Abra o Karing e toque em **Aceitar e Continuar** (Accept & Continue). Escolha seu idioma e toque em **Seguinte** (Next) no canto superior direito. Em **País ou Região** (Country Or Region), escolha onde você está agora. Toque em **Seguinte** e depois em **Concluído** (Done) na última tela sem mudar mais nada. O menu para adicionar a lista abre sozinho.
+3. Abra o Karing e toque em **Aceitar e Continuar** (Accept & Continue). Escolha seu idioma e toque em **Próximo** (Next) no canto superior direito. Em **País ou Região** (Country Or Region), escolha onde você está agora. Toque em **Próximo** e depois em **Concluído** (Done) na última tela sem mudar mais nada. O menu para adicionar a lista abre sozinho.
 4. Toque em **Importar da Área de Transferência** (Import From Clipboard) e permita colar se o iPhone pedir.
 5. Na tela **Adicionar Link de Perfil** (Add Profile Link), o endereço já está preenchido. Se **Observação** (Remark) estiver em branco, digite qualquer nome ali. Toque na marca de verificação no canto superior direito, espere aparecer **Adicionado com sucesso** (Added successfully) e toque em **Ok**.
 6. Toque na seta no canto superior esquerdo para voltar à tela principal e depois no botão redondo com o escudo vermelho embaixo. Quando o iPhone perguntar sobre uma configuração de VPN, toque em **Permitir** e digite seu código.

@@ -260,7 +260,7 @@ Fai subito una foto di questa parte: senza internet non potrai riaprirla.
 
 ## Va tutto bene
 
-Nell’app Android apri **Altro**, poi **Aiuto** e tocca la prima riga, **Va tutto bene**. La stessa riga compare anche dopo una connessione non riuscita, sotto **Altri modi**.
+Nell’app Android apri **Altro**, poi **Aiuto** e tocca la prima riga, **Va tutto bene?**. La stessa riga compare anche dopo una connessione non riuscita, sotto **Altri modi**.
 
 1. Tocca **Verifica**.
 2. Aspetta qualche secondo. L’app controlla internet, le impostazioni del telefono, gli elenchi dei server e la VPN, e indica cosa sistemare per prima cosa.

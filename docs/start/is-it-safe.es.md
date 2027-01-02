@@ -22,9 +22,9 @@ Otras personas administran los servidores y proxies gratuitos. No las conocemos 
 | Forma de conexión | Quién ve los sitios que abre | Sirve para | No sirve para |
 | --- | --- | --- | --- |
 | **Servidor gratuito** | Su propietario, una persona desconocida. También ve su dirección. | Páginas y vídeos sin iniciar sesión | Contraseñas, banco, trabajo, documentos y torrents |
-| **Proxy gratuito** | Su propietario, una persona desconocida, que también ve su dirección. Su proveedor de internet también: la conexión al proxy casi nunca está cifrada. | Páginas públicas y ver un sitio como se ve desde otro país | Contraseñas, banco, trabajo, documentos y torrents |
+| **Proxy gratis** | Su propietario, una persona desconocida, que también ve su dirección. Su proveedor de internet también: la conexión al proxy casi nunca está cifrada. | Páginas públicas y ver un sitio como se ve desde otro país | Contraseñas, banco, trabajo, documentos y torrents |
 | **Proxy o VPN de pago** | El vendedor, que también ve su dirección y normalmente sabe quién pagó. Con un proxy sin cifrado, también los ve su proveedor de internet. | Lo que confiaría al vendedor | El banco y los documentos, salvo que confíe plenamente en el vendedor |
-| [**Servidor propio**](own-server.es.md) | La empresa de alojamiento ve adónde va el tráfico del servidor y normalmente sabe quién lo paga. No hay desconocidos. | Cuentas, correo y tareas cotidianas. El banco podría rechazar la dirección del servidor. | Compartirlo con desconocidos: lo que hagan parecerá que lo hizo usted |
+| [**Su propio servidor**](own-server.es.md) | La empresa de alojamiento ve adónde va el tráfico del servidor y normalmente sabe quién lo paga. No hay desconocidos. | Cuentas, correo y tareas cotidianas. El banco podría rechazar la dirección del servidor. | Compartirlo con desconocidos: lo que hagan parecerá que lo hizo usted |
 | **Sin servidor** | Su proveedor de internet, como siempre. | Todo lo que hace con su conexión habitual, incluido entrar en el banco | Ocultar su dirección: los sitios la ven |
 
 Una clave que alguien publica para todo el mundo en un chat o canal también da acceso a un servidor gratuito: lo administra otra persona. La aplicación no puede distinguir esa clave de una propia y la trata como si fuera suya.

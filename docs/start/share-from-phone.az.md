@@ -19,12 +19,12 @@ Telefonunuzda VPN işləyir və onu ikinci telefona və ya kompüterə paylaşma
 
 1. Birinci Android telefonda Workbench VPN-i server vasitəsilə qoşun. Serversiz birbaşa keçid rejimində paylaşmaq olmur.
 2. Telefonun giriş nöqtəsini yandırın və ya hər iki telefonu eyni Wi-Fi şəbəkəsinə qoşun (qonaq Wi-Fi olmasın).
-3. **Daha çox → VPN-i paylaş** bölməsini açın və **Paylaşımı yandırın** düyməsinə toxunun. QR kod, **Ünvan** və **Port** (adətən `8899`) görünəcək.
+3. **Daha çox → VPN-i paylaş** bölməsini açın və **Paylaşımı yandır** düyməsinə toxunun. QR kod, **Ünvan** və **Port** (adətən `8899`) görünəcək.
 4. İkinci telefonda QR kodu skan edin:
    - Workbench VPN olan Android: **Bu telefon vasitəsilə qoşulun** düyməsinə toxunun. Server UDP dəstəkləyirsə, zənglər və oyunlar da daxil olmaqla bütün tətbiqlər birinci telefondan keçir.
    - iPhone: quraşdırma səhifəsini açın, `/proxy.pac` ünvanını kopyalayın, sonra Settings → Wi-Fi → i → Configure Proxy → Automatic bölməsinə keçib URL sahəsinə yapışdırın (yaxud **Ünvan** və **Port** dəyərlərini əl ilə daxil edin).
    - Tətbiqsiz Android: bu Wi-Fi şəbəkəsinin ayarlarını açın, əl ilə proksi seçin və **Ünvan** və **Port** dəyərlərini daxil edin.
-5. İkinci telefon proksi vasitəsilə sayt açanda birinci Android telefonda **Bəli, icazə verin** düyməsinə toxunun.
+5. İkinci telefon proksi vasitəsilə sayt açanda birinci Android telefonda **Bəli, icazə ver** düyməsinə toxunun.
 
 ## Android-dən kompüterə USB kabeli və ya proksi ilə
 
@@ -32,9 +32,9 @@ Adi [Android giriş nöqtəsi və USB modem](https://support.google.com/android/
 
 1. Android telefonda Workbench VPN-i server vasitəsilə qoşun.
 2. USB kabeli üçün (Windows, Linux və ya USB Ethernet dəstəklənən macOS) əvvəlcə məlumat ötürən kabeli qoşun və Android şəbəkə ayarlarında USB modemi yandırın. Simsiz istifadə üçün giriş nöqtəsini yandırın və ya eyni Wi-Fi şəbəkəsinə qoşulun.
-3. **Daha çox → VPN-i paylaş** bölməsini açın və **Paylaşımı yandırın** düyməsinə toxunun. Tətbiq yerli **Ünvan**, **Port** (adətən `8899`) və `/proxy.pac` keçidini göstərir.
+3. **Daha çox → VPN-i paylaş** bölməsini açın və **Paylaşımı yandır** düyməsinə toxunun. Tətbiq yerli **Ünvan**, **Port** (adətən `8899`) və `/proxy.pac` keçidini göstərir.
 4. Kompüterdə həmin `/proxy.pac` ünvanını və ya əl ilə HTTP/HTTPS **Ünvan** və **Port** dəyərlərini qurun (istifadəçi adı və parol boş qalsın): Windows (Ayarlar → Şəbəkə və internet → Proksi), macOS (System Settings → Network → Details → Proxies), Linux şəbəkə ayarları və ya ayrıca bir proqram.
-5. Kompüterdə istənilən saytı açın və Android telefonda **Bəli, icazə verin** düyməsinə toxunun.
+5. Kompüterdə istənilən saytı açın və Android telefonda **Bəli, icazə ver** düyməsinə toxunun.
 
 Yalnız proksidən istifadə edən proqramlar TCP trafikini telefon üzərindən göndərir. UDP istifadə edən oyunlar və proksini nəzərə almayan tətbiqlər ünvanınızı göstərə bilər. Bitirdikdə əvvəlki proksi ayarını geri qaytarın. Paylaşım dayansa, VPN qayıdanda telefon onu bərpa etməyə çalışır. Yeni giriş nöqtəsi ünvanı yenidən icazə tələb edə bilər.
 
@@ -48,7 +48,7 @@ iOS-dakı [Personal Hotspot](https://support.apple.com/en-us/111785) mobil inter
 
 ## Alınmadısa
 
-- Android telefon icazə soruşmur. **Paylaşımı yandırın** düyməsinə toxunmazdan əvvəl USB modemi və ya giriş nöqtəsini yandırın, cihazları bir-birindən ayıran qonaq Wi-Fi şəbəkələrindən uzaq durun.
+- Android telefon icazə soruşmur. **Paylaşımı yandır** düyməsinə toxunmazdan əvvəl USB modemi və ya giriş nöqtəsini yandırın, cihazları bir-birindən ayıran qonaq Wi-Fi şəbəkələrindən uzaq durun.
 - Dayandırdıqdan sonra internet yoxdur. İkinci telefonda və ya kompüterdə proksini yenidən söndürün.
 - Məxfilik qeydi. Tanımadığınız şəxslərin pulsuz serverləri üzərindən parol daxil etməyin və bank açmayın ([Nə qədər təhlükəsizdir?](is-it-safe.az.md)).
 

@@ -35,7 +35,7 @@ order: 14.8
 
 **告诉朋友** 会打开聊天选择器。卡片中只包含指向机器人的公开链接，由您自行选择接收者并确认发送。其他设备请使用 `/android` 和 `/desktop`。
 
-**频道在哪里？** 项目动态和新版本都会发布在 Telegram 频道 [@ProxyWorkbench](https://t.me/ProxyWorkbench)。频道只发消息，机器人负责设置。可在机器人首页（**网站** 旁）或在轻点 **可以用了** 后的 **告诉朋友** 旁找到 **频道动态**。在 Mini App 中，打开 **帮助** 并找到 **关注我们**。命令 `/links` 会列出频道、[网站](https://proxyworkbench.com/)、GitHub、YouTube、TikTok 和 Instagram。只有在您轻点后才会打开对应链接。
+**频道在哪里？** 项目动态和新版本都会发布在 Telegram 频道 [@ProxyWorkbench](https://t.me/ProxyWorkbench)。频道只发消息，机器人负责设置。可在机器人首页（**网站** 旁）或在轻点 **可以用了** 后的 **告诉朋友** 旁找到 **频道动态**。在 Mini App 中，打开 **帮助** 并找到 **在线关注我们**。命令 `/links` 会列出频道、[网站](https://proxyworkbench.com/)、GitHub、YouTube、TikTok 和 Instagram。只有在您轻点后才会打开对应链接。
 
 ## 使用亲友分享的服务器
 

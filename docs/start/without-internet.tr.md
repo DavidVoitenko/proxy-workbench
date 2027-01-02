@@ -75,7 +75,7 @@ Hiçbir ayar yapılmadan uygulama sunucu listelerini GitHub'dan, yanıt vermiyor
 ## Aynı odadasınız: Wi-Fi ile
 
 1. Proxy Workbench'i açıp soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://proxyworkbench.com/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. **Tüm yöntemler ve ayarlar** düğmesine, ardından **Uygulamayı paylaşın** seçeneğine basın. **GitHub açılmıyor mu?** bölümünü açıp **İnternet olmadan ver** düğmesine basın.
+2. **Tüm yöntemler ve ayarlar** düğmesine, ardından **Uygulamayı paylaşın** seçeneğine basın. **GitHub açılmıyor mu?** bölümünü açıp **İnternetsiz paylaş** düğmesine basın.
 3. **Uygulamayı şunun için ekle** alanında diğer cihazın sistemini seçin.
 4. **Wi-Fi ile paylaş** düğmesine basın. Bir QR kodu ve bir numara görürsünüz.
 5. Diğer kişi aynı Wi-Fi ağına bağlanıp QR kodu kamerayla tarar ve sayfayı açar. Tarayıcı sertifika uyarısı gösterebilir; bu normaldir, sayfa sizin bilgisayarınızdadır. Ardından numarayı yazar.
@@ -88,11 +88,11 @@ Android telefondan işlem daha kısadır: **Daha fazla**, ardından **Uygulamay�
 ## USB bellekle götürün
 
 1. Diğer bilgisayar için uygulamayı [indirme sayfasından](https://proxyworkbench.com/download.tr.html) indirin. [Sağlama toplamını karşılaştırın](../program/download-warnings.md#step-2-compare-the-checksum) ve dosyayı belleğe kopyalayın.
-2. Proxy Workbench'i açın, **İnternet** bölümünü, ardından **Tüm yöntemler ve ayarlar** ve **Uygulamayı paylaşın** seçeneklerini seçin. **GitHub açılmıyor mu?** bölümünü açın, **İnternet olmadan ver** düğmesine basın ve **Hangi sunucular verilsin** bölümünden sunucuları seçin.
+2. Proxy Workbench'i açın, **İnternet** bölümünü, ardından **Tüm yöntemler ve ayarlar** ve **Uygulamayı paylaşın** seçeneklerini seçin. **GitHub açılmıyor mu?** bölümünü açın, **İnternetsiz paylaş** düğmesine basın ve **Hangi sunucular verilsin** bölümünden sunucuları seçin.
 3. **Dosya oluştur** düğmesine basın. Adı `.pwopen` ile biten bir dosya ve bir parola görürsünüz.
 4. Dosyayı belleğe kopyalayın. Parolayı kâğıda yazıp ayrı yerde saklayın.
 5. Diğer bilgisayarda iki dosyayı da bellekten kopyalayın ve [uygulamayı güvenle açın](../program/download-warnings.md#step-3-open-the-file).
-6. Oradaki uygulamada aynı yeri açın: **Uygulamayı paylaşın → GitHub açılmıyor mu? → İnternet olmadan ver**. **Bana bir dosya verildi** düğmesine basın, `.pwopen` ile biten dosyayı seçin ve parolayı yazın.
+6. Oradaki uygulamada aynı yeri açın: **Uygulamayı paylaşın → GitHub açılmıyor mu? → İnternetsiz paylaş**. **Bana bir dosya verildi** düğmesine basın, `.pwopen` ile biten dosyayı seçin ve parolayı yazın.
 7. **Dosyayı denetle**, ardından **Sunucuları ekle ve dosyaları kaydet** düğmesine basın. Sonra **Bağlan** düğmesine basın.
 
 <!-- screenshot: ../assets/screenshots/open/handoff-saved.png | alt: Dosya kaydedildi ve uygulama parolasını gösteriyor -->
