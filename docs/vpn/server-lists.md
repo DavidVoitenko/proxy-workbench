@@ -62,6 +62,8 @@ On 2 January 2027 we asked 13,914 servers twice within ten minutes, among them e
 - **False pages.** The robot looks at the certificates of four known sites and at three unprotected pages that never change. A server that shows something else twice in a row leaves the list with everything on the same machine and stays out for 14 days. That day none of 6,788 working servers did it. New servers and the short list are looked at every time, the others about once a day. The file `stability.json` keeps a code made from the address of such a server, not the address.
 - **The servers in the package have to last.** They are for the first press where neither GitHub nor its copies open. Of the servers packed on 23 December 2026, 146 of 273 still worked ten days later. Now those come first that the robot has seen answer for days: after eight days 77 of 100 servers that had been known for a day still worked, and only 28 of 100 new ones.
 
+On the same morning the robot of version 4.7.0 and the new one made their lists in the same minutes. Three hours later 1,746 of 1,910 entries of the old list answered (91.4%) and 1,576 of 1,629 of the new one (96.7%). If the largest owner had stopped that day, 15 servers of the old `reliable.txt` would have been left and 60 of the new one.
+
 How many servers of a list still answered, all measured in the same ten minutes:
 
 | Age of the list | Still answered |
