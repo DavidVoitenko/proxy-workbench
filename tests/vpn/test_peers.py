@@ -447,6 +447,48 @@ class LoopbackGateTests(PeerCase):
         with mock.patch.object(peer_tunnel, '_TCP_IDLE', 3.0):
             self.assertLess(asyncio.run(given_up()), 2)
 
+    def test_half_closed_stream_closes_at_idle_deadline_after_last_activity(self):
+        async def run():
+            idle = 0.25
+            done_c2s = asyncio.Event()
+
+            class DummyWriter:
+                def write(self, _data):
+                    pass
+
+                async def drain(self):
+                    pass
+
+                def can_write_eof(self):
+                    return True
+
+                def write_eof(self):
+                    pass
+
+            c2s = asyncio.StreamReader()
+            s2c = asyncio.StreamReader()
+            moved = [time.monotonic()]
+            began = moved[0]
+
+            async def send_once():
+                await asyncio.sleep(0.08)
+                c2s.feed_data(b'a')
+                c2s.feed_eof()
+                done_c2s.set()
+
+            with mock.patch.object(peer_tunnel, '_TCP_IDLE', idle):
+                sender = asyncio.create_task(send_once())
+                with self.assertRaises(TimeoutError):
+                    await asyncio.gather(
+                        peer_tunnel.PortGate._pump(c2s, DummyWriter(), moved),
+                        peer_tunnel.PortGate._pump(s2c, DummyWriter(), moved),
+                    )
+                await sender
+            return time.monotonic() - began
+
+        # Last byte arrived at ~0.08s; stream must close near 0.33s, not ~0.50s.
+        self.assertLess(asyncio.run(run()), 0.40)
+
     def test_udp_allowed_port_and_revoke(self):
         allowed_port = self._start_udp_echo()
         forbidden_port = self._start_udp_echo()
