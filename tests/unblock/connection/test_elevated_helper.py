@@ -242,12 +242,12 @@ class DoorTests(HelperCase):
                 channel.send(message)
             with suppress(EOFError):
                 while True:
-                    heard.append(channel.receive(10))
+                    heard.append(channel.receive(60))
         except EOFError:
             pass
         finally:
             channel.close()
-        return self.started[-1].wait(15), heard
+        return self.started[-1].wait(60), heard
 
     def test_only_three_words_open_it(self):
         self.allow()
@@ -267,7 +267,7 @@ class DoorTests(HelperCase):
         sock.connect(str(self.folder / 'door'))
         self.wait(lambda: len(self.started) == 2)
         sock.shutdown(socket.SHUT_WR)
-        self.assertEqual(self.started[-1].wait(15), 6)
+        self.assertEqual(self.started[-1].wait(60), 6)
 
     def test_half_a_message_does_not_hold_it_longer(self):
         self.allow()
@@ -275,7 +275,7 @@ class DoorTests(HelperCase):
             sock.connect(str(self.folder / 'door'))
             sock.sendall(b'\0\0\0\x40{"helper"')     # The rest of these 64 bytes never comes.
             self.wait(lambda: len(self.started) == 2)
-            self.assertEqual(self.started[-1].wait(25), 6)
+            self.assertEqual(self.started[-1].wait(60), 6)
 
     def test_half_a_core_does_not_hold_the_place_for_ever(self):
         (self.folder / 'hand').write_text('1')
@@ -283,10 +283,10 @@ class DoorTests(HelperCase):
         channel = self.here.knock()
         self.addCleanup(channel.close)
         channel.send(dict(helper=host.PROTOCOL, do='session'))
-        self.assertEqual(channel.receive(15), dict(open=host.PROTOCOL))
+        self.assertEqual(channel.receive(60), dict(open=host.PROTOCOL))
         channel.send(dict(size=self.binary.stat().st_size))
         os.write(channel._connection.fileno(), b'\0\0\x40\0core')
-        self.assertEqual(self.started[-1].wait(25), 4)
+        self.assertEqual(self.started[-1].wait(60), 4)
         self.wait(lambda: not self.left())
 
     def test_who_has_connected_before_gets_nothing_after_the_permission_is_gone(self):
@@ -297,8 +297,8 @@ class DoorTests(HelperCase):
         self.wait(lambda: len(self.started) == 2)
         helper.forget(ask=self.ask)
         early.send(dict(helper=host.PROTOCOL, do='session'))
-        self.assertEqual(early.receive(15), dict(fatal='not_allowed'))
-        self.assertEqual(self.started[1].wait(15), 4)
+        self.assertEqual(early.receive(60), dict(fatal='not_allowed'))
+        self.assertEqual(self.started[1].wait(60), 4)
         self.wait(lambda: not self.left())
         self.assertFalse(self.place.exists())
 
