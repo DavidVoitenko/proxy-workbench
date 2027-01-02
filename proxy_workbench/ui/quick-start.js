@@ -240,7 +240,8 @@
   }
 
   function update() {
-    $('quick-run').disabled = $('quick-customize').disabled = !initialized || submitting || state.running;
+    // The settings come first. Whether something runs is known a moment later, and the service refuses a second start.
+    $('quick-run').disabled = $('quick-customize').disabled = !settings || submitting || Boolean(state.running);
     const hideStop = !job || state.job?.id !== job.id || !state.running;
     if (hideStop && document.activeElement === $('quick-stop')) status.focus();
     $('quick-stop').hidden = hideStop;
@@ -283,7 +284,7 @@
   country.addEventListener('input', syncNextAction);
   form.addEventListener('submit', async event => {
     event.preventDefault();
-    if (submitting || state.running || !form.reportValidity()) return;
+    if (!settings || submitting || state.running || !form.reportValidity()) return;
     submitting = true;
     resetOutput();
     job = null;
@@ -298,7 +299,7 @@
       const submitted = await api('/api/start', {action:'run', settings:profile, quick_start:true,
         quick_all_sources:$('quick-all').checked});
       job = {id:submitted.id, want:profile.want, telegram:profile.protocol === 'socks5', need, wanted};
-      if (preference === null) changeMode(mode.getAttribute('aria-pressed') === 'true');
+      if (initialized && preference === null) changeMode(mode.getAttribute('aria-pressed') === 'true');
       await poll();
     } catch (error) {
       status.textContent = error.message || t('error.app');
@@ -328,11 +329,14 @@
       tab?.click();
       const link = $('gw-tg-link');
       const control = link.hasAttribute('href') ? link : tab;
+      // In the simple view the button lies under "More settings", and nothing that is folded takes the focus.
+      for (let fold = control?.closest('details'); fold; fold = fold.parentElement.closest('details')) fold.open = true;
       control?.focus();
       control?.scrollIntoView({block:'center'});
     } else downloadFile('clash.yaml', $('quick-connect'));
   });
   document.addEventListener('pwb:language', translate);
+  document.addEventListener('pwb:settings', update);
   document.addEventListener('pwb:state', () => { initialize(); update(); });
   translate();
   initialize();

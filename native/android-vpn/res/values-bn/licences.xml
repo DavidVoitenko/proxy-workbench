@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="licences_title">লাইসেন্স</string>
-    <string name="licences_own">এই অ্যাপ GPL-3.0 লাইসেন্সের অধীনে। আপনি এটি ব্যবহার, কপি, ভাগ এবং বদলাতে পারেন। যে এটি অন্যকে দেয়, তাকে এর সোর্স কোডও দিতে হবে। কোনো নিশ্চয়তা নেই।</string>
+    <string name="licences_own">এই অ্যাপ GPL-3.0 লাইসেন্সের অধীনে। আপনি এটি ব্যবহার, কপি, শেয়ার এবং বদলাতে পারেন। যে এটি অন্যকে দেয়, তাকে এর সোর্স কোডও দিতে হবে। কোনো নিশ্চয়তা নেই।</string>
     <string name="licences_source">সোর্স কোড</string>
     <string name="licences_text">GPL-3.0-এর লেখা</string>
     <string name="licences_parts">অন্যদের অংশ: %1$s</string>

@@ -4,10 +4,10 @@
     <string name="games_title">Trò chơi và cuộc gọi</string>
     <string name="games_off">Chưa kết nối.</string>
     <string name="games_connecting">Đang kết nối…</string>
-    <string name="games_no_server">Đã kết nối không qua máy chủ. Trò chơi dùng mạng trực tiếp.</string>
-    <string name="games_only_blocked">VPN hiện chỉ dùng cho trang web bị chặn, nên trò chơi có thể dùng mạng trực tiếp.</string>
+    <string name="games_no_server">Đã kết nối không qua máy chủ. Trò chơi kết nối trực tiếp.</string>
+    <string name="games_only_blocked">VPN hiện chỉ dùng cho trang web bị chặn, nên trò chơi có thể kết nối trực tiếp.</string>
     <string name="games_measuring">Đang đo thời gian phản hồi của máy chủ…</string>
-    <string name="games_udp_good">Tốt khi chơi · %1$s ms</string>
+    <string name="games_udp_good">Tốt cho trò chơi · %1$s ms</string>
     <string name="games_udp_calls">Gọi điện ổn · %1$s ms</string>
     <string name="games_udp_slow">Có thể cảm nhận độ trễ · %1$s ms</string>
     <string name="games_udp_none">Cuộc gọi và trò chơi có thể không hoạt động ở đây</string>

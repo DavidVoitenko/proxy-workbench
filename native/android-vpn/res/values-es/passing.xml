@@ -11,8 +11,8 @@
     <string name="past_sites_on">No pasan por servidores ajenos y ven su dirección habitual, así la cuenta no se bloquea por un país nuevo. Por su propio servidor pasan como antes.</string>
     <string name="past_sites_off">Ahora también pasan por servidores ajenos. PayPal, eBay y otros pueden bloquear una cuenta que cada vez se abre desde un país nuevo. Active esta opción y verán su dirección habitual.</string>
     <string name="past_sites_hide">«Ocultar siempre mi dirección» está activado, así que estos sitios también pasan por el servidor.</string>
-    <string name="past_strict">Ha elegido que nada salga de la VPN.</string>
-    <string name="past_ask">Ha elegido que nada salga de la VPN. ¿Hacer una excepción? Estos servicios verán su dirección habitual.</string>
+    <string name="past_strict">Ha elegido que nada pase por fuera de la VPN.</string>
+    <string name="past_ask">Ha elegido que nada pase por fuera de la VPN. ¿Hacer una excepción? Estos servicios verán su dirección habitual.</string>
     <string name="past_allow">Dejar fuera de la VPN</string>
     <string name="past_keep">No, mantener en la VPN</string>
     <string name="past_row">Esta aplicación pertenece a «%1$s», en la parte superior de la página. Cámbielo allí.</string>

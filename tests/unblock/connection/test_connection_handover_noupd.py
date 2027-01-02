@@ -19,6 +19,7 @@ from unittest import mock
 
 from proxy_workbench.delivery import handover as delivery_handover
 from proxy_workbench.delivery.handover import HandoverError
+from proxy_workbench.desktop.updates import handover as update_handover
 from proxy_workbench.unblock.connection import controller, handover as connection_handover, runtime
 from proxy_workbench.unblock.nodes.model import Node
 from proxy_workbench.unblock.nodes.profile import Options
@@ -621,10 +622,70 @@ os._exit(2)
         session.stop()
         self.assertTrue(_wait_gone(core_pid))
 
+    def test_a_program_that_is_killed_during_an_update_leaves_no_core_behind(self):
+        """Whoever holds the connection dies: the old program before the new one has come, or the new one right after it has
+        taken over. The core without anybody ends, its port is free, and the next start does not wait for a dead program."""
+        script = """
+import sys, time
+from pathlib import Path
+from proxy_workbench.delivery import handover as delivery_handover
+from proxy_workbench.desktop.updates import handover as update_handover
+from proxy_workbench.unblock.connection import runtime
+from proxy_workbench.unblock.nodes.profile import Options
+from tests.unblock.connection.test_connection_handover_noupd import FAST, TransferableFakeCores, _node
+what, folder, data = sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3])
+if what == 'old':
+    cores = TransferableFakeCores(folder, {'198.51.100.10': 10})
+    session = runtime.Session(data, kill_switch=True, timing=FAST, cores=lambda: cores,
+                              route=lambda: ('198.51.100.1',), transferable=True)
+    session.start([_node()], Options())
+    lease = session.prepare_handover(update_token='cut')
+    server = delivery_handover.HandoverServer()
+    server.publish(data, core_pid=lease.core_pid, core_started=lease.core_started, update_token='cut')
+    print(lease.core_pid, session.port, flush=True)
+    if server.serve_once(lease.offer, timeout=60.0)['accepted']:
+        lease.commit()
+else:
+    pending = update_handover.prepare_receive(data, version='2.0.0', update_token='cut', timing=FAST)
+    pending.confirm()
+    print(pending.session._core.pid, pending.session.port, flush=True)
+time.sleep(60)
+"""
+        def begin(what):
+            child = subprocess.Popen([sys.executable, '-c', script, what, str(self.tmp), str(self.data)], cwd=_repo_root(),
+                                     env=dict(os.environ, PYTHONPATH=str(_repo_root())), stdout=subprocess.PIPE, text=True)
+            self.addCleanup(child.stdout.close)
+            self.addCleanup(child.wait, 10)
+            self.addCleanup(child.kill)
+            return child, *map(int, child.stdout.readline().split())
+
+        for who in ('old', 'new'):
+            with self.subTest(killed=who):
+                last, core, port = begin('old')
+                if who == 'new':
+                    first, (last, same, _) = last, begin('new')
+                    self.assertEqual(same, core)
+                    first.kill()                    # The old program is not needed any more, and the connection goes on.
+                    first.wait(10)
+                    self.assertIn(f'X-Core-Pid: {core}'.encode(), _probe_port(port))
+                last.kill()
+                last.wait(10)
+                self.assertTrue(_wait_gone(core, 10.0), 'a core without anybody goes on')
+                with socket.socket() as probe:
+                    self.assertNotEqual(probe.connect_ex(('127.0.0.1', port)), 0)
+                begun = time.monotonic()
+                self.assertIsNone(update_handover.prepare_receive(self.data, version='2.0.0', timing=FAST))
+                self.assertLess(time.monotonic() - begun, 5)
+
     def test_eligibility_checks(self):
         session, _cores, _state = self._start_session({'198.51.100.10': 10}, kill_switch=True)
         self.assertTrue(session.handover_eligibility(platform='darwin')['supported'])
         self.assertEqual(session.handover_eligibility(platform='win32')['code'], 'platform_unsupported')
+
+        # A document that sends everything directly never goes to a process that would take it for the usual one.
+        for paused, loaded in ((True, False), (False, True)):
+            with mock.patch.object(type(session), 'paused', paused), mock.patch.object(session, '_loaded', Options(paused=loaded)):
+                self.assertEqual(session.handover_eligibility(platform='darwin')['code'], 'paused')
 
         # Elevated TUN device not eligible.
         with mock.patch.object(session, '_device', object()):

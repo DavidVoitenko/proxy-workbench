@@ -32,9 +32,7 @@
 
 </td></tr></table>
 
-**4.7 sürümündeki yenilikler**<br>[Seyahatte kendi evinizden internete çıkın](https://proxyworkbench.com/start/home-exit.tr.html) · [Yolculuk öncesi paket](https://proxyworkbench.com/start/before-a-trip.tr.html) · [Sunucuyu ailenizle paylaşın](https://proxyworkbench.com/start/family.tr.html)
-
-**[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.tr.html)** App Store’dan ücretsiz sing-box uygulamasını yükleyin. Sayfamızı Safari’de açın, profilimizi ekleyin ve sing-box’ta VPN’i açın.<br>**[Yerleşik VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.tr.html)** İmzasız VPN Gate profilini Safari’den indirin. Ayarlar’da kontrol edip yükleyin. Sunucuyu kendiniz seçip değiştirin.<br>[Telegram botuyla kur](https://t.me/ProxyWorkbenchBot)<br>App Store’da kendi uygulamamız yok. Başkalarına ait sunuculardan sorumlu değiliz.
+**4.8 sürümündeki yenilikler**<br>[What opens now](../vpn/site-fit.md)<sup>EN</sup> · [Pause, and an icon next to the clock](https://proxyworkbench.com/start/connect.tr.html) · [The whole computer, asked once](https://proxyworkbench.com/start/whole-computer.tr.html) · [For video, calls or games](../vpn/test-call.md)<sup>EN</sup> · [A closed site on your phone](https://proxyworkbench.com/start/phone-android.tr.html) · [A TV or console through this computer](https://proxyworkbench.com/start/home-gateway.tr.html) · [A game with a friend by one invitation](https://proxyworkbench.com/start/minecraft-with-friend.tr.html) · [The VPN file you already have](https://proxyworkbench.com/start/i-have-a-key.tr.html) · [A new version from a USB stick](https://proxyworkbench.com/start/without-internet.tr.html) · [All changes](../../CHANGELOG.md)
 
 <a id="free-vpn"></a>
 
@@ -98,7 +96,7 @@ Hesap yok, kullanım istatistiği yok, hata raporu yok. [Uygulamanın bağlandı
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Bizi nasıl kontrol edebilirsiniz</b></summary>
 
 - GitHub dosyaları bu koddan oluşturur ve kaydını imzalar: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
-- Windows, macOS ve Linux’ta 21 000 üzerinde otomatik test çalışır. [Çalıştırma kayıtlarına bakın](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- Windows, macOS ve Linux’ta 23 000 üzerinde otomatik test çalışır. [Çalıştırma kayıtlarına bakın](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - Bir güvenlik sorunu mu buldunuz? Herkese açık bir sorun bildirimi açmak yerine bize [özel olarak bildirin](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new).
 
 İçinde VPN bağlantısını sağlayan açık kaynaklı [Mihomo v1.19.36](https://github.com/MetaCubeX/mihomo) bulunur. pip veya Docker ile kurulumda ilk bağlantıda yaklaşık 25 MB indirilir.
@@ -138,6 +136,8 @@ Linux · `sha256sum 'FILE'`
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/prompt-dark.svg"><img src="../assets/readme/signs/prompt-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Linux**<br><sub>dosyanın özelliklerinden çalıştırılmasına izin verin, sonra açın</sub> | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-arm64.AppImage) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/box-dark.svg"><img src="../assets/readme/signs/box-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; Python 3.11 veya sonrası olan her sistem | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy_workbench-4.7.0-py3-none-any.whl) · [Kurulum](https://proxyworkbench.com/manual.en.html#install) |
 
+**[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.tr.html)** App Store’dan ücretsiz sing-box uygulamasını yükleyin. Sayfamızı Safari’de açın, profilimizi ekleyin ve sing-box’ta VPN’i açın.<br>**[Yerleşik VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.tr.html)** İmzasız VPN Gate profilini Safari’den indirin. Ayarlar’da kontrol edip yükleyin. Sunucuyu kendiniz seçip değiştirin.<br>[Telegram botuyla kur](https://t.me/ProxyWorkbenchBot)<br>App Store’da kendi uygulamamız yok. Başkalarına ait sunuculardan sorumlu değiliz.
+
 [Tüm indirmeler](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.7.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/SHA256SUMS) · [Kaynak kodu](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-v4.7.0.tar.gz)
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/star-dark.svg"><img src="../assets/readme/signs/star-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; İşe yaradı mı? [Proje sayfasına](https://github.com/DavidVoitenko/proxy-workbench) yıldız vermek uygulamanın bulunmasını kolaylaştırır. Yıldız veren herkesi herkes görebilir.<br>Birisi sizden uygulamayı mı istedi? Dosyayı değil, bu sayfanın bağlantısını gönderin. [GitHub orada açılmıyorsa](https://proxyworkbench.com/start/without-internet.tr.html)
@@ -148,10 +148,10 @@ Linux · `sha256sum 'FILE'`
 
 <h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-grid-dark.svg"><img src="../assets/readme/signs/chapter-grid-light.svg" width="48" alt=""></picture><br>Yapabildikleri</h2>
 
-<a href="https://proxyworkbench.com/features.tr.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/tr/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/tr/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/tr/more-dark.webp"><img src="../assets/readme/tr/more-light.webp" alt="Hızı, engelleme listelerini ve gerçek adresinizin görünüp görünmediğini kontrol edin, Ülkeyi seçin, Yapay zekâ hizmetlerinin kabul ettiği bir adres bulun" width="100%"></picture></a><br><sub>Örnek veriler.</sub>
+<a href="https://proxyworkbench.com/features.tr.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/tr/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/tr/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/tr/more-dark.webp"><img src="../assets/readme/tr/more-light.webp" alt="See which popular sites open right now, Ülkeyi seçin, Hızı, engelleme listelerini ve gerçek adresinizin görünüp görünmediğini kontrol edin" width="100%"></picture></a><br><sub>Örnek veriler.</sub>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/grid-dark.svg"><img src="../assets/readme/signs/grid-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Temel özellikler</b>&nbsp;·&nbsp;22</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/grid-dark.svg"><img src="../assets/readme/signs/grid-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Temel özellikler</b>&nbsp;·&nbsp;26</summary>
 
 | İşlev | <sub>PC</sub> | <sub>Android</sub> |
 | --- | :---: | :---: |
@@ -159,18 +159,22 @@ Linux · `sha256sum 'FILE'`
 | Ülkeyi seçin | ✓ | ✓ |
 | Hızı, engelleme listelerini ve gerçek adresinizin görünüp görünmediğini kontrol edin | ✓ | ✓ |
 | Kendi proxy’niz üzerinden bağlanın | ✓ | ✓ |
+| Connect with an OpenVPN or WireGuard file | ✓ | ✓ |
 | Yapay zekâ hizmetlerinin kabul ettiği bir adres bulun | ✓ | ✓ |
 | Ücretsiz proxy bulun ve kendi sitelerinizde kontrol edin | ✓ | ✓ |
+| See which popular sites open right now | ✓ | ✓ |
 | Bir sitenin neden açılmadığını öğrenin | ✓ | ✓ |
 | Bankanızı VPN dışında bırakın | ✓ | ✓ |
 | Yalnızca ihtiyacınız olan siteleri açan sunucuyla bağlanın | ✓ | ✓ |
 | Arka arkaya iki sunucu kullanın; hiçbiri hem sizi hem sitelerinizi görmesin | ✓ | ✓ |
 | Sahte site gösteren sunucuyu durdurun, şifresiz sayfaları o sunucudan uzak tutun | ✓ | ✓ |
 | Bağlıyken reklamları ve izleyicileri engelleyin | ✓ | ✓ |
+| Take a server that suits video, calls or games | ✓ | ✓ |
 | Oyunların ve aramaların bağlanıp bağlanmadığını öğrenin | ✓ | ✓ |
 | Az sayıda site açılan ağlarda kullanmak için çalışan sunucuları yedekte tutun | ✓ | ✓ |
 | Uygulamayı internet olmadan ulaştırın | ✓ | ✓ |
 | Yeniden başlatınca yeniden bağlanın | ✓ | ✓ |
+| Pause the VPN, it comes back by itself | ✓ | ✓ |
 | Oyun konsolu veya televizyon bağlayın | ✓ | ✓ |
 | Android TV, Google TV ve Fire TV’de kendi uygulamamız | – | ✓ |
 | VPN sunucusu olmadan Telegram’ı yeniden kullanın | ✓ | – |
@@ -181,13 +185,17 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Bilgisayarınızda VPN</b>&nbsp;·&nbsp;23</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Bilgisayarınızda VPN</b>&nbsp;·&nbsp;27</summary>
 
 - [Tek düğme](https://proxyworkbench.com/start/connect.tr.html). Uygulama çalışan bir yol arar: sunucusuz, ücretsiz sunucular üzerinden veya kontrol edilmiş ücretsiz proxy’lerle.
 - [Ülke](https://proxyworkbench.com/start/choose-country.tr.html). En hızlı ülkeyi veya ücretsiz listelerdeki herhangi bir ülkeyi seçin. Uygulama orada sunucu arar ve sitelerin gerçekten o ülkeden göründüğünü kontrol eder.
 - [Ülkeleri hariç tutun](../vpn/internet-connection.md)<sup>EN</sup>. Görünmek istemediğiniz ülkeleri seçin, örneğin kendi ülkenizi.
 - [Hız ve temiz adres](https://proxyworkbench.com/start/check-connection.tr.html). Tek düğmeyle hızı, sitelerin adresi nasıl gördüğünü ve VPN dışına veri çıkıp çıkmadığını öğrenin.
+- [What opens now](../vpn/site-fit.md)<sup>EN</sup>. One button checks popular sites, AI services and your own ones. For a closed site it names the cause and looks for another server.
+- [What for](../vpn/test-call.md)<sup>EN</sup>. Video, calls, games or AI: the app compares several servers and takes the one that fits. A trial call shows whether a voice gets through.
+- [Pause](https://proxyworkbench.com/start/connect.tr.html). For 5, 15 or 60 minutes, or switch the VPN off in an hour. On Windows, Mac and Linux an icon next to the clock does the same.
 - [Kendi proxy’niz](https://proxyworkbench.com/start/own-proxy.tr.html). Satıcının gönderdiği satırı yapıştırın ve **Denetleyin ve bağlanın** düğmesine basın.
+- [Your VPN file](https://proxyworkbench.com/start/i-have-a-key.tr.html). OpenVPN (.ovpn), WireGuard and AmneziaWG (.conf): choose the file, check the server and connect.
 - [Sunucu çalışmazsa](https://proxyworkbench.com/start/connect.tr.html), uygulama çalışan bir sonrakine geçer. Size ait sunucuların hiçbiri yanıt vermezse başka birinin sunucusunu kullanmadan önce sorar.
 - [Tüm bilgisayar veya tarayıcı](https://proxyworkbench.com/start/whole-computer.tr.html). Tek anahtarla tüm programlar VPN’e bağlanır. Bu seçenek kapalıyken VPN tarayıcıya ve çoğu programa hizmet eder.
 - [Konsol, televizyon ve yönlendirici](https://proxyworkbench.com/start/tv-console-router.tr.html). Telefondan veya bilgisayardan PlayStation ve Switch’e paylaşın; Xbox için Windows erişim noktası veya kablo; Apple TV, Samsung ve LG için yönlendirici, ekran yansıtma veya HDMI kullanın.
@@ -224,7 +232,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;28</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;29</summary>
 
 - [Telefonda da aynı düğme](https://proxyworkbench.com/start/phone-android.tr.html). Bilgisayar ve hesap gerektirmeyen, 24 dilde kendi uygulamamız.
 - [Kabloyla kurun](https://proxyworkbench.com/start/phone-android.tr.html). Bilgisayar uygulaması doğru dosyayı seçer, kontrol eder ve USB üzerinden telefona kurar.
@@ -239,6 +247,7 @@ Linux · `sha256sum 'FILE'`
 - [Çift koruma](../vpn/double-protection.md)<sup>EN</sup>. İki ülkede iki sunucu: ilki sizi bilir, siteleri bilmez; ikincisi tersini bilir.
 - [Yabancı sunuculara karşı koruma](../vpn/strangers-servers.md)<sup>EN</sup>. Bağlıyken uygulama tanınmış sitelerin sertifikalarını kontrol eder ve sahtesini gösteren sunucuyu devre dışı bırakır.
 - [Bir site açılmıyor mu?](https://proxyworkbench.com/start/site-does-not-open.tr.html) Telefon nedeni kendi bulur.
+- [Share a closed site](https://proxyworkbench.com/start/phone-android.tr.html). Tap “Share” in the browser and choose Workbench VPN: the app looks for the cause or for a server that opens it.
 - [Her şey yolunda mı](https://proxyworkbench.com/start/it-does-not-work.tr.html). Tek dokunuşla telefonu, ağı ve uygulamayı kontrol eder, önce neyi düzeltmeniz gerektiğini gösterir ve kişisel bilgi içermeyen bir raporu kopyalar.
 - [Kapalı ağlar](https://proxyworkbench.com/start/allowed-sites-only.tr.html). Yalnızca izin verilen siteler açıldığında bunu fark eder ve o gün için 100’e kadar sunucuyu yedekte tutar.
 - [Mutlaka açılması gereken siteler](../phone/phone-extras.md)<sup>EN</sup>. En fazla dört site yazın; uygulama hepsini açan sunucuyu kullanır.
@@ -435,7 +444,7 @@ Ya da `127.0.0.1:8899` adresini girin; uygulama arkasındaki proxy’leri deği�
 
 </details>
 
-[Her işlev, her satırda bir tane · 1401](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[Her işlev, her satırda bir tane · 1456](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 

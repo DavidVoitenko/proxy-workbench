@@ -67,6 +67,7 @@ ICON_SIZE = 64
 #: NOTIFYICONDATAW.szTip holds 128 UTF-16 code units, including the terminator.
 TITLE_MAX = 127
 POLL_S = desktop.PLATFORM_POLL_S
+BUSY_POLL_S = 1.0
 #: Consecutive unanswered status requests after which the instance is gone.
 LOST_AFTER = 3
 READY_TIMEOUT_S = 15.0
@@ -203,10 +204,11 @@ def normalize_menu(menu):
             continue
         action = str(raw.get('action') or '')
         checked = raw.get('checked')
-        result.append(dict(separator=False, label=label, action=action,
-                           enabled=bool(raw.get('enabled', True)) and bool(action),
-                           checked=bool(checked) if checked is not None else None,
-                           default=action == 'activate'))
+        below = normalize_menu(raw['items']) if isinstance(raw.get('items'), (list, tuple)) else []
+        result.append(dict(separator=False, label=label, action='' if below else action,
+                           enabled=bool(raw.get('enabled', True)) and bool(below or action),
+                           checked=bool(checked) if checked is not None and not below else None,
+                           default=action == 'activate', **(dict(items=below) if below else {})))
     # Informational lines carry no action, so they are shown disabled, the way
     # the macOS helper renders them.
     while result and result[-1]['separator']:
@@ -380,13 +382,18 @@ class PystrayBackend:
         return clicked
 
     def _menu_items(self):
-        pystray = self._pystray
         with self._lock:
             items = list(self._items)
-        built = []
+        return self._built(items)
+
+    def _built(self, items):
+        pystray, built = self._pystray, []
         for item in items:
             if item['separator']:
                 built.append(pystray.Menu.SEPARATOR)
+                continue
+            if item.get('items'):
+                built.append(pystray.MenuItem(item['label'], pystray.Menu(*self._built(item['items'])), enabled=item['enabled']))
                 continue
             action = item['action']
             checked = item['checked']
@@ -786,6 +793,12 @@ class PlatformTray:
                             self._window_shown = current
                             self._window_error = ''
 
+    def _changing(self):
+        """Whether the connection is on its way. Nobody should open a menu that still says "connecting" then."""
+        with self._lock:
+            state = self.last_status.get('open_internet') or {}
+        return state.get('phase') in ('starting', 'checking') or bool(state.get('stopping') or state.get('moving'))
+
     def _poll(self):
         try:
             if not self._settled.wait(self.ready_timeout) and not self._stopped.is_set():
@@ -800,7 +813,7 @@ class PlatformTray:
                 self._sync_status_window()
                 self._settled.set()
             while not self._stopped.is_set():
-                self._wake_poll.wait(self.poll_s)
+                self._wake_poll.wait(min(self.poll_s, BUSY_POLL_S) if self._changing() else self.poll_s)
                 self._wake_poll.clear()
                 if self._stopped.is_set():
                     break

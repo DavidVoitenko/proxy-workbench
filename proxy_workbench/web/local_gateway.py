@@ -558,7 +558,7 @@ class GatewayMixin:
             try:
                 revision = int(revision) if revision not in (None, '', 0) else None
             except (TypeError, ValueError):
-                raise ValueError('Ревозия профиля должна быть числом.') from None
+                raise ValueError('Ревизия профиля должна быть числом.') from None
             settings = {'pool_id': pool_id or 'default',
                         'generation': str(payload.get('generation') or '') or None,
                         'profile_id': str(payload.get('profile_id') or '') or None,

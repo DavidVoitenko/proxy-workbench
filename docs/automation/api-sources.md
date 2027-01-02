@@ -8,7 +8,7 @@ Your script can find out where a proxy list comes from, add your own list and pa
 1. Open Proxy Workbench and turn on **Advanced mode** at the top.
 2. Choose **API Keys** on the left.
 3. If you have no keys yet, press **Issue the first key**. Your script needs `sources.read` for lists, previews and comparisons, and `sources.write` for changes and refresh jobs.
-4. Set your API client's base address to the address of the running app, usually `http://127.0.0.1:8765`.
+4. Set your API client's base address to the address of the running app, usually `http://127.0.0.1:8765` (without `/v1`, because the paths below already include `/v1`).
 5. Set the header `Authorization: Bearer <key>` using your own API key. Keep it private.
 6. Set `Content-Type: application/json` for requests with a body.
 
@@ -32,7 +32,7 @@ For either list, pass `next_cursor` as the `cursor` query parameter on the next 
 4. If the list moves, send `PATCH /v1/sources/{id}` with the new address, for example `{"url":"https://example.org/new.txt","revision":1}`. You can also change `format`.
 5. Save the `id` from the latest response. The address and format determine the ID.
 
-Only your own sources can be edited. The API requires a revision number in `revision` or `If-Match`, but the source handler does not check for intervening edits. Set `interval_minutes` and `max_bytes` on the collection job. The source rejects both settings.
+Only your own sources can be edited. The API requires a revision number in `revision` or `If-Match`, but the source handler does not check for intervening edits. Set `interval_minutes` on a schedule (`/v1/schedules`) and `max_bytes` on the collection job (`budget.max_bytes` or `collect_budget.max_bytes`) or schedule (`budgets.max_bytes`). The source rejects both settings.
 
 ## Pause downloads without losing my settings
 
@@ -50,7 +50,7 @@ These requests accept only IDs already in `selected` or `disabled`.
 4. Copy `job_id` from the HTTP 202 response.
 5. Send `GET /v1/sources/{id}/refresh/{job_id}` with both IDs. Check `feed.last_error` and `diagnostics` for problems.
 
-The job finishes immediately without downloading a list. The status request echoes the job ID and reads the source’s latest saved state. It does not look up the job or track download progress. To fetch lists, [start a search](../start/find-free-proxies.md).
+The job finishes immediately without downloading a list. The status request checks that the job exists and reads the source’s latest saved state. It does not track download progress. To fetch lists, [start a search](../start/find-free-proxies.md).
 
 ## See which lists add working addresses
 
@@ -61,7 +61,7 @@ The job finishes immediately without downloading a list. The status request echo
 5. For two suppliers, send `POST /v1/sources/compare/suppliers` with `{"sources":["A","B"],"left":"A","right":"B"}`. Keep all three fields.
 6. Before comparing `left` and `right`, check `equal_terms`. If it is `false`, read `warnings` to see why.
 
-Comparisons use saved results. If your key is limited to collections, include an allowed `collection_id` in the request.
+Comparisons use saved results. If your key is limited to collections, include an allowed `collection_id` in the request (for `cohorts`, once for all periods or inside each one).
 
 ## Compare the same lists over time
 
@@ -70,7 +70,7 @@ Comparisons use saved results. If your key is limited to collections, include an
 3. Send `POST /v1/sources/compare/cohorts` with `{"sources":["A","B"],"cohorts":[{"start":1735689600,"end":1735776000},{"start":1735776000,"end":1735862400}]}`.
 4. Compare the `rows` in each entry of `cohorts`. Read `warnings` before combining figures from different periods.
 
-Use 2 to 32 periods. Put any `collection_id`, `profile_id`, `profile_revision` and `min_success` inside each period. Keep them the same to see what changed over time.
+Use 2 to 32 periods. You can put `collection_id`, `profile_id`, `profile_revision` and `min_success` once beside `cohorts`: they count for every period. A value inside a period replaces the shared one.
 
 Never enter passwords or use online banking through a stranger’s proxy.
 

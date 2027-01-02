@@ -99,7 +99,7 @@ class Service(apiv1.Service):
         if operation == 'results.top':
             return {'items': [{'endpoint_id': 'e1'}, {'endpoint_id': 'e2'}]}
         if operation == 'results.selection':
-            return {'items': [{'endpoint_id': 'e1'}], 'selection_id': call.query.get('selection_id')}
+            return {'items': [{'endpoint_id': 'e1'}], 'stream_id': 'generation:g1', 'next_seq': None}
         if operation == 'exports.download':
             return {'data': b'http://10.0.0.1:8080\n', 'content_type': 'text/plain; charset=utf-8',
                     'filename': 'proxies.txt'}
@@ -380,8 +380,9 @@ class ControlTests(unittest.TestCase):
         self.assertEqual(self.call('GET', '/v1/results/e1/observations').status_code, 200)
         self.assertEqual(self.call('GET', '/v1/results/random', query='count=1').status_code, 200)
         self.assertEqual(self.call('GET', '/v1/results/top', query='count=2').status_code, 200)
-        selection = self.call('GET', '/v1/results/selection', query='selection_id=s1')
-        self.assertEqual(selection.json()['selection_id'], 's1')
+        selection = self.call('GET', '/v1/results/selection', query='endpoint_ids=e1&limit=5')
+        self.assertEqual(selection.json()['items'], [{'endpoint_id': 'e1'}])
+        self.assertIsNone(selection.json()['next_cursor'])
         # a static path is never read as an identifier
         self.assertEqual(self.service.calls[-1][1].params.get('id'), None)
 

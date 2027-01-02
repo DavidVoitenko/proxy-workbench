@@ -45,6 +45,15 @@ def _left_out():
     return _neighbour('left_out')
 
 
+def _days_seen():
+    """The neighbour `fresh_known.py`, for the same reason."""
+    if 'fresh_known' not in sys.modules:
+        spec = importlib.util.spec_from_file_location('fresh_known', Path(__file__).with_name('fresh_known.py'))
+        sys.modules['fresh_known'] = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(sys.modules['fresh_known'])
+    return sys.modules['fresh_known'].days_seen()
+
+
 #: Lists under the MIT licence, with the copyright line of each. MIT is compatible with the licence of this project.
 LISTS = {
     'myappvpn-mobile': 'Copyright (c) 2026 indelingDanil',
@@ -54,6 +63,8 @@ LISTS = {
     'ss-collector': 'Copyright (c) 2026 Milad Lagzian',
 }
 SERVERS, LIMITED = 240, 60
+#: Short key of a server -> days that our robot on GitHub has seen it answer. main() fills it, see fresh_known.py.
+SEEN: dict[str, int] = {}
 _UDP = frozenset({'hysteria2', 'hysteria', 'tuic', 'wireguard'})
 
 
@@ -76,10 +87,11 @@ def _near(node):
 
 
 def choose(nodes, count, priority=None):
-    """`count` servers: port 443 first, not more than two of one neighbourhood, the kinds in turn."""
+    """`count` servers: the longest known and port 443 first, not more than two of one neighbourhood, the kinds in turn."""
     groups, seen = {}, {}
     priority = priority or {}
-    for node in sorted(nodes, key=lambda node: (priority.get(node.key, len(priority)), node.port != 443)):
+    for node in sorted(nodes, key=lambda node: (priority.get(node.key, len(priority)), -SEEN.get(node.key[:16], 0),
+                                                node.port != 443)):
         near = _near(node)
         if seen.get(near, 0) < 2:
             seen[near] = seen.get(near, 0) + 1
@@ -184,6 +196,7 @@ def main(argv=None):
             print('No fresh signed ranking. The ordinary packed servers remain available.')
         return int(not 0 <= days <= args.days or len(body['nodes']) < args.least)
     found = {name: _left_out().keep_nodes(nodes) for name, nodes in asyncio.run(_collect()).items()}
+    SEEN.update(asyncio.run(_days_seen()) if found else {})
     shortlist = asyncio.run(reliable.download(public_nodes.fetcher(max_bytes=reliable.MAX_BYTES))) if found else None
     servers = _neighbour('fresh_servers')
     numbers = servers.network_numbers(args.networks)

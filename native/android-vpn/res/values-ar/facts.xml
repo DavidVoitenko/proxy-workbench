@@ -17,8 +17,8 @@
     <string name="health_unproven">لا يمكن التأكد من أن عنوانك مخفي</string>
     <string name="health_visible">هذا الخادم يُظهر للمواقع عنوانك الحقيقي</string>
     <string name="trouble_visible">سترى المواقع عنوانك الحقيقي عبر هذا الخادم. خيار «إخفاء عنواني دائمًا» مفعّل، لذا يظل كل شيء مغلقًا.</string>
-    <string name="help_trust">اتصل</string>
+    <string name="help_trust">اتصال</string>
     <string name="help_wait">انتظر</string>
-    <string name="safe_address_pair">مع خادمين، لا تتم مقارنة العناوين حتى لا يعرف أحد الطرفين كليهما</string>
+    <string name="safe_address_pair">مع خادمين، لا تُقارن العناوين حتى لا يعرف أحد كلا الطرفين</string>
     <string name="trouble_unproven_own">تعذّرت مقارنة العناوين. هذا خادمك. إذا كان الخادم في منزلك، فسترى المواقع عنوانك. هل تريد الاتصال؟</string>
 </resources>

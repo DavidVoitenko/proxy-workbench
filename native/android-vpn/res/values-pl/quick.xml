@@ -17,6 +17,6 @@
     <string name="quick_widget_pin">Dodaj przycisk na ekranie głównym</string>
     <string name="quick_widget_manual">Przytrzymaj puste miejsce na ekranie głównym, otwórz Widżety i dodaj Workbench VPN.</string>
     <string name="quick_remove">Usuń</string>
-    <string name="quick_recent_hide_ask">Ukryć ostatnie kraje na stronie głównej?</string>
+    <string name="quick_recent_hide_ask">Ukryć ostatnie kraje ze strony głównej?</string>
     <string name="quick_recent_connect">Połącz z %1$s</string>
 </resources>

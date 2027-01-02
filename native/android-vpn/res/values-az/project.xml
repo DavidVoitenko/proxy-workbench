@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="project_title">Layihə haqqında</string>
-    <string name="project_lead">Bir düyməli, pulsuz proxy-ləri olan açıq kodlu VPN. GitHub olmadan da hər şey işləyir.</string>
+    <string name="project_lead">Bir düyməli pulsuz VPN və pulsuz proxy-lər, açıq kodlu. GitHub olmadan da hər şey işləyir.</string>
     <string name="project_open">Hesab lazım deyil</string>
     <string name="project_account">GitHub hesabı ilə</string>
     <string name="project_tell">Dostunuza deyin</string>
@@ -21,7 +21,7 @@
     <string name="project_public">GitHub-da etdiklərinizi hesab adınızın yanında hamı görə bilər.</string>
     <string name="project_safer">Yaşadığınız yerdə bu təhlükəlidirsə, sadəcə dostunuza deyin.</string>
     <string name="project_message">Proxy Workbench: bir düyməli pulsuz VPN və pulsuz proxy-lər bir tətbiqdə. Windows, Mac, Linux və Android üçün açıq kodludur. Yükləmə: %1$s</string>
-    <string name="project_send">Keçidi göndərin</string>
+    <string name="project_send">Keçidi göndər</string>
     <string name="project_closed">GitHub açılmır?</string>
     <string name="project_closed_hint">Tətbiqi internetsiz ötürün</string>
     <string name="project_source">Yeni versiyalar və mənbə kodu GitHub-dadır</string>
@@ -39,13 +39,13 @@
     <string name="write_no_secrets">Parolları, ünvanları və server keçidlərini yazmayın.</string>
     <string name="write_preview_title">Kopyalanacaq mətn</string>
     <string name="write_preview_hint">Burada ünvanlar, saytlar, server keçidləri və adlar yoxdur. Tətbiq özü heç nə göndərmir.</string>
-    <string name="write_telegram">Kopyala və Telegram aç</string>
-    <string name="write_github">Kopyala və GitHub aç</string>
+    <string name="write_mail">E-poçt yaz</string>
+    <string name="write_no_mail_app">Poçt tətbiqi tapılmadı. Mətn kopyalandı, ünvan: %1$s.</string>
+    <string name="write_telegram">Kopyala və Telegram-ı aç</string>
+    <string name="write_github">Kopyala və GitHub-ı aç</string>
     <string name="write_copy_only">Yalnız kopyala</string>
     <string name="write_paste_chat">Kopyalandı. Mətni çata yapışdırın.</string>
     <string name="write_paste_github">Kopyalandı. GitHub-da yeni müzakirəyə yapışdırın.</string>
     <string name="write_copied_later">Kopyalandı. Sonra yapışdırıb göndərə bilərsiniz.</string>
     <string name="write_blocked_note">Telegram və GitHub burada bloklanıbsa, “Yalnız kopyala” düyməsinə toxunun və mətni sonra üçün saxlayın.</string>
-    <string name="write_mail">E-poçt yazın</string>
-    <string name="write_no_mail_app">Poçt tətbiqi tapılmadı. Mətn kopyalandı, ünvan: %1$s.</string>
 </resources>

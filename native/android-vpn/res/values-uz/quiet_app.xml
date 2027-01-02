@@ -28,9 +28,9 @@
     <string name="discreet_locked_hint">Davom etish uchun telefon qulfini tasdiqlang.</string>
     <string name="discreet_unlock">Qulfni ochish</string>
     <string name="discreet_erase_section">Ma’lumotlarni o‘chirish</string>
-    <string name="discreet_erase_hint">Telefondan barcha saqlangan ulanishlar, sozlamalar, ro‘yxatlar va hisobotlarni o‘chirib, ilovani o‘rnatilgandagi holatiga qaytaring.</string>
+    <string name="discreet_erase_hint">Telefondan barcha saqlangan ulanishlar, sozlamalar, ro‘yxatlar va hisobotlarni o‘chiradi va ilovani ilk o‘rnatilgandek yopadi.</string>
     <string name="discreet_erase_button">Hammasini o‘chirish</string>
-    <string name="discreet_erase_ask">Telefondan barcha saqlangan ulanishlar, sozlamalar, ro‘yxatlar va hisobotlar o‘chirilsinmi va ilova yopilsinmi? Buni ortga qaytarib bo‘lmaydi.</string>
+    <string name="discreet_erase_ask">Telefondan barcha saqlangan ulanishlar, sozlamalar, ro‘yxatlar va hisobotlar o‘chirilib, ilova yopilsinmi? Buni ortga qaytarib bo‘lmaydi.</string>
     <string name="discreet_erase_yes">O‘chirish</string>
     <string name="discreet_channel">Fon xizmati</string>
     <string name="discreet_note_on">Faol</string>
@@ -39,7 +39,7 @@
     <string name="discreet_note_off">To‘xtatildi</string>
     <string name="discreet_state_off">O‘chiq</string>
     <string name="discreet_state_on">Yoqilgan</string>
-    <string name="discreet_state_paused">To‘xtatib turilgan</string>
+    <string name="discreet_state_paused">Pauzada</string>
     <string name="discreet_act_start">Boshlash</string>
     <string name="discreet_act_stop">To‘xtatish</string>
     <string name="discreet_act_next">Almashtirish</string>

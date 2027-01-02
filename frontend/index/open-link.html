@@ -1,0 +1,50 @@
+    <div hidden>
+      <button type="button" id="ob-links-open" data-ob-open="links">
+        <span class="ob-chip ob-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.2 4.2 0 0 0 6 0l3.5-3.5a4.2 4.2 0 0 0-6-6L12 6M14 10a4.2 4.2 0 0 0-6 0l-3.5 3.5a4.2 4.2 0 0 0 6 6L12 18"/></svg></span>
+        <span data-i18n="workspace.unblock.links.title">Open server links in this app</span>
+      </button>
+      <div class="ob-job" id="ob-ovpn-job" data-ob-job="servers.first" hidden></div>
+      <form class="ob-review ob-wg-preview" id="ob-ovpn" autocomplete="off" hidden>
+        <div class="ob-link-servers" id="ob-ovpn-servers"></div>
+        <ul class="ob-buy-list" id="ob-ovpn-notes" hidden></ul>
+        <p id="ob-ovpn-ask" hidden></p>
+        <label id="ob-ovpn-user-box"><span data-i18n="workspace.unblock.ovpn.user">Name for this VPN</span><input id="ob-ovpn-user" maxlength="1024" autocomplete="off" autocapitalize="off" spellcheck="false" dir="auto"></label>
+        <label id="ob-ovpn-password-box"><span data-i18n="workspace.unblock.ovpn.password">Password for this VPN</span><input id="ob-ovpn-password" type="password" maxlength="1024" autocomplete="off"></label>
+        <label id="ob-ovpn-key-box"><span data-i18n="workspace.unblock.ovpn.keyPassword">Password of the key in the file</span><input id="ob-ovpn-key" type="password" maxlength="1024" autocomplete="off"></label>
+        <div class="ob-actions ob-wg-actions">
+          <button type="submit" class="ob-go" id="ob-ovpn-connect" data-i18n="workspace.unblock.connect">Connect</button>
+          <button type="button" class="ob-quiet" id="ob-ovpn-add" data-i18n="workspace.unblock.addOnly">Add only</button>
+          <button type="button" class="ob-quiet" id="ob-ovpn-other" data-i18n="workspace.unblock.wgConf.otherFile">Choose another file</button>
+        </div>
+      </form>
+      <details class="card ob-group" id="ob-open-link" data-ob-sheet hidden>
+        <summary><span><b data-i18n="workspace.unblock.openLink.title">Add a server from a link?</b></span></summary>
+        <p class="ob-lead" data-i18n="workspace.unblock.openLink.hint">You opened a link with a server. Nothing is added until you choose. The owner of the server will see which sites you open, so take links only from people you trust.</p>
+        <div id="ob-open-link-message" role="status"></div>
+        <div class="ob-job" data-ob-job="servers.first" hidden></div>
+        <div class="ob-review ob-wg-preview" id="ob-open-link-box" hidden>
+          <div class="ob-link-servers" id="ob-open-link-servers"></div>
+          <div class="ob-actions ob-wg-actions">
+            <button type="button" class="ob-go" id="ob-open-link-connect" data-i18n="workspace.unblock.openLink.connect">Add and connect</button>
+            <button type="button" class="ob-quiet" id="ob-open-link-add" data-i18n="workspace.unblock.addOnly">Add only</button>
+            <button type="button" class="ob-quiet" id="ob-open-link-no" data-i18n="workspace.unblock.openLink.no">Do not add</button>
+          </div>
+        </div>
+      </details>
+      <details class="card ob-group" id="ob-links" data-ob-sheet hidden>
+        <summary><span><b data-i18n="workspace.unblock.links.title">Open server links in this app</b></span></summary>
+        <p class="ob-lead" data-i18n="workspace.unblock.links.hint">A server often comes as a link in a chat or on a site. With this switch on, one click opens it here. The app shows the server and asks before it adds anything.</p>
+        <div class="ob-device-row">
+          <span class="ob-chip ob-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.2 4.2 0 0 0 6 0l3.5-3.5a4.2 4.2 0 0 0-6-6L12 6M14 10a4.2 4.2 0 0 0-6 0l-3.5 3.5a4.2 4.2 0 0 0 6 6L12 18"/></svg></span>
+          <span class="ob-device-text">
+            <b id="ob-links-label" data-i18n="workspace.unblock.links.switch">Open links by a click</b>
+            <small id="ob-links-state"></small>
+          </span>
+          <button type="button" class="pw-switch" id="ob-links-switch" role="switch" aria-checked="false" aria-labelledby="ob-links-label" aria-describedby="ob-links-state" disabled><span class="pw-switch-thumb" aria-hidden="true"></span></button>
+        </div>
+        <div id="ob-links-message" role="status"></div>
+        <p class="hint" id="ob-links-other" hidden></p>
+        <p class="hint" id="ob-links-kinds" hidden></p>
+        <p class="hint" data-i18n="workspace.unblock.links.leaves">The entry is made only for your account of this computer. Turn the switch off and it is gone.</p>
+      </details>
+    </div>

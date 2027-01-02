@@ -189,6 +189,11 @@ def contains_credential(value, *, field='', webhook=False, extra_check=None):
     return False
 
 
+def path_contains_credential(path):
+    """The same for a local path. `D:\\@Programs` is a drive and a folder there, and no login with a password."""
+    return contains_credential(str(path).replace('\\', '/'))
+
+
 # The two common forms written by db.endpoint_id and the address normalizer.
 # Match whole values only. Any userinfo, escapes, suffix or nested payload
 # must go through the full inspection, even in a column named "id".

@@ -3,7 +3,7 @@
 <resources>
     <string name="phone_options">手机设置</string>
     <string name="phone_simple">简洁视图</string>
-    <string name="phone_simple_hint">一个大按钮。点按“全部功能”即可返回。</string>
+    <string name="phone_simple_hint">一个大按钮。点击“全部功能”即可返回。</string>
     <string name="phone_full">全部功能</string>
     <string name="phone_network">为每个网络记住服务器</string>
     <string name="phone_network_hint">优先尝试上次可用的服务器。此手机最多记住 24 个网络，保留 30 天。关闭即可忘记这些服务器。</string>
@@ -16,8 +16,8 @@
     <string name="phone_outside">当前绕过 VPN\n%1$s</string>
     <string name="phone_data">移动数据</string>
     <string name="phone_save">节省移动数据</string>
-    <string name="phone_save_hint">在 VPN 中拦截广告和跟踪器。服务器列表和应用仅在 Wi-Fi 下自动更新。您可以在下方手动开始更新。</string>
-    <string name="phone_ads">节省流量时会保持拦截开启。此开关设置关闭后的状态。</string>
+    <string name="phone_save_hint">在 VPN 中屏蔽广告和跟踪器。服务器列表和应用仅在 Wi-Fi 下自动更新。您可以在下方手动开始更新。</string>
+    <string name="phone_ads">节省流量时会保持广告屏蔽开启。此开关决定关闭节省流量后的状态。</string>
     <string name="phone_lists">立即更新服务器列表</string>
     <string name="phone_lists_done">已检查服务器列表。</string>
     <string name="phone_tasker">允许 Tasker 控制 VPN</string>

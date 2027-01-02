@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="tv_phone">휴대폰으로 입력</string>
-    <string name="tv_phone_hint">리모컨으로 글자를 고를 필요가 없습니다</string>
-    <string name="tv_phone_wifi">휴대폰을 이 TV와 같은 Wi-Fi에 연결하세요</string>
+    <string name="tv_phone">휴대전화로 입력</string>
+    <string name="tv_phone_hint">리모컨으로 글자를 고르지 않아도 돼요</string>
+    <string name="tv_phone_wifi">휴대전화를 이 TV와 같은 Wi-Fi에 연결하세요</string>
     <string name="tv_phone_paste">페이지에 내 서버를 붙여넣고 보내세요</string>
-    <string name="tv_phone_safe">텍스트는 암호화 없이 Wi-Fi로 전송됩니다. 집 네트워크에서만 사용하세요.</string>
+    <string name="tv_phone_safe">텍스트는 암호화 없이 Wi-Fi로 전송돼요. 집 네트워크에서만 사용하세요.</string>
     <string name="tv_phone_send">TV로 보내기</string>
-    <string name="tv_phone_sent">보냈습니다. TV를 확인하세요.</string>
+    <string name="tv_phone_sent">보냈어요. TV를 확인하세요.</string>
 </resources>

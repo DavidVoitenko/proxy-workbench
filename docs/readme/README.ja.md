@@ -32,9 +32,7 @@
 
 </td></tr></table>
 
-<b>4.7の新機能</b><br>[旅先から自宅経由でインターネットを使う](https://proxyworkbench.com/start/home-exit.ja.html) · [出発前の旅行用キット](https://proxyworkbench.com/start/before-a-trip.ja.html) · [家族とサーバーを共有](https://proxyworkbench.com/start/family.ja.html)
-
-<b>[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.ja.html)</b> App Storeから無料のsing-boxをインストールします。Safariでこのページを開いてプロファイルを追加し、sing-boxでVPNをオンにします。<br><b>[標準のVPN](https://proxyworkbench.com/start/iphone-built-in-vpn.ja.html)</b> Safari で署名のない VPN Gate のプロファイルをダウンロードし、「設定」で内容を確認してインストールします。サーバーの選択と切り替えは手動です。<br>[Telegramボットで設定](https://t.me/ProxyWorkbenchBot)<br>App Storeに当プロジェクト独自のアプリはありません。第三者のサーバーについては責任を負いません。
+<b>4.8の新機能</b><br>[What opens now](../vpn/site-fit.md)<sup>EN</sup> · [Pause, and an icon next to the clock](https://proxyworkbench.com/start/connect.ja.html) · [The whole computer, asked once](https://proxyworkbench.com/start/whole-computer.ja.html) · [For video, calls or games](../vpn/test-call.md)<sup>EN</sup> · [A closed site on your phone](https://proxyworkbench.com/start/phone-android.ja.html) · [A TV or console through this computer](https://proxyworkbench.com/start/home-gateway.ja.html) · [A game with a friend by one invitation](https://proxyworkbench.com/start/minecraft-with-friend.ja.html) · [The VPN file you already have](https://proxyworkbench.com/start/i-have-a-key.ja.html) · [A new version from a USB stick](https://proxyworkbench.com/start/without-internet.ja.html) · [All changes](../../CHANGELOG.md)
 
 <a id="free-vpn"></a>
 
@@ -98,7 +96,7 @@
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>安全性の確認方法</b></summary>
 
 - GitHub はこのコードからファイルを作り、記録に署名します：`gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`。
-- Windows、macOS、Linux で 21 000 件以上の自動テストを実行します。[実行結果を見る](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- Windows、macOS、Linux で 23 000 件以上の自動テストを実行します。[実行結果を見る](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - セキュリティ上の問題を見つけましたか？公開の課題に書かず、[非公開でお知らせください](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new)。
 
 [Mihomo v1.19.36](https://github.com/MetaCubeX/mihomo) は VPN 通信を担うオープンソースのプログラムで、アプリに含まれています。pip または Docker でインストールした場合は初回接続時に約 25 MB をダウンロードします。
@@ -138,6 +136,8 @@ Linux · `sha256sum 'FILE'`
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/prompt-dark.svg"><img src="../assets/readme/signs/prompt-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Linux</b><br><sub>ファイルのプロパティで実行を許可してから開く</sub> | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-arm64.AppImage) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/box-dark.svg"><img src="../assets/readme/signs/box-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; Python 3.11 以降が使えるシステム | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy_workbench-4.7.0-py3-none-any.whl) · [セットアップ](https://proxyworkbench.com/manual.en.html#install) |
 
+<b>[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.ja.html)</b> App Storeから無料のsing-boxをインストールします。Safariでこのページを開いてプロファイルを追加し、sing-boxでVPNをオンにします。<br><b>[標準のVPN](https://proxyworkbench.com/start/iphone-built-in-vpn.ja.html)</b> Safari で署名のない VPN Gate のプロファイルをダウンロードし、「設定」で内容を確認してインストールします。サーバーの選択と切り替えは手動です。<br>[Telegramボットで設定](https://t.me/ProxyWorkbenchBot)<br>App Storeに当プロジェクト独自のアプリはありません。第三者のサーバーについては責任を負いません。
+
 [すべてのダウンロード](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.7.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/SHA256SUMS) · [ソースコード](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-v4.7.0.tar.gz)
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/star-dark.svg"><img src="../assets/readme/signs/star-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; 役に立ちましたか？[プロジェクトページ](https://github.com/DavidVoitenko/proxy-workbench)にスターを付けると、アプリを見つける人が増えます。誰が付けたかは公開されます。<br>アプリを探している人には、ファイルではなくこのページのリンクを送ってください。[GitHub が開けない場合](https://proxyworkbench.com/start/without-internet.ja.html)
@@ -148,10 +148,10 @@ Linux · `sha256sum 'FILE'`
 
 <h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-grid-dark.svg"><img src="../assets/readme/signs/chapter-grid-light.svg" width="48" alt=""></picture><br>できること</h2>
 
-<a href="https://proxyworkbench.com/features.ja.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/ja/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/ja/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/ja/more-dark.webp"><img src="../assets/readme/ja/more-light.webp" alt="速度、ブロックリスト、本当のアドレスが見えるかを確認, 無料リストにある好きな国を選ぶ, AI サービスが受け付けるアドレスを探す" width="100%"></picture></a><br><sub>サンプルデータ</sub>
+<a href="https://proxyworkbench.com/features.ja.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/ja/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/ja/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/ja/more-dark.webp"><img src="../assets/readme/ja/more-light.webp" alt="See which popular sites open right now, 無料リストにある好きな国を選ぶ, 速度、ブロックリスト、本当のアドレスが見えるかを確認" width="100%"></picture></a><br><sub>サンプルデータ</sub>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/grid-dark.svg"><img src="../assets/readme/signs/grid-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>主な機能</b>&nbsp;·&nbsp;22</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/grid-dark.svg"><img src="../assets/readme/signs/grid-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>主な機能</b>&nbsp;·&nbsp;26</summary>
 
 | 機能 | <sub>PC</sub> | <sub>Android</sub> |
 | --- | :---: | :---: |
@@ -159,18 +159,22 @@ Linux · `sha256sum 'FILE'`
 | 無料リストにある好きな国を選ぶ | ✓ | ✓ |
 | 速度、ブロックリスト、本当のアドレスが見えるかを確認 | ✓ | ✓ |
 | 自分のプロキシ経由で接続する | ✓ | ✓ |
+| Connect with an OpenVPN or WireGuard file | ✓ | ✓ |
 | AI サービスが受け付けるアドレスを探す | ✓ | ✓ |
 | 国別に無料プロキシを探し、接続 | ✓ | ✓ |
+| See which popular sites open right now | ✓ | ✓ |
 | サイトが開かない理由を調べる | ✓ | ✓ |
 | 銀行やほかのプログラムを VPN の対象外にする | ✓ | ✓ |
 | 指定サイトを開けるサーバーだけで接続 | ✓ | ✓ |
 | サーバーを 2 つ経由し、あなたと閲覧先の両方を知る人をなくす | ✓ | ✓ |
 | サイトを偽装する見知らぬ人のサーバーを除外 | ✓ | ✓ |
 | 広告と追跡をブロック | ✓ | ✓ |
+| Take a server that suits video, calls or games | ✓ | ✓ |
 | 通話やゲームがつながるか確認 | ✓ | ✓ |
 | 開けるサイトが少ないネットワーク向けに、使えるサーバーを予備として確保 | ✓ | ✓ |
 | インターネットなしでアプリを渡す | ✓ | ✓ |
 | 再起動後にもう一度接続する | ✓ | ✓ |
+| Pause the VPN, it comes back by itself | ✓ | ✓ |
 | ゲーム機やテレビを接続 | ✓ | ✓ |
 | Android TV、Google TV、Fire TV でアプリを使う | – | ✓ |
 | VPN サーバーなしで Telegram を使えるようにする | ✓ | – |
@@ -181,13 +185,17 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>パソコンの VPN</b>&nbsp;·&nbsp;23</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>パソコンの VPN</b>&nbsp;·&nbsp;27</summary>
 
 - [ボタンひとつ](https://proxyworkbench.com/start/connect.ja.html)。 アプリが使える方法を探します。サーバーを使わない方法、無料サーバー、チェック済みの無料プロキシを試します。
 - [国](https://proxyworkbench.com/start/choose-country.ja.html)。 最速の国、または無料リストにある好きな国を選びます。アプリがサーバーを探し、サイトからその国に見えるか確認します。
 - [国を除外](../vpn/internet-connection.md)<sup>EN</sup>。 経由したくない国（たとえば自分の国）を指定できます。
 - [速度と安全なアドレス](https://proxyworkbench.com/start/check-connection.ja.html)。 ボタンひとつで速度、サイトから見えるアドレス、VPN を通らない通信を確認します。
+- [What opens now](../vpn/site-fit.md)<sup>EN</sup>. One button checks popular sites, AI services and your own ones. For a closed site it names the cause and looks for another server.
+- [What for](../vpn/test-call.md)<sup>EN</sup>. Video, calls, games or AI: the app compares several servers and takes the one that fits. A trial call shows whether a voice gets through.
+- [Pause](https://proxyworkbench.com/start/connect.ja.html). For 5, 15 or 60 minutes, or switch the VPN off in an hour. On Windows, Mac and Linux an icon next to the clock does the same.
 - [自分のプロキシ](https://proxyworkbench.com/start/own-proxy.ja.html)。 販売元から届いた情報を貼り付け、<b>確認して接続</b>を押します。
+- [Your VPN file](https://proxyworkbench.com/start/i-have-a-key.ja.html). OpenVPN (.ovpn), WireGuard and AmneziaWG (.conf): choose the file, check the server and connect.
 - [サーバーが使えなくなったら](https://proxyworkbench.com/start/connect.ja.html)、 次に使えるサーバーへ切り替えます。自分のサーバーがどれも応答しない場合は、ほかの人のサーバーを使う前に確認します。
 - [パソコン全体かブラウザーか](https://proxyworkbench.com/start/whole-computer.ja.html)。 スイッチを入れるとすべてのプログラムが VPN を使います。オフならブラウザーと大半のプログラムが対象です。
 - [ゲーム機、テレビ、ルーター](https://proxyworkbench.com/start/tv-console-router.ja.html)。 スマホやパソコンから PlayStation と Switch に VPN を共有できます。Xbox は Windows のモバイルホットスポットやケーブル、Apple TV・Samsung・LG はルーター、画面ミラーリング、HDMI を使います。
@@ -224,7 +232,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;28</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;29</summary>
 
 - [スマホでも同じボタン](https://proxyworkbench.com/start/phone-android.ja.html)。 パソコンもアカウントも不要の専用アプリで、24 言語に対応しています。
 - [ケーブルでインストール](https://proxyworkbench.com/start/phone-android.ja.html)。 パソコン用アプリが合うファイルを選び、確認してから USB でスマホにインストールします。
@@ -239,6 +247,7 @@ Linux · `sha256sum 'FILE'`
 - [二重の保護](../vpn/double-protection.md)<sup>EN</sup>。 2 か国のサーバーを経由します。最初はあなたを知り、閲覧先は知りません。次はその逆です。
 - [見知らぬサーバーから保護](../vpn/strangers-servers.md)<sup>EN</sup>。 接続中に有名サイトの証明書を確認し、偽装するサーバーを除外します。
 - [サイトが開かないとき](https://proxyworkbench.com/start/site-does-not-open.ja.html) は、スマホが理由を調べます。
+- [Share a closed site](https://proxyworkbench.com/start/phone-android.ja.html). Tap “Share” in the browser and choose Workbench VPN: the app looks for the cause or for a server that opens it.
 - [問題がないか確認](https://proxyworkbench.com/start/it-does-not-work.ja.html)。 1回タップするだけでスマホ、ネットワーク、アプリを確認し、最初に直すところを表示します。個人情報を含まないレポートもコピーできます。
 - [制限のあるネットワーク](https://proxyworkbench.com/start/allowed-sites-only.ja.html)。 許可されたサイトだけが開く状態を検知し、その日に使えるサーバーを最大100台まで予備として保存します。
 - [必ず開くサイト](../phone/phone-extras.md)<sup>EN</sup>。 最大 4 つ指定すると、すべて開けるサーバーだけを使います。
@@ -435,7 +444,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 </details>
 
-[全機能を 1 行ずつ見る · 1401](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[全機能を 1 行ずつ見る · 1456](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 

@@ -5,8 +5,10 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"encoding/pem"
 	"errors"
 	"fmt"
+	"maps"
 	"net"
 	"net/netip"
 	"os"
@@ -79,7 +81,7 @@ spec = importlib.util.spec_from_file_location('model', sys.argv[1])
 model = importlib.util.module_from_spec(spec)
 sys.modules['model'] = model
 spec.loader.exec_module(model)
-print(json.dumps({kind: sorted(names) for kind, names in model.FIELDS.items()}))`, model).Output()
+print(json.dumps({kind: sorted(names) for kind, names in model.IMPORT_FIELDS.items()}))`, model).Output()
 	if err != nil {
 		t.Skip("python3 is not available")
 	}
@@ -290,7 +292,7 @@ func TestBlockedSiteOverQUIC(t *testing.T) {
 }
 
 // OpenNodesTest.java produces this text, so both sides of the socket are checked together.
-const phoneRequest = `{"Nodes":[{"name":"\ud83c\uddf3\ud83c\uddf1 \u0414\u043e\u043c","type":"vless","server":"203.0.113.7","port":443,"uuid":"b831381d-6324-4d53-ad4f-8cda48b30811","flow":"xtls-rprx-vision","servername":"www.example.com","tls":true,"reality-opts":{"public-key":"Z84J2IelR9ch3k8VtlVhhs5ycBUlXA7wHBWcBrjqnAw","short-id":"6ba85179e30d4fc2","spider-x":"/"},"client-fingerprint":"firefox","network":"tcp","udp":true},{"name":"vmess v.example","type":"vmess","server":"v.example","port":443,"uuid":"b831381d-6324-4d53-ad4f-8cda48b30811","servername":"s.example","tls":true,"client-fingerprint":"chrome","network":"ws","ws-opts":{"path":"/x","headers":{"Host":"s.example"}},"udp":true,"packet-encoding":"xudp","alterId":0,"cipher":"auto"},{"name":"trojan t.example","type":"trojan","server":"t.example","port":443,"password":"Example-Key1","client-fingerprint":"chrome","network":"grpc","grpc-opts":{"grpc-service-name":"svc"},"udp":true},{"name":"ss s.example","type":"ss","server":"s.example","port":8388,"cipher":"aes-256-gcm","password":"pa:ss","udp":true},{"name":"hysteria2 h.example","type":"hysteria2","server":"h.example","port":443,"ports":"443,5000-6000","password":"letmein","skip-cert-verify":true,"obfs":"salamander","obfs-password":"g"},{"name":"tuic t.example","type":"tuic","server":"t.example","port":443,"uuid":"b831381d-6324-4d53-ad4f-8cda48b30811","password":"pass","alpn":["h3"],"congestion-controller":"bbr"},{"name":"anytls a.example","type":"anytls","server":"a.example","port":8443,"password":"pw","sni":"x.example","client-fingerprint":"chrome","udp":true},{"name":"wireguard 2001:db8::5","type":"wireguard","udp":true,"server":"2001:db8::5","port":51820,"private-key":"eCtXsJZ27+4PbhDkHnB923tkUn2Gj59wZw5wFA75MnU=","public-key":"Cr8hWlKvtDt7nrvf+f0brNQQzabAqrjfBvas9pmowjo=","allowed-ips":["0.0.0.0/0","::/0"],"persistent-keepalive":25,"ip":"10.8.1.2","ipv6":"fd00::2","dns":["1.1.1.1"],"remote-dns-resolve":true,"amnezia-wg-option":{"i1":"<b 0xc0ff>","h1":"1","h2":"2-9","h3":"3","jmax":70,"h4":"4","jmin":40,"jc":4,"s1":86,"s2":574}},{"name":"socks5 p.example","type":"socks5","server":"p.example","port":1080,"username":"bob","password":"word"},{"name":"http p.example","type":"http","server":"p.example","port":8080,"username":"bob","password":"word"}],"Pick":7,"Everything":false,"BlockQUIC":true,"Domains":["mine.example"],"Resolvers":["192.168.1.1","2001:db8::53"],"Country":"","CellularOnly":false}`
+const phoneRequest = `{"Nodes":[{"name":"\ud83c\uddf3\ud83c\uddf1 \u0414\u043e\u043c","type":"vless","server":"203.0.113.7","port":443,"uuid":"b831381d-6324-4d53-ad4f-8cda48b30811","flow":"xtls-rprx-vision","servername":"www.example.com","tls":true,"reality-opts":{"public-key":"Z84J2IelR9ch3k8VtlVhhs5ycBUlXA7wHBWcBrjqnAw","short-id":"6ba85179e30d4fc2","spider-x":"/"},"client-fingerprint":"firefox","network":"tcp","udp":true},{"name":"vmess v.example","type":"vmess","server":"v.example","port":443,"uuid":"b831381d-6324-4d53-ad4f-8cda48b30811","servername":"s.example","tls":true,"client-fingerprint":"chrome","network":"ws","ws-opts":{"path":"/x","headers":{"Host":"s.example"}},"udp":true,"packet-encoding":"xudp","alterId":0,"cipher":"auto"},{"name":"trojan t.example","type":"trojan","server":"t.example","port":443,"password":"Example-Key1","client-fingerprint":"chrome","network":"grpc","grpc-opts":{"grpc-service-name":"svc"},"udp":true},{"name":"ss s.example","type":"ss","server":"s.example","port":8388,"cipher":"aes-256-gcm","password":"pa:ss","udp":true},{"name":"hysteria2 h.example","type":"hysteria2","server":"h.example","port":443,"ports":"443,5000-6000","password":"letmein","skip-cert-verify":true,"obfs":"salamander","obfs-password":"g"},{"name":"tuic t.example","type":"tuic","server":"t.example","port":443,"uuid":"b831381d-6324-4d53-ad4f-8cda48b30811","password":"pass","alpn":["h3"],"congestion-controller":"bbr"},{"name":"anytls a.example","type":"anytls","server":"a.example","port":8443,"password":"pw","sni":"x.example","client-fingerprint":"chrome","udp":true},{"name":"wireguard 2001:db8::5","type":"wireguard","udp":true,"server":"2001:db8::5","port":51820,"private-key":"eCtXsJZ27+4PbhDkHnB923tkUn2Gj59wZw5wFA75MnU=","public-key":"Cr8hWlKvtDt7nrvf+f0brNQQzabAqrjfBvas9pmowjo=","allowed-ips":["0.0.0.0/0","::/0"],"persistent-keepalive":25,"ip":"10.8.1.2","ipv6":"fd00::2","dns":["1.1.1.1"],"remote-dns-resolve":true,"amnezia-wg-option":{"i1":"<b 0xc0ff>","h1":"1","h2":"2-9","h3":"3","jmax":70,"h4":"4","jmin":40,"jc":4,"s1":86,"s2":574}},{"name":"socks5 p.example","type":"socks5","server":"p.example","port":1080,"username":"bob","password":"word"},{"name":"http p.example","type":"http","server":"p.example","port":8080,"username":"bob","password":"word"},{"name":"openvpn o.example","type":"openvpn","server":"o.example","port":1194,"proto":"udp","ca":"-----BEGIN CERTIFICATE-----\nMIIBQTCB56ADAgECAhQpsMKVuBdracj4veFYQT2kuy49JDAKBggqhkjOPQQDAjAV\nMRMwEQYDVQQDDApFeGFtcGxlIENBMCAXDTI1MTEyODAzNTIyMVoYDzIwOTgwMzEw\nMDM1MjIxWjAVMRMwEQYDVQQDDApFeGFtcGxlIENBMFkwEwYHKoZIzj0CAQYIKoZI\nzj0DAQcDQgAEo+kWX3CRG3cv1nzcH8MNqA3hjdauIcYvOG7tGC4XxHOmF99kdd8f\n2qoFPHmoRzqfdzgWgH7bzQ7p1gl7TFw7a6MTMBEwDwYDVR0TAQH/BAUwAwEB/zAK\nBggqhkjOPQQDAgNJADBGAiEAyzeM9lStuu8INpw507tqoBC6aVYP6RyyrHgcUvD8\nD/MCIQD4wRb6RKakRVZ6jeCVaq8oRforAmkabUX4JToVi/0N4Q==\n-----END CERTIFICATE-----","username":"bob","password":"word","udp":true},{"name":"trusttunnel u.example","type":"trusttunnel","server":"u.example","port":443,"username":"bob","password":"word","sni":"s.example","health-check":true,"udp":true},{"name":"shadowquic q.example","type":"shadowquic","server":"q.example","port":443,"username":"bob","password":"word","sni":"s.example","quic-versions":["v1"]},{"name":"sudoku d.example","type":"sudoku","server":"d.example","port":443,"key":"b831381d-6324-4d53-ad4f-8cda48b30811","padding-rate":"0.05","table-type":"prefer_ascii","enable-pure-downlink":false,"httpmask":{"disable":true},"udp":true}],"Pick":7,"Everything":false,"BlockQUIC":true,"Domains":["mine.example"],"Resolvers":["192.168.1.1","2001:db8::53"],"Country":"","CellularOnly":false}`
 
 func TestPhoneRequest(t *testing.T) {
 	var r openRequest
@@ -328,6 +330,30 @@ func TestPhoneRequest(t *testing.T) {
 	for _, name := range []string{"", ".a", "a b", "A.example", "a,b", "a/b"} {
 		if validDomains([]string{name}) {
 			t.Error("accepted site ", name)
+		}
+	}
+}
+
+// An OpenVPN server proves itself by the authority that signed its certificate. One that signs for everybody proves nothing.
+func TestOpenVPNAuthority(t *testing.T) {
+	var r openRequest
+	if err := json.Unmarshal([]byte(phoneRequest), &r); err != nil {
+		t.Fatal(err)
+	}
+	at := slices.IndexFunc(r.Nodes, func(raw map[string]any) bool { return raw["type"] == "openvpn" })
+	node, err := clean(r.Nodes[at], "n0")
+	if err != nil || nodeUnverified(node) {
+		t.Fatal("an authority of its own is refused", err)
+	}
+	node["ca"] = string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: []byte("x Let's Encrypt x")}))
+	if !nodeUnverified(node) {
+		t.Fatal("anybody gets a certificate of this authority")
+	}
+	for key, value := range map[string]any{"dialer-proxy": "DIRECT", "handshake-timeout": 1e9, "smux": map[string]any{"enabled": true}} {
+		bad := maps.Clone(r.Nodes[at])
+		bad[key] = value
+		if _, err := clean(bad, "n0"); err == nil {
+			t.Error("accepted ", key)
 		}
 	}
 }

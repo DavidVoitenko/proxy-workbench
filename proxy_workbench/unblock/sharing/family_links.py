@@ -10,11 +10,14 @@ from . import share
 
 MAX_LINK = 2048
 KINDS = ('ss', 'vless', 'trojan', 'hysteria2', 'tuic', 'vmess')
+_MEETING = 'hysteria2+realm'            # A home that waits at a meeting point, only over HTTPS.
 
 
 def _check(node):
-    if node.kind not in KINDS or node.options.keys() & {'plugin', 'realm-opts', 'xhttp-opts'}:
+    if node.kind not in KINDS or node.options.keys() & {'plugin', 'xhttp-opts'}:
         raise UnblockError('unsupported_link')
+    if 'realm-opts' in node.options and not node.options['realm-opts']['server-url'].startswith('https://'):
+        raise UnblockError('not_encrypted')
     if public_nodes.plain(node) or node.options.get('skip-cert-verify'):
         raise UnblockError('not_encrypted')
     if not all(public_nodes.public_host(host) and '%' not in host for host in dial_hosts(node)):
@@ -37,7 +40,7 @@ def decode(text, *, public=False):
     if type(text) is not str or len(text) > MAX_LINK or not text.isascii():
         raise UnblockError('invalid_link')
     text = text.strip()
-    if text.partition('://')[0] not in KINDS or any(c.isspace() for c in text):
+    if text.partition('://')[0] not in (*KINDS, _MEETING) or any(c.isspace() for c in text):
         raise UnblockError('invalid_link')
     try:
         node = links.parse_link(text)

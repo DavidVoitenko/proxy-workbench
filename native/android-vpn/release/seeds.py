@@ -24,6 +24,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+sys.path.insert(1, str(Path(__file__).resolve().parents[3] / 'packaging'))
 
 #: Lists of proxy_workbench/unblock/public_sources.json with a licence that allows a copy inside this GPL program.
 #: Seen in the repositories on 2026-12-22. A list without one is only downloaded by the app itself.
@@ -74,12 +75,13 @@ def subnet(server):
     return str(ipaddress.ip_network(f'{address}/{24 if address.version == 4 else 48}', strict=False))
 
 
-def choose(nodes, limit, priority=None):
-    """A mix of all kinds from many places. `nodes` begins with the best ones."""
+def choose(nodes, limit, priority=None, seen=None):
+    """A mix of all kinds from many places. `nodes` begins with the best ones, `seen` knows for how many days they answer."""
     from proxy_workbench.unblock.nodes import seed
     groups, places = defaultdict(list), defaultdict(int)
-    priority = priority or {}
-    for node in sorted(nodes, key=lambda node: (priority.get(node.key, len(priority)), node.port != 443)):
+    priority, seen = priority or {}, seen or {}
+    for node in sorted(nodes, key=lambda node: (priority.get(node.key, len(priority)), -seen.get(node.key[:16], 0),
+                                                node.port != 443)):
         if places[subnet(node.server)] < OF_SUBNET:
             places[subnet(node.server)] += 1
             groups[kind(node)].append(node)
@@ -103,23 +105,34 @@ def tested(engine, nodes):
     return [nodes[at] for at, _ in sorted(json.loads(answer.stdout), key=lambda row: row[1])]
 
 
-async def lists(fetch=None):
-    """The usable servers of every list, by its description."""
+def days_seen(fetch=None):
+    """How long our robot on GitHub has seen which server answer. Nothing where its files are missing, as at F-Droid."""
+    try:
+        from fresh_known import days_seen as known
+    except ImportError:
+        async def known(fetch=None):
+            return {}
+    return known(fetch)
+
+
+async def lists(fetch=None, seen=None):
+    """The usable servers of every list, by its description. Of a long one those come along that have worked for days."""
     from proxy_workbench.unblock.nodes import public_nodes
     from proxy_workbench.unblock.nodes.model import UnblockError
-    found = {}
+    found, seen = {}, seen or {}
     for source in public_nodes.catalog():
         if source.id not in LICENCES:
             continue
         try:
-            nodes = (await public_nodes.collect(fetch, consent=True, sources=[source.id], limit=OF_LIST)).nodes
-            found[source] = [node for node in nodes if node.kind in KINDS]
+            nodes = (await public_nodes.collect(fetch, consent=True, sources=[source.id], limit=public_nodes.MAX_LISTED)).nodes
+            found[source] = sorted((node for node in nodes if node.kind in KINDS),
+                                   key=lambda node: -seen.get(node.key[:16], 0))[:OF_LIST]
         except UnblockError:
             print('No answer from the list', source.id, file=sys.stderr)
     return found
 
 
-def document(found, engine=None, today=None):
+def document(found, engine=None, today=None, seen=None):
     everything = list({node.key: node for nodes in found.values() for node in nodes}.values())
     order = {node.key: at for at, node in enumerate(tested(engine, everything))} if engine else None
     alive = lambda nodes: sorted((node for node in nodes if node.key in order), key=lambda node: order[node.key]) if engine else nodes
@@ -138,7 +151,7 @@ def document(found, engine=None, today=None):
                   sources=[dict(id=source.id, homepage=source.homepage, licence=LICENCES[source.id],
                                 **({'copyright': OWNERS[source.id]} if source.id in OWNERS else {})) for source in found],
                   notice=MIT if OWNERS.keys() & {source.id for source in found} else '',
-                  open=rows(choose({node.key: node for node in mixed}.values(), OPEN, priority)), limited={})
+                  open=rows(choose({node.key: node for node in mixed}.values(), OPEN, priority, seen)), limited={})
     for region, groups in limited.items():
         # A server for such a network may refuse everybody from abroad, so a silent one is no reason to leave it out.
         nodes = [node for row in zip_longest(*groups) for node in row if node is not None]
@@ -155,12 +168,13 @@ def main(arguments=None, fetch=None):
     opts = parser.parse_args(arguments)
     result = document({})
     if not opts.empty:
-        found = asyncio.run(lists(fetch))
+        seen = asyncio.run(days_seen(fetch))
+        found = asyncio.run(lists(fetch, seen))
         try:
-            result = document(found, opts.engine)
+            result = document(found, opts.engine, seen=seen)
         except (subprocess.SubprocessError, OSError, ValueError) as error:
             print('The servers could not be tested:', type(error).__name__, file=sys.stderr)
-            result = document(found)
+            result = document(found, seen=seen)
     opts.target.write_text(json.dumps(result, ensure_ascii=True, separators=(',', ':')) + '\n', encoding='ascii')
     print(f"{len(result['open'])} servers, {sum(map(len, result['limited'].values()))} for networks with approved sites, tested: {result['tested']}")
 

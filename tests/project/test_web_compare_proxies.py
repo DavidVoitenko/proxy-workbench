@@ -13,6 +13,16 @@ def run_compare(script):
               + ws.js_slice('const SETTINGS_FORM_WRITES =', '/* Proxy Workbench — Micro-Interaction Kit')
               + ws.js_slice('function measurementChanged()', 'function markValues(')
               + ws.js_slice('const healthReasons =', 'const healthBuckets ='))
+    dicts = {}
+    for code in ('en', 'ru'):
+        raw = (ws.APP_JS.parents[2] / 'frontend' / 'app' / f'{code}.mjs').read_text(encoding='utf-8')
+        entries = {}
+        for line in raw.splitlines():
+            stripped = line.strip()
+            if stripped.startswith("'proxyCompare."):
+                key, _, rest = stripped.partition(':')
+                entries[key.strip("'")] = json.loads(rest.strip().rstrip(','))
+        dicts[code] = entries
     ws.node_ok("""
 const assert = require('node:assert/strict');
 const rows = """ + json.dumps(rows) + """;
@@ -26,8 +36,9 @@ const resultTargets = [{name:'A <script>'}, {name:'B'}];
 const filters = {view:'all', tag:'private-tag', max_latency:170};
 let offset = 0;
 const resultQuery = () => ({...filters, offset});
+const compareDicts = """ + json.dumps(dicts, ensure_ascii=False) + """;
 let lang = 'en';
-const fmt = String, ms = n => n + ' ms', t = key => key;
+const fmt = String, ms = n => n + ' ms', t = key => (compareDicts[lang] && compareDicts[lang][key]) || compareDicts.en[key] || key;
 const serverText = String;
 """ + source + """
 const node = id => ({id, events:{}, addEventListener(name, fn) { this.events[name] = fn; },

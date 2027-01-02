@@ -35,7 +35,7 @@
     <string name="health_msg_clock_ok">Datum und Uhrzeit scheinen zu stimmen.</string>
     <string name="health_msg_clock_wrong">Datum oder Uhrzeit auf diesem Handy stimmen nicht. Deshalb lassen sich sichere Webseiten nicht öffnen.</string>
     <string name="health_msg_clock_skipped">Nicht direkt geprüft, damit Ihre Adresse verborgen bleibt.</string>
-    <string name="health_msg_clock_unverified">Die Uhrzeit in diesem Netz ließ sich noch nicht bestätigen.</string>
+    <string name="health_msg_clock_unverified">Die Uhrzeit ließ sich in diesem Netz noch nicht bestätigen.</string>
     <string name="health_msg_network_ordinary">Dies ist ein gewöhnliches Netz.</string>
     <string name="health_msg_network_approved">In diesem Netz lassen sich nur erlaubte Webseiten öffnen.</string>
     <string name="health_msg_network_sign_in">Dieses WLAN öffnet zuerst eine Anmeldeseite.</string>
@@ -43,7 +43,7 @@
     <string name="health_msg_network_other_vpn">Ein anderes VPN verbirgt die Art dieses Netzes.</string>
     <string name="health_msg_network_skipped">Nicht direkt geprüft, damit Ihre Adresse verborgen bleibt.</string>
     <string name="health_msg_network_unknown">Dieses Netz wurde noch nicht geprüft.</string>
-    <string name="health_msg_other_vpn_ok">Ein anderes VPN ist nicht eingeschaltet.</string>
+    <string name="health_msg_other_vpn_ok">Es ist kein anderes VPN eingeschaltet.</string>
     <string name="health_msg_other_vpn_active">Ein anderes VPN ist eingeschaltet und blockiert diese App.</string>
     <string name="health_msg_perm_ok">Android erlaubt dieser App, ein VPN zu starten.</string>
     <string name="health_msg_perm_locked">Android verweigert das VPN, oft weil ein anderes VPN dauerhaft eingeschaltet ist.</string>
@@ -60,7 +60,7 @@
     <string name="health_msg_lists_fresh">Die Serverlisten lassen sich lesen (%1$s).</string>
     <string name="health_msg_reserve_preparing">Die Reserve wird gerade vorbereitet.</string>
     <string name="health_msg_reserve_empty_doubled">Es gibt noch keine Reserve. Bei doppeltem Schutz wird sie nicht automatisch gesammelt.</string>
-    <string name="health_msg_reserve_empty">Für gesperrte Netze gibt es noch keine Reserve.</string>
+    <string name="health_msg_reserve_empty">Für eingeschränkte Netze gibt es noch keine Reserve.</string>
     <string name="health_msg_reserve_stale">Die Reserve enthält %1$s, ist aber älter als eine Woche.</string>
     <string name="health_msg_reserve_ready">Die Reserve ist bereit: %1$s.</string>
     <string name="health_msg_engine_ok">Das Verbindungsmodul startet und antwortet.</string>
@@ -75,12 +75,12 @@
     <string name="health_msg_conn_no_data">Das VPN ist eingeschaltet, überträgt aber gerade keine Daten.</string>
     <string name="health_msg_conn_failed">Der letzte Verbindungsversuch ist fehlgeschlagen.</string>
     <string name="health_msg_conn_off">Gerade nicht verbunden.</string>
-    <string name="health_msg_battery_ok">Die Akku-Regeln erlauben, dass das VPN eingeschaltet bleibt.</string>
+    <string name="health_msg_battery_ok">Die Android-Akkuoptimierung ist für diese App aus. Ihr Handy hat möglicherweise weitere Einschränkungen.</string>
     <string name="health_msg_battery_optimized">Android kann das VPN zum Akkusparen beenden.</string>
     <string name="health_msg_battery_power_save">Der Energiesparmodus ist eingeschaltet und kann das VPN unterbrechen.</string>
     <string name="health_msg_battery_data_saver">Beschränkungen für Hintergrunddaten können das VPN beenden.</string>
     <string name="health_msg_notif_ok">Benachrichtigungen sind eingeschaltet.</string>
-    <string name="health_msg_notif_off">Benachrichtigungen sind ausgeschaltet. Sie könnten verpassen, wenn das VPN stoppt.</string>
+    <string name="health_msg_notif_off">Einige Benachrichtigungen sind ausgeschaltet. Sie könnten verpassen, wenn sich der VPN-Status ändert.</string>
     <string name="health_msg_space_unknown">Der freie Speicher ließ sich nicht prüfen.</string>
     <string name="health_msg_space_critical">Fast kein Speicherplatz mehr frei (%1$s).</string>
     <string name="health_msg_space_low">Der freie Speicherplatz wird knapp (%1$s).</string>
@@ -97,7 +97,7 @@
     <string name="health_btn_networks">Netzeinstellungen öffnen</string>
     <string name="health_btn_sign_in">Anmeldeseite öffnen</string>
     <string name="health_btn_date">Datumseinstellungen öffnen</string>
-    <string name="health_btn_closed_net">Gesperrte Netze öffnen</string>
+    <string name="health_btn_closed_net">Eingeschränkte Netze öffnen</string>
     <string name="health_btn_check_net">Netz prüfen</string>
     <string name="health_btn_vpn_settings">VPN-Einstellungen öffnen</string>
     <string name="health_btn_connect">Verbinden</string>
@@ -125,11 +125,11 @@
     <string name="health_first_other_vpn">Schalten Sie zuerst das andere VPN aus.</string>
     <string name="health_first_perm_fix">Korrigieren Sie zuerst die VPN-Berechtigung in den Android-Einstellungen.</string>
     <string name="health_first_perm_ask">Verbinden Sie sich einmal, damit Android die VPN-Berechtigung erteilen kann.</string>
-    <string name="health_first_lists_store">Öffnen Sie zuerst „Meine Server“, um die unlesbaren gespeicherten Daten zu beheben.</string>
+    <string name="health_first_lists_store">Öffnen Sie zuerst „Meine Server“, um das Problem mit den unlesbaren Daten zu beheben.</string>
     <string name="health_first_lists_catalog">Aktualisieren Sie die App oder installieren Sie sie neu, um die Serverquellen wiederherzustellen.</string>
     <string name="health_first_lists_none">Fügen Sie einen eigenen Server hinzu oder erlauben Sie öffentliche Listen.</string>
     <string name="health_first_lists_refresh">Öffnen Sie „Länder“, um die Serverlisten zu aktualisieren.</string>
-    <string name="health_first_reserve">Bereiten Sie unter „Gesperrte Netze“ eine Reserve vor.</string>
+    <string name="health_first_reserve">Bereiten Sie unter „Eingeschränkte Netze“ eine Reserve vor.</string>
     <string name="health_first_engine">Aktualisieren Sie zuerst die App oder installieren Sie sie neu, damit das Verbindungsmodul startet.</string>
     <string name="health_first_conn_problem">Öffnen Sie zuerst die Startseite und verbinden Sie sich erneut.</string>
     <string name="health_first_conn_attention">Prüfen Sie die Angaben zur aktuellen Verbindung.</string>
@@ -137,7 +137,7 @@
     <string name="health_first_notifications">Schalten Sie Benachrichtigungen ein, damit Sie merken, wenn das VPN stoppt.</string>
     <string name="health_first_space">Geben Sie zuerst Speicherplatz auf diesem Handy frei.</string>
     <string name="health_first_update">Eine neuere App-Version ist verfügbar.</string>
-    <string name="health_first_crash">Sehen Sie sich den letzten Absturzbericht an, wenn sich etwas weiterhin schließt.</string>
+    <string name="health_first_crash">Sehen Sie sich den letzten Absturzbericht an, wenn sich die App weiter unerwartet schließt.</string>
     <string name="health_age_now">kürzlich aktualisiert</string>
     <string name="health_age_hours">vor %1$s Std. aktualisiert</string>
     <string name="health_age_days">vor %1$s Tagen aktualisiert</string>

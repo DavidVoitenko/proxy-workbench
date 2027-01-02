@@ -14,11 +14,11 @@
     <string name="move_way_file">파일</string>
     <string name="move_way_file_hint">일회용 문구로 잠금</string>
     <string name="move_way_wifi">인터넷 없이 Wi-Fi로</string>
-    <string name="move_way_wifi_hint">새 휴대전화를 이 휴대전화 옆에서 열기</string>
+    <string name="move_way_wifi_hint">가까이 있는 새 휴대전화에서 열기</string>
     <string name="move_preparing">설정 준비 중…</string>
     <string name="move_sealing">문구로 설정 보호 중…</string>
     <string name="move_phrase">일회용 문구</string>
-    <string name="move_phrase_once">한 번만 표시돼요. 새 휴대전화에 입력하고 파일과 함께 보내지 마세요.</string>
+    <string name="move_phrase_once">한 번만 표시돼요. 새 휴대전화에 입력하세요. 파일과 함께 보내지 마세요.</string>
     <string name="move_send_file">파일 보내기</string>
     <string name="move_prev_code">이전 코드</string>
     <string name="move_next_code">다음 코드</string>

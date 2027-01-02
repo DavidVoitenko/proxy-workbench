@@ -34,10 +34,10 @@
     <string name="closed_progress_testing">Memeriksa server: %1$s dari %2$s</string>
     <string name="closed_two_servers">Tidak tersedia saat dua server berurutan sedang aktif.</string>
     <string name="closed_prepare_empty">Daftar server tidak dapat dimuat di jaringan ini. Coba gunakan jaringan biasa.</string>
-    <string name="closed_prepare_none">Tidak ada server yang diperiksa merespons saat ini. Coba lagi nanti atau gunakan jaringan lain.</string>
+    <string name="closed_prepare_none">Tidak satu pun server yang diperiksa merespons saat ini. Coba lagi nanti atau gunakan jaringan lain.</string>
     <string name="closed_help_section">Cara lain yang bisa membantu</string>
     <string name="closed_help_entry">Server sendiri untuk jaringan tertutup</string>
     <string name="closed_help_entry_hint">Periksa jaringan Anda untuk server pribadi</string>
     <string name="closed_help_give">Bagikan aplikasi tanpa internet</string>
-    <string name="closed_help_give_hint">Kirim sebagai berkas atau bagikan melalui Wi-Fi</string>
+    <string name="closed_help_give_hint">Kirim sebagai file atau bagikan melalui Wi-Fi</string>
 </resources>

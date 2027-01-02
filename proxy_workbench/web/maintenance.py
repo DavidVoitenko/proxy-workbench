@@ -221,7 +221,7 @@ class MaintenanceMixin:
             parent = recovery.destination_parent(target)
             if (requested.is_symlink() or target.exists() or target.is_relative_to(self.data)
                     or any(path.samefile(self.data) for path in (parent, *parent.parents))
-                    or not str(target).isprintable() or schema.contains_credential(str(target))):
+                    or not str(target).isprintable() or schema.path_contains_credential(target)):
                 raise ValueError
         except (OSError, RuntimeError, ValueError, TypeError):
             raise ValueError('Укажите новую папку вне рабочего каталога.') from None

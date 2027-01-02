@@ -11,7 +11,7 @@ order: 25
 
 [По-русски](browsers-and-scrapers.ru.md)
 
-Chrome's `--proxy-server` flag cannot carry a password, and Scrapy does not speak SOCKS5 by itself. Run a [private listener](../proxies/personal.md) in Proxy Workbench so the upstream login, password or SOCKS5 connection stays inside the app, and your script sees one plain address: `http://127.0.0.1:PORT`.
+Chrome's `--proxy-server` flag cannot carry a password, and Scrapy does not speak SOCKS5 by itself. In Proxy Workbench, open **Sources → My proxies**, select a checked proxy with a login and password, and choose **Start private gateway** (see [My proxies](../proxies/personal.md)). The upstream login, password or SOCKS5 connection stays inside the app, and your script sees one plain address: `http://127.0.0.1:PORT`. Any app on this computer can use that private gateway without a password.
 
 Ready files:
 
@@ -74,13 +74,10 @@ finally:
 
 ## Scrapy (SOCKS5 or authenticated proxy via local HTTP)
 
-Add `ScrapyGatewayMiddleware` or set `request.meta["proxy"]` to the local HTTP address of a passwordless listener that forwards to your SOCKS5 or password-protected proxy. Keep `RETRY_ENABLED = False` and do not log request headers.
+Add `ScrapyGatewayMiddleware` (requires `proxy_workbench` in Scrapy's Python environment) or set `request.meta["proxy"]` to the local HTTP address of a passwordless listener that forwards to your SOCKS5 or password-protected proxy. `ScrapyGatewayMiddleware` reads `PROXY_WORKBENCH_GATEWAY_PORT` (default `8899`) and optional `PROXY_WORKBENCH_GATEWAY_TOKEN` from the environment and checks `GET /status` on startup. Leave `PROXY_WORKBENCH_GATEWAY_TOKEN` unset for a passwordless listener. Keep `RETRY_ENABLED = False` and do not log request headers.
 
 ```python
-import os
 import scrapy
-
-LOCAL_PORT = os.environ.get("PROXY_WORKBENCH_GATEWAY_PORT", "8899")
 
 class ExampleSpider(scrapy.Spider):
     name = "example_bridge"
@@ -100,9 +97,11 @@ class ExampleSpider(scrapy.Spider):
         yield {"title": response.css("title::text").get()}
 ```
 
+Run a spider file with `scrapy runspider scrapy_socks5_bridge.py`. That file also includes a `request_via_local_http` helper that sets `meta={"proxy": ..., "dont_retry": True}` without the middleware.
+
 ## Check
 
-1. Check the local port before running the script: `http://127.0.0.1:PORT/status`.
+1. On a passwordless port, open `http://127.0.0.1:PORT/status` before running the script. A password-protected gateway returns `407` without the `Proxy-Authorization` header (`workbench` and `PROXY_WORKBENCH_GATEWAY_TOKEN`).
 2. Confirm that `Example Domain` prints (or that Scrapy yields one item with `title`).
 3. To stop routing, close the script or stop the local listener in Proxy Workbench.
 

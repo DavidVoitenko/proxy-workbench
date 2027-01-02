@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import argparse
-from contextlib import ExitStack
 import os
 from pathlib import Path
 import re
@@ -11,7 +10,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from proxy_workbench.base import local_files
-from proxy_workbench.delivery import delivery_signature, offline_delivery, offline_kit as kit, offline_pack as pack
+from proxy_workbench.delivery import delivery_signature, offline_delivery, offline_pack as pack
 from proxy_workbench.delivery import release_provenance as origin
 from proxy_workbench.delivery.pipx_update import _require, _sha
 from proxy_workbench.unblock.nodes import public_nodes, signed_list
@@ -58,26 +57,15 @@ def _create(folder, report, line, target, public):
     _require(not os.path.lexists(target), 'destination_exists')
     signature = delivery_signature.sign_from_stdin(pack.DOMAIN + line, public)
     pack._signature(public, line, signature)
-    with ExitStack() as stack:
-        parent = target.parent
-        fd = stack.enter_context(local_files._directory(parent))
-        stage = kit._Stage(parent, kit._folder(parent), fd, stack)
-        tmp = parent / ('.pwb-pack-' + os.urandom(16).hex())
-        try:
-            with stage.write(tmp) as stream:
-                _require(stream.write(line + signature) == len(line) + 64, 'storage_error')
-                for name in (pack._FRESH, *sorted(report['files'].keys() - {pack._FRESH})):
-                    row = report['files'][name]
-                    with dist._read(dist._local(folder / name), private=False) as (source, info):
-                        _require(info.st_size == row['size'], 'changed_file')
-                        dist._verify(source, row['size'], row['sha256'], 'changed_file', stream)
-                _require(stream.tell() == report['bytes'], 'changed_file')
-            stage.check()
-            _require(pack._now() < report['expires'], 'expired_list')
-            local_files._publish(fd, tmp if fd is None else tmp.name, target if fd is None else target.name)
-        except BaseException:
-            stage.cleanup()
-            raise
+    with pack.new_file(target) as stream:
+        _require(stream.write(line + signature) == len(line) + 64, 'storage_error')
+        for name in (pack._FRESH, *sorted(report['files'].keys() - {pack._FRESH})):
+            row = report['files'][name]
+            with dist._read(dist._local(folder / name), private=False) as (source, info):
+                _require(info.st_size == row['size'], 'changed_file')
+                dist._verify(source, row['size'], row['sha256'], 'changed_file', stream)
+        _require(stream.tell() == report['bytes'], 'changed_file')
+        _require(pack._now() < report['expires'], 'expired_list')
 
 
 def main(argv=None):

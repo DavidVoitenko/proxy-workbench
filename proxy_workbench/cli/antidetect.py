@@ -73,6 +73,8 @@ def _rows(args):
         rows = antidetect_panel.published(SimpleNamespace(export_reader=Exports(args.data / 'exports')), args.limit)
     elif args.groups:
         from proxy_workbench.gateway import group_metrics
+        if args.type is not None and args.type not in ('http', 'socks5'):
+            raise UnblockError('unsupported_scheme')
         state, groups, _ = group_metrics.read_snapshot(args.data)
         if state != group_metrics.OK:
             raise UnblockError('groups_unavailable')
@@ -81,8 +83,11 @@ def _rows(args):
     else:
         from proxy_workbench.proxies.own import desk as personal
         try:
-            text = sys.stdin.read(personal.MAX_INPUT + 1) if args.input == '-' else \
-                Path(args.input).read_text(encoding='utf-8-sig')
+            if args.input == '-':
+                text = sys.stdin.read(personal.MAX_INPUT + 1)
+            else:
+                with open(args.input, encoding='utf-8-sig') as stream:
+                    text = stream.read(personal.MAX_INPUT + 1)
             entries, report = personal.parse_list(text)
         except (OSError, UnicodeError):
             raise UnblockError('input_unreadable') from None
@@ -202,10 +207,15 @@ def _send(args):
     if args.key_stdin:
         if args.input == '-':       # One stream cannot hold both the list and the key.
             raise UnblockError('input_unreadable')
-        key = getpass.getpass(tr('Ключ API: ', 'API key: ')) if sys.stdin.isatty() else sys.stdin.readline().strip()
+        try:
+            key = getpass.getpass(tr('Ключ API: ', 'API key: ')) if sys.stdin.isatty() else sys.stdin.readline().strip()
+        except (EOFError, OSError, UnicodeError):
+            raise UnblockError('invalid_key') from None
     rows = _rows(args)
     if args.type:
         rows = [row for row in rows if (row['scheme'] if type(row) is dict else row.scheme) == args.type]
+    if not rows:
+        raise UnblockError('no_rows')
     options = dict(key=key, profiles=args.profile, names=args.prefix, address=args.address, via=args.via)
     if args.confirm is None:
         found = asyncio.run(antidetect_push.preview(rows, args.browser, **options)).public()

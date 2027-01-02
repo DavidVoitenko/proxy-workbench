@@ -11,8 +11,8 @@
     <string name="past_sites_on">لا تمر عبر خوادم أشخاص آخرين وترى عنوانك المعتاد، فلا يُحظر الحساب بسبب بلد جديد. وتمر عبر خادمك الخاص كما كانت.</string>
     <string name="past_sites_off">تمر الآن أيضًا عبر خوادم أشخاص آخرين. قد يحظر PayPal وeBay وغيرهما حسابًا يُفتح كل مرة من بلد جديد. فعّل هذا الخيار لترى هذه المواقع عنوانك المعتاد.</string>
     <string name="past_sites_hide">خيار «إخفاء عنواني دائمًا» مفعّل، لذلك تمر هذه المواقع أيضًا عبر الخادم.</string>
-    <string name="past_strict">اخترت ألا يخرج شيء من VPN.</string>
-    <string name="past_ask">اخترت ألا يخرج شيء من VPN. هل تريد استثناءً؟ سترى هذه الخدمات عنوانك المعتاد.</string>
+    <string name="past_strict">اخترت ألا يمر شيء خارج VPN.</string>
+    <string name="past_ask">اخترت ألا يمر شيء خارج VPN. هل تريد إضافة استثناء؟ سترى هذه الخدمات عنوانك المعتاد.</string>
     <string name="past_allow">السماح خارج VPN</string>
     <string name="past_keep">لا، إبقاؤه داخل VPN</string>
     <string name="past_row">هذا التطبيق جزء من «%1$s» في أعلى الصفحة. غيّره من هناك.</string>

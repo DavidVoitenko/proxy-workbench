@@ -5,57 +5,7 @@
   const dialog = $('compare-dialog');
   if (!button || !dialog) return;
 
-  const labels = {
-    en: {
-      compare: 'Compare', title: 'Compare proxies', range: 'Select 2–5 proxies to compare.',
-      baseline: 'Reference proxy', none: 'No reference', differences: 'Differences only',
-      direction: 'Differences are each value minus the reference. Rates use percentage points (pp).',
-      equal: 'No differences in the saved measurements.', points: 'pp',
-      passed: 'Passed', total: 'Total',
-      loading: 'Reading saved results…',
-      failed: 'Could not load all saved results. Refresh the table and try again.',
-      changed: 'The selection or measurements changed. Refresh the table and select the proxies again.',
-      scope: 'These results do not share a verified profile, collection, network and access configuration.',
-      hint: 'Saved results only. Bold marks the highest success rate or lowest time in each row. A dash means no data.',
-      latest: 'Last check', requests: 'Successful requests', weakest: 'Lowest service success rate',
-      history: 'Successful checks · all', median: 'Recent median latency on success',
-      services: 'Services · successful requests and median latency on success', stopped: 'Stopped early',
-      best: 'Best measured value'
-    },
-    ru: {
-      compare: 'Сравнить', title: 'Сравнение прокси', range: 'Выберите от 2 до 5 прокси для сравнения.',
-      baseline: 'Опорный прокси', none: 'Без опорного прокси', differences: 'Только различия',
-      direction: 'Из каждого значения вычитается опорное. Разница долей указана в процентных пунктах (п. п.).',
-      equal: 'В сохранённых измерениях нет различий.', points: 'п. п.',
-      passed: 'Успешных', total: 'Всего',
-      loading: 'Читаем сохранённые результаты…',
-      failed: 'Не удалось загрузить все результаты. Обновите таблицу и повторите попытку.',
-      changed: 'Выбор или измерения изменились. Обновите таблицу и выберите прокси заново.',
-      scope: 'Не удалось подтвердить, что профиль, коллекция, сеть и параметры доступа совпадают.',
-      hint: 'Только сохранённые результаты. Жирным выделены наибольшая доля успехов или наименьшее время в строке. Прочерк означает, что данных нет.',
-      latest: 'Последняя проверка', requests: 'Успешные запросы', weakest: 'Худшая доля успехов по сервисам',
-      history: 'Успешные проверки за всё время', median: 'Медиана задержки при успехе за последние проверки',
-      services: 'Сервисы · успешные запросы и медиана задержки при успехе', stopped: 'Остановлено досрочно',
-      best: 'Лучшее измеренное значение'
-    },
-    uk: {
-      compare: 'Порівняти', title: 'Порівняння проксі', range: 'Виберіть від 2 до 5 проксі для порівняння.',
-      baseline: 'Опорний проксі', none: 'Без опорного проксі', differences: 'Лише відмінності',
-      direction: 'Від кожного значення віднімається опорне. Різницю часток подано у відсоткових пунктах (в. п.).',
-      equal: 'У збережених вимірюваннях немає відмінностей.', points: 'в. п.',
-      passed: 'Успішних', total: 'Усього',
-      loading: 'Читаємо збережені результати…',
-      failed: 'Не вдалося завантажити всі результати. Оновіть таблицю та повторіть спробу.',
-      changed: 'Вибір або вимірювання змінилися. Оновіть таблицю та виберіть проксі знову.',
-      scope: 'Не вдалося підтвердити, що профіль, колекція, мережа й параметри доступу збігаються.',
-      hint: 'Лише збережені результати. Жирним виділено найбільшу частку успіхів або найменший час у рядку. Риска означає відсутність даних.',
-      latest: 'Остання перевірка', requests: 'Успішні запити', weakest: 'Найменша частка успіхів серед сервісів',
-      history: 'Успішні перевірки за весь час', median: 'Медіана затримки успішних запитів за останні перевірки',
-      services: 'Сервіси · успішні запити й медіана затримки в разі успіху', stopped: 'Зупинено достроково',
-      best: 'Найкраще виміряне значення'
-    }
-  };
-  const words = () => labels[lang] || labels.en;
+  const word = key => t('proxyCompare.' + key);
   const measured = n => Number.isFinite(n) && n >= 0;
   const missing = '—';
 
@@ -137,16 +87,17 @@
     const change = signed(cell.value - reference.value);
     if (cell.unit === 'ms') return ms(change);
     if (cell.unit === 'seconds') return change + ' ' + t('unit.sec');
-    // Subtract rates before rounding to a tenth of a percentage point.
-    const points = Math.round(Math.abs(cell.rate - reference.rate) * 1000) / 10;
-    return signed(cell.rate < reference.rate ? -points : points) + ' ' + words().points;
+    if (cell.unit === 'points') {
+      const points = Math.round(Math.abs(cell.rate - reference.rate) * 1000) / 10;
+      return signed(cell.rate < reference.rate ? -points : points) + ' ' + word('points');
+    }
   }
 
   function countDelta(cell, reference) {
     if (!measured(cell?.total) || !measured(reference?.total)) return '';
     const counts = [];
-    if (cell.passed !== reference.passed) counts.push(words().passed + ' ' + signed(cell.passed - reference.passed));
-    if (cell.total !== reference.total) counts.push(words().total + ' ' + signed(cell.total - reference.total));
+    if (cell.passed !== reference.passed) counts.push(word('passed') + ' ' + signed(cell.passed - reference.passed));
+    if (cell.total !== reference.total) counts.push(word('total') + ' ' + signed(cell.total - reference.total));
     return counts.length ? `<small>${esc(counts.join(' · '))}</small>` : '';
   }
 
@@ -159,7 +110,7 @@
     const html = cells.map((cell, i) => {
       const text = esc(cell?.text ?? missing);
       const main = winner !== null && cell?.value === winner
-        ? `<strong title="${esc(words().best)}">${text}</strong>` : text;
+        ? `<strong title="${esc(word('best'))}">${text}</strong>` : text;
       const reference = base >= 0 && i !== base ? cells[base] : null;
       const diff = delta(cell, reference);
       const extraDiff = delta(cell?.extra, reference?.extra);
@@ -170,18 +121,17 @@
   }
 
   function table(rows, targets, base, onlyDifferences) {
-    const w = words();
     const metric = (label, cells, best) => metricRow(label, cells, best, base, onlyDifferences);
     const recent = rows.map(row => Array.isArray(row.recent_checks)
       ? row.recent_checks.slice(0, 20).filter(check => typeof check?.passed === 'boolean') : []);
     const headers = rows.map((row, i) => `<th scope="col"><bdi>${esc(row.proxy)}</bdi>${
-      i === base ? `<small>${esc(w.baseline)}</small>` : ''}${
-      row.aborted ? `<small>${esc(w.stopped)}</small>` : ''}</th>`).join('');
+      i === base ? `<small>${esc(word('baseline'))}</small>` : ''}${
+      row.aborted ? `<small>${esc(word('stopped'))}</small>` : ''}</th>`).join('');
     const lines = [
-      metric(w.latest, rows.map((row, i) => latest(row, recent[i]))),
-      metric(w.requests, rows.map(row => row.requests == null ? percentage(row.reliability)
+      metric(word('latest'), rows.map((row, i) => latest(row, recent[i]))),
+      metric(word('requests'), rows.map(row => row.requests == null ? percentage(row.reliability)
         : ratio(row.successes, row.requests)), Math.max),
-      metric(w.weakest, rows.map(row => {
+      metric(word('weakest'), rows.map(row => {
         // Early stops can leave a zero in the summary for an untried target.
         if (row.aborted && targets.some((_, i) => !service(row, i))) return null;
         return percentage(row.min_target_reliability);
@@ -189,15 +139,15 @@
       metric(t('col.latency'), rows.map(row => elapsed(row.latency_ms)), Math.min),
       metric(t('col.jitter'), rows.map(row => elapsed(row.jitter_ms)), Math.min),
       metric(t('col.age'), rows.map(row => age(row, onlyDifferences || base >= 0))),
-      metric(w.history, rows.map(row => ratio(row.history?.passes, row.history?.checks)), Math.max),
+      metric(word('history'), rows.map(row => ratio(row.history?.passes, row.history?.checks)), Math.max),
       metric(t('details.recent'), recent.map(list => ratio(list.filter(c => c.passed).length, list.length)), Math.max),
-      metric(w.median, recent.map(list => median(list.filter(c => c.passed).map(c => c.latency_ms))), Math.min)
+      metric(word('median'), recent.map(list => median(list.filter(c => c.passed).map(c => c.latency_ms))), Math.min)
     ];
     const services = targets.map((target, i) => {
       const name = target.name || target.url || t('details.targetService', {number: i + 1});
       return metric(`${i + 1}. ${name}`, rows.map(row => service(row, i)), Math.max);
     }).join('');
-    if (services) lines.push(`<tr><th colspan="${rows.length + 1}" scope="colgroup">${esc(w.services)}</th></tr>`, services);
+    if (services) lines.push(`<tr><th colspan="${rows.length + 1}" scope="colgroup">${esc(word('services'))}</th></tr>`, services);
     if (!lines.some(Boolean)) return '';
     return `<table aria-labelledby="compare-title"><thead><tr>
       <th scope="col">${esc(t('results.compareMetric'))}</th>${headers}</tr></thead>
@@ -235,27 +185,26 @@
   });
 
   function render() {
-    const w = words();
-    $('compare-title').textContent = w.title;
+    $('compare-title').textContent = word('title');
     $('compare-close').textContent = t('common.close');
     $('compare-controls').hidden = !active.rows;
     const status = $('compare-status');
-    status.textContent = w[active.status];
+    status.textContent = word(active.status);
     scroll.hidden = true;
     if (!active.rows) {
       scroll.innerHTML = '';
       baseline.innerHTML = '';
       return;
     }
-    $('compare-baseline-label').textContent = w.baseline;
-    $('compare-differences-label').textContent = w.differences;
-    $('compare-no-baseline').textContent = w.none;
+    $('compare-baseline-label').textContent = word('baseline');
+    $('compare-differences-label').textContent = word('differences');
+    $('compare-no-baseline').textContent = word('none');
     const base = active.proxies.indexOf(baseline.value);
     const html = table(active.rows, active.targets, base, differences.checked);
     scroll.innerHTML = html;
     scroll.hidden = !html;
-    if (!html) status.textContent = w.equal;
-    else if (base >= 0) status.textContent = w.hint + ' ' + w.direction;
+    if (!html) status.textContent = word('equal');
+    else if (base >= 0) status.textContent = word('hint') + ' ' + word('direction');
   }
 
   // Only the selection owns these identities. Another page may show a different
@@ -277,11 +226,10 @@
   }
 
   function selection() {
-    const w = words();
     button.hidden = !selectedProxies.size;
     button.disabled = !validCount();
-    button.textContent = button.disabled ? w.compare + ' (2–5)' : w.compare;
-    button.title = button.disabled ? w.range : w.title;
+    button.textContent = button.disabled ? word('compare') + ' (2–5)' : word('compare');
+    button.title = button.disabled ? word('range') : word('title');
     if (dialog.open && active && !unchanged(active)) {
       active.status = 'changed';
       active.rows = null;

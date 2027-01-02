@@ -50,9 +50,11 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Từ chối truy cập. Kiểm tra quyền và địa chỉ yêu cầu.
 - Không thể tải gói ngôn ngữ này.
 - Không thể kết nối. Xem lý do trong ứng dụng.
+- Đã hết thời gian tạm dừng nhưng VPN chưa bật lại được. Hãy mở ứng dụng.
 - Dịch vụ kiểm tra không phản hồi. Hãy thử lại.
 - Đang có lần kiểm tra khác. Hãy thử lại sau chút nữa.
 - Không thể chuyển sang máy chủ khác. Hãy thử lại.
+- Không tải được danh sách. Hãy kết nối rồi thử lại.
 
 <a id="wait"></a>
 
@@ -68,6 +70,8 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Đang tải thành phần của ứng dụng…
 - Đang tìm cách kết nối hoạt động…
 - Mất kết nối. Đang kết nối lại…
+- Tạm dừng
+- VPN tạm dừng
 - Kết nối yếu
 - Không cần làm gì: ứng dụng đang chọn máy chủ khác
 - Hiện không có máy chủ nào phản hồi. Ứng dụng vẫn đang thử lại
@@ -103,6 +107,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 
 [Wi-Fi khách sạn, quán cà phê hoặc sân bay](hotel-wifi.vi.md)
 
+- Hãy đăng nhập Wi-Fi trước
 - Mạng này yêu cầu đăng nhập hoặc thanh toán trước. Hãy mở trang web bất kỳ trong trình duyệt để thực hiện: tìm kiếm sẽ tự tiếp tục.
 - Mạng này yêu cầu đăng nhập hoặc thanh toán trước, nhưng Internet đang bị khóa để ẩn địa chỉ của bạn. Nhấn “Ngắt kết nối”, đăng nhập rồi kết nối lại.
 - Mạng lạ. VPN chưa tự bật
@@ -129,6 +134,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 
 [Chọn quốc gia](choose-country.vi.md)
 
+- Máy chủ trước không phản hồi hoặc không phù hợp. Kết nối vẫn giữ nguyên như cũ.
 - Không có máy chủ nào phản hồi. Hãy thử quốc gia khác hoặc đổi mạng.
 - Máy chủ hiện không hoạt động. Hãy kiểm tra lại sau hoặc chọn máy chủ khác.
 - Máy chủ không phản hồi. Mạng này có thể đang chặn nó. Hãy chọn máy chủ khác.
@@ -138,6 +144,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Máy chủ đã giả mạo trang web nên kết nối đã đóng. Hãy chọn máy chủ khác hoặc nhấn “Ngắt kết nối”.
 - Qua máy chủ này, trang web sẽ thấy địa chỉ của bạn nên ứng dụng không dùng nó. Hãy thử máy chủ hoặc quốc gia khác.
 - Không thể kiểm tra địa chỉ mà trang web nhìn thấy nên chưa kết nối. Hãy thử lại hoặc cho phép trong mục “Chọn trang web đi qua kết nối”.
+- Không có phản hồi qua máy chủ này. Hãy thử lại hoặc chọn máy chủ khác.
 - Không còn máy chủ nào ngoài các quốc gia đã loại trừ. Hãy gỡ bớt quốc gia khỏi danh sách này hoặc thêm máy chủ riêng.
 - Hiện không tìm thấy proxy miễn phí nào hoạt động. Hãy thử lại sau hoặc dùng cách khác: lời mời, Tor hoặc khóa riêng của bạn.
 - Chỉ còn máy chủ công cộng. Trước tiên hãy đọc về rủi ro và đồng ý.
@@ -178,6 +185,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Chỉ để tối đa 8 trang web trong danh sách.
 - Trang này từ chối mọi máy chủ: …. Mạng bình thường, vấn đề nằm ở chính trang web.
 - Trang web mở được từ đây. Nếu trình duyệt báo lỗi, hãy tải lại trang hoặc tắt tiện ích mở rộng.
+- Không bật VPN thì trang này vẫn mở được. Nếu trình duyệt không tải được, là do máy chủ: hãy chọn máy chủ khác.
 - Mạng trả về địa chỉ giả cho trang web này. Các cách bên dưới có thể giúp.
 - Mạng chặn địa chỉ trang web này. Có thể mở qua máy chủ ở nước ngoài.
 - Mạng nhận ra trang web theo tên và ngắt kết nối. Các cách bên dưới có thể giúp.
@@ -218,6 +226,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 
 - Đây không giống liên kết hoặc proxy. Hãy sao chép lại từ ký tự đầu đến ký tự cuối.
 - Ứng dụng không hỗ trợ loại máy chủ này. Hãy xin loại khác từ nơi bạn nhận nó.
+- Đây là tệp OpenVPN. Hãy lưu văn bản này thành tệp đuôi .ovpn rồi chọn ở trang Internet, nút “Tôi có tệp .conf hoặc .ovpn”. Ở đó ứng dụng sẽ hỏi mật khẩu hoặc báo lỗi.
 - Quá nhiều khóa cùng lúc. Hãy thêm từng phần hoặc xóa bớt khóa không cần.
 - Không tải được gói đăng ký. Các khóa cũ vẫn được giữ. Hãy kiểm tra địa chỉ hoặc thử mạng khác.
 - Địa chỉ gói đăng ký phải bắt đầu bằng https://. Hãy kiểm tra rồi dán lại.
@@ -242,6 +251,8 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Trang web bạn cần không mở được qua máy chủ của bạn
 - Số máy chủ ứng dụng này không hỗ trợ: …
 - Các khóa đã hết hạn và sẽ không được thêm.
+- Đang bị khóa. Hãy mở khóa … rồi thử lại. Các máy chủ của bạn chưa bị xóa.
+- Không tìm thấy khóa trong …. Hãy khôi phục bản sao lưu hoặc chuyển các tệp đã khóa sang chỗ khác.
 
 <a id="proxy"></a>
 
@@ -267,6 +278,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Hiện không đọc được “Proxy của tôi”. Hãy mở khóa kho mật khẩu ở trang đó rồi thử lại.
 - Proxy của bạn không có mã hóa riêng nên chỉ có thể làm máy chủ thứ nhất. Nếu không, máy chủ thứ nhất sẽ thấy các trang web.
 - Proxy không hoạt động nên chưa bật kết nối nào.
+- Không tìm thấy Chrome, Chromium hoặc Edge trên máy tính này. Hãy sao chép địa chỉ vào trình duyệt của bạn.
 
 <a id="telegram"></a>
 
@@ -326,6 +338,10 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Đã kết nối, nhưng chỉ cho các trang đã chọn
 - Bật “Toàn bộ máy tính”: khi đó không gì đi vòng qua kết nối.
 - Trình duyệt hiện không dùng kết nối nên các trang web thấy địa chỉ của bạn. “Toàn bộ máy tính” sẽ bảo vệ mọi chương trình.
+- Cài đặt bảo vệ không cho phép truy cập mạng nội bộ. Không có gì thay đổi.
+- Chờ VPN kết nối lại rồi thử lại.
+- Không gửi được yêu cầu. Hãy kiểm tra quyền truy cập mạng nội bộ và các quy tắc tường lửa.
+- Không thể xác nhận kết quả. Mở lại bảng này và kiểm tra lại.
 - Chỉ trình duyệt được bảo vệ. Để bảo vệ mọi chương trình, hãy mở ứng dụng và bật “Toàn bộ máy tính”.
 - Mạng lạ. VPN đã tự bật nhưng chỉ cho trình duyệt. Để bảo vệ mọi chương trình, hãy mở ứng dụng.
 
@@ -401,6 +417,16 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Máy chủ VPN không phản hồi kịp. Mở VPN → Tùy chọn nâng cao → Chỉnh sửa và kiểm tra địa chỉ. Với IPsec, hãy nhờ quản trị viên kiểm tra cổng UDP 500 và 4500.
 - DNS không phân giải được tên máy chủ. Mở VPN → Tùy chọn nâng cao → Chỉnh sửa và kiểm tra tên. Nếu đúng, nhấn Kiểm tra trong thẻ sửa lỗi và kiểm tra DNS.
 
+<a id="leave"></a>
+
+### Gỡ mọi thứ khỏi máy tính này
+
+[Gỡ ứng dụng](remove-the-app.vi.md)
+
+- Bộ định tuyến chưa xác nhận. Hãy thử lại trong mạng nhà bạn.
+- Một bản sao khác của ứng dụng đang giữ cài đặt. Hãy đóng nó rồi thử lại.
+- Không thành công. Hãy thử lại.
+
 <a id="dns"></a>
 
 ### DNS an toàn
@@ -409,7 +435,6 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 
 - Cài đặt DNS của máy tính chưa thay đổi. Hãy thử lại.
 - DNS được mã hóa đã bật hoặc lần đổi trước chưa kết thúc.
-- Không tải được danh sách. Hãy kết nối rồi thử lại.
 
 <a id="tor"></a>
 
@@ -450,8 +475,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Một chương trình khác trên máy chủ đang chiếm cổng mà VPN cần, thường là máy chủ web. Cài lại Ubuntu hoặc Debian nguyên bản trong bảng quản trị hosting (dữ liệu sẽ bị xóa hết), rồi thiết lập lại.
 - Máy chủ đã thiết lập nhưng không phản hồi từ đây. Hãy mở các cổng này trong tường lửa của bảng quản trị hosting, rồi nhấn “Kết nối”: ….
 - Hãy tạo khóa ở bước 1 trước và thêm lên máy chủ. Không có khóa, ứng dụng không thể truy cập.
-- Đang bị khóa. Hãy mở khóa … rồi thử lại. Các máy chủ của bạn chưa bị xóa.
-- Không tìm thấy khóa trong …. Hãy khôi phục bản sao lưu hoặc chuyển các tệp đã khóa sang chỗ khác.
+- Ứng dụng chưa thiết lập máy chủ này. Hãy nhấn “Xem thay đổi” trước.
 
 <a id="entry"></a>
 
@@ -523,6 +547,23 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Cổng trên máy tính này đang bị chiếm. Hãy đóng chương trình đang dùng cổng đó rồi thử lại.
 - Lời mời trước không còn hiệu lực. Hãy sao chép lại và gửi lời mời mới.
 - Bạn đã đồng ý với số người ít hơn. Để mời thêm, hãy dừng chia sẻ và xem lại thay đổi: những người đang kết nối sẽ bị ngắt trong giây lát.
+
+<a id="homeexit"></a>
+
+### Vào mạng qua nhà tôi
+
+[Dùng mạng ở nhà khi đi xa](home-exit.vi.md)
+
+- Mạng này đổi cổng cho mỗi kết nối nên nhà và thiết bị không tìm thấy nhau. Hãy thử mạng khác. Tailscale hoặc máy chủ riêng cũng dùng được ở đây.
+- Mạng này chặn UDP nên hai bên không gặp nhau được. Hãy thử mạng khác.
+- Điểm gặp không phản hồi. Hãy thử lại sau hoặc nhập điểm gặp riêng.
+- Điểm gặp không chấp nhận khóa này. Hãy kiểm tra lại khóa.
+- Điểm gặp không nhận thêm nhà từ địa chỉ của bạn. Chuyện này xảy ra khi nhà mạng gom nhiều nhà sau một địa chỉ. Hãy thử lại sau hoặc nhập điểm gặp riêng.
+- Tên nhà này đã bị dùng trên điểm gặp, ví dụ do một bản sao khác của ứng dụng. Hãy bật lại lần nữa: nhà sẽ có tên mới và mọi thiết bị cần mã mới.
+- Đây không giống địa chỉ của điểm gặp. Địa chỉ đúng có dạng: meet.example.org:8443.
+- Nhà không có ở điểm gặp. Máy tính ở nhà đang tắt, ngủ, mất mạng hoặc lối ra đang tắt. Nếu mọi thứ đều đang bật, hãy thử lại sau vài phút: sau khi đổi địa chỉ, nhà cần chút thời gian. Vẫn không được thì cần mã mới.
+- Bạn đã chọn ẩn địa chỉ, nhưng thiết bị khác vẫn ra mạng qua máy này và làm lộ nó
+- Bạn đã chọn ẩn địa chỉ. Khách của bạn và các trang web họ mở sẽ thấy địa chỉ đó.
 
 <a id="devices"></a>
 
@@ -609,10 +650,6 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Không thể lưu. Hãy kiểm tra dung lượng trống và quyền truy cập thư mục ứng dụng.
 - Không mở được thư mục. Hãy sao chép đường dẫn và tự tìm tệp.
 - Không mở được cửa sổ chọn tệp tại đây. Hãy nhập đường dẫn đầy đủ vào ô.
-- Không tìm thấy Chrome, Chromium hoặc Edge trên máy tính này. Hãy sao chép địa chỉ vào trình duyệt của bạn.
-- Bộ định tuyến chưa xác nhận. Hãy thử lại trong mạng nhà bạn.
-- Một bản sao khác của ứng dụng đang giữ cài đặt. Hãy đóng nó rồi thử lại.
-- Không thành công. Hãy thử lại.
 - Tệp chưa sẵn sàng.
 - Tệp lớn hơn 32 MB.
 - Không thể truy cập dữ liệu cục bộ. Kiểm tra quyền thư mục và dung lượng trống.
@@ -632,10 +669,6 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Cài đặt bảo vệ hiện tại không cho phép truyền dữ liệu theo cách này.
 - Không mở được các trang web.
 - Không xác định được nguyên nhân từ trạng thái VPN.
-- Cài đặt bảo vệ không cho phép truy cập mạng nội bộ. Không có gì thay đổi.
-- Chờ VPN kết nối lại rồi thử lại.
-- Không gửi được yêu cầu. Hãy kiểm tra quyền truy cập mạng nội bộ và các quy tắc tường lửa.
-- Không thể xác nhận kết quả. Mở lại bảng này và kiểm tra lại.
 
 <a id="fields"></a>
 
@@ -795,7 +828,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - VPN đã dừng
 - Không mở được cổng nội bộ. Hãy thử lại.
 - VPN chưa kết nối. Hãy kết nối trước khi chia sẻ.
-- Không tạo được hình. Hãy giải phóng bớt bộ nhớ điện thoại rồi thử lại.
+- Không tạo được ảnh. Hãy giải phóng bớt bộ nhớ điện thoại rồi thử lại.
 - Kiểm tra thất bại
 - Nhóm máy chủ đã thay đổi hoặc không khả dụng. Hãy kiểm tra lại
 - Đã hết thời gian kiểm tra
@@ -811,8 +844,8 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Kết nối yếu, đang kết nối lại…
 - Đang kiểm tra khả năng mở trang web…
 - Đang thiết lập kết nối.
-- Đang chuẩn bị dữ liệu dự phòng.
-- Không máy chủ nào phản hồi, Internet đang bị chặn
+- Đang chuẩn bị máy chủ dự phòng.
+- Không máy chủ nào phản hồi, Internet đang tạm đóng
 - Đang kiểm tra DNS qua đường hầm.
 
 <a id="android-offline"></a>
@@ -824,15 +857,16 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Không có mạng. Hãy bật Wi-Fi hoặc dữ liệu di động.
 - Mạng đã kết nối nhưng Internet không phản hồi.
 - Không có mạng hoặc mạng đã thay đổi trong lúc kiểm tra. Hãy thử lại.
-- Không có internet. Hãy kiểm tra Wi-Fi, dữ liệu di động hoặc số dư rồi thử lại.
+- Không có Internet. Hãy kiểm tra Wi-Fi, dữ liệu di động hoặc số dư rồi thử lại.
 - Không có mạng
 - Internet không phản hồi
 - Hiện không có mạng nào được kết nối.
-- Mạng đã kết nối nhưng không truy cập được.
-- Chưa xác nhận được kết nối mạng này.
-- Mạng này không kết nối được.
+- Đã kết nối mạng nhưng không có Internet.
+- Chưa xác nhận được Internet trên mạng này.
+- Mạng này không có Internet.
 - Hiện tại: không có Wi-Fi
 - Không tìm thấy địa chỉ Wi-Fi hoặc điểm phát sóng nội bộ.
+- Không có Internet
 - Đang chờ mạng.
 
 <a id="android-sign-in"></a>
@@ -867,9 +901,11 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 [Chọn quốc gia](choose-country.vi.md)
 
 - Hiện không có máy chủ nào ở quốc gia này phản hồi.
+- No working server was found outside the countries you left out. Allow some of them again or add your own server.
+- The previous server does not answer any more. This connection stays.
 - Hiện không có máy chủ nào phản hồi.
 - Không tìm thấy máy chủ nào dùng được với các dịch vụ bạn đã chọn
-- Trang web này không mở được qua máy chủ nào đã thử. Proxy riêng có địa chỉ nhà thường giúp được.
+- Trang web này không mở được qua bất kỳ máy chủ nào đã thử. Proxy riêng có địa chỉ mạng tại nhà thường giúp được.
 - Khi dùng máy chủ này, trang web sẽ thấy địa chỉ thật của bạn. Tùy chọn “Luôn ẩn địa chỉ của tôi” đang bật nên mọi thứ vẫn bị chặn.
 - Máy chủ phản hồi, nhưng chưa thể xác nhận máy chủ ẩn địa chỉ của bạn. Tùy chọn “Luôn ẩn địa chỉ của tôi” đang bật nên mọi thứ vẫn bị chặn.
 - Không có máy chủ nào phản hồi
@@ -881,7 +917,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Trang web không chấp nhận địa chỉ của máy chủ này
 - Máy chủ này không mở được trang web
 - Cuộc gọi và trò chơi có thể không hoạt động ở đây
-- Máy chủ đã thay thế trang web
+- Một máy chủ đã giả mạo trang web
 - Máy chủ hiển thị các trang web giả mạo
 - Máy chủ không cho kiểm tra trang web
 - YouTube, Discord và Instagram không mở được qua máy chủ này
@@ -900,15 +936,15 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 
 [Chỉ mở được các trang web được duyệt](allowed-sites-only.vi.md)
 
-- Hiện mạng này chỉ mở các trang được phép.
+- Hiện mạng này chỉ mở các trang được phép. Nếu dùng dữ liệu di động, đôi khi bật rồi tắt chế độ máy bay một lần sẽ giúp ích.
 - Hiện mạng này chỉ mở các trang được phép. Hãy thử mạng khác, chẳng hạn Wi-Fi ở nhà.
 - Không xác định được mạng này chỉ mở trang được phép hay không. Kiểm tra kết nối rồi thử lại.
 - Hiện mạng này chỉ mở các trang được phép. Hãy thử mạng khác, chẳng hạn Wi-Fi ở nhà, hoặc máy chủ phù hợp với giới hạn này.
-- Mạng này chỉ mở các trang web được duyệt.
-- Hiện mạng này chỉ mở các trang được duyệt. Máy chủ thông thường có thể không hoạt động.
-- Chưa có dữ liệu dự phòng cho mạng bị hạn chế.
-- Chưa có dữ liệu dự phòng. Bảo vệ hai lớp không tự thu thập dữ liệu.
-- Dữ liệu dự phòng có … nhưng đã cũ hơn một tuần.
+- Mạng này chỉ mở được các trang web được cho phép.
+- Hiện mạng này chỉ mở các trang được cho phép. Máy chủ thông thường có thể không hoạt động.
+- Chưa có máy chủ dự phòng cho mạng bị hạn chế.
+- Chưa có máy chủ dự phòng. Bảo vệ hai lớp không tự thu thập máy chủ dự phòng.
+- Dự phòng có … nhưng đã cũ hơn một tuần.
 - Không tải được danh sách máy chủ qua mạng này. Hãy thử dùng mạng bình thường.
 - Chưa có dự phòng
 - Không có dòng cầu nối nào ở đây.
@@ -960,10 +996,18 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Ứng dụng không hỗ trợ loại máy chủ này. Hãy xin liên kết khác từ nơi bạn nhận liên kết này.
 - Có quá nhiều máy chủ cùng lúc. Hãy thêm từng phần hoặc xóa bớt.
 - Không tải được danh sách máy chủ. Các máy chủ cũ vẫn còn. Hãy kiểm tra địa chỉ hoặc thử mạng khác.
-- Máy chủ của bạn không phản hồi
+- Máy chủ của bạn không phản hồi.
 - Không thể so sánh các địa chỉ. Đây là máy chủ của bạn. Nếu máy chủ này đặt ở nhà bạn, các trang web sẽ thấy địa chỉ của bạn. Kết nối?
 - Không đọc được máy chủ đã lưu.
+- This OpenVPN file is cut off, damaged or put together from parts of different files. Ask for it once more.
+- The certificate in this OpenVPN file is no longer valid. Ask for a new file.
+- Parts of this VPN lie in other files. Ask for one .ovpn file with everything inside, or open all of them together in the program on a computer.
+- This file is locked with one more password. Open it in the program on a computer and hand the server over to the phone from there.
+- Enter both the name and the password.
+- This file wants to start programs on your device. The app never does that, so it did not take the file.
+- This OpenVPN file asks for something that the app cannot do. Ask for an ordinary file for OpenVPN Connect, with “dev tun” and certificates.
 - Không đọc được máy chủ đã lưu
+- Máy chủ của bạn không phản hồi
 - Không đọc được dữ liệu ứng dụng đã lưu.
 - Không đọc được nhóm máy chủ đã lưu. Chạm “Xóa nhóm máy chủ”, rồi mở lại tệp.
 - Không chấp nhận tệp. Hãy kiểm tra định dạng (.pwb hoặc .txt), dung lượng và máy chủ trùng lặp.
@@ -1027,7 +1071,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Android có thể dừng VPN để tiết kiệm pin.
 - Chế độ tiết kiệm pin đang bật và có thể tạm dừng VPN.
 - Giới hạn dữ liệu nền có thể dừng VPN.
-- Thông báo đang tắt nên bạn có thể không biết khi VPN dừng.
+- Một số thông báo đang tắt. Bạn có thể bỏ lỡ khi trạng thái VPN thay đổi.
 - Không thể để ứng dụng này nằm ngoài VPN: ….
 - Danh sách ứng dụng đã cũ. Đường hầm đã tạm dừng. Hãy ngắt kết nối rồi chọn lại.
 - Kiểm tra ứng dụng, nhóm máy chủ và quyền. Lưu lượng vẫn hoạt động bình thường.
@@ -1049,7 +1093,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Máy chủ đang hoạt động có cùng địa chỉ với điện thoại này.
 - Không thể đối chiếu địa chỉ của bạn với địa chỉ mà trang web nhìn thấy, nên chưa thể chắc chắn địa chỉ đã được ẩn
 - Chưa kiểm tra địa chỉ mà các trang web nhìn thấy
-- Không phải ứng dụng nào cũng ẩn địa chỉ của bạn
+- Địa chỉ của bạn không được ẩn ở mọi ứng dụng
 - Chưa xác nhận được kết nối.
 
 <a id="android-two"></a>
@@ -1094,7 +1138,7 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 
 [TV, máy chơi game hoặc bộ định tuyến](tv-console-router.vi.md)
 
-- Cần có máy chủ đang hoạt động để chia sẻ. Không thể chia sẻ ở chế độ bỏ qua trực tiếp.
+- Cần có máy chủ đang hoạt động để chia sẻ. Không thể chia sẻ khi dùng chế độ không qua máy chủ.
 - Chưa có thiết bị nào được phép trong phiên này.
 - Không có ứng dụng nào ở đây mở được liên kết này. Hãy quét mã bằng điện thoại hoặc nhập địa chỉ.
 
@@ -1136,8 +1180,8 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 - Tệp này dành cho máy tính. Điện thoại không kiểm tra được.
 - Tệp không có mật khẩu nên có thể đã bị ai đó sửa trong lúc chuyển.
 - Đọc mã bị lỗi. Hãy đưa mã ra quét lại.
-- Không mở được máy ảnh. Hãy đóng ứng dụng khác đang dùng máy ảnh hoặc chọn ảnh có mã.
-- Chưa cho phép dùng máy ảnh. Hãy cấp quyền trong phần cài đặt Android hoặc chọn ảnh có mã.
+- Không mở được camera. Hãy đóng ứng dụng khác đang dùng camera hoặc chọn ảnh có mã.
+- Chưa cho phép dùng camera. Hãy cấp quyền trong phần cài đặt Android hoặc chọn ảnh có mã.
 - Không tìm thấy mã QR trong ảnh. Hãy chọn ảnh rõ hơn.
 - Mã này thuộc bộ khác. Hãy đưa ra các mã trong cùng một bộ.
 - Thiết bị này không có camera. Hãy mở ảnh mã hoặc một tệp.
@@ -1149,5 +1193,5 @@ Tìm những từ bạn thấy. Bên cạnh là việc cần làm.
 
 [Giúp người khác truy cập Internet](help-others-connect.vi.md)
 
-- Đây không phải yêu cầu hoặc tệp đã bị hỏng. Hãy sao chép lại toàn bộ liên kết.
+- Đây không phải yêu cầu hợp lệ hoặc liên kết đã bị hỏng. Hãy sao chép lại toàn bộ liên kết.
 <!-- /help-tree -->

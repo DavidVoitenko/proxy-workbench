@@ -2,12 +2,12 @@
 <resources>
     <string name="phone_options">Handy-Einstellungen</string>
     <string name="phone_simple">Einfache Ansicht</string>
-    <string name="phone_simple_hint">Eine große Taste. Tippen Sie auf „Alle Funktionen“, um zurückzukehren.</string>
+    <string name="phone_simple_hint">Eine große Schaltfläche. Tippen Sie auf „Alle Funktionen“, um zurückzukehren.</string>
     <string name="phone_full">Alle Funktionen</string>
     <string name="phone_network">Server für jedes Netz merken</string>
     <string name="phone_network_hint">Zuerst den zuletzt funktionierenden Server testen. Dieses Handy merkt sich bis zu 24 Netze für 30 Tage. Ausschalten, um die Server zu vergessen.</string>
     <string name="phone_road">Unterwegs</string>
-    <string name="phone_road_hint">Diese Apps können am VPN vorbei gehen und Ihre Adresse sehen, auch wenn sie später installiert werden. Ihre anderen Einstellungen bleiben unverändert.\n%1$s</string>
+    <string name="phone_road_hint">Diese Apps können am VPN vorbeigehen und Ihre Adresse sehen, auch wenn sie später installiert werden. Ihre anderen Einstellungen bleiben unverändert.\n%1$s</string>
     <string name="phone_road_direct">Karten und Musik am VPN vorbei</string>
     <string name="phone_road_guard">Nur mit VPN für alle Websites. Pausiert, wenn Sie das VPN auf ausgewählte Apps beschränken, Ihre Adresse immer verbergen, zwei Server oder Tor nutzen oder Android andere Verbindungen blockiert.</string>
     <string name="phone_road_none">Diese Einstellung fügt derzeit keine Apps hinzu.</string>
@@ -15,7 +15,7 @@
     <string name="phone_outside">Jetzt am VPN vorbei\n%1$s</string>
     <string name="phone_data">Mobile Daten</string>
     <string name="phone_save">Mobile Daten sparen</string>
-    <string name="phone_save_hint">Werbung und Tracker im VPN blockieren. Automatische Updates für Serverlisten und App warten auf Wi-Fi. Sie können beides unten starten.</string>
+    <string name="phone_save_hint">Werbung und Tracker im VPN blockieren. Automatische Updates für Serverlisten und App warten auf WLAN. Sie können beides unten starten.</string>
     <string name="phone_ads">Solange das Datensparen aktiv ist, bleibt der Filter an. Dieser Schalter legt fest, was danach gilt.</string>
     <string name="phone_lists">Serverlisten jetzt aktualisieren</string>
     <string name="phone_lists_done">Serverlisten geprüft.</string>

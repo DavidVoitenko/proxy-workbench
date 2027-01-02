@@ -55,7 +55,7 @@ Toque no botão para parar e depois toque nele de novo.<br>[Abra sites bloqueado
 **Qual rede?**
 
 - **Em casa ou na internet móvel**<br>Ative o roteador Wi-Fi do celular, escolha-o na lista de redes Wi-Fi do computador e tente de novo.<br>[Abra sites bloqueados com um botão](connect.pt.md)
-- **Em hotel, café ou aeroporto**<br>Esta rede exige que você faça login ou pague antes. Abra qualquer site no navegador e faça isso: a busca continua sozinha.<br>[Wi-Fi de hotel, café ou aeroporto](hotel-wifi.pt.md)
+- **Em hotel, café ou aeroporto**<br>Esta rede exige login ou pagamento antes. Clique em “Abrir página de login”: depois disso, a busca continua sozinha.<br>[Wi-Fi de hotel, café ou aeroporto](hotel-wifi.pt.md)
 - **No trabalho ou na escola**<br>Em um computador do trabalho ou da escola, pergunte ao administrador. No seu próprio dispositivo, mude para a internet móvel.<br>[Um site está bloqueado na rede da escola ou universidade](school-or-university-block.pt.md)
 - **Aqui só abrem alguns sites**<br>Nesta rede, agora só abrem sites permitidos. Tente outra rede, como o Wi-Fi de casa, ou uma chave feita para essas restrições.<br>[Só abrem sites permitidos](allowed-sites-only.pt.md)
 
@@ -69,7 +69,7 @@ Toque no botão para parar e depois toque nele de novo.<br>[Abra sites bloqueado
 **Qual rede?**
 
 - **Em casa ou na internet móvel**<br>Não há internet. Verifique o Wi-Fi ou o cabo e tente de novo.<br>[Conectado, mas nada abre](connected-but-nothing-opens.pt.md)
-- **Em hotel, café ou aeroporto**<br>Esta rede exige login ou pagamento antes, e o acesso à internet está bloqueado para ocultar seu endereço. Toque em “Desconectar”, faça login e conecte-se de novo.<br>[Wi-Fi de hotel, café ou aeroporto](hotel-wifi.pt.md)
+- **Em hotel, café ou aeroporto**<br>Esta rede exige login ou pagamento antes, e a internet está bloqueada para ocultar seu endereço. Clique em “Abrir página de login”: só essa página abre, e depois o app continua sozinho.<br>[Wi-Fi de hotel, café ou aeroporto](hotel-wifi.pt.md)
 - **No trabalho ou na escola**<br>Em um computador do trabalho ou da escola, pergunte ao administrador. No seu próprio dispositivo, mude para a internet móvel.<br>[Um site está bloqueado na rede da escola ou universidade](school-or-university-block.pt.md)
 
 </details>
@@ -106,7 +106,7 @@ A conexão já está ativa. Recarregue a página do site.<br>[Um site ou mensage
 <details markdown="1">
 <summary>Conectado, mas nada abre</summary>
 
-O servidor não funciona agora. Verifique mais tarde ou use outro.<br>[Conectado, mas nada abre](connected-but-nothing-opens.pt.md)
+Escolha outro servidor. Se ainda assim nada abrir, clique em “Desconectar” e verifique a própria internet, a data e a hora e se há outra VPN ligada.<br>[Conectado, mas nada abre](connected-but-nothing-opens.pt.md)
 
 </details>
 
@@ -148,7 +148,7 @@ Veja [como abri-lo com segurança](../program/download-warnings.md#if-your-syste
 
 **O que você vê?**
 
-[Está tudo certo](#health)
+[Está tudo certo?](#health)
 
 <a id="android-blocked"></a>
 

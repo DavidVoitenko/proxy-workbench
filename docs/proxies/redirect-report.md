@@ -43,7 +43,7 @@ Exit codes: `0` — report written, nothing to look at; `1` — report written, 
 | --- | --- | --- |
 | `final` | Ended on a non-redirect response; `final_status` holds it. | no |
 | `left_domain` | Redirected to a host outside the allowed domains. | no |
-| `loop` | Redirected to a URL already visited in this chain. | yes |
+| `loop` | Redirected to a URL already visited in this chain with the same method. A form that returns to its own page with `GET` is no loop. | yes |
 | `step_limit` | More redirects than `--max-steps`. | yes |
 | `missing_location` | A redirect without `Location` or `redirectURL`. | yes |
 | `invalid_location` | The target is not an `http`/`https` URL. | yes |

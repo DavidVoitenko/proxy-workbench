@@ -11,6 +11,8 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
+from types import SimpleNamespace
 import unittest
 from unittest.mock import AsyncMock, patch
 
@@ -255,6 +257,7 @@ while [ $# -gt 0 ]; do
   if [ "$1" = "-d" ]; then domain="$2"; shift 2; else shift; fi
 done
 [ -f "$C/fail_certbot" ] && exit 1
+[ ! -f "$C/ufw" ] || grep -q '^allow 80/tcp' "$C/ufw" || exit 1
 mkdir -p "$R/etc/letsencrypt/live/$domain"
 echo "LE-FULLCHAIN" > "$R/etc/letsencrypt/live/$domain/fullchain.pem"
 echo "LE-PRIVKEY" > "$R/etc/letsencrypt/live/$domain/privkey.pem"
@@ -300,9 +303,22 @@ case "$*" in
     printf '{"nftables": []}' > "$C/nft"
   fi;;
 esac''',
+    'iptables': r'''
+case "$*" in
+"-w -t filter -S") cat "$C/chains" 2>/dev/null || true;;
+*) exit 1;;
+esac''',
+    'iptables-restore': r'''
+body=$(cat)
+if echo "$body" | grep -q '^-N '; then echo "$body" | grep -E '^-(N|A|I) ' | sed 's/^-I /-A /' > "$C/chains"
+else rm -f "$C/chains"; fi''',
     'systemctl': r'''
 idle() { rm -rf "$R/proc/4242"; cp "$C/tcp" "$C/udp" "$R/proc/net/"
   printf 'MainPID=0\nActiveState=%s\n' "$1" > "$C/show"; }
+case "$*" in
+"enable proxy-workbench-ikev2") touch "$C/boot"; exit 0;;
+"disable --now proxy-workbench-ikev2"|"disable proxy-workbench-ikev2") rm -f "$C/boot"; exit 0;;
+esac
 case "$1" in
 list-unit-files)
   if [ -f "$C/units" ]; then cat "$C/units"; else echo "strongswan-swanctl.service disabled"; fi;;
@@ -625,6 +641,92 @@ class InstallerTests(unittest.TestCase):
                 self.preview(plan)
             link.unlink()
 
+    def test_rules_come_back_after_a_restart_of_the_server(self):
+        self.install()
+        unit = (self.root / ikev2.UNIT.lstrip('/')).read_text()
+        program = f'{ikev2.PROGRAMS}/firewall.py'
+        self.assertIn(f'ExecStart=/usr/bin/python3 -I {program} up\n', unit)
+        self.assertTrue((self.control / 'boot').exists())
+        # A restart empties the tables of the kernel. The service runs the same program that stands on the server.
+        (self.control / 'nft').write_text('{"nftables": []}')
+        self.assertFalse(asyncio.run(ikev2_install.status(self.access, self.plan))['firewall'])
+        subprocess.run([sys.executable, '-I', str(self.root / program.lstrip('/')), 'up'], check=True, timeout=30)
+        self.assertTrue(asyncio.run(ikev2_install.status(self.access, self.plan))['firewall'])
+
+        asyncio.run(ikev2_install.uninstall(self.access))
+        self.assertFalse((self.control / 'boot').exists())
+        self.assertFalse((self.root / ikev2.UNIT.lstrip('/')).exists())
+
+    def test_an_earlier_server_gets_the_service_with_the_next_installation(self):
+        self.install()
+        (self.root / ikev2.UNIT.lstrip('/')).unlink()
+        (self.control / 'boot').unlink()
+        review = self.preview()
+        self.assertEqual([(row['action'], row.get('path') or row.get('name')) for row in review.changes][:2],
+                         [('create', ikev2.UNIT), ('enable_service', ikev2.SERVICE)])
+        (self.control / 'fail_start').write_text('1')
+        (self.control / 'pkgs').write_text('')
+        with self.assertRaises(UnblockError) as caught:
+            self.install()
+        self.assertEqual(caught.exception.code, 'start_failed')
+        self.assertFalse((self.control / 'boot').exists() or (self.root / ikev2.UNIT.lstrip('/')).exists())
+
+    def test_a_rule_stands_in_the_chain_where_ufw_and_docker_refuse_to_forward(self):
+        self.install()
+        chains = (self.control / 'chains').read_text()
+        self.assertRegex(chains, r'-A FORWARD -s 10\.66\.0\.0/24 -j pwb-ikev2-[0-9a-f]{12}-fwd')
+        self.assertRegex(chains, r'-A pwb-ikev2-[0-9a-f]{12}-fwd -s 10\.66\.0\.0/24 -d 192\.168\.0\.0/16 -j DROP\n')
+        self.assertRegex(chains, r'-fwd -s 10\.66\.0\.0/24 -p udp -m udp --dport 53 -j ACCEPT\n')
+        self.assertNotIn('RETURN', chains)
+        self.assertEqual(self.preview().changes, ())
+        asyncio.run(ikev2_install.uninstall(self.access))
+        self.assertFalse((self.control / 'chains').exists())
+
+    def test_nft_filter_that_refuses_to_forward_gets_an_exception(self):
+        program = (ikev2_install._constants(('ROOT', 'PATH', 'MARK', 'TABLE', 'NAT_TABLE', 'FIREWALL'))
+                   + ikev2.FIREWALL_PROGRAM)
+        scope = {}
+        exec(compile(program, 'firewall', 'exec'), scope)
+        wanted = ikev2.render_firewall(self.plan)
+        chain = dict(family='inet', table='filter', name='forward', handle=2, type='filter', hook='forward', prio=0)
+        for policy, count in (('drop', 2), ('accept', 0)):
+            listing = json.dumps(dict(nftables=[dict(chain=dict(chain, policy=policy))]))
+            (self.control / 'nft').write_text(listing)
+            (_, text), = scope['nft_commands'](wanted['nft'], wanted['table'])
+            self.assertEqual(text.count('insert rule inet filter forward ip '), count)
+
+    def test_port_80_is_open_before_the_certificate_is_asked_for(self):
+        (self.control / 'ufw').write_text('allow 22/tcp\n')
+        plan = make_plan(domain=DOMAIN, cert_mode='letsencrypt', devices=('iPhone',))
+        (self.control / 'fail_certbot').write_text('1')
+        with self.assertRaisesRegex(UnblockError, 'letsencrypt_failed'):
+            self.install(plan)
+        self.assertEqual((self.control / 'ufw').read_text(), 'allow 22/tcp\n')
+        (self.control / 'fail_certbot').unlink()
+        self.assertEqual(self.install(plan)['state'], 'installed')
+
+    def test_change_of_the_certificate_keeps_or_clears_the_previous_one(self):
+        self.install()
+        before = self.tree()
+        other = make_plan(domain=DOMAIN, cert_mode='letsencrypt', devices=('iPhone',))
+        (self.control / 'fail_start').write_text('1')
+        with self.assertRaises(UnblockError) as caught:
+            self.install(other)
+        self.assertEqual(caught.exception.code, 'start_failed')
+        for path in (ikev2.CA_CERT, ikev2.SERVER_CERT, ikev2.SERVER_KEY, ikev2.CONFIG):
+            self.assertEqual(self.tree()[path.lstrip('/')], before[path.lstrip('/')], path)
+        (self.control / 'fail_start').unlink()
+        self.install(other)
+        self.assertIn(ikev2.LE_HOOK.lstrip('/'), self.tree())
+        self.install()
+        self.assertNotIn(ikev2.LE_HOOK.lstrip('/'), self.tree())
+
+    def test_packages_wait_for_the_updates_of_a_new_server(self):
+        self.install()
+        line, = [line for line in self.log() if line.startswith('apt-get install')]
+        self.assertIn(' -oDPkg::Lock::Timeout=180 ', line)
+        self.assertGreater(ikev2_install._REMOTE['APT_SECONDS'], 300)
+
     def test_add_and_revoke_terminates_only_revoked_session(self):
         self.install()
         dev1, dev2 = self.plan.devices
@@ -640,7 +742,7 @@ class InstallerTests(unittest.TestCase):
         done = asyncio.run(ikev2_install.sync(self.access, updated, terminate=(removed.username,)))
         self.assertEqual(done['terminated'], ['11'])
         term_log = (self.control / 'terminated').read_text()
-        self.assertIn('--terminate --ike-id 11', term_log)
+        self.assertIn('--terminate --force --ike-id 11', term_log)
         self.assertNotIn('--ike-id 22', term_log)
         backups = list((self.root / 'etc/proxy-workbench-ikev2/backup').glob('*Z/*'))
         self.assertTrue(backups)
@@ -764,6 +866,21 @@ class CliIntegrationTests(terminal.Case):
 
             st = self.json('ikev2', 'status')
             self.assertTrue(st['listening'])
+            self.assertIn('The IKEv2 server works.', self.run_cli('ikev2', 'status')[0])
+            ikev2_install.status.return_value = dict(installed=True, active=True, listening=True, firewall=False)
+            self.assertIn('firewall rules are missing', self.run_cli('ikev2', 'status')[0])
+
+            # Two years later: the next installation makes a new certificate for the same profiles.
+            place, later = self.data / 'unblock/ikev2.json', time.time() + 760 * 86400
+            old = ikev2.load_plan(place)
+            ikev2_install.status.return_value = dict(installed=True, active=True, listening=True, firewall=True)
+            with patch.object(ikev2, 'time', SimpleNamespace(time=lambda: later)):
+                self.assertIn('certificate ends: 5', self.run_cli('ikev2', 'status')[0])
+                self.json('ikev2', 'install', *base_args, '--yes')
+                self.assertIn('The IKEv2 server works.\n', self.run_cli('ikev2', 'status')[0])
+            new = ikev2.load_plan(place)
+            self.assertEqual((new.ca_certificate, new.devices), (old.ca_certificate, old.devices))
+            self.assertEqual(ikev2.days_left(new, now=later), 818)
 
             added = self.json('ikev2', 'add', 'iPad', '--platform', 'ipad', '--output', str(ipad_out))
             self.assertEqual(added['device']['name'], 'iPad')

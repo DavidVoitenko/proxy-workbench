@@ -8,14 +8,14 @@
     <string name="discreet_app_notes">نوٹس</string>
     <string name="discreet_app_weather">موسم</string>
     <string name="discreet_app_clock">گھڑی</string>
-    <string name="discreet_limits_short">اینڈرائیڈ اپنی ترتیبات میں اصل نام پھر بھی دکھاتا ہے، اور کنکشن کے دوران وی پی این کا نشان بھی۔</string>
+    <string name="discreet_limits_short">Android اپنی ترتیبات میں اصل نام پھر بھی دکھاتا ہے، اور کنکشن کے دوران VPN کا نشان بھی۔</string>
     <string name="discreet_limits_note">Android میں کچھ چیزیں نہیں بدل سکتیں: Android کی ترتیبات میں اصل نام، کنیکٹ ہونے پر اسٹیٹس بار میں VPN کا آئیکن، اور نظام کی لازمی اطلاع۔</string>
-    <string name="discreet_tile_widget_note">دوسرے آئیکن کے ساتھ اطلاع عام سی دکھتی ہے اور لاک اسکرین پر چھپا رہتا ہے۔ فوری ترتیبات اور ہوم اسکرین کے بٹن بھی عام رہتے ہیں؛ چاہیں تو انہیں اسکرین سے ہٹا دیں۔</string>
+    <string name="discreet_tile_widget_note">دوسرے آئیکن کے ساتھ اطلاع عام سی دکھتی ہے اور لاک اسکرین پر چھپی رہتی ہے۔ فوری ترتیبات اور ہوم اسکرین کے بٹن بھی عام رہتے ہیں؛ چاہیں تو انہیں اسکرین سے ہٹا دیں۔</string>
     <string name="discreet_switch_failed">ابھی ہوم اسکرین کا آئیکن نہیں بدل سکا۔</string>
     <string name="discreet_lock_section">ایپ کا لاک</string>
     <string name="discreet_lock_title">کھولنے کے لیے فون کا لاک مانگیں</string>
     <string name="discreet_lock_hint">فنگرپرنٹ، چہرہ، PIN یا پیٹرن</string>
-    <string name="discreet_lock_short">مقفل</string>
+    <string name="discreet_lock_short">لاک ہے</string>
     <string name="discreet_no_screen_lock">پہلے Android کی ترتیبات میں PIN، پیٹرن یا پاس ورڈ سیٹ کریں۔</string>
     <string name="discreet_lock_enable_ask">ایپ کا لاک لگانے کی تصدیق کریں</string>
     <string name="discreet_lock_disable_ask">ایپ کا لاک ہٹانے کی تصدیق کریں</string>
@@ -24,7 +24,7 @@
     <string name="discreet_delay_1m">1 منٹ بعد</string>
     <string name="discreet_delay_5m">5 منٹ بعد</string>
     <string name="discreet_lock_note">لاک ہونے پر کنکشن، فوری ترتیبات کا بٹن اور اطلاع کے بٹن کام کرتے رہتے ہیں۔ صفحات حالیہ ایپس کی فہرست میں نہیں دکھتے۔</string>
-    <string name="discreet_locked_title">مقفل</string>
+    <string name="discreet_locked_title">لاک ہے</string>
     <string name="discreet_locked_hint">جاری رکھنے کے لیے فون کے لاک کی تصدیق کریں۔</string>
     <string name="discreet_unlock">کھولیں</string>
     <string name="discreet_erase_section">ڈیٹا مٹائیں</string>

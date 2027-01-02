@@ -11,7 +11,7 @@ One tap turns the VPN on and off without opening the app.
 1. Open **More → Turn on automatically**.
 2. Tap **Add a quick settings button** and agree. Before Android 13 the app shows two steps for your finger instead.
 
-The button is lit only after a page has really opened through the connection. Its second line says what is going on: the country that sites see, **Finding a server…**, **No server**, **No network**, **Couldn’t connect** or **Off**.
+The button is lit only after a page has really opened through the connection. On Android 9 and newer, its second line says what is going on: the country that sites see (or **Connected** while the country is not known yet or in pool mode), **Finding a server…**, **No server**, **No network**, **Couldn’t connect** or **Off**.
 
 - The button starts your last choice. If its server is silent, the app looks for another one, as after a press in the app.
 - If the app still has to ask you something, or another VPN is on, the tap opens the app.
@@ -108,7 +108,7 @@ For one site and one search only, check it under **A site does not open?** while
 
 ## Block ads and trackers
 
-Turn on **More → For experienced people → Block ads and trackers**. It works in every browser and app that uses the VPN, and only while the VPN is on. It is off at first.
+Turn on **More → For experienced people → Block ads and trackers**. It works in every browser and app that uses the VPN, and only while the VPN is on. It is off at first (while **Save mobile data** is on, the filter stays on regardless of this switch).
 
 - About 92,000 names of ad and tracking servers are refused. The list is [the one of Steven Black](https://github.com/StevenBlack/hosts) under the MIT licence. It comes with the app, so the phone downloads nothing and tells nobody which sites you open.
 - Ads that come from the same address as the video or the page itself stay.

@@ -28,7 +28,7 @@ Open **Settings → Device Options → System Updates** to see your Fire OS vers
 3. Allow Silk Browser (or the Files app you will open the `.apk` with) to install apps.
 4. Open the downloaded `.apk` and tap **Install**.
 5. Return to the same setting from step 2 and turn the permission back off.
-6. Open Workbench VPN, tap **Get started**, then **Connect**, and confirm the VPN prompt.
+6. Open Workbench VPN, tap **Get started**, then **Connect**. On the **Free servers** screen tap **Got it, connect** (or **Without strangers’ servers**), then confirm the VPN prompt.
 
 Free servers belong to strangers, who can see which sites you visit. Avoid banking and passwords on them ([How safe is it?](is-it-safe.md)).
 

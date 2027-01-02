@@ -5,7 +5,7 @@
     <string name="seal_kind">Abgeschirmt</string>
     <string name="seal_finding">Abgeschirmte Verbindung wird gesucht</string>
     <string name="seal_route">%1$s → Cloudflare (%2$s)</string>
-    <string name="seal_route_unknown">Die abgeschirmte Verbindung funktioniert. Das Austrittsland steht noch nicht fest.</string>
+    <string name="seal_route_unknown">Die abgeschirmte Verbindung funktioniert. Das Ausgangsland steht noch nicht fest.</string>
     <string name="seal_other">Anderen ersten Server nehmen</string>
     <string name="seal_who_title">Wer sieht was</string>
     <string name="seal_who_one">Der Server sieht Ihre Adresse und die Websites, die Sie öffnen. Websites sehen den Server.</string>
@@ -21,7 +21,7 @@
     <string name="seal_reregister_fail">Die Registrierung über einen Server ist gerade nicht möglich. Versuchen Sie es später erneut.</string>
     <string name="seal_all_sites">Beim abgeschirmten Schutz laufen alle Websites über das VPN. Wenn nur gesperrte Websites darüber laufen sollen, wählen Sie zuerst Standard.</string>
     <string name="seal_only_sealed">Der abgeschirmte Schutz nutzt nur einen Server mit Cloudflare dahinter. Wählen Sie zuerst Standard.</string>
-    <string name="seal_games">Bei aktiviertem abgeschirmtem Schutz nicht verfügbar.</string>
+    <string name="seal_games">Nicht verfügbar, solange der abgeschirmte Schutz eingeschaltet ist.</string>
     <string name="seal_no_pair">Es wurde gerade keine abgeschirmte Verbindung gefunden. Über einen Server verbinden?</string>
     <string name="seal_no_pair_closed">Es wurde gerade keine abgeschirmte Verbindung gefunden. Sie haben festgelegt, dass Ihre Adresse immer verborgen bleibt. Daher wird keine schwächere Verbindung verwendet.</string>
     <string name="seal_id_checked">Der Weg zum Server ist verschlüsselt und seine Identität wird geprüft</string>

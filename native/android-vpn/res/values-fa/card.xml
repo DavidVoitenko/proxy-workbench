@@ -14,7 +14,7 @@
     <string name="card_words">متن پیام</string>
     <string name="card_note">تصویر روی گوشی شما ساخته شده و به جایی فرستاده نشده است. آدرس، ارائه‌دهندهٔ اینترنت یا شهر شما در آن دیده نمی‌شود.</string>
     <string name="card_failed">ساخت تصویر ممکن نشد. کمی از حافظهٔ گوشی را خالی کنید و دوباره تلاش کنید.</string>
-    <string name="card_clean">آدرس پاک است</string>
+    <string name="card_clean">آدرس پاک</string>
     <string name="card_hidden">بدون نشت</string>
     <string name="card_free">رایگان</string>
     <string name="card_countries">کشورها: %1$s</string>
@@ -23,7 +23,7 @@
     <string name="card_minutes">در %1$s دقیقه</string>
     <string name="card_found">پروکسی‌های فعال پیدا شد: %1$s</string>
     <string name="card_what">VPN و پروکسی رایگان</string>
-    <string name="card_open">کد منبع باز در GitHub</string>
+    <string name="card_open">کد متن‌باز در GitHub</string>
     <string name="card_mine">VPN من در حال حاضر: %1$s</string>
-    <string name="card_about">Proxy Workbench: VPN و پروکسی رایگان با کد منبع باز</string>
+    <string name="card_about">Proxy Workbench: VPN و پروکسی رایگان و متن‌باز</string>
 </resources>

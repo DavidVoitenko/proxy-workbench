@@ -141,11 +141,11 @@
     }
   }
   /** Words of a part without a result. False when there is one. */
-  function empty(name, part) {
+  function empty(name, part, behind) {
     if (part.state === 'done') return false;
     const running = part.state === 'running';
     card(name, part.state, part.state === 'failed' ? 'warn' : '', label({running: 'running', failed: 'failed', stopped: 'none'}[part.state] || 'waiting'),
-      part.state === 'failed' ? label('failedHint') : '');
+      part.state === 'failed' ? label(behind ? 'failedServer' : 'failedHint') : '', behind && part.state === 'failed' ? 'next' : '');
     return true;
   }
   const country = code => /^[A-Z]{2}$/.test(code || '') ? getCountryName(code) : '';
@@ -161,7 +161,7 @@
     const mbps = (value, least) => value == null ? wanting : (least ? '> ' : '') + number(value) + ' ' + t('col.mbps');
     facts(el('speed-facts'), [[uiLabel('unblock.flow.down'), mbps(part.down, part.down_least)], [uiLabel('unblock.flow.up'), mbps(part.up, part.up_least)],
       [label('delay'), part.delay_ms == null ? wanting : ms(part.delay_ms)]]);
-    if (empty('speed', part)) return;
+    if (empty('speed', part, behind)) return;
     const tone = {'4k': 'good', hd: 'good', web: 'warn', slow: 'bad'}[part.good];
     card('speed', 'done', tone, label('speed.' + part.good), label('speed.' + part.good + 'Hint'), behind && tone !== 'good' ? 'next' : '');
   }
@@ -175,7 +175,7 @@
       [label('kind'), label('kind.' + (part.kind || 'none'))],
       [label('knownAs'), list(part.signs).length ? list(part.signs).map(sign => label('sign.' + sign)).join(', ') : label(part.known ? 'sign.neither' : 'none'), list(part.signs).length ? 'warn' : ''],
       [label('lists'), list(part.lists).length ? list(part.lists).join(', ') : part.asked ? label('listsNone', {count: part.asked}) : label('none'), list(part.lists).length ? 'bad' : '']] : []);
-    if (empty('address', part)) return;
+    if (empty('address', part, behind)) return;
     const noted = seenAs(part);
     if (part.verdict === 'listed') card('address', 'done', 'bad', label('address.listed'), label(behind ? 'address.listedHint' : 'address.listedOwn'), behind ? 'next' : '');
     else if (part.verdict === 'clean') card('address', 'done', noted ? 'warn' : 'good', noted || label('address.clean'), label(noted ? 'address.noted' : part.known ? 'address.cleanPlain' : 'address.cleanOnly'));
@@ -187,7 +187,7 @@
     const rows = part.rows || {}, names = list(part.resolvers).join(', ');
     const row = name => [label('leak.' + name), rows[name] === 'open' && name === 'dns' && names ? label('leak.dns.open', {names}) : label(`leak.${name}.${rows[name]}`, {names}), tones[rows[name]]];
     facts(el('leaks-facts'), part.state === 'done' ? ['address', 'dns', 'ipv6', 'webrtc'].map(row) : []);
-    if (empty('leaks', part)) return;
+    if (empty('leaks', part, behind)) return;
     const whole = page.state().canDevice && !part.device;       // One switch covers all programs, and the browser with them.
     if (part.verdict === 'open') card('leaks', 'done', '', label('leaks.open'), line.way === 'none' ? label('leaks.openHint') : '', line.way === 'none' ? 'connect' : '');
     else if (part.verdict === 'past') card('leaks', 'done', 'bad', label('leaks.past'), label('leaks.pastHint'), whole ? 'whole' : '');
@@ -276,10 +276,13 @@
     seenFor = place();
     draw();
     try {
+      // The browser itself asks a server for its address, past the connection. So the question comes before everything else.
+      const agree = exposes();
+      if (agree && !window.confirm(uiLabel('unblock.err.showsAddress'))) throw Object.assign(Error('no'), {code: 'cancelled'});
       const browser = await browserAddresses();
-      const wish = browser ? {browser} : {};
+      const wish = {...(browser && {browser}), ...(agree && {agree})};
       if (!halted) job = (await ask('check.line', wish).catch(error => {
-        // The person has asked for a hidden address, and this look would show it. Nothing has gone out yet.
+        // The service knows of a wish that this page has not read yet.
         if (error.code !== 'shows_address') throw error;
         if (!window.confirm(uiLabel('unblock.err.showsAddress'))) throw Object.assign(Error('no'), {code: 'cancelled'});
         return ask('check.line', {...wish, agree: true});

@@ -5,8 +5,8 @@ from pathlib import Path
 import sys
 
 from proxy_workbench.base.i18n import tr
-from ..servers.ikev2 import CERT_MODES, PLATFORMS
-from .shared import Client, agree, hold
+from ..servers.ikev2 import CERT_MODES, PLATFORMS, RENEW_DAYS
+from .shared import Client, agree, certificate, hold
 
 
 def add_parsers(command, group):
@@ -84,6 +84,13 @@ def _export_profile(client, args, device_name):
     return reply
 
 
+def _unused(args):
+    """The two options describe a profile. Without a file there is none yet, and nothing remembers them."""
+    return [tr('--no-always и --except-wifi ни на что не повлияли: они относятся к профилю. Укажите их в команде ikev2 profile.',
+               '--no-always and --except-wifi have changed nothing: they belong to a profile. Give them to the command ikev2 profile.')
+            ] if (args.no_always or args.except_wifi) and not args.output else []
+
+
 def _serve_page(args):
     from ..sharing.share import qr_matrix
     from .cli import _picture
@@ -99,7 +106,8 @@ def _serve_page(args):
         )
         lines = [*(_picture(qr_matrix(reply['url'])) if sys.stdout.isatty() else ()), reply['url'],
                  tr('Откройте код камерой iPhone или iPad в этой же сети Wi-Fi. Профиль ставится через Safari.',
-                    'Open the code with the camera of your iPhone or iPad on the same Wi-Fi. Safari installs the profile.')]
+                    'Open the code with the camera of your iPhone or iPad on the same Wi-Fi. Safari installs the profile.'),
+                 *certificate(reply)]
         client.show({k: v for k, v in reply.items() if k not in ('ok', 'qr_svg')}, *lines,
                     tr('Остановить: Ctrl+C.', 'Stop: Ctrl+C.'))
         hold(client, lambda state: state['tools'].get('page', {}).get('running'),
@@ -115,6 +123,15 @@ def handle(args):
             result = client.job('ikev2.status')
             ok = bool(result.get('active') and result.get('listening'))
             msg = tr('Сервер IKEv2 работает.', 'The IKEv2 server works.') if ok else tr('Сервер IKEv2 не запущен.', 'The IKEv2 server is not running.')
+            days = result.get('certificate_days')
+            if ok and days is not None and days <= RENEW_DAYS:
+                msg = tr(f'Сервер IKEv2 работает. Осталось дней до конца его сертификата: {max(0, days)}. Ещё раз выполните ikev2 install: '
+                         'устройства и профили останутся прежними.',
+                         f'The IKEv2 server works. Days until its certificate ends: {max(0, days)}. Run ikev2 install once more: '
+                         'your devices and profiles stay as they are.')
+            if ok and result.get('firewall') is False:
+                msg = tr('Сервер IKEv2 запущен, но на нём не хватает правил файрвола, и сайты могут не открываться. Ещё раз выполните ikev2 install.',
+                         'The IKEv2 server runs, but some of its firewall rules are missing, and sites may not open. Run ikev2 install once more.')
             return client.show(result, msg)
 
         if args.what == 'devices':
@@ -126,7 +143,7 @@ def handle(args):
 
         if args.what == 'add':
             result = client.job('ikev2.add_device', name=args.name, platform=args.platform)
-            lines = [tr(f'Устройство добавлено: {args.name}.', f'Device added: {args.name}.')]
+            lines = [tr(f'Устройство добавлено: {args.name}.', f'Device added: {args.name}.'), *_unused(args)]
             if args.output:
                 exported = _export_profile(client, args, args.name)
                 result['profile'] = exported
@@ -168,7 +185,7 @@ def handle(args):
             print('\n'.join(lines), flush=True)
         agree(args, tr('Выполнить эти изменения?', 'Make these changes?'))
         result = client.job('ikev2.install', confirm=shown['confirm'])
-        out_lines = [tr('Готово. Сервер IKEv2 настроен.', 'Done. The IKEv2 server is ready.')]
+        out_lines = [tr('Готово. Сервер IKEv2 настроен.', 'Done. The IKEv2 server is ready.'), *_unused(args)]
         if args.output:
             exported = _export_profile(client, args, args.device)
             result['profile'] = exported

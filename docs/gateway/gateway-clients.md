@@ -24,10 +24,13 @@ The folder `examples/gateway-clients/` contains four short examples that send on
 
 ## Settings
 
-Every example reads two optional environment variables and leaves TLS verification enabled:
+Every example reads these environment variables if you have set them, and leaves TLS verification enabled:
 
-- `PROXY_WORKBENCH_GATEWAY` defaults to `http://127.0.0.1:8899`.
-- `PROXY_WORKBENCH_GATEWAY_TOKEN` is used only when your gateway requires a password.
+- `PROXY_WORKBENCH_GATEWAY` is the address of the gateway without a login, `http://127.0.0.1:8899` by default.
+- `PROXY_WORKBENCH_GATEWAY_TOKEN` is the password if the gateway has one. The examples give the user name `workbench` themselves.
+- `PROXY_WORKBENCH_TEST_URL` is the page to open instead of `https://example.com/`.
+
+By default Java does not send a proxy password when a page is opened over HTTPS. `GatewayClient.java` lifts this only for itself and gives the password only to your gateway. The password goes to the gateway without encryption, so connect like this to a gateway on your own computer or in your home network.
 
 Never hardcode tokens in source files. To configure automatic exit switching behind the gateway, see [Change the address of the gateway](gateway-rotation.md).
 

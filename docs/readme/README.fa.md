@@ -34,9 +34,7 @@
 
 </td></tr></table>
 
-<b>تازه‌های نسخهٔ 4.7</b><br>[اتصال از راه خانهٔ خودتان در سفر](https://proxyworkbench.com/start/home-exit.fa.html) ·‏ [بستهٔ پیش از سفر](https://proxyworkbench.com/start/before-a-trip.fa.html) ·‏ [اشتراک سرور با خانواده](https://proxyworkbench.com/start/family.fa.html)
-
-‏<b>[iPhone / iPad ·‏ sing-box](https://proxyworkbench.com/iphone.fa.html)</b> برنامهٔ رایگان sing-box را از App Store نصب کنید. صفحهٔ ما را در Safari باز کنید، نمایهٔ ما را اضافه کنید و VPN را در sing-box روشن کنید.<br>‏<b>[VPN داخلی](https://proxyworkbench.com/start/iphone-built-in-vpn.fa.html)</b> نمایهٔ بدون امضای VPN Gate را در Safari دانلود کنید. در تنظیمات آن را بررسی و نصب کنید. سرور را خودتان انتخاب و عوض کنید.<br>[راه‌اندازی با ربات تلگرام](https://t.me/ProxyWorkbenchBot)<br>در App Store برنامه‌ای از خودمان نداریم. مسئولیت سرورهای دیگران با ما نیست.
+<b>تازه‌های نسخهٔ 4.8</b><br>[What opens now](../vpn/site-fit.md)<sup>EN</sup> ·‏ [Pause, and an icon next to the clock](https://proxyworkbench.com/start/connect.fa.html) ·‏ [The whole computer, asked once](https://proxyworkbench.com/start/whole-computer.fa.html) ·‏ [For video, calls or games](../vpn/test-call.md)<sup>EN</sup> ·‏ [A closed site on your phone](https://proxyworkbench.com/start/phone-android.fa.html) ·‏ [A TV or console through this computer](https://proxyworkbench.com/start/home-gateway.fa.html) ·‏ [A game with a friend by one invitation](https://proxyworkbench.com/start/minecraft-with-friend.fa.html) ·‏ [The VPN file you already have](https://proxyworkbench.com/start/i-have-a-key.fa.html) ·‏ [A new version from a USB stick](https://proxyworkbench.com/start/without-internet.fa.html) ·‏ ‏[All changes](../../CHANGELOG.md)
 
 <a id="free-vpn"></a>
 
@@ -100,7 +98,7 @@
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>چطور می‌توانید ما را بررسی کنید</b></summary>
 
 - ‏GitHub فایل‌ها را از روی این کد می‌سازد و گواهی آن را امضا می‌کند: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
-- بیش از 21 000 آزمون خودکار روی Windows، macOS و Linux اجرا می‌شود. [دیدن اجراها](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- بیش از 23 000 آزمون خودکار روی Windows، macOS و Linux اجرا می‌شود. [دیدن اجراها](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - مشکل امنیتی پیدا کردید؟ آن را [محرمانه](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new) به ما بگویید، نه در یک گزارش عمومی.
 
 درون برنامه [Mihomo v1.19.36](https://github.com/MetaCubeX/mihomo) قرار دارد؛ برنامهٔ متن‌بازی که VPN را برقرار می‌کند. در نصب با pip یا Docker، هنگام نخستین اتصال، حدود ۲۵ مگابایت دانلود می‌شود.
@@ -144,6 +142,8 @@ Linux · `sha256sum 'FILE'`
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/prompt-dark.svg"><img src="../assets/readme/signs/prompt-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; ‏<b>Linux</b><br><sub>در ویژگی‌های فایل اجازهٔ اجرا بدهید، سپس آن را باز کنید</sub> | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-x86_64.AppImage) ·‏ [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-arm64.AppImage) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/box-dark.svg"><img src="../assets/readme/signs/box-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; هر سیستمی با Python 3.11 یا جدیدتر | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy_workbench-4.7.0-py3-none-any.whl) ·‏ [راه‌اندازی](https://proxyworkbench.com/manual.en.html#install) |
 
+‏<b>[iPhone / iPad ·‏ sing-box](https://proxyworkbench.com/iphone.fa.html)</b> برنامهٔ رایگان sing-box را از App Store نصب کنید. صفحهٔ ما را در Safari باز کنید، نمایهٔ ما را اضافه کنید و VPN را در sing-box روشن کنید.<br>‏<b>[VPN داخلی](https://proxyworkbench.com/start/iphone-built-in-vpn.fa.html)</b> نمایهٔ بدون امضای VPN Gate را در Safari دانلود کنید. در تنظیمات آن را بررسی و نصب کنید. سرور را خودتان انتخاب و عوض کنید.<br>[راه‌اندازی با ربات تلگرام](https://t.me/ProxyWorkbenchBot)<br>در App Store برنامه‌ای از خودمان نداریم. مسئولیت سرورهای دیگران با ما نیست.
+
 [همهٔ دانلودها](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.7.0) ·‏ [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/SHA256SUMS) ·‏ [کد منبع](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-v4.7.0.tar.gz)
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/star-dark.svg"><img src="../assets/readme/signs/star-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; به کارتان آمد؟ ستاره‌ای در [صفحهٔ پروژه](https://github.com/DavidVoitenko/proxy-workbench) کمک می‌کند دیگران برنامه را راحت‌تر پیدا کنند. همه می‌توانند ببینند چه کسی ستاره داده است.<br>کسی برنامه را از شما خواسته؟ پیوند این صفحه را بفرستید، نه فایل را. [اگر GitHub آنجا باز نمی‌شود](https://proxyworkbench.com/start/without-internet.fa.html)
@@ -154,10 +154,10 @@ Linux · `sha256sum 'FILE'`
 
 <h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-grid-dark.svg"><img src="../assets/readme/signs/chapter-grid-light.svg" width="48" alt=""></picture><br>همهٔ کارهایی که می‌تواند انجام دهد</h2>
 
-<a href="https://proxyworkbench.com/features.fa.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/more-dark.webp"><img src="../assets/readme/en/more-light.webp" alt="سرعت، فهرست‌های مسدودسازی و این‌که آدرس واقعی‌تان نمایش داده می‌شود یا نه را بررسی کنید, انتخاب هر کشوری از فهرست‌های رایگان, آدرسی پیدا کنید که سرویس‌های هوش مصنوعی بپذیرند" width="100%"></picture></a><br><sub>داده‌های نمونه.</sub>
+<a href="https://proxyworkbench.com/features.fa.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/more-dark.webp"><img src="../assets/readme/en/more-light.webp" alt="See which popular sites open right now, انتخاب هر کشوری از فهرست‌های رایگان, سرعت، فهرست‌های مسدودسازی و این‌که آدرس واقعی‌تان نمایش داده می‌شود یا نه را بررسی کنید" width="100%"></picture></a><br><sub>داده‌های نمونه.</sub>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/grid-dark.svg"><img src="../assets/readme/signs/grid-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>قابلیت‌های اصلی</b>&nbsp;·‏&nbsp;22</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/grid-dark.svg"><img src="../assets/readme/signs/grid-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>قابلیت‌های اصلی</b>&nbsp;·‏&nbsp;26</summary>
 
 | قابلیت | <sub>رایانه</sub> | <sub>‏Android</sub> |
 | --- | :---: | :---: |
@@ -165,18 +165,22 @@ Linux · `sha256sum 'FILE'`
 | انتخاب هر کشوری از فهرست‌های رایگان | ✓ | ✓ |
 | سرعت، فهرست‌های مسدودسازی و این‌که آدرس واقعی‌تان نمایش داده می‌شود یا نه را بررسی کنید | ✓ | ✓ |
 | اتصال از راه پروکسی خودتان | ✓ | ✓ |
+| ‏Connect with an OpenVPN or WireGuard file | ✓ | ✓ |
 | آدرسی پیدا کنید که سرویس‌های هوش مصنوعی بپذیرند | ✓ | ✓ |
 | پیدا کردن پروکسی‌های رایگان بر اساس کشور و اتصال از راه یکی از آن‌ها | ✓ | ✓ |
+| ‏See which popular sites open right now | ✓ | ✓ |
 | فهمیدن اینکه چرا سایتی باز نمی‌شود | ✓ | ✓ |
 | نگه داشتن بانک و برنامه‌های دیگر بیرون از VPN | ✓ | ✓ |
 | اتصال فقط از راه سروری که سایت‌های نام‌برده را باز می‌کند | ✓ | ✓ |
 | دو سرور پشت سر هم: هیچ‌کس هم شما و هم سایت‌هایتان را نمی‌شناسد | ✓ | ✓ |
 | قطع اتصال به سرور غریبه‌ای که سایت‌ها را جعل می‌کند | ✓ | ✓ |
 | مسدود کردن تبلیغات و ردیاب‌ها | ✓ | ✓ |
+| ‏Take a server that suits video, calls or games | ✓ | ✓ |
 | بررسی اینکه تماس‌ها و بازی‌ها وصل می‌شوند یا نه | ✓ | ✓ |
 | سرورهای فعال را برای شبکه‌هایی ذخیره کنید که سایت‌های کمی در آن‌ها باز می‌شود | ✓ | ✓ |
 | دادن برنامه به دیگران بدون اینترنت | ✓ | ✓ |
 | اتصال دوباره پس از راه‌اندازی مجدد | ✓ | ✓ |
+| ‏Pause the VPN, it comes back by itself | ✓ | ✓ |
 | اتصال کنسول بازی یا تلویزیون | ✓ | ✓ |
 | برنامهٔ ما روی Android TV، Google TV و Fire TV | – | ✓ |
 | تلگرام را بدون سرور VPN دوباره راه بیندازید | ✓ | – |
@@ -187,13 +191,17 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>‏VPN روی رایانه</b>&nbsp;·‏&nbsp;23</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>‏VPN روی رایانه</b>&nbsp;·‏&nbsp;27</summary>
 
 - [یک دکمه](https://proxyworkbench.com/start/connect.fa.html). برنامه خودش راهی پیدا می‌کند: بدون سرور، از راه سرورهای رایگان یا پروکسی‌های رایگانِ بررسی‌شده.
 - [کشور](https://proxyworkbench.com/start/choose-country.fa.html). سریع‌ترین کشور یا هر کشوری از فهرست‌های رایگان: برنامه آنجا سروری پیدا می‌کند و بررسی می‌کند که سایت‌ها واقعاً همان کشور را ببینند.
 - [کنار گذاشتن کشورها](../vpn/internet-connection.md)<sup>EN</sup>. کشورهایی را که نمی‌خواهید آنجا دیده شوید انتخاب کنید، مثلاً کشور خودتان.
 - [سرعت و پاک بودن آدرس](https://proxyworkbench.com/start/check-connection.fa.html). با یک دکمه سرعت و آدرسی را که سایت‌ها می‌بینند نشان می‌دهد و بررسی می‌کند چیزی بیرون از VPN عبور می‌کند یا نه.
+- ‏[What opens now](../vpn/site-fit.md)<sup>EN</sup>. One button checks popular sites, AI services and your own ones. For a closed site it names the cause and looks for another server.
+- ‏[What for](../vpn/test-call.md)<sup>EN</sup>. Video, calls, games or AI: the app compares several servers and takes the one that fits. A trial call shows whether a voice gets through.
+- ‏[Pause](https://proxyworkbench.com/start/connect.fa.html). For 5, 15 or 60 minutes, or switch the VPN off in an hour. On Windows, Mac and Linux an icon next to the clock does the same.
 - [پروکسی خودتان](https://proxyworkbench.com/start/own-proxy.fa.html). خطی را که فروشنده داده وارد کنید و <b>بررسی و اتصال</b> را بزنید.
+- ‏[Your VPN file](https://proxyworkbench.com/start/i-have-a-key.fa.html). OpenVPN (.ovpn), WireGuard and AmneziaWG (.conf): choose the file, check the server and connect.
 - [وقتی سروری از کار می‌افتد](https://proxyworkbench.com/start/connect.fa.html)، برنامه به سرور بعدی که کار می‌کند وصل می‌شود. اگر سرورهای خودتان هیچ‌کدام پاسخ ندهند، برنامه پیش از استفاده از سرور شخص دیگری از شما می‌پرسد.
 - [کل رایانه یا مرورگر](https://proxyworkbench.com/start/whole-computer.fa.html). با یک کلید، همهٔ برنامه‌ها از این اتصال استفاده می‌کنند. اگر آن را روشن نکنید، VPN برای مرورگر و بیشتر برنامه‌هاست.
 - [کنسول، تلویزیون و روتر](https://proxyworkbench.com/start/tv-console-router.fa.html). VPN را از گوشی یا رایانه به PlayStation و Switch برسانید؛ Xbox از راه نقطه اتصال Windows یا کابل؛ Apple TV، Samsung و LG از راه روتر، بازتاب صفحه یا HDMI.
@@ -230,7 +238,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>‏Android</b>&nbsp;·‏&nbsp;28</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>‏Android</b>&nbsp;·‏&nbsp;29</summary>
 
 - [همان دکمه روی گوشی](https://proxyworkbench.com/start/phone-android.fa.html). برنامهٔ خودمان، بدون رایانه یا حساب کاربری، به 24 زبان.
 - [نصب با کابل](https://proxyworkbench.com/start/phone-android.fa.html). برنامهٔ رایانه فایل مناسب را انتخاب می‌کند، آن را بررسی می‌کند و از راه USB روی گوشی نصب می‌کند.
@@ -245,6 +253,7 @@ Linux · `sha256sum 'FILE'`
 - [محافظت دوگانه](../vpn/double-protection.md)<sup>EN</sup>. دو سرور در دو کشور: اولی شما را می‌شناسد، اما سایت‌ها را نه؛ دومی برعکس.
 - [محافظت در برابر سرورهای غریبه](../vpn/strangers-servers.md)<sup>EN</sup>. تا وقتی وصل هستید، برنامه گواهی سایت‌های شناخته‌شده را پیوسته بررسی می‌کند و سروری را که آن‌ها را جعل کند قطع می‌کند.
 - [سایتی باز نمی‌شود؟](https://proxyworkbench.com/start/site-does-not-open.fa.html) گوشی خودش دلیل را پیدا می‌کند.
+- ‏[Share a closed site](https://proxyworkbench.com/start/phone-android.fa.html). Tap “Share” in the browser and choose Workbench VPN: the app looks for the cause or for a server that opens it.
 - [همه‌چیز روبه‌راه است؟](https://proxyworkbench.com/start/it-does-not-work.fa.html). با یک لمس، گوشی، شبکه و برنامه را بررسی می‌کند، می‌گوید اول چه چیزی را درست کنید و گزارشی بدون اطلاعات شخصی کپی می‌کند.
 - [شبکه‌های محدود](https://proxyworkbench.com/start/allowed-sites-only.fa.html). تشخیص می‌دهد چه وقت فقط سایت‌های مجاز باز می‌شوند و برای همان روز تا ۱۰۰ سرور ذخیره می‌کند.
 - [سایت‌هایی که باید باز شوند](../phone/phone-extras.md)<sup>EN</sup>. حداکثر چهار سایت را نام ببرید تا برنامه فقط سروری را انتخاب کند که همهٔ آن‌ها را باز می‌کند.
@@ -445,7 +454,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 </details>
 
-[همهٔ قابلیت‌ها، هرکدام در یک سطر ·‏ 1401](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[همهٔ قابلیت‌ها، هرکدام در یک سطر ·‏ 1456](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 

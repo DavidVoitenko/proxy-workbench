@@ -2,7 +2,7 @@
 # One key goes in, one address with a password comes out. See docs/automation/docker.md.
 #
 # Put the values into a file .env beside this one, between single quotes, or into the fields of your home server:
-#   PROXY_WORKBENCH_VPN_PASSWORD   a password for your devices, 12 characters or more
+#   PROXY_WORKBENCH_VPN_PASSWORD   a password for your devices: 12 to 255 Latin letters, digits and signs without spaces
 #   PW_VPN_KEY                     your key or the address of your subscription
 #   PW_BIND                        the address of this server in your home network, for example 192.168.1.10.
 #                                  Without it only this server itself reaches the port.

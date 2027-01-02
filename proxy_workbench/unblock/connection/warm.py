@@ -156,7 +156,8 @@ class LoopbackPool:
         """Send one controller request and return `(status, raw_bytes)`.
 
         Retries once on a fresh connection when a pooled idle socket was closed
-        by the controller before a response status arrived.
+        by the controller before a response status arrived. Silence is no closed
+        socket: asked again, a hanging core would hold everybody twice as long.
         """
         conn, reused = self._borrow(timeout)
         if conn is None:
@@ -165,10 +166,10 @@ class LoopbackPool:
             reusable = False
             try:
                 answer = self._request_once(conn, method, path, body, timeout)
-            except (OSError, HTTPException):
+            except (OSError, HTTPException) as exc:
                 with suppress(OSError):
                     conn.close()
-                if reused and attempt == 0:
+                if reused and attempt == 0 and not isinstance(exc, TimeoutError):
                     conn, reused = HTTPConnection(self._host, self._port, timeout=timeout), False
                     continue
                 raise

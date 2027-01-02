@@ -7,7 +7,7 @@
     <string name="look_title">Bahasa dan tema</string>
     <string name="expert_ways">Cara terhubung</string>
     <string name="expert_sites">Situs dan iklan</string>
-    <string name="expert_exchange">Berbagi dan kumpulan</string>
+    <string name="expert_exchange">Berbagi dan daftar server</string>
     <string name="expert_checks">Pemeriksaan dan pembaruan</string>
     <string name="hint_routes">Semua atau hanya yang diblokir, serta pengecualian Anda</string>
     <string name="hint_must">Hanya server yang bisa membukanya yang dipakai</string>

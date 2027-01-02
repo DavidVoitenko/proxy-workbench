@@ -13,6 +13,7 @@ import json
 import os
 from pathlib import Path
 import secrets
+import shutil
 import socket
 import subprocess
 import sys
@@ -91,7 +92,10 @@ class SelfUpdate:
 
     def __init__(self, data, cache, *, place=None, source=None, clock=time.time, current=PRODUCT_VERSION,
                  port=lambda: None, leave=lambda: False, start=None):
-        self.data, self.folder = Path(data), Path(cache) / FOLDER
+        data, cache = Path(data), Path(cache)
+        if os.name == 'posix':          # A home or a folder for temporary files that was moved to another disk, behind a link.
+            data, cache = data.resolve(), cache.resolve()
+        self.data, self.folder = data, cache / FOLDER
         self.place = install.detect() if place is None else place
         self.source = release.Release() if source is None else source
         self.current, self.clock, self.port, self.leave = current, clock, port, leave
@@ -291,20 +295,71 @@ class SelfUpdate:
         finally:
             self._step('')
 
+    def bring(self, version):
+        """The new version out of a file without internet. `open_kit` has saved it and the signature that vouches for it."""
+        from proxy_workbench.unblock.nodes.model import UnblockError
+        from proxy_workbench.unblock.sharing import open_kit
+        with self._wake:
+            if self.place.target is None or self._closed or self._busy or not _newer(version, self.current):
+                raise ValueError('nothing to install')
+            self._busy = 'looking'
+        name, received = self.place.file(version), self.data / 'unblock' / 'received'
+        try:
+            digest = open_kit.sealed(received, version).get(name)
+            if digest is None or rollout.stopped(self.data, version):
+                raise Problem('not_ready')
+            self._clear()
+            self.folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+            file = self.folder / name
+            try:
+                shutil.copyfile(received / name, file)
+                if release.file_digest(file) != digest:
+                    raise Problem('wrong_checksum')
+            except (Problem, OSError):          # Half of a copy would only fill the disk.
+                with suppress(OSError):
+                    file.unlink(missing_ok=True)
+                raise
+            self._for_all(version)
+            self._save(version=version, notes='', code='')
+            self._keep(version, name, digest, file)
+        except (UnblockError, Problem, OSError) as exc:
+            # The page has offered only what fits, so something has changed on the disk meanwhile.
+            self._save(code=exc.code if isinstance(exc, Problem) else
+                       'no_space' if isinstance(exc, OSError) and release._full(exc) else 'wrong_checksum')
+            raise ValueError('nothing to install') from None
+        finally:
+            self._step('')
+
+    def _for_all(self, version):
+        """The signature of the project says that this version is out for everybody. See `rollout`, which keeps another word."""
+
     def _usable(self, ready):
         return bool(ready) and (self.folder / ready['file']).is_file()
 
     def _fetch(self, version, proxy):
-        name = self.place.file(version)
+        names = self.place.files(version)
         self._step('downloading')
-        self._clear(keep=(name, name + '.part'))
-        digest = self.source.digests(version, proxy).get(name)
-        if digest is None:
+        # `.spare` has the pieces of a spare place.
+        self._clear(keep=[name + part for name in names for part in ('', '.part', '.spare')])
+        digests = self.source.digests(version, proxy)
+        names = [name for name in names if name in digests]
+        if not names:
             raise Problem('not_ready')
-        self.source.signed(version, name, digest, proxy)
+        for name in names:
+            digest = digests[name]
+            try:
+                self.source.signed(version, name, digest, proxy)
+                break
+            except Problem as exc:          # A signed catalog may name only the other file that fits.
+                if exc.code != 'not_signed' or name == names[-1]:
+                    raise
         file = self.source.fetch(version, name, digest, self.folder, proxy=proxy, active=self._still,
                                  progress=self._progress)
         self._record_source(version)
+        self._keep(version, name, digest, file)
+
+    def _keep(self, version, name, digest, file):
+        """A checked file in the folder of the updates is ready for the press, or for the next end of the program."""
         by_hand = not os.access(self.place.target.parent, os.W_OK | os.X_OK)
         if self.place.kind == 'macos-app':
             install.quarantine(file)
@@ -344,6 +399,8 @@ class SelfUpdate:
             self._ask('check')
         elif payload == {'action': 'self-install'}:
             self.install()
+        elif set(payload) == {'action', 'version'} and name == 'self-kit' and release.VERSION.fullmatch(str(payload['version'])):
+            self.bring(payload['version'])
         elif (name == 'self-fallback' and set(payload) <= {'action', 'enabled', 'mirror'}
               and type(payload.get('enabled')) is bool
               and ('mirror' not in payload or type(payload['mirror']) is str)):
@@ -441,7 +498,8 @@ class SelfUpdate:
     def _finish_with_handover(self, exchange, installed, arguments, environment):
         from . import handover as update_handover
         lease, self._handover_lease = self._handover_lease, None
-        coordinator = update_handover.HandoverCoordinator(self.data, lease)
+        # The new version takes the connection while it starts, so it has as long for that as for the start itself.
+        coordinator = update_handover.HandoverCoordinator(self.data, lease, timeout=COMES_UP)
         try:
             if not self._now:
                 return 0
@@ -487,9 +545,16 @@ class SelfUpdate:
             self._save(failed=dict(version=ready['version'], code=code, at=int(self.clock())),
                        ready=ready if file.is_file() else None)
             return False
-        self._save(ready=None, failed=None, version='', notes='', code='', installed=dict(
-            version=ready['version'], before=self.current, backup=backup, at=int(self.clock()), confirmed=False, starts=0,
-            token=secrets.token_hex(16), old=install.myself()))
+        earlier = dict(self._state)
+        if not self._save(ready=None, failed=None, version='', notes='', code='', installed=dict(
+                version=ready['version'], before=self.current, backup=backup, at=int(self.clock()), confirmed=False, starts=0,
+                token=secrets.token_hex(16), old=install.myself())):
+            # Without this record nobody would give the old version back when the new one does not start.
+            exchange.undo()
+            install.list_version(self.place, self.current)
+            self._state = earlier
+            self._save(failed=dict(version=ready['version'], code='in_use', at=int(self.clock())))
+            return False
         self._clear()
         return True
 
@@ -538,6 +603,9 @@ class SelfUpdate:
                 return                      # The old version could, so it comes back.
             self._save(installed=dict(row, confirmed=True))
         if self.place.target is not None:
+            from . import newer_copy
+            with suppress(Exception):           # A login item that cannot be changed stays as it is.
+                newer_copy.follow_login(self.data)
             install.Exchange(self.place, self.current).forget()
             if row and type(row.get('old')) is list and row['old']:
                 threading.Thread(target=self._see_off, args=(row['old'],), name='self-update-old', daemon=True).start()
@@ -692,7 +760,8 @@ def open_file(path):
         elif sys.platform == 'darwin':
             subprocess.run(['/usr/bin/open', str(path)], stdin=subprocess.DEVNULL, check=False, timeout=30)
         else:
-            subprocess.Popen(['xdg-open', str(path.parent)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+            what = path if path.suffix in ('.deb', '.rpm') else path.parent      # The installer of the system opens these.
+            subprocess.Popen(['xdg-open', str(what)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                              stderr=subprocess.DEVNULL, env=install.clean_environment(), start_new_session=True)
 
 
@@ -727,7 +796,8 @@ def connection_port(app):
                 or service.marks.get('system_proxy')):
             raise Problem('offline')
         return None
-    if view['phase'] != 'connected' or not view['port']:
+    if view['phase'] not in ('connected', 'paused') or not view['port'] or (
+            view['phase'] == 'paused' and service.promise.hidden_wish()):   # The port leads directly now. That was not agreed to.
         raise Problem('offline')
     return view['port']
 

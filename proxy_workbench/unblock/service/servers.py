@@ -303,8 +303,8 @@ async def cloud_recover(service, job, provider, place):
 
 @action('cloud.unfinished')
 def cloud_unfinished(service):
-    """Interrupted changes. An address in them may still cost money."""
-    return dict(records=[dict(id=row['id'], provider=row['provider'], at=int(row['at'])) for row in
+    """Interrupted changes. An address in them may still cost money. `cloud.recover` needs the place of the record."""
+    return dict(records=[dict(id=row['id'], provider=row['provider'], place=row['place'] or None, at=int(row['at'])) for row in
                          _guard(service).unfinished()])
 
 
@@ -320,6 +320,7 @@ def cloud_forget(service, id):
 def sharing_preview(service, limit_mb, days, guests, title, names):
     """What will open and where. The guests see `title` as the name of the connection."""
     from ..sharing.friend import MAX_GUESTS, Limits, Settings
+    from ..sharing.meeting_actions import conflict
     if not 1 <= guests <= MAX_GUESTS:
         raise UnblockError('invalid_limits')
     limits, friend = Limits(mb_per_day=limit_mb, days=days), service.friend()
@@ -333,7 +334,19 @@ def sharing_preview(service, limit_mb, days, guests, title, names):
         rows = [row for row in shown['ports'] if row['port'] and row['where'] in places]
         return list(dict.fromkeys(f'{row["port"]}/{row["protocol"]}' for row in rows))
     return dict(ports=ports('router', 'this_computer'), router=ports('router'), computer=ports('this_computer'),
-                warnings=shown['warnings'], sees=shown['sees'], blocked=shown['blocked'], confirm=token)
+                meeting=next((row['name'] for row in shown['sees'] if row['who'] == 'meeting_point'), None),
+                warnings=[*shown['warnings'], *(['guests_see_address'] if conflict(service) else [])],
+                sees=shown['sees'], blocked=shown['blocked'], confirm=token)
+
+
+@action('sharing.saved')
+def sharing_saved(service):
+    """What the form of `sharing.preview` was filled with the last time. Nothing is opened or changed."""
+    friend = service.friend()
+    if friend.settings is None:
+        return dict(settings=None)
+    limits = friend.settings.limits
+    return dict(settings=dict(limit_mb=limits.mb_per_day, days=limits.days, guests=len(friend.guests) or len(friend.settings.guests)))
 
 
 def _invites(friend):
@@ -343,16 +356,20 @@ def _invites(friend):
     return rows, '\n\n'.join('\n'.join([row['name'], *row['links']]) for row in rows)
 
 
-@job('sharing.start', wait=True, key='sharing', confirm=(str, None))
-async def sharing_start(service, job, confirm):
+@job('sharing.start', wait=True, key='sharing', confirm=(str, None), agree=(bool, False))
+async def sharing_start(service, job, confirm, agree):
+    from ..sharing import meeting_actions
+    meeting_actions.ask_open(service, agree)
     offer, limits, names = service.confirm.take('sharing', confirm)
     friend, revoked = service.friend(), []
+    earlier = friend.settings and friend.settings.limits
 
     def run():
         service.marks.set(sharing=True)
         try:
             friend.start(offer)
-            for ident, row in list(friend.guests.items()):
+            # Without a new limit in the form everybody keeps the own one and the own term.
+            for ident, row in list(friend.guests.items()) if limits != earlier else ():
                 if row['limits'] != limits:
                     friend.set_limits(ident, limits)
             while len(friend.guests) < len(names):
@@ -366,7 +383,8 @@ async def sharing_start(service, job, confirm):
     def view():
         found = friend.state()
         return dict(guests=len(found['guests']), online=found['online'], used=found['used'], phase=found['phase'],
-                    notes=found['notes'], events=found['events'][-10:], revoked=list(revoked),
+                    meeting=found.get('meeting'), hidden=meeting_actions.conflict(service), notes=found['notes'],
+                    events=found['events'][-10:], revoked=list(revoked),
                     list=[dict(id=row['id'], name=row['name'], used=row['used_total'], expires=row['expires'],
                                status=row['status'], outdated=row['invite_outdated']) for row in found['guests']])
 
@@ -382,7 +400,7 @@ async def sharing_start(service, job, confirm):
         task.add_done_callback(lambda done: done.cancelled() or done.exception() or asyncio.ensure_future(close()))
         raise
     tool = Tool(view, close)
-    tool.revoked, tool.limits, tool.names = revoked, limits, names
+    tool.revoked, tool.limits, tool.names, tool.told = revoked, limits, names, meeting_actions.conflict(service)
     await service.hold('sharing', tool)
     job.answer = dict(invite=text, invites=[dict(id=row['guest'], name=row['name'], links=row['links'],
                                                  expires=row['expires']) for row in rows])

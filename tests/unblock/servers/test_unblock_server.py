@@ -602,6 +602,64 @@ def script(path, body, base):
     return text
 
 
+class OnWindows(unittest.TestCase):
+    def test_ssh_gets_the_variables_it_needs_and_no_others(self):
+        with patch.object(sys, 'platform', 'win32'), \
+                patch.dict(os.environ, SystemRoot=r'D:\Windows', ProgramData=r'D:\Data', SECRET='x'):
+            self.assertEqual(server_install._spawn_options(Path('folder'))['env'],
+                             {'SystemRoot': r'D:\Windows', 'ProgramData': r'D:\Data'})
+
+    def test_rights_of_a_key_that_ssh_accepts(self):
+        from proxy_workbench.vpn.ssh import port_windows
+        sid = 'S-1-5-21-1-2-3-1001'
+        for rights, own, dedicated in (
+                # As ssh-keygen of Windows writes it, and as a file copied into the folder of the account has them.
+                (f'O:{sid}D:P(A;;FA;;;BA)(A;;FA;;;SY)(A;;0x1301bf;;;{sid})', True, False),
+                (f'O:BAD:AI(A;ID;FA;;;SY)(A;ID;FA;;;BA)(A;ID;FA;;;{sid})', True, False),
+                (f'O:{sid}D:P(A;;FA;;;{sid})', True, True),
+                (f'O:{sid}D:P(A;;FA;;;{sid})(A;;FR;;;WD)', False, False),
+                (f'O:{sid}D:AI(A;ID;FA;;;{sid})(A;ID;0x1200a9;;;BU)', False, False),
+                (f'O:S-1-5-21-1-2-3-1002D:P(A;;FA;;;{sid})', False, False),
+                (f'O:{sid}D:NO_ACCESS_CONTROL', False, False), (f'O:{sid}D:', False, False)):
+            with self.subTest(rights=rights):
+                self.assertEqual((port_windows._trusted(rights, sid), port_windows._private(rights, sid)), (own, dedicated))
+
+    @unittest.skipUnless(sys.platform == 'win32', 'ssh-keygen.exe of Windows')
+    def test_a_key_of_ssh_keygen_is_accepted_until_others_can_read_it(self):
+        # The guide asks for exactly this key.
+        from proxy_workbench.vpn.ssh import port_windows
+        sid = subprocess.run(['whoami', '/user', '/fo', 'csv', '/nh'], capture_output=True, text=True,
+                             check=True).stdout.strip().rpartition(',')[2].strip('"')
+        with tempfile.TemporaryDirectory() as folder, patch.object(port_windows, '_user', lambda *_: sid):
+            path = Path(folder).resolve() / 'id_ed25519'
+            subprocess.run([server_install._binary('ssh-keygen'), '-q', '-t', 'ed25519', '-N', '', '-f', str(path)],
+                           stdin=subprocess.DEVNULL, check=True, timeout=60)
+            self.assertEqual(server_install._identity(str(path)), path.as_posix())
+            subprocess.run(['icacls', str(path), '/grant', '*S-1-1-0:R'], capture_output=True, check=True)
+            with self.assertRaises(UnblockError) as caught:
+                server_install._identity(str(path))
+            self.assertEqual(caught.exception.code, 'private_identity_required')
+
+    @unittest.skipUnless(sys.platform == 'win32', 'ssh.exe of Windows')
+    def test_the_real_ssh_reaches_a_server(self):
+        # Without ProgramData it ends at once with code 255 and no word, before it connects.
+        with socket.create_server(('127.0.0.1', 0)) as listener, tempfile.TemporaryDirectory() as folder:
+            listener.settimeout(20)
+            ssh = subprocess.Popen(
+                [server_install._binary('ssh'), '-F', 'none', '-o', 'BatchMode=yes', '-l', 'root',
+                 '-p', str(listener.getsockname()[1]), '127.0.0.1'],
+                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                **server_install._spawn_options(Path(folder)))
+            try:
+                peer, _ = listener.accept()
+                with peer:
+                    peer.settimeout(20)
+                    self.assertEqual(peer.recv(8), b'SSH-2.0-')
+            finally:
+                ssh.kill()
+                ssh.wait()
+
+
 @unittest.skipUnless(os.name == 'posix', 'POSIX scripts')
 class Installing(Codes):
     @classmethod

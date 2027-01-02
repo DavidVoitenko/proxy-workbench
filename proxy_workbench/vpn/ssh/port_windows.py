@@ -64,6 +64,13 @@ def _private(descriptor, sid):
     ))
 
 
+def _trusted(descriptor, sid):
+    # What OpenSSH itself accepts for a key, and what ssh-keygen writes: nobody
+    # but this account, the administrators and the system. Inherited is fine.
+    who = rf'(?:{re.escape(sid)}|SY|BA{"|LA" if sid.endswith("-500") else ""})'     # LA is how the text names that account
+    return bool(re.fullmatch(rf'O:{who}D:[A-Z]*(?:\(A;(?:ID)?;[^;()]*;;;{who}\))+', descriptor))
+
+
 def _descriptor(advapi, kernel, handle):
     size, text = w.DWORD(), w.LPWSTR()
     descriptor = c.create_string_buffer(65536)
@@ -104,8 +111,9 @@ def _own_children(kernel):
 class _Session:
     failed = False
 
-    def __init__(self, stack, *, checkpoint_only=False):
+    def __init__(self, stack, *, checkpoint_only=False, own_key=False):
         self.stack = stack
+        self.private = _trusted if own_key else _private
         self.kernel = c.WinDLL('kernel32', use_last_error=True)
         self.advapi = c.WinDLL('advapi32', use_last_error=True)
         self.sid = _user(self.advapi, self.kernel)
@@ -154,7 +162,7 @@ class _Session:
             info = entry.lstat()
             _check(stat.S_ISDIR(info.st_mode) if directory else stat.S_ISREG(info.st_mode), code)
         _check(path.resolve(strict=True) == path, code)
-        _check(_private(_descriptor(self.advapi, self.kernel, handle), self.sid), code)
+        _check(self.private(_descriptor(self.advapi, self.kernel, handle), self.sid), code)
         self.files.append(handle)
         return path, handle, info
 
@@ -175,7 +183,7 @@ class _Session:
 
     def current(self):
         # No implicit public key or client certificate beside the dedicated key.
-        return (all(_private(_descriptor(self.advapi, self.kernel, handle), self.sid)
+        return (all(self.private(_descriptor(self.advapi, self.kernel, handle), self.sid)
                     for handle in self.files)
                 and not any(os.path.lexists(str(self.identity) + ext) for ext in ('.pub', '-cert.pub')))
 
@@ -227,6 +235,7 @@ class _Session:
 
 
 @contextmanager
-def session(*, checkpoint_only=False):
+def session(*, checkpoint_only=False, own_key=False):
+    """With `own_key` a key as ssh-keygen makes it is enough. A dedicated key has to belong to this account alone."""
     with ExitStack() as stack:
-        yield _Session(stack, checkpoint_only=checkpoint_only)
+        yield _Session(stack, checkpoint_only=checkpoint_only, own_key=own_key)

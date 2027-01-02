@@ -8,8 +8,8 @@
     <string name="past_phone_on">I messaggi e le chiamate del telefono stesso non passano dalla VPN. Altrimenti alcuni non arrivano.</string>
     <string name="past_phone_off">I messaggi e le chiamate del telefono stesso passano dalla VPN. Alcuni potrebbero non arrivare.</string>
     <string name="past_sites">Banche, pagamenti e account venditore</string>
-    <string name="past_sites_on">Non passano dai server di altre persone e vedono il tuo indirizzo abituale, così l’account non viene bloccato per un nuovo Paese. Dal tuo server passano come prima.</string>
-    <string name="past_sites_off">Ora passano anche dai server di altre persone. PayPal, eBay e altri possono bloccare un account aperto ogni volta da un nuovo Paese. Attiva questa opzione e vedranno il tuo indirizzo abituale.</string>
+    <string name="past_sites_on">Non passano dai server di altre persone e vedono il tuo indirizzo abituale, così l’account non viene bloccato per un nuovo paese. Dal tuo server passano come prima.</string>
+    <string name="past_sites_off">Ora passano anche dai server di altre persone. PayPal, eBay e altri possono bloccare un account aperto ogni volta da un nuovo paese. Attiva questa opzione e vedranno il tuo indirizzo abituale.</string>
     <string name="past_sites_hide">«Nascondi sempre il mio indirizzo» è attivo, quindi anche questi siti passano dal server.</string>
     <string name="past_strict">Hai scelto che nulla esca dalla VPN.</string>
     <string name="past_ask">Hai scelto che nulla esca dalla VPN. Fare un’eccezione? Questi servizi vedranno il tuo indirizzo abituale.</string>

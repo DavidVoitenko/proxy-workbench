@@ -746,10 +746,11 @@ def install_words(sdk: int, size: int, *, update: bool = False) -> tuple[str, ..
     """The command that takes an APK of this size from its input and never replaces another copy by accident.
 
     Since Android 9 a new copy replaces the old one unless -R forbids it, and Android 9 listens to -R only when it is the
-    first option. Android 8 replaces only with -r and does not know -R. The dash for the input came with Android 10, before it the size alone says where the file comes from.
+    first option. Android 8 replaces only with -r and does not know -R. The size alone says that the file comes from the input.
+    The help of Android names a dash for that too, but its reader takes the dash for an unknown option and refuses everything.
     """
     return ('cmd', 'package', 'install', *(('-r',) if update else ('-R',) if sdk >= 28 else ()), '--user', '0',
-            '-S', str(size), *(('-',) if sdk >= 29 else ()))
+            '-S', str(size))
 
 
 def install_apk(plan: CablePlan, apk_bytes: bytes, *, progress=None) -> dict:

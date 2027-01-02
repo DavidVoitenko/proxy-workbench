@@ -26,7 +26,7 @@ from urllib.parse import unquote
 
 from proxy_workbench.base.held import patiently as _patiently
 from proxy_workbench.base.maintenance import exclusive_lock
-from . import modern, public_nodes
+from . import modern, public_nodes, put_aside
 from .model import MAX_NAME, MAX_NODES, Node, UnblockError, unique
 
 
@@ -401,6 +401,7 @@ class Store:
         with self._mutex, self._locked():
             try:
                 self._load()
+                put_aside.take_back(self)
                 return False
             except UnblockError as exc:
                 if exc.code != 'store_damaged':
@@ -642,7 +643,7 @@ class Store:
                 nodes, skipped, kind = unique(parsed.nodes), tuple(parsed.skipped), parsed.kind
             except UnblockError as exc:
                 if not addresses:
-                    raise UnblockError(exc.code) from None
+                    raise UnblockError(exc.code, exc.detail) from None
                 skipped = (Skipped(None, exc.detail or exc.code),)
         if not addresses and not nodes:
             raise UnblockError('nothing_recognized')

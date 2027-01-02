@@ -3,13 +3,13 @@
 		"description": "Grant access to Proxy Workbench VPN status and one-button control",
 		"read": {
 			"ubus": {
-				"luci.proxy_workbench": [ "status", "countries" ]
+				"luci.proxy_workbench": [ "status", "countries", "devices" ]
 			},
 			"uci": [ "proxy_workbench_vpn" ]
 		},
 		"write": {
 			"ubus": {
-				"luci.proxy_workbench": [ "connect", "disconnect", "set_options" ]
+				"luci.proxy_workbench": [ "connect", "disconnect", "set_options", "set_device", "check_server", "use_server", "forget_server" ]
 			},
 			"uci": [ "proxy_workbench_vpn" ]
 		}

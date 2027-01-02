@@ -201,7 +201,9 @@ def _cmd_schedule(workbench, args, action):
             engine.store.save_state(spec.id, state)
         return _show_plan(args, spec, state, now)
     if action in ('remove', 'delete'):
-        engine.remove(schedule_id)
+        if not engine.remove(schedule_id):
+            raise WorkbenchError(tr(f'Расписание не найдено: {schedule_id}',
+                                    f'schedule not found: {schedule_id}'), 'E_STATE_NOT_FOUND')
         return emit(args, {'id': schedule_id, 'removed': True}, tr(f'Расписание {schedule_id} удалено.',
                                                                     f'schedule {schedule_id} removed.'))
     if action not in ('enable', 'disable', 'next'):

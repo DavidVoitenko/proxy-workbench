@@ -10,7 +10,7 @@ final class Trace {
     private static final String OWN = "org.proxyworkbench.vpn.";
     private static final int CAUSES = 4, FRAMES = 12, STRANGE = 4, LONG = 300;
     /** A word that can only be part of a sentence or a name in code. An address, a login and a number of a server cannot. */
-    private static final Pattern WORD = Pattern.compile("[('\\[]*(?:[A-Za-z]{1,24}|-?[0-9]{1,5}|L?(?:android|androidx|java|javax|dalvik|libcore|com\\.android|org\\.proxyworkbench)(?:[./$][\\w$]+)+;?)[,.;:)'\\]]*");
+    private static final Pattern WORD = Pattern.compile("[('\\[]*(?:[A-Za-z]{1,24}|-?[0-9]{1,5}|L?(?:android|androidx|java|javax|dalvik|libcore|com\\.android|org\\.proxyworkbench)(?:[./$][\\w$]++)++;?)[,.;:)'\\]]*");
     private static final Pattern METHOD = Pattern.compile("[a-zA-Z_$][\\w$]*\\([\\w/$;\\[]*\\)[\\w/$;\\[]+");
     private static final Pattern QUOTED = Pattern.compile("\"[^\"]*\"|\u201c[^\u201d]*\u201d|\u00ab[^\u00bb]*\u00bb|(?<![A-Za-z])'[^']*'(?![A-Za-z])");
     private static final Pattern STOOD = Pattern.compile("\\s+at ([\\w.$<>]+)\\((?:[^:)]*:([0-9]+)|[^)]*)\\).*"),

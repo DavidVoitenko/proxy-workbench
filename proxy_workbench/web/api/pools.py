@@ -172,6 +172,14 @@ def call_budget(call):
     return max(0, int(limit))
 
 
+def _pool_policy(body):
+    """The rules of a request body under the names the pool store keeps."""
+    policy = dict((body or {}).get('policy') or {})
+    if 'cooldown_s' in policy:
+        policy['cooldown_seconds'] = policy.pop('cooldown_s')
+    return policy or None
+
+
 class PoolOperationsMixin:
     """Handlers for the /v1/pools routes on WorkbenchService."""
 
@@ -206,8 +214,7 @@ class PoolOperationsMixin:
             items = []
         finally:
             _close(conn)
-        return {'items': self._guard_objects(items, call, 'id', 'pools'),
-                'stream_id': 'pools', 'next_seq': None}
+        return self._paged(call, self._guard_objects(items, call, 'id', 'pools'), 'pools')
 
     def _op_pools_get(self, call):
         store, conn = self._pool_store()
@@ -295,16 +302,19 @@ class PoolOperationsMixin:
             pool_id = str(body.get('name') or body.get('id') or '').strip()
             if not pool_id:
                 raise apiv1.field_error('name', tr('имя пула обязательно', 'a pool needs a name'))
+            collection_id = str(body.get('collection_id') or schema_public_collection())
+            apiv1.require_scope(call.principal, 'pool', pool_id)
+            apiv1.require_scope(call.principal, 'collection', collection_id)
             if workbench.pools().get(pool_id) is not None:
                 raise apiv1.ApiError('E_CONFLICT_IDEMPOTENCY', status=409,
                                      details={'id': pool_id},
                                      action=tr('выберите другое имя', 'choose another name'))
             profile_id, profile_revision = self._pool_profile(workbench, body.get('profile_id'))
             spec = workbench.pools().create(
-                pool_id, collection_id=str(body.get('collection_id') or schema_public_collection()),
+                pool_id, collection_id=collection_id,
                 profile_id=profile_id, profile_revision=profile_revision,
                 desired=int(body.get('desired') or 0), minimum=int(body.get('minimum') or 0),
-                reserve=int(body.get('reserve') or 0), policy=body.get('policy') or None)
+                reserve=int(body.get('reserve') or 0), policy=_pool_policy(body))
             return _pool_dict(spec)
         return self._with_workbench(action)
 
@@ -331,8 +341,8 @@ class PoolOperationsMixin:
                                'the name of a pool is its id and cannot be changed'),
                     action=tr('создайте новый пул с нужным именем',
                               'create a new pool with the name you want'))
-            if body.get('policy'):
-                store.set_policy(pool_id, body['policy'])
+            if policy := _pool_policy(body):
+                store.set_policy(pool_id, policy)
             if body.get('desired') is not None or body.get('reserve') is not None or \
                     body.get('minimum') is not None:
                 store.set_target(pool_id, desired=body.get('desired'), reserve=body.get('reserve'),

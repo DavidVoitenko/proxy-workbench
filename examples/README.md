@@ -20,7 +20,9 @@ Ready-made files you can copy and adapt: check configurations, client snippets a
 
 ## Convert a proxy list
 
-From the repository root, pass a UTF-8 file with one proxy URL per line.
+For the proxies that Proxy Workbench has found itself, no script is needed: choose your program in [For another program](../docs/proxies/export-formats.md).
+
+These scripts are for lists of your own. From the repository root, pass a UTF-8 file with one proxy URL per line.
 Use a new output file for each command. Check the exit status before using it.
 
 ```sh

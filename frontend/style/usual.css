@@ -1,0 +1,10 @@
+/* What differs from the usual settings */
+#page-unblock .ob-usual-list li { align-items: start; padding: 14px 0; }
+#page-unblock .ob-usual-list :is(b, small) { display: block; }
+#page-unblock .ob-usual-list small:empty { display: none; }
+#page-unblock .ob-usual-list .ob-usual-care { margin-top: 3px; color: var(--pw-amber); }
+.ob-usual-acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 10px; }
+#page-unblock .ob-usual-acts button { grid-row: auto; width: auto; min-height: 44px; }
+#page-unblock .ob-usual-show { padding: 6px 8px; font-size: 15px; }
+#page-unblock #ob-usual-kept { margin-top: 18px; }
+@media (max-width: 520px) { #page-unblock .ob-usual-list li { grid-template-columns: minmax(0, 1fr); gap: 10px; } .ob-usual-acts { justify-content: flex-start; } }

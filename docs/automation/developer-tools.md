@@ -12,7 +12,7 @@ description: "One command turns the local proxy on for git, npm, pip, Docker, VS
 One command turns the proxy of Proxy Workbench on for your developer tools. One command takes it back.
 
 First start the proxy: connect the VPN in the program, or start the [gateway](../gateway/launch-local.md) without a password.
-The commands below find it by themselves. A connected VPN is taken first; `--vpn` or `--port N` chooses one of the two.
+The commands below find it by themselves. A connected VPN is taken first; otherwise the gateway on `PROXY_WORKBENCH_GATEWAY_PORT` (default `8899`) is checked. `--vpn` or `--port N` chooses one of the two.
 `proxy-workbench` is the command of the Python package. In a folder with the source write `python -m proxy_workbench`.
 
 ```sh
@@ -33,7 +33,7 @@ proxy-workbench tools run -- claude # one program, no file is changed
 - The rest of the file stays as it was: comments, order, line ends, access rights.
 - A broken file, a link instead of a file, or a value with a name and password is left alone.
 - So is a tool whose settings were moved with `GIT_CONFIG_GLOBAL`, `NPM_CONFIG_USERCONFIG`, `PIP_CONFIG_FILE`, `GRADLE_USER_HOME`, `CARGO_HOME`, `DOCKER_CONFIG`, `VSCODE_PORTABLE` or a custom `XDG_CONFIG_HOME`.
-- No password is written anywhere: the local address needs none. If your gateway asks for one, keep it and [open a second local port](../gateway/group-ports.md) without a password for these tools.
+- No password is written anywhere: the local address needs none. If your gateway asks for one, keep it, [open a second local port](../gateway/group-ports.md) without a password for these tools, and unset `PROXY_WORKBENCH_GATEWAY_TOKEN` in this terminal.
 
 **The proxy must be running.** While these settings are on and the port is closed, the tools cannot go online. `tools status` says so. `tools off` always works, without network.
 
@@ -73,7 +73,7 @@ source "/path/to/tools/proxy.fish" # fish
 
 The file is not loaded by itself and no shell profile is changed. It affects the terminal where you load it and replaces the same variables there. After `tools off`, close that terminal. PowerShell may refuse to run scripts, see [execution policies](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_execution_policies).
 
-Names for `tools on`: `curl wget go uv pnpm yarn maven codex claude gemini opencode cursor env`. They share one file. If it is in use, run `tools off env` before choosing other names.
+Names for `tools on`: `curl wget go uv pnpm yarn maven powershell codex claude gemini opencode cursor env`. They share the same terminal files. If they are in use, run `tools off env` before choosing other names.
 
 More about the variables: [curl](https://everything.curl.dev/usingcurl/proxies/env.html), [wget](https://www.gnu.org/software/wget/manual/html_node/Proxies.html), [Go](https://pkg.go.dev/net/http#ProxyFromEnvironment), [uv](https://docs.astral.sh/uv/reference/environment/), [pnpm](https://pnpm.io/npmrc), [Yarn](https://yarnpkg.com/configuration/yarnrc#httpProxy), [Node](https://nodejs.org/api/cli.html#node_use_env_proxy1), [Maven](https://maven.apache.org/configure.html).
 
@@ -84,9 +84,9 @@ proxy-workbench tools run -- codex
 proxy-workbench tools run -- git clone https://github.com/owner/project
 ```
 
-The program gets your environment, including your keys, with `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY` and `NO_PROXY` set to the local proxy. No file is changed. Your own `NO_PROXY` addresses are kept. A program may ignore these variables and connect directly.
+The program gets your environment (except `PROXY_WORKBENCH_*` variables ending in `_TOKEN`, `_KEY`, `_PASSWORD` or `_SECRET`), with `HTTP_PROXY`, `HTTPS_PROXY` and `ALL_PROXY` set to the local proxy and `NO_PROXY` set to `localhost,127.0.0.1,::1` plus your own entries. No file is changed. A program may ignore these variables and connect directly.
 
-On Windows, tools installed as `.cmd` files (npm and many AI tools) start too, unless an argument contains `& | < > ^ % !`, a quote or a line break.
+On Windows, tools installed as `.cmd` or `.bat` files (npm and many AI tools) start too, unless an argument contains `& | < > ^ % !`, a quote or a line break.
 
 ## Docker
 

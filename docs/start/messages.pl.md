@@ -33,7 +33,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Aplikację uruchomiono ponownie, a ta strona pochodzi z poprzedniego uruchomienia. Odśwież ją.
 - Anulowano.
 - Część aplikacji uruchamiała się zbyt długo. Być może komputer jest zajęty. Poczekaj chwilę i spróbuj ponownie.
-- Ustawienia komputera się nie zmieniły. Wpisz adres samodzielnie lub spróbuj ponownie.
+- Ustawienia komputera się nie zmieniły. Spróbuj ponownie: system może poprosić o hasło.
 - Niedostępne w tym trybie aplikacji. Uruchom ją jak zwykle na tym komputerze.
 - Nie udało się sprawdzić stanu
 - Aplikacja nie odpowiada, więc nie wiadomo, czy połączenie działa
@@ -50,9 +50,11 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Odmowa dostępu. Sprawdź uprawnienia i żądany adres.
 - Nie udało się wczytać tego pakietu językowego.
 - Nie udało się połączyć. Powód znajdziesz w aplikacji.
+- Pauza się skończyła, ale VPN się nie włączył. Otwórz aplikację.
 - Usługa sprawdzająca nie odpowiedziała. Spróbuj ponownie.
 - Trwa już inne sprawdzanie. Spróbuj ponownie za chwilę.
 - Nie udało się przełączyć na inny serwer. Spróbuj ponownie.
+- Nie udało się wczytać listy. Połącz się i spróbuj ponownie.
 
 <a id="wait"></a>
 
@@ -68,6 +70,8 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Pobieranie części aplikacji…
 - Szukanie działającego sposobu…
 - Połączenie przerwane. Ponowne łączenie…
+- Pauza
+- VPN na pauzie
 - Słabe połączenie
 - Nic nie trzeba robić: aplikacja wybiera inny serwer
 - Teraz żaden serwer nie odpowiada. Aplikacja próbuje dalej
@@ -102,8 +106,9 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 
 [Wi-Fi w hotelu, kawiarni lub na lotnisku](hotel-wifi.pl.md)
 
-- Ta sieć wymaga najpierw zalogowania lub opłaty. Otwórz dowolną stronę w przeglądarce i zrób to. Wyszukiwanie będzie kontynuowane automatycznie.
-- Ta sieć wymaga najpierw zalogowania się lub opłacenia dostępu, a internet jest zablokowany, aby ukryć Twój adres. Naciśnij „Rozłącz”, zaloguj się, a potem połącz się ponownie.
+- Najpierw zaloguj się do Wi-Fi
+- Ta sieć wymaga najpierw zalogowania się lub opłaty. Naciśnij „Otwórz stronę logowania”: potem wyszukiwanie ruszy dalej samo.
+- Ta sieć wymaga najpierw zalogowania się lub opłacenia dostępu, a internet jest zablokowany, aby ukryć Twój adres. Naciśnij „Otwórz stronę logowania”: otworzy się tylko ona, a potem aplikacja sama ruszy dalej.
 - Obca sieć. VPN nie włączył się sam
 - Obca sieć. Otwórz aplikację i włącz VPN.
 - Obca sieć, a VPN nie włączył się sam. Otwórz aplikację.
@@ -128,6 +133,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 
 [Wybierz kraj](choose-country.pl.md)
 
+- Poprzedni serwer nie odpowiada lub nie pasuje. Połączenie zostało bez zmian.
 - Żaden serwer nie odpowiedział. Spróbuj innego kraju lub zmień sieć.
 - Serwer teraz nie działa. Sprawdź później lub wybierz inny.
 - Serwer nie odpowiada. Być może blokuje go ta sieć. Wybierz inny.
@@ -137,6 +143,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Serwer podmieniał strony, więc zamknęliśmy połączenie. Wybierz inny serwer lub naciśnij „Rozłącz”.
 - Strony widziałyby Twój adres przez ten serwer, więc go nie użyto. Wybierz inny serwer lub kraj.
 - Nie udało się sprawdzić, jaki adres widzą strony, więc nie nawiązano połączenia. Spróbuj ponownie lub zezwól na to w sekcji „Które strony korzystają z połączenia”.
+- Brak odpowiedzi przez ten serwer. Spróbuj ponownie lub wybierz inny serwer.
 - Brak serwerów poza wykluczonymi. Zmień listę lub dodaj serwer.
 - Nie znaleziono teraz żadnego działającego bezpłatnego proxy. Spróbuj później lub wybierz inny sposób: zaproszenie, Tor albo własny klucz.
 - Zostały tylko serwery publiczne. Najpierw przeczytaj o ryzyku i je zaakceptuj.
@@ -177,6 +184,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Zostaw na liście najwyżej 8 stron.
 - Ta strona odrzuca każdy serwer: …. Sieć działa poprawnie — winna jest sama strona.
 - Stąd strona się otwiera. Jeśli przeglądarka pokazuje błąd, odśwież stronę lub wyłącz rozszerzenia.
+- Bez VPN ta strona się otwiera. Jeśli nie ładuje się w przeglądarce, przeszkadza serwer: wybierz inny.
 - Sieć podaje fałszywy adres tej strony. Pomogą sposoby poniżej.
 - Sieć blokuje adres tej strony. Można ją otworzyć przez serwer za granicą.
 - Sieć rozpoznaje tę stronę po nazwie i zrywa połączenie. Pomogą sposoby poniżej.
@@ -217,6 +225,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 
 - To nie wygląda na link ani proxy. Skopiuj jeszcze raz, od pierwszej do ostatniej litery.
 - Aplikacja nie obsługuje takiego serwera. Poproś osobę, która go udostępniła, o inny serwer.
+- To jest plik OpenVPN. Zapisz tekst jako plik z rozszerzeniem .ovpn i wybierz go na stronie Internet, przycisk „Mam plik .conf lub .ovpn”. Tam aplikacja poprosi o hasło lub wskaże, co jest nie tak.
 - Za dużo kluczy naraz. Dodaj je partiami lub usuń zbędne.
 - Subskrypcja się nie wczytała. Poprzednie klucze zostały zachowane. Sprawdź adres lub spróbuj z innej sieci.
 - Adres subskrypcji musi zaczynać się od https://. Sprawdź go i wklej ponownie.
@@ -241,6 +250,8 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Potrzebna strona nie otwiera się przez Twój serwer
 - Serwery nieobsługiwane przez tę aplikację: …
 - Klucze straciły ważność i nie zostaną dodane.
+- Magazyn zablokowany. Odblokuj … i spróbuj ponownie. Twoje serwery nie zostały usunięte.
+- Nie znaleziono klucza w magazynie …. Przywróć kopię zapasową lub przenieś zaszyfrowane pliki.
 
 <a id="proxy"></a>
 
@@ -266,6 +277,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Nie można teraz odczytać listy „Moje serwery proxy”. Odblokuj tam magazyn haseł i spróbuj ponownie.
 - Twoje proxy nie ma własnego szyfrowania, więc może być tylko pierwszym serwerem. W przeciwnym razie pierwszy serwer widziałby odwiedzane strony.
 - Proxy nie działa, więc nic nie zostało włączone.
+- Nie znaleziono na tym komputerze Chrome, Chromium ani Edge. Skopiuj adres do swojej przeglądarki.
 
 <a id="telegram"></a>
 
@@ -325,6 +337,10 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Połączono, ale tylko dla wybranych stron
 - Włącz „Cały komputer”, aby nic nie omijało połączenia.
 - Przeglądarka nie korzysta teraz z połączenia, więc strony widzą Twój adres. „Cały komputer” obejmuje wszystkie programy.
+- Ustawienia ochrony uniemożliwiają dostęp lokalny. Nic się nie zmieniło.
+- Poczekaj na przywrócenie połączenia VPN i spróbuj ponownie.
+- Nie udało się wysłać żądania. Sprawdź uprawnienia dostępu do sieci lokalnej i reguły zapory.
+- Nie udało się potwierdzić wyniku. Otwórz ponownie ten panel i powtórz test.
 - Chroniona jest tylko przeglądarka. Aby chronić wszystkie programy, otwórz aplikację i włącz opcję „Cały komputer”.
 - Obca sieć. VPN włączył się sam, ale tylko dla przeglądarki. Dla wszystkich programów otwórz aplikację.
 
@@ -358,12 +374,12 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Brak podwójnej ochrony: nie znaleziono dwóch współpracujących serwerów. Spróbuj ponownie albo wybierz jeden serwer.
 - Brak podwójnej ochrony: nie znaleziono dwóch współpracujących serwerów. Spróbuj ponownie.
 - Tor teraz tu nie działa. Nie włączono niczego innego.
-- Żadna para serwerów teraz nie działa, więc połączenie jest zamknięte. Nową parę trzeba znaleźć od początku: naciśnij „Rozłącz”, a potem „Połącz”. W międzyczasie strony widzą Twój adres.
+- Żadna para serwerów teraz nie działa, więc połączenie jest zamknięte. Aby poszukać nowej pary, naciśnij „Rozłącz: strony zobaczą Twój adres”, a potem „Połącz”. Najpierw zamknij prywatne strony: w międzyczasie strony widzą Twój adres.
 - Do podwójnej ochrony potrzeba dwóch serwerów. Nie zezwalasz na darmowe serwery innych osób, a nie masz jeszcze dwóch własnych.
 - Brak szczelnej ochrony: nie znaleziono działającego serwera UDP i połączenia przez Cloudflare. Spróbuj ponownie albo wybierz jeden serwer.
 - Brak szczelnej ochrony: nie znaleziono działającego serwera UDP i połączenia przez Cloudflare. Spróbuj ponownie.
 - Szczelna ochrona wymaga serwera z UDP przed Cloudflare. Zezwól na bezpłatne serwery lub dodaj własny.
-- Szczelne połączenie zostało przerwane, więc ruch jest zablokowany. Aby ponowić wyszukiwanie, naciśnij „Rozłącz”, a potem „Połącz”. W międzyczasie strony widzą Twój adres.
+- Szczelne połączenie zostało przerwane, więc ruch jest zablokowany. Aby szukać ponownie, naciśnij „Rozłącz: strony zobaczą Twój adres”, a potem „Połącz”. Najpierw zamknij prywatne strony: w międzyczasie strony widzą Twój adres.
 
 <a id="clock"></a>
 
@@ -400,6 +416,16 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Serwer VPN nie odpowiedział na czas. Otwórz VPN → Opcje zaawansowane → Edytuj i sprawdź adres. Dla IPsec poproś administratora o sprawdzenie portów UDP 500 i 4500.
 - DNS nie znalazł adresu serwera. Otwórz VPN → Opcje zaawansowane → Edytuj i sprawdź nazwę. Jeśli jest poprawna, naciśnij „Sprawdź” w karcie naprawy i sprawdź DNS.
 
+<a id="leave"></a>
+
+### Usuń wszystko z tego komputera
+
+[Usuń aplikację](remove-the-app.pl.md)
+
+- Router tego nie potwierdził. Spróbuj ponownie w sieci domowej.
+- Inna kopia aplikacji korzysta z ustawień. Zamknij ją i spróbuj ponownie.
+- Nie udało się. Spróbuj ponownie.
+
 <a id="dns"></a>
 
 ### Chroniony DNS
@@ -408,7 +434,6 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 
 - Ustawienia DNS komputera się nie zmieniły. Spróbuj ponownie.
 - Szyfrowany DNS jest już włączony albo poprzednia zmiana się nie skończyła.
-- Nie udało się wczytać listy. Połącz się i spróbuj ponownie.
 
 <a id="tor"></a>
 
@@ -449,8 +474,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Inny program na serwerze zajmuje już port potrzebny VPN — najczęściej serwer WWW. Zainstaluj ponownie czysty system Ubuntu lub Debian w panelu hostingu (wymaże to dane), a potem skonfiguruj serwer jeszcze raz.
 - Serwer jest skonfigurowany, ale stąd nie odpowiada. Otwórz te porty w zaporze panelu hostingu, a potem naciśnij „Połącz”: ….
 - Najpierw utwórz klucz w kroku 1 i umieść go na serwerze. Bez niego aplikacja nie może się połączyć.
-- Magazyn zablokowany. Odblokuj … i spróbuj ponownie. Twoje serwery nie zostały usunięte.
-- Nie znaleziono klucza w magazynie …. Przywróć kopię zapasową lub przenieś zaszyfrowane pliki.
+- Aplikacja jeszcze nie skonfigurowała tego serwera. Najpierw naciśnij „Zobacz, co się zmieni”.
 
 <a id="entry"></a>
 
@@ -522,6 +546,23 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Port na tym komputerze jest zajęty. Zamknij program, który go używa, i spróbuj ponownie.
 - Poprzednie zaproszenie już nie działa. Skopiuj i wyślij nowe.
 - Zgoda dotyczyła mniejszej liczby osób. Aby zaprosić więcej, przestań udostępniać i ponownie przejrzyj zmiany: osoby połączone teraz na chwilę stracą połączenie.
+
+<a id="homeexit"></a>
+
+### Wyjście przez mój dom
+
+[Domowy internet w podróży](home-exit.pl.md)
+
+- Ta sieć bierze nowy port dla każdego połączenia, więc dom i urządzenie się nie odnajdą. Spróbuj z innej sieci. Zadziała tu też Tailscale albo własny serwer.
+- Ta sieć nie przepuszcza UDP, a bez niego obie strony się nie spotkają. Spróbuj w innej sieci.
+- Punkt spotkania nie odpowiada. Spróbuj później lub wpisz własny.
+- Punkt spotkania nie akceptuje tego klucza. Sprawdź go.
+- Punkt spotkania nie przyjmuje już więcej domów z Twojego adresu. Tak się dzieje, gdy dostawca ma pod jednym adresem wiele domów. Spróbuj później lub wpisz własny punkt spotkania.
+- Nazwa tego domu jest już zajęta w punkcie spotkania, na przykład przez drugą kopię aplikacji. Włącz jeszcze raz: dom dostanie nową nazwę, a każde urządzenie będzie potrzebować nowego kodu.
+- To nie wygląda jak adres punktu spotkania. Powinien wyglądać tak: meet.example.org:8443.
+- Domu nie ma w punkcie spotkania. Tamten komputer jest wyłączony, uśpiony lub bez internetu, albo wyjście jest wyłączone. Jeśli wszystko jest włączone, spróbuj za dwie minuty: po zmianie adresu dom potrzebuje chwili. Jeśli to nie pomoże, poproś o nowy kod.
+- Wybrano ukrywanie adresu, ale inne urządzenia nadal łączą się przez ten komputer i go pokazują
+- Wybrano ukrywanie Twojego adresu. Twoi goście i otwierane przez nich strony go zobaczą.
 
 <a id="devices"></a>
 
@@ -608,12 +649,8 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Nie udało się zapisać. Sprawdź wolne miejsce i dostęp do folderu aplikacji.
 - Folder się nie otworzył. Skopiuj ścieżkę i znajdź plik samodzielnie.
 - Nie można tu otworzyć okna wyboru pliku. Wpisz pełną ścieżkę w polu.
-- Nie znaleziono na tym komputerze Chrome, Chromium ani Edge. Skopiuj adres do swojej przeglądarki.
-- Router tego nie potwierdził. Spróbuj ponownie w sieci domowej.
-- Inna kopia aplikacji korzysta z ustawień. Zamknij ją i spróbuj ponownie.
-- Nie udało się. Spróbuj ponownie.
 - Plik nie jest jeszcze gotowy.
-- Plik jest większy niż 32 MB.
+- Plik jest większy niż 20 MB.
 - Brak dostępu do danych lokalnych. Sprawdź uprawnienia folderu i wolne miejsce.
 - Nierozpoznany wpis dziennika ukryto w celu ochrony danych prywatnych.
 
@@ -631,10 +668,6 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Obecne ustawienia ochrony nie pozwalają na ten transfer.
 - Nie udało się otworzyć stron.
 - Stan VPN nie wskazuje przyczyny problemu.
-- Ustawienia ochrony uniemożliwiają dostęp lokalny. Nic się nie zmieniło.
-- Poczekaj na przywrócenie połączenia VPN i spróbuj ponownie.
-- Nie udało się wysłać żądania. Sprawdź uprawnienia dostępu do sieci lokalnej i reguły zapory.
-- Nie udało się potwierdzić wyniku. Otwórz ponownie ten panel i powtórz test.
 
 <a id="fields"></a>
 
@@ -748,7 +781,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - **Przeglądarka utraciła połączenie z aplikacją desktopową.**<br>Otwórz uruchomioną aplikację desktopową. Przed ponowieniem czynności sprawdź stan zadania.
 - **Aplikacja lokalna zwróciła nieczytelną odpowiedź.**<br>Otwórz uruchomioną aplikację desktopową. Przed ponowieniem czynności sprawdź stan zadania.
 - **Profil kontroli zawiera nieprawidłowe ustawienie.**<br>Popraw to ustawienie przed przeglądem planu.
-- **Operacja nie mogła zostać ukończona.**<br>Sprawdź wybrane ustawienia. Jeśli problem nie ustąpi, otwórz Pomoc i przygotuj zgłoszenie bez danych prywatnych.
+- **Operacja nie mogła zostać ukończona.**<br>Sprawdź wybrane ustawienia. Jeśli problem nie ustąpi, otwórz „Jak to działa” i przygotuj raport bez danych prywatnych.
 - **Usługa tymczasowo odrzuciła żądanie.**<br>Przed ponowną próbą poczekaj do ….
 
 <a id="start"></a>
@@ -777,7 +810,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 
 - Chwileczkę: VPN się uruchamia.
 - Nie udało się. Spróbuj ponownie.
-- Nie ma jeszcze o czym opowiadać. Najpierw uruchom sprawdzanie.
+- Nie ma jeszcze o czym napisać. Najpierw uruchom sprawdzanie.
 - Nie udało się połączyć.
 - Połączenie zostało wyłączone.
 - VPN się nie uruchomił. Spróbuj ponownie. Jeśli to nie pomoże, uruchom telefon ponownie.
@@ -820,7 +853,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 
 [Połączono, ale nic się nie otwiera](connected-but-nothing-opens.pl.md)
 
-- Brak sieci. Włącz Wi-Fi lub dane mobilne.
+- Brak sieci. Włącz Wi-Fi lub dane komórkowe.
 - Sieć jest, ale internet nie odpowiada.
 - Nie ma sieci albo zmieniła się podczas sprawdzania. Spróbuj ponownie.
 - Nie ma internetu. Sprawdź Wi-Fi, dane komórkowe lub stan konta i spróbuj ponownie.
@@ -844,7 +877,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Najpierw zaloguj się na stronie tej sieci. Potem wyszukiwanie rozpocznie się samo.
 - Najpierw zaloguj się na stronie tej sieci Wi-Fi.
 - Ta sieć Wi-Fi najpierw otwiera stronę logowania.
-- Teraz: Wi-Fi z oczekującym logowaniem
+- Teraz: Wi-Fi wymaga logowania
 - Android zablokował uruchomienie VPN w tle. Wybierz Połącz, aby go włączyć.
 
 <a id="android-not-yet"></a>
@@ -867,6 +900,8 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 [Wybierz kraj](choose-country.pl.md)
 
 - Żaden serwer w tym kraju teraz nie odpowiada.
+- No working server was found outside the countries you left out. Allow some of them again or add your own server.
+- The previous server does not answer any more. This connection stays.
 - Żaden serwer teraz nie odpowiada.
 - Nie znaleziono serwera, z którym działają wybrane usługi
 - Ta strona nie otworzyła się przez żaden sprawdzony serwer. Często pomaga własne proxy z adresem domowym.
@@ -875,7 +910,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Żaden serwer nie odpowiada
 - Połączenie nie jest potwierdzone
 - Nie ma pewności, że Twój adres jest ukryty
-- Sieć przerywa długie pobierania, może pomóc inny serwer
+- Sieć przerywa długie pobieranie, może pomóc inny serwer
 - Sieć przerywa długie pobieranie z tego serwera.
 - Internet jest na razie zablokowany, aby strony nie widziały Twojego adresu.
 - Strona nie przyjmuje adresu tego serwera
@@ -946,7 +981,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 
 [Błąd certyfikatu: podmiana czy zwykła sieć?](certificate-error.pl.md)
 
-- Ktoś w tej sieci otwiera chronione połączenia zamiast strony. Nie wpisuj tu haseł. Połącz się przez serwer lub zmień sieć.
+- Ktoś w tej sieci przechwytuje szyfrowane połączenia zamiast strony. Nie wpisuj tu haseł. Połącz się przez serwer lub zmień sieć.
 - Nie udało się sprawdzić, czy strony są prawdziwe
 - Nie udało się sprawdzić stron
 
@@ -963,6 +998,13 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Twój serwer nie odpowiada.
 - Nie udało się porównać adresów. To Twój serwer. Jeśli znajduje się u Ciebie w domu, strony zobaczą Twój adres. Połączyć?
 - Nie można odczytać zapisanych serwerów.
+- This OpenVPN file is cut off, damaged or put together from parts of different files. Ask for it once more.
+- The certificate in this OpenVPN file is no longer valid. Ask for a new file.
+- Parts of this VPN lie in other files. Ask for one .ovpn file with everything inside, or open all of them together in the program on a computer.
+- This file is locked with one more password. Open it in the program on a computer and hand the server over to the phone from there.
+- Enter both the name and the password.
+- This file wants to start programs on your device. The app never does that, so it did not take the file.
+- This OpenVPN file asks for something that the app cannot do. Ask for an ordinary file for OpenVPN Connect, with “dev tun” and certificates.
 - Nie można odczytać zapisanych serwerów
 - Twój serwer nie odpowiada
 - Nie można odczytać zapisanych danych aplikacji.
@@ -1022,17 +1064,17 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 
 [Wybierz, co przechodzi przez VPN](whole-computer.pl.md)
 
-- Android potrzebuje twojej zgody na połączenie.
+- Android potrzebuje Twojej zgody na połączenie.
 - Android nie dostał zgody na VPN. Dotknij przycisku jeszcze raz i zgódź się w oknie Androida.
 - Nie udzielono zgody na VPN.
 - Android może zatrzymać VPN, aby oszczędzać baterię.
 - Oszczędzanie baterii jest włączone i może wstrzymać VPN.
 - Ograniczenia danych w tle mogą zatrzymać VPN.
-- Powiadomienia są wyłączone, więc możesz nie zauważyć, że VPN się wyłączył.
+- Część powiadomień jest wyłączona. Możesz przegapić zmianę stanu VPN.
 - Tej aplikacji nie można zostawić bez VPN: ….
 - Wybór aplikacji jest nieaktualny. Tunel jest wstrzymany. Rozłącz się i wybierz ponownie.
 - Sprawdź aplikacje, pulę i zgodę. Ruch idzie jak zwykle.
-- Sprawdź pozwolenie i swoje serwery.
+- Sprawdź zgodę i swoje serwery.
 - Sprawdź zgodę i zapisaną pulę.
 - Działa przez VPN. W samochodzie może się nie uruchomić.
 
@@ -1045,7 +1087,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 - Włączone, bez serwera
 - Zwykłe strony otwierają się bezpośrednio i widzą Twój adres, zablokowane są zamknięte.
 - Połączenie działa bez serwera, więc strony widzą Twój adres.
-- Strony znów widzą twój adres
+- Strony znów widzą Twój adres
 - Żaden serwer teraz nie odpowiada, więc strony otwierają się bez niego.
 - Serwer, który teraz działa, ma ten sam adres co ten telefon.
 - Nie udało się porównać Twojego adresu z adresem widocznym dla stron, więc nie ma pewności, że jest ukryty
@@ -1059,13 +1101,13 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 
 [Czy to jest bezpieczne?](is-it-safe.pl.md)
 
-- Żadne dwa serwery teraz nie współpracują. Połączyć się przez jeden serwer?
+- Żadna para serwerów teraz nie działa. Połączyć przez jeden serwer?
 - Nie znaleziono teraz szczelnej trasy. Połączyć przez jeden serwer?
 - Nie znaleziono teraz szczelnej trasy. Wybrano stałe ukrywanie adresu, więc nie użyjemy słabszego sposobu.
 - Nie udało się teraz zarejestrować przez serwer. Spróbuj później.
 - Aby włączyć szczelną ochronę, najpierw zaakceptuj warunki Cloudflare. Urządzenie zostanie zarejestrowane przez serwer, żeby Cloudflare nie widział Twojego adresu.
-- Niedostępne, gdy dwa serwery z rzędu są włączone.
-- Żadne dwa serwery teraz nie współpracują. Wybrano stałe ukrywanie adresu, więc nie użyjemy słabszego sposobu.
+- Niedostępne, gdy włączone są dwa serwery z rzędu.
+- Żadna para serwerów teraz nie działa. Wybrano stałe ukrywanie adresu, więc nie użyjemy słabszego sposobu.
 - Nie znaleziono innej pary. Nadal korzystasz z poprzedniej.
 
 <a id="android-clock"></a>
@@ -1074,7 +1116,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 
 [Połączono, ale nic się nie otwiera](connected-but-nothing-opens.pl.md)
 
-- Data lub godzina w telefonie są nieprawidłowe, dlatego strony się nie otwierają.
+- Data lub godzina w telefonie jest nieprawidłowa, dlatego strony się nie otwierają.
 - Nieprawidłowa data w telefonie
 - Data lub godzina w telefonie jest nieprawidłowa, dlatego zabezpieczone strony się nie otwierają.
 - Data zapisanych list jest z przyszłości.
@@ -1094,7 +1136,7 @@ Znajdź słowa, które widzisz. Obok jest napisane, co zrobić.
 
 [Telewizor, konsola albo router](tv-console-router.pl.md)
 
-- Do udostępniania potrzebny jest aktywny serwer. Tryb bez serwera nie działa.
+- Do udostępniania potrzebny jest aktywny serwer. W trybie bez serwera udostępnianie nie działa.
 - W tej sesji nie ma jeszcze dozwolonych urządzeń.
 - Żadna aplikacja tutaj nie otworzy tego linku. Zeskanuj kod telefonem lub wpisz adres.
 

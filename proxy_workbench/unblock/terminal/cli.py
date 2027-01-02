@@ -25,8 +25,8 @@ from proxy_workbench.base.i18n import tr, utf8_output
 from ..nodes.model import UnblockError, port
 from ..connection import remote_access
 from ..servers import unit as server_unit
-from . import commands as service_commands, leave as service_leave, vault as service_vault
-from .shared import Client, Failed, Parser, agree, foreground, hold, latency, pause, private_input, say, secret
+from . import commands as service_commands, leave as service_leave, openvpn as service_openvpn, vault as service_vault
+from .shared import Client, Failed, Parser, agree, certificate, foreground, hold, latency, pause, private_input, say, secret
 from .texts import ADVICE, FINDINGS, PHASES, STEPS, TEXT
 
 
@@ -225,8 +225,8 @@ def _parser():
         item = command(action_name, ru_desc, en_desc, sub)
         item.add_argument('country', help=tr('код страны из двух букв ISO', 'two-letter ISO country code'))
         item.add_argument('--platform', action='append', default=[],
-                          help=tr('добавить установщик (windows-x64, macos-arm64, macos-x86_64, linux-x86_64, linux-arm64, android-arm64)',
-                                  'include an installer (windows-x64, macos-arm64, macos-x86_64, linux-x86_64, linux-arm64, android-arm64)'))
+                          help=tr('добавить установщик (windows-x64, windows-arm64, macos-arm64, macos-x86_64, linux-x86_64, linux-arm64, android-arm64)',
+                                  'include an installer (windows-x64, windows-arm64, macos-arm64, macos-x86_64, linux-x86_64, linux-arm64, android-arm64)'))
         item.add_argument('--no-iphone', action='store_true', help=tr('не добавлять профили для iPhone', 'do not include iPhone profiles'))
         item.add_argument('--format', choices=('zip', 'folder'), default='zip', help=tr('архив zip или папка', 'zip archive or folder'))
         item.add_argument('--lang', default='en', help=tr('язык памятки (код из двух букв)', 'memo language (two-letter code)'))
@@ -263,6 +263,8 @@ def _parser():
     item.add_argument('--days', type=int, default=30)
     item.add_argument('--guests', type=int, default=1)
     item.add_argument('--yes', action='store_true', help=yes)
+    item.add_argument('--agree', action='store_true', help=tr(
+        'делиться, хотя вы выбрали скрывать свой адрес', 'share although you have chosen to hide your address'))
     command('add', 'новое приглашение вместо отозванного', 'a new invitation in the place of a revoked one', sub).add_argument(
         '--name', help=tr('имя гостя', 'name of the guest'))
     command('stop', 'перестать делиться', 'stop sharing', sub)
@@ -313,6 +315,8 @@ def _parser():
 
 def _add(args):
     text = private_input(args.file, tr('Вставьте ключи и нажмите Ctrl+D.', 'Paste the keys and press Ctrl+D.'))
+    if service_openvpn.openvpn.looks(text):
+        return service_openvpn.add(args, text)
     with Client(args) as client:
         reply, failed = client.act('add', text=text, kind=args.kind), []
         if reply['detecting']:
@@ -528,7 +532,9 @@ def _up(args):
         seen, shown, whole, climbed, noted, due, far = set(before), None, False, [], False, None, None
         auto_job = None
         if args.auto:
-            if not args.agree and not client.json and sys.stdin.isatty():
+            if args.own and not args.found:     # Only the own servers were asked for, also when `--agree` stands beside it.
+                args.agree = False
+            elif not args.agree and not client.json and sys.stdin.isatty():
                 with suppress(Failed):          # A no leaves the ways without strangers.
                     service_commands.stranger(client, args)
                     args.agree = True
@@ -657,9 +663,15 @@ def _up(args):
 def _off(client):
     client.act('stop')
     end = time.monotonic() + 60
-    while (session := client.act('state')['session'])['running'] and time.monotonic() < end:
+    while True:
+        try:
+            session = client.act('state')['session']
+            if not session['running'] or time.monotonic() >= end:
+                return session
+        except Failed as exc:               # The other process has disconnected and is ending. Then this one answers itself.
+            if exc.code != 'disabled' or time.monotonic() >= end:
+                raise
         pause()
-    return session
 
 
 def _down(args):
@@ -764,8 +776,12 @@ def _status(args):
         current = session['current'] or {}
         lines.append(' '.join(filter(None, (say(PHASES, session['phase']), current.get('name'), latency(current.get('latency_ms'))))))
         if session['running'] and session['port']:
-            lines.append(tr(f'Адрес: 127.0.0.1:{session["port"]}, для всего компьютера: {"да" if session["system_proxy"] else "нет"}',
-                            f'Address: 127.0.0.1:{session["port"]}, whole computer: {"yes" if session["system_proxy"] else "no"}'))
+            lines.append(tr(f'Адрес: 127.0.0.1:{session["port"]}. ', f'Address: 127.0.0.1:{session["port"]}. ') + (
+                tr('Через подключение идёт весь компьютер (VPN).', 'The whole computer uses the connection (VPN).') if session.get('device') else
+                tr('Через подключение идут браузер и программы, которые берут прокси из системы.',
+                   'The browser and programs that take the proxy of the system use the connection.') if session['system_proxy'] else
+                tr('Через подключение идут только программы, где указан этот адрес.',
+                   'Only programs with this address in their settings use the connection.')))
             lines.append(tr(f'Получено {session["down"]} байт, отправлено {session["up"]} байт',
                             f'Received {session["down"]} bytes, sent {session["up"]} bytes'))
         lines += [f'{name}: {tool.get("port") or tr("работает", "running")}' for name, tool in state['tools'].items() if tool.get('running')]
@@ -977,7 +993,7 @@ def _shown(args, tool, start, text):
     stop = dict(page='share.page_stop', wifi='share.wifi_stop', feed='share.updates_stop')[tool]
     with Client(args, control=True) as client:
         reply = start(client)
-        lines = [*(_picture(qr_matrix(reply['url'])) if sys.stdout.isatty() else ()), reply['url'], text]
+        lines = [*(_picture(qr_matrix(reply['url'])) if sys.stdout.isatty() else ()), reply['url'], text, *certificate(reply)]
         if reply.get('name'):
             lines.append(tr(f'Приложение для телефона: {reply["name"]}, серверов: {reply["count"]}.',
                             f'Application for the phone: {reply["name"]}, servers: {reply["count"]}.'))
@@ -1021,13 +1037,22 @@ def _sharing(args):
         with Client(args, control=True) as client:
             _component(client, args)
             shown = client.act('sharing.preview', limit_mb=args.limit_mb, days=args.days, guests=args.guests)
+            hidden = 'guests_see_address' in shown['warnings']
             if not client.json:
                 print(tr('Всё, что гости делают в сети, будет выглядеть как ваше. Делитесь только с теми, кому доверяете.',
                          'Everything guests do online will look as if you did it. Share only with people you trust.'))
-                print(tr('Порты на роутере: ', 'Ports on the router: ') + ', '.join(shown['router']))
+                if shown['meeting']:
+                    print(tr('Порт на роутере не откроется. Гости найдут этот компьютер через точку встречи ',
+                             'No port opens on the router. Guests find this computer through the meeting point ') + shown['meeting'])
+                else:
+                    print(tr('Порты на роутере: ', 'Ports on the router: ') + ', '.join(shown['router']))
                 print(tr('Порты на этом компьютере: ', 'Ports on this computer: ') + ', '.join(shown['computer']), flush=True)
+                if hidden:
+                    print(tr('Вы выбрали скрывать свой адрес. Ваши гости и сайты, которые они открывают, его увидят.',
+                             'You have chosen to hide your address. Your guests and the sites they open will see it.'), flush=True)
             agree(args, tr('Начать делиться?', 'Start sharing?'))
-            reply = client.act('sharing.start', confirm=shown['confirm'])
+            # `--yes` says yes to sharing in general. Whoever hides his address answers the question above or adds `--agree`.
+            reply = client.act('sharing.start', confirm=shown['confirm'], agree=hidden and (args.agree or not args.yes))
             client.show(dict(invites=reply['invites']), tr('Приглашение. Отправьте его личным сообщением:',
                                                            'The invitation. Send it in a private message:'),
                         reply['invite'], tr('Перестать делиться: Ctrl+C.', 'Stop sharing: Ctrl+C.'))

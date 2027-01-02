@@ -1,0 +1,128 @@
+name: Security
+
+# What the project does by itself to find weak places:
+# code:    CodeQL reads the whole program in five languages. The findings stand in Security -> Code scanning, which only
+#          the maintainers see. Here a serious one ends the run with an error and is counted, without its place.
+# readers: damaged and hostile links, files, lists and answers of the network for every reader. A short form of this runs
+#          with the ordinary tests in every change, this is the long one.
+# A pull request does not start it: the upload of the findings needs a right that no pull request gets.
+on:
+  push:
+    branches: [main]
+    paths: ['**.py', '**.js', '**.mjs', '**.java', '**.go', '.github/**', 'packaging/code_findings.*']
+  schedule:
+    - cron: '47 0 * * *'
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: Minutes for the damaged input
+        type: string
+        default: '100'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  code:
+    name: Code / ${{ matrix.language }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - {language: python, build-mode: none}
+          - {language: javascript-typescript, build-mode: none}
+          - {language: java-kotlin, build-mode: none}
+          - {language: go, build-mode: manual}
+          - {language: actions, build-mode: none}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Go
+        if: matrix.language == 'go'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version-file: native/android-vpn/engine/go.mod
+          cache: false
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c  # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+          queries: security-extended
+          # Tests attack the program on purpose, and the pages of the website are made by a generator.
+          config: |
+            paths-ignore:
+              - tests
+              - '**/tests/**'
+              - '**/*_test.go'
+              - docs/assets
+      - name: Build what CodeQL reads only while it is compiled
+        if: matrix.language == 'go'
+        env:
+          CGO_ENABLED: '0'
+          GOFLAGS: -mod=readonly
+        run: |
+          set -euo pipefail
+          (cd native/android-vpn/engine
+           go build -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -o /dev/null .
+           go build -tags with_gvisor -o /dev/null "$GITHUB_WORKSPACE/proxy_workbench/unblock/servers/awg.go")
+          (cd native/windows-tun && GOOS=windows go build -o /dev/null .)
+          (cd integrations/firecrawl && go build -o /dev/null ./...)
+      - name: Read the code
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c  # v4.39.7
+        with:
+          category: /language:${{ matrix.language }}
+          output: ${{ runner.temp }}/found
+          # A branch is only counted below. Its findings do not belong into the list of the project.
+          upload: ${{ github.ref == 'refs/heads/main' && 'always' || 'never' }}
+      - name: Count the findings and stop at a serious one
+        run: |
+          set -euo pipefail
+          code=0
+          python3 -I packaging/code_findings.py "$RUNNER_TEMP"/found/*.sarif > "$RUNNER_TEMP/found.md" || code=$?
+          cat "$RUNNER_TEMP/found.md" >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+
+  readers:
+    name: Damaged input
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Install pinned dependencies
+        run: python -m pip install --disable-pip-version-check --requirement requirements.txt
+      - name: Feed every reader with damaged links, files and answers
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+          PYTHON_KEYRING_BACKEND: keyring.backends.null.Keyring
+          # After a merge a tenth is enough, the night takes the whole time.
+          MINUTES: ${{ inputs.minutes || (github.event_name == 'push' && '10' || '100') }}
+        run: |
+          set -euo pipefail
+          code=0
+          python -B -m tests.fuzz --minutes "$MINUTES" --out "$RUNNER_TEMP/inputs" | tee "$RUNNER_TEMP/readers.txt" || code=$?
+          { echo '## Damaged input'; echo '```'; grep -E '^seed|inputs, ' "$RUNNER_TEMP/readers.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - name: Keep the inputs that were found
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: damaged-input
+          path: ${{ runner.temp }}/inputs
+          retention-days: 30
+          if-no-files-found: ignore

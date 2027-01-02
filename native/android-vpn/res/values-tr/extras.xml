@@ -16,7 +16,7 @@
     <string name="address_hidden_but">Seçtiğiniz siteler dışında adresiniz gizli</string>
     <string name="site_past">VPN’siz aç</string>
     <string name="site_past_added">%1$s artık VPN’siz açılıyor ve adresinizi görüyor. Sitenin sayfasını yenileyin.</string>
-    <string name="ads_title">Reklamları ve izleyicileri engelle</string>
+    <string name="ads_title">Reklamları ve takipçileri engelle</string>
     <string name="ads_hint">VPN açıkken çalışır. Videoların içindeki reklamlar görünebilir.</string>
     <string name="ads_on">VPN açıkken çalışır. Site bozuldu mu? Bunu kapatıp sayfayı yenileyin.</string>
     <string name="calls_good">Aramalar ve oyunlar için uygun · yanıt %1$s ms</string>

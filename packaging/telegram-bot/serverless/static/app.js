@@ -93,7 +93,10 @@ function open(url) {
 function share() {
   if (sharePending) return;
   if (!supported('8.0') || !tg.Serverless?.call || !tg.shareMessage) return open(shareUrl(u));
-  const timer = setTimeout(() => { sharePending = false; }, 5000);
+  const timer = setTimeout(() => {
+    sharePending = false;
+    open(shareUrl(u));
+  }, 5000);
   sharePending = timer;
   tg.Serverless.call('share', {}, (error, data) => {
     if (sharePending !== timer) return;
@@ -232,7 +235,8 @@ function feedView(id) {
   refresh.disabled = !!feed.busy;
   const title = $('h1');
   title.replaceWith(el('div', 'heading', title.cloneNode(true), refresh));
-  if (data.stale) main.append(status(id === 'proxy' ? u.old : u.stale));
+  if (data.stale) main.append(status(id === 'proxy' ? u.old : u.stale),
+    btn('row', () => load(id), icon('reload'), u.refresh_again));
   if (id === 'countries') countries(data);
   else proxy(data);
 }
@@ -324,7 +328,9 @@ async function checkAddress(stage) {
   try {
     const value = parseTrace(await readText('https://www.cloudflare.com/cdn-cgi/trace', 16384));
     if (!value) throw Error();
-    if (stage === 'before') { before = value; after = undefined; } else after = value;
+    // The first look without a VPN may come second. A new one begins a new comparison.
+    if (stage === 'after') after = value;
+    else { if (before) after = undefined; before = value; }
   } catch { failed = true; }
   finally {
     checking = false;
@@ -336,7 +342,7 @@ async function checkAddress(stage) {
 }
 
 function check() {
-  const stage = before || after ? 'after' : 'before';
+  const stage = before ? 'after' : 'before';
   const measure = key => {
     const value = key === 'before' ? before : after;
     const caption = u[key];

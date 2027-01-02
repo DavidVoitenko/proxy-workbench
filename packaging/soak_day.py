@@ -14,6 +14,7 @@ import csv
 import gc
 import html
 import json
+import platform
 from pathlib import Path
 import secrets
 import statistics
@@ -69,8 +70,10 @@ def part(home, minutes, of, out):
             except Exception as exc:
                 broken.append(exc)
 
+        soak_resources.warm_up()
         idle = soak_resources.process_snapshot()
-        write(run=run, part=number, of=of, minutes=minutes, checks=checks, before=idle)
+        write(run=run, part=number, of=of, minutes=minutes, checks=checks, system=platform.platform(terse=True),
+              before=idle)
         sampler = threading.Thread(target=measure, args=(time.monotonic(),), name='soak-measure', daemon=True)
         sampler.start()
         def rss_mib():                  # Without a helper process for every job. It would be counted as a child.
@@ -252,6 +255,21 @@ def graph(parts, verdict):
     return '\n'.join([*out, '</svg>', ''])
 
 
+SHOWN = ('rss_kib', 'files', 'page_ms', 'job_ms')     # On the page of the run. The others are in day.svg and day.csv.
+
+
+def charts(parts):
+    """The same day as Mermaid charts: the page of a run on GitHub draws them, but shows no picture of an artifact."""
+    rows = joined(parts)
+    step, out = max(1, len(rows) // 96), []
+    for title, field, scale in PANELS:
+        values = [round(row[field] * scale, 2) for row in peaks(rows, field, step)]
+        if field in SHOWN and len(values) > 1:
+            out += ['```mermaid', 'xychart-beta', f'    title "{title}"', f'    x-axis "Hours" 0 --> {rows[-1]["hour"]:g}',
+                    f'    y-axis 0 --> {ceiling(max(values))}', f'    line {values}', '```', '']
+    return out
+
+
 def table(parts, verdict):
     lines = ['| Part | Minutes | Checks | Memory, MiB | Threads | Files | Sockets | Databases, MiB | Journals, KiB | Job, ms | Page, ms |',
              '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |']
@@ -268,9 +286,9 @@ def table(parts, verdict):
                      f'{pair("journal_bytes", 1 / 1024)} | {pair("job_ms")} | {pair("page_ms")} |')
     price = bytes_per_check(parts)
     return '\n'.join([
-        '## A day without slowing down', '', *lines, '', 'Each pair is the second and the last sixth of a part.',
+        '## A day without slowing down', '', html.escape(parts[0]['head'].get('system', '')), '', *lines, '', 'Each pair is the second and the last sixth of a part.',
         '' if price is None else f'\nOne check costs {price:.0f} bytes in the databases.', '',
-        *([f'- **{html.escape(row)}**' for row in verdict] or [PASSED if long_enough(parts) else SHORT]), ''])
+        *([f'- **{html.escape(row)}**' for row in verdict] or [PASSED if long_enough(parts) else SHORT]), '', *charts(parts)])
 
 
 def long_enough(parts):

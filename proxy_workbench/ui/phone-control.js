@@ -79,7 +79,7 @@
         ops('countryCurrent') + ' · ' + (country.selected || ops('countryOriginal')),
         ops('countryAvailable') + ' · ' + (country.available.join(', ') || '—')
       ].join('\n');
-      if (country) row.append(hint(options.replace('\n', ' · ')));
+      if (country) row.append(hint(options.replaceAll('\n', ' · ')));
       if (port) {
         row.append(hint(ops(port.state)));
         if (port.state === 'stopped') {

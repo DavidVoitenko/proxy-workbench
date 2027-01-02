@@ -2,24 +2,20 @@
 package org.proxyworkbench.vpn.ui;
 
 import android.animation.ValueAnimator;
-import android.content.Context;
-import android.content.SharedPreferences;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Shader;
-import android.net.TrafficStats;
-import android.os.Process;
 import android.view.Gravity;
 import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import java.util.Calendar;
 import java.util.Locale;
 import org.proxyworkbench.vpn.session.Rate;
+import org.proxyworkbench.vpn.session.UsageStore;
 import org.proxyworkbench.vpn.state.Lang;
 
 /**
@@ -28,24 +24,19 @@ import org.proxyworkbench.vpn.state.Lang;
  */
 public final class Traffic extends LinearLayout {
     private static final float ACTIVE_BYTES_PER_SEC = 6_250f; // ~0.05 Mbit/s
-    private static final long FLUSH_DELTA_BYTES = 64L * 1024L;
-    private static final String PREF = "traffic", KEY_DAY = "day", KEY_TOTAL = "today_bytes", KEY_LAST = "last_uid_bytes";
 
     private final Ui ui;
-    private final SharedPreferences prefs;
     private final LinearLayout restRow, activeRow;
-    private final TextView todayValue, activeToday, downVal, upVal;
+    private final TextView todayValue, activeToday, downVal, upVal, idleHint;
     private final Spark spark;
     private final ValueAnimator downAnim, upAnim;
     private float targetDown, shownDown, targetUp, shownUp;
-    private Rate.Today daily;
     private boolean modeActive;
     private boolean initialized;
 
     public Traffic(Ui ui, Runnable onTap) {
         super(ui.activity);
         this.ui = ui;
-        prefs = ui.activity.getSharedPreferences(PREF, Context.MODE_PRIVATE);
         setOrientation(VERTICAL);
         Glass.apply(ui, this, Glass.CARD, Ui.RADIUS_CARD);
         int hPad = ui.dp(16);
@@ -84,7 +75,7 @@ public final class Traffic extends LinearLayout {
         tvp.setMarginStart(ui.dp(8));
         todayValue.setLayoutParams(tvp);
         restRow.addView(restTop, Ui.wide(0));
-        TextView idleHint = ui.type(restRow, Lang.t("ui_traffic_idle"), 14, 400);
+        idleHint = ui.type(restRow, Lang.t("ui_traffic_idle"), 14, 400);
         idleHint.setTextColor(ui.muted());
         idleHint.setPadding(0, ui.dp(2), 0, 0);
         header.addView(restRow, Ui.share());
@@ -129,7 +120,7 @@ public final class Traffic extends LinearLayout {
             Ui.put(upVal, formatSpeed(shownUp));
         });
 
-        loadToday();
+        UsageStore.look(ui.activity, false);
         updateTodayText();
     }
 
@@ -152,26 +143,6 @@ public final class Traffic extends LinearLayout {
         return value;
     }
 
-    private static int todayKey() {
-        Calendar cal = Calendar.getInstance();
-        return cal.get(Calendar.YEAR) * 1000 + cal.get(Calendar.DAY_OF_YEAR);
-    }
-
-    private void loadToday() {
-        daily = new Rate.Today(prefs.getInt(KEY_DAY, -1), prefs.getLong(KEY_TOTAL, 0L), prefs.getLong(KEY_LAST, -1L), todayKey());
-        updateTodayBytes(false);
-    }
-
-    private void updateTodayBytes(boolean forceSave) {
-        int uid = Process.myUid();
-        long rx = TrafficStats.getUidRxBytes(uid);
-        long tx = TrafficStats.getUidTxBytes(uid);
-        if (rx < 0 || tx < 0) return;
-        if (daily.update(todayKey(), rx + tx, FLUSH_DELTA_BYTES, forceSave)) {
-            prefs.edit().putInt(KEY_DAY, daily.day).putLong(KEY_TOTAL, daily.bytes).putLong(KEY_LAST, daily.lastUid).apply();
-        }
-    }
-
     private String formatToday(long bytes) {
         if (bytes < 1024L) return Lang.t("ui_traffic_quiet");
         if (bytes < 1L << 30) return Lang.size(bytes);
@@ -189,13 +160,15 @@ public final class Traffic extends LinearLayout {
     }
 
     private void updateTodayText() {
-        String formatted = formatToday(daily.bytes);
+        String formatted = formatToday(UsageStore.today(ui.activity).all()), warning = UsageStore.warning(ui.activity);
         Ui.put(todayValue, formatted);
+        Ui.put(idleHint, warning.isEmpty() ? Lang.t("ui_traffic_idle") : warning);
+        idleHint.setTextColor(warning.isEmpty() ? ui.muted() : ui.warn());
         Ui.put(activeToday, Lang.t("ui_today") + " \u00B7 " + formatted);
     }
 
     public void sample(Rate rate) {
-        updateTodayBytes(false);
+        UsageStore.look(ui.activity, false);
         updateTodayText();
         float[] down = rate.down();
         float[] up = rate.up();
@@ -239,10 +212,10 @@ public final class Traffic extends LinearLayout {
             shownDown = targetDown = 0f;
             shownUp = targetUp = 0f;
         }
-        String todayStr = Lang.t("ui_today") + ": " + formatToday(daily.bytes);
+        String todayStr = Lang.t("ui_today") + ": " + formatToday(UsageStore.today(ui.activity).all());
         setContentDescription(nowActive
             ? Lang.join(todayStr, Face.word("download") + " " + formatSpeed(curDown), Face.word("upload") + " " + formatSpeed(curUp))
-            : Lang.join(todayStr, Lang.t("ui_traffic_idle")));
+            : Lang.join(todayStr, idleHint.getText().toString()));
     }
 
     private void animateSpeed(ValueAnimator anim, float target, boolean isDown) {
@@ -271,7 +244,7 @@ public final class Traffic extends LinearLayout {
     }
 
     public void stop() {
-        updateTodayBytes(true);
+        UsageStore.look(ui.activity, true);
         downAnim.cancel();
         upAnim.cancel();
         restRow.animate().cancel();

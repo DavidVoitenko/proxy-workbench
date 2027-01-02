@@ -3,6 +3,8 @@
 Every restore here targets a *new* folder: the current data path is never
 overwritten, and a preview never writes anything.
 """
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
 from pathlib import Path
 import json
 import sys
@@ -10,6 +12,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from proxy_workbench import __main__ as entry
 from proxy_workbench.base.storage import db
 from tests.support.workbench_support import legacy_database as legacy_file  # noqa: E402
 
@@ -74,6 +77,30 @@ class BackupRestoreTests(unittest.TestCase):
         found = db.list_backups(self.home / "backups")
         self.assertEqual([item.path for item in found], [second.path, first.path])
         self.assertEqual(db.list_backups(self.home / "nowhere"), [])
+
+    def test_copies_of_a_folder_that_has_moved_are_found_by_name_and_restored(self):
+        # A portable folder gets another path with every drive letter, and the manifests keep that of the first day.
+        db.migrate(self.db_path)
+        name = Path(db.create_backup(self.db_path, self.data / db.BACKUP_DIRNAME, reason="manual").path).name
+        moved = self.data.rename(self.home / "moved")
+
+        def backup(*args):
+            with redirect_stdout(StringIO()) as out, redirect_stderr(out):
+                return entry.main(["backup", *args, "--data", str(moved)]), out.getvalue()
+
+        self.assertEqual(backup("verify")[0], 0)
+        self.assertIn(name, backup("list")[1])
+        for number, chosen in enumerate(([], [name], [str(moved / db.BACKUP_DIRNAME / name)])):
+            target = self.home / f"restored {number}"
+            code, text = backup("rollback", *chosen, "--to-data", str(target), "--apply")
+            self.assertEqual(code, 0, text)
+            self.assertIn(str(target), text)
+            self.assertEqual(db.probe(target), (db.SCHEMA_VERSION, db.APPLICATION_ID))
+        code, text = backup("rollback", "other.bak", "--to-data", str(self.home / "nothing"))
+        self.assertNotEqual(code, 0)
+        self.assertIn("E_STATE_NOT_FOUND", text)
+        (moved / db.BACKUP_DIRNAME / name).write_bytes(b"spoiled")
+        self.assertNotEqual(backup("verify")[0], 0)
 
     def test_backup_refuses_a_missing_source_and_an_open_transaction(self):
         with self.assertRaises(db.BackupError):

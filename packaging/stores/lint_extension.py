@@ -146,7 +146,7 @@ def _check_names(members: dict[str, bytes], errors: list[str]) -> None:
     for name in members:
         if name.startswith('_') and not name.startswith('_locales/'):
             errors.append(f'Browsers keep names that start with "_" for themselves: {name}')
-        if not name.endswith(ALLOWED_SUFFIXES):
+        if not name.endswith(ALLOWED_SUFFIXES) and name != 'LICENSE.txt':
             errors.append(f'Unexpected type of file: {name}')
         other = lowered.setdefault(name.lower(), name)
         if other != name:

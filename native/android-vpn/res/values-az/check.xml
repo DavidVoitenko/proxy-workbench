@@ -3,8 +3,8 @@
 <resources>
     <string name="check_title">Sürət və ünvan</string>
     <string name="check_first">Əvvəlcə qoşulun. Sonra bir toxunuş sürəti, saytların ünvanınızı necə gördüyünü və VPN-dən nəyinsə yan keçib-keçmədiyini göstərir.</string>
-    <string name="check_start">Yoxlayın</string>
-    <string name="check_stop">Dayandırın</string>
+    <string name="check_start">Yoxla</string>
+    <string name="check_stop">Dayandır</string>
     <string name="check_other">Başqa server</string>
     <string name="check_other_was">Bu başqa server idi</string>
     <string name="check_hint">Təxminən yarım dəqiqə çəkir və %1$s MB-a qədər trafik sərf edir.</string>
@@ -39,13 +39,13 @@
     <string name="check_clean_seen_more">ChatGPT və mağazalar robot olmadığınızı sübut etməyinizi istəyə bilər.</string>
     <string name="check_clean_listed">Qara siyahıdadır</string>
     <string name="check_clean_listed_more">Bəzi saytlar sizi qəbul etməyə bilər.</string>
-    <string name="check_clean_unknown_more">Xidmətlər cavab vermədi və ya razılaşmadı. Sonra yenidən yoxlayın.</string>
+    <string name="check_clean_unknown_more">Xidmətlər cavab vermədi və ya fərqli nəticə verdi. Sonra yenidən yoxlayın.</string>
     <string name="check_clean_own">Bu sizin öz ünvanınızdır</string>
     <string name="check_clean_own_more">Saytlar telefonunuzun özünü görür. Gizlətmək üçün server seçin.</string>
     <string name="check_leaks">Məlumat sızması</string>
     <string name="check_leaks_none">Məlumat sızması yoxdur</string>
     <string name="check_leaks_none_more">Hər şey VPN-dən keçir.</string>
-    <string name="check_leaks_apart">VPN-dən çıxardığınız tətbiqlərdən başqa hər şey VPN-dən keçir: %1$s.</string>
+    <string name="check_leaks_apart">İstisna etdiyiniz tətbiqlərdən başqa hər şey VPN-dən keçir: %1$s.</string>
     <string name="check_leaks_part">Yalnız bəzi saytlar gizlidir</string>
     <string name="check_leaks_part_more">Bunu “VPN-dən hansı saytlar istifadə edir” ayarında seçmisiniz. Digər saytlar ünvanınızı görür.</string>
     <string name="check_leaks_open">Məlumat sızması var</string>
@@ -68,7 +68,7 @@
     <string name="check_known_no">xeyr</string>
     <string name="check_tor">Tor şəbəkəsi</string>
     <string name="check_lists">Qara siyahılar</string>
-    <string name="check_lists_of">%2$s-dən %1$s</string>
+    <string name="check_lists_of">%1$s / %2$s</string>
     <string name="check_yes">bəli</string>
     <string name="check_no">xeyr</string>
     <string name="check_address">Əsl ünvanınız</string>
@@ -79,5 +79,5 @@
     <string name="check_state_hidden">gizlidir</string>
     <string name="check_state_closed">bağlıdır, heç nə çıxmır</string>
     <string name="check_state_visible">görünür</string>
-    <string name="check_asked">Tətbiq sürət barədə Cloudflare və ya CacheFly-dən, server ünvanı barədə isə proxycheck.io, IPQuery, Tor Project və üç qara siyahıdan məlumat aldı. Bizə heç nə göndərilmir.</string>
+    <string name="check_asked">Tətbiq sürət barədə Cloudflare və ya CacheFly xidmətindən, server ünvanı barədə isə proxycheck.io, IPQuery, Tor Project və üç qara siyahıdan məlumat aldı. Bizə heç nə göndərilmir.</string>
 </resources>

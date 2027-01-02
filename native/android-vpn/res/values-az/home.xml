@@ -47,9 +47,9 @@
     <string name="face_near">Bu yaxınlarda cavab verib</string>
     <string name="face_server">Server %1$s</string>
     <string name="face_star">Əvvəl bunu yoxla</string>
-    <string name="face_unstar">Daha əvvəl bunu yoxlama</string>
+    <string name="face_unstar">Bunu əvvəl yoxlama</string>
     <string name="face_updating">Siyahılar yenilənir, ölkələr artacaq. İndi: %1$s</string>
-    <string name="face_updated">Siyahılar %1$s tarixində yeniləndi · ölkələr: %2$s</string>
+    <string name="face_updated">Siyahılar yeniləndi: %1$s · ölkələr: %2$s</string>
     <string name="face_counts">işləyən %1$s · siyahıda %2$s</string>
     <string name="face_order_speed">Əvvəl ən sürətlilər</string>
     <string name="face_order_name">Ada görə</string>

@@ -121,6 +121,16 @@ class RedirectReportTests(unittest.TestCase):
         _, run = self.single(entry(f'{SITE}/a', 307, location='/a'))
         self.assertEqual(run['chains'][0]['outcome'], 'loop')
 
+    def test_a_form_that_returns_to_its_own_page_is_no_loop(self):
+        code, run = self.single(entry(f'{SITE}/form', 303, method='POST', location='/form'),
+                                entry(f'{SITE}/form', 200, method='GET'))
+        self.assertEqual(code, rr.EXIT_CLEAN)
+        self.assertEqual([(chain['outcome'], chain['final_status']) for chain in run['chains']], [('final', 200)])
+        code, run = self.single(entry(f'{SITE}/form', 303, method='POST', location='/form'),
+                                entry(f'{SITE}/form', 302, method='GET', location='/form'),
+                                entry(f'{SITE}/form', 302, method='GET', location='/form'))
+        self.assertEqual((code, [chain['outcome'] for chain in run['chains']]), (rr.EXIT_PROBLEMS, ['loop']))
+
     def test_step_limit(self):
         entries = [entry(f'{SITE}/s{i}', 301, location=f'/s{i + 1}') for i in range(4)] + [entry(f'{SITE}/s4', 200)]
         code, report = self.report(('de', har(*entries)), extra=('--max-steps', '3'))

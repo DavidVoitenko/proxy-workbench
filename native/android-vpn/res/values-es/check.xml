@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="check_first">Conéctese primero. Después, con un toque verá la velocidad, qué dirección ven los sitios y si algo evita la VPN.</string>
+    <string name="check_first">Conéctese primero. Después, con un toque verá la velocidad, qué dirección ven los sitios y si algo pasa por fuera de la VPN.</string>
     <string name="check_start">Comprobar</string>
     <string name="check_stop">Detener</string>
     <string name="check_other">Otro servidor</string>
@@ -47,8 +47,8 @@
     <string name="check_leaks_part">Solo se ocultan algunos sitios</string>
     <string name="check_leaks_part_more">Lo eligió en «Sitios que usan la VPN». Los demás sitios ven su dirección.</string>
     <string name="check_leaks_open">Hay una fuga</string>
-    <string name="check_leaks_open_more">Algo evita la VPN. Vuelva a conectarse.</string>
-    <string name="check_leaks_unknown_more">No se respondieron todas las preguntas. Vuelva a comprobarlo más tarde.</string>
+    <string name="check_leaks_open_more">Algo pasa por fuera de la VPN. Vuelva a conectarse.</string>
+    <string name="check_leaks_unknown_more">No se obtuvo respuesta a todas las comprobaciones. Vuelva a comprobarlo más tarde.</string>
     <string name="check_leaks_own">Su dirección no está oculta</string>
     <string name="check_leaks_own_more">Los sitios se abren, pero ven su dirección.</string>
     <string name="check_line">%1$s: %2$s</string>

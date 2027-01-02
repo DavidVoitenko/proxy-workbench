@@ -5,8 +5,8 @@ Every later answer therefore proves that the system uses the encrypted
 resolver. The check covers the lasting method of the system, a local session
 through the pinned core and the death of either process of that session.
 
-A detached process puts the original DNS settings back after a deadline,
-without using any code under test. macOS installs a profile only by hand, so
+A detached process puts the original DNS settings back when the check gives no
+sign of life for ten minutes, without using any code under test. macOS installs a profile only by hand, so
 there the local session is checked and the profile is only validated.
 
     sudo -E python packaging/native_checks/system_dns.py       # Linux and macOS
@@ -32,7 +32,8 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-RESCUE_SECONDS = 600
+RESCUE_SECONDS = 600                       # Without a sign of life. The whole check takes longer on Windows.
+LATE = 'the rescue process put the settings back too early, so the check proves nothing'
 RULE = 'pwb-dns-check'
 ANCHOR = 'com.apple/pwb-dns-check'          # The stock /etc/pf.conf evaluates com.apple/*.
 WINDOWS, MAC, LINUX = sys.platform == 'win32', sys.platform == 'darwin', sys.platform.startswith('linux')
@@ -41,6 +42,14 @@ DROP_INS = tuple(f'/{base}/systemd/resolved.conf.d/90-proxy-workbench.conf' for 
 FRESH = iter(('www.iana.org', 'www.rfc-editor.org', 'www.kernel.org', 'www.python.org', 'www.debian.org', 'www.gnu.org',
               'www.ietf.org', 'www.freebsd.org', 'www.openssl.org', 'curl.se', 'www.sqlite.org', 'nginx.org', 'go.dev',
               'www.postgresql.org', 'www.apache.org', 'www.w3.org', 'www.icann.org', 'www.ripe.net', 'git-scm.com'))
+
+
+ALIVE = []                                  # The file that shows the rescue process that the check goes on.
+
+
+def beat():
+    for path in ALIVE:
+        path.touch()
 
 
 class CheckError(Exception):
@@ -53,6 +62,7 @@ def require(condition, message):
 
 
 def run(*argv, text=None, ok=True, env=None):
+    beat()
     done = subprocess.run(argv, input=text, capture_output=True, text=True, timeout=90, env=env)
     require(done.returncode == 0 or not ok, f'{Path(argv[0]).name} failed: {done.stderr[-300:]}')
     return done.stdout
@@ -98,6 +108,15 @@ def rescue(before):
         powershell('Get-NetAdapter | Set-DnsClientServerAddress -ResetServerAddresses; Clear-DnsClientCache', ok=False)
 
 
+def rescue_late(saved):
+    """Wait until the check has been silent for too long. `saved` lies beside its sign of life."""
+    before, alive = json.loads(saved.read_text('utf-8')), saved.with_name('alive')
+    with contextlib.suppress(FileNotFoundError):
+        while time.time() - alive.stat().st_mtime < RESCUE_SECONDS:
+            time.sleep(1)
+    rescue(before)
+
+
 def block():
     if MAC:
         run('pfctl', '-a', ANCHOR, '-f', '-',
@@ -128,6 +147,7 @@ def unblock():
 
 def resolves(seconds=12):
     """Look up a name that nothing on this machine has asked for yet."""
+    beat()
     name, found = next(FRESH), []
 
     def look():
@@ -209,9 +229,11 @@ def check():
         folder = Path(folder).resolve()
         saved = folder / 'before.json'
         saved.write_text(json.dumps(before), 'utf-8')
+        ALIVE[:] = [folder / 'alive']
+        beat()
         vpn_distribution.install(folder / 'data', download=True)
         picked = asyncio.run(dns.pick('default', ipv6=False))
-        print(json.dumps({'picked': picked.public()}))
+        print(json.dumps({'picked': picked.public()}), flush=True)
         doh = picked.best('doh')
         require(doh is not None, 'no DoH resolver works from this machine')
         options = (dict(creationflags=subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP) if WINDOWS
@@ -224,6 +246,7 @@ def check():
             block()
             require(not resolves(6), 'control: plain DNS still works, so nothing below would prove encryption')
             for method, backend in apply.native().items():
+                began = time.monotonic()
                 if method == 'profile':
                     path = folder / 'check.mobileconfig'
                     path.write_bytes(dns.profile(doh))
@@ -239,13 +262,18 @@ def check():
                     for _ in range(3 if LINUX else 1):      # systemd limits the starts of a service in ten seconds.
                         lasting(apply, method, choice)
                         require(snapshot() == before, f'{method}: the settings differ')
-                results.append({'method': method, 'kind': backend.kind, 'ok': True})
+                require(guard.poll() is None, LATE)
+                results.append({'method': method, 'kind': backend.kind, 'ok': True,
+                                'seconds': round(time.monotonic() - began)})
                 print(json.dumps(results[-1]), flush=True)
             unblock()
             require(resolves(), 'the original DNS does not answer after the check')
         finally:
+            if guard.poll() is not None:
+                print(LATE, file=sys.stderr)
             rescue(before)
             guard.kill()
+            ALIVE.clear()
     return results
 
 
@@ -258,9 +286,7 @@ def main():
         print('This check changes system DNS. It runs only on a disposable GitHub-hosted machine.', file=sys.stderr)
         return 2
     if args.rescue:
-        before = json.loads(args.rescue.read_text('utf-8'))
-        time.sleep(RESCUE_SECONDS)
-        rescue(before)
+        rescue_late(args.rescue)
         return 0
     if args.session:
         hold(*args.session)

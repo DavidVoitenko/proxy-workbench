@@ -1,4 +1,4 @@
-"""Browser tests for the "I have a .conf file" WireGuard button on the Internet tab."""
+"""Browser tests for the "I have a .conf or .ovpn file" button on the Internet tab."""
 from __future__ import annotations
 
 import base64
@@ -89,7 +89,7 @@ class WireGuardConfButtonTests(unittest.TestCase):
 
     def test_choose_file_preview_and_connect_en_and_ru(self):
         from playwright.sync_api import expect
-        for lang, btn_text, country_word in (('en', 'I have a .conf file', 'Netherlands'), ('ru', 'Есть файл .conf', 'Нидерланды')):
+        for lang, btn_text, country_word in (('en', 'I have a .conf or .ovpn file', 'Netherlands'), ('ru', 'Есть файл .conf или .ovpn', 'Нидерланды')):
             with self.subTest(lang=lang):
                 self.stub.calls.clear()
                 self._open_lang(lang)
@@ -210,6 +210,25 @@ class WireGuardConfButtonTests(unittest.TestCase):
         self.assertIn('wireguard.add', actions)
         self.assertNotIn('select', actions)
         self.assertIn('start', actions)
+
+    def test_while_two_servers_protect_the_button_says_that_it_only_adds(self):
+        from playwright.sync_api import expect
+        self.stub.state['options']['shield'] = 'two'
+        self.stub.state['nodes'] = [dict(id='n1', name='Mine', kind='vless', server='192.0.2.1', port=443, transport='tcp', security='reality',
+                                         sni=None, source='personal', subscription=None, enabled=True, last=None)]
+        self.stub.connected()
+        self._open_lang('en')
+        self.page.locator('#ob-home-conf').click()
+        self.page.locator('#ob-wg-conf-file').set_input_files(
+            {'name': 'server.conf', 'mimeType': 'text/plain', 'buffer': WG_CONF.encode()}
+        )
+        button = self.page.locator('#ob-wg-conf-connect')
+        expect(button).to_have_text('Add')
+        expect(self.page.locator('#ob-wg-conf-add-only')).to_be_hidden()
+        button.click()
+        self.wait_action('wireguard.add')
+        expect(self.page.locator('#ob-wg-conf-message')).to_contain_text('added')
+        self.assertFalse({'start', 'select'} & set(self.stub.actions()))
 
     def test_unknown_country_is_shown_honestly(self):
         from playwright.sync_api import expect

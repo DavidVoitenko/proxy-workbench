@@ -982,7 +982,7 @@ class TranslationTests(unittest.TestCase):
         self.assertIn('data-download="proxies.txt"', page)
         self.assertNotIn('data-download="ranked.txt"', page)
         self.assertIn('id="copy-gateway" disabled', page)
-        self.assertIn('id="copy-gateway-hero" title="Copy endpoint" disabled', page)
+        self.assertIn('id="copy-gateway-hero" title="Copy address" disabled', page)
         self.assertNotIn('id="gw-tg-link" href=', page)
         self.assertNotIn('id="mobile-tg-btn-link" href=', page)
         self.assertIn("if (!state.gateway || !state.gateway.address)", script)

@@ -18,7 +18,7 @@
     <string name="beside_qr_desc">VPN 设置二维码</string>
     <string name="beside_address">地址</string>
     <string name="beside_port">端口</string>
-    <string name="beside_copy_hint">点按复制</string>
+    <string name="beside_copy_hint">点击复制</string>
     <string name="beside_steps_title">在没有相机的设备上</string>
     <string name="beside_step_one">打开网络设置，连接到同一 Wi-Fi 或热点。</string>
     <string name="beside_step_two">将代理设为手动。</string>

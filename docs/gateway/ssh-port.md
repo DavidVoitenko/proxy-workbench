@@ -75,7 +75,9 @@ and destination checks. Only the approved numeric address and port go to
 `-W`. Private process pipes carry the stream. There is no additional TCP
 forwarding port. If the SSH login or host pin fails, the connection closes
 and the listener remains available until stopped or expired. Use the
-HTTPS result to verify delivery. Closing the CLI ends its SSH children.
+HTTPS result to verify delivery. The check waits ten seconds longer than on
+macOS and Linux, because its request goes through an SSH login of its own.
+Closing the CLI ends its SSH children.
 
 ## Desktop Gateway
 

@@ -23,14 +23,14 @@ An AI service may show its page and still refuse your country or your address. T
 4. Press **Find a way and connect**. The app tries your own servers first and asks before it uses servers of strangers.
 5. Wait for **You are connected** or **On, without a server**, open the service and sign in as usual.
 
-After you agree to public servers, the app also reads `opens.json` beside the server list (at most once in three hours, ignored when older than 24 hours). Under ChatGPT, Claude, Gemini and Copilot it shows how many countries let them in, for example **Opens in 53 of 55 countries**. When a chosen country refuses one of your services, it suggests other countries and offers a button to switch. During a search, countries where all chosen services opened are tried first, unknown ones next, and refused ones last. Every server is still tested before it is used, and a country you chose always comes first.
+After you agree to public servers, the app also reads `opens.json` beside the server list (at most once in three hours, ignored when older than 24 hours). Under ChatGPT, Claude, Gemini and Copilot it shows how many countries let them in, for example **Opens in 53 of 55 countries**. When a chosen country refuses one of your services, it suggests up to two other countries and offers a button to switch to the first one. During a search, countries where all chosen services opened are tried first, unknown ones next, and refused ones last. Every server is still tested before it is used, and a country you chose always comes first.
 
 <img src="../assets/screenshots/open/ai-services.webp" alt="The list of AI services with the result of the check" width="440">
 
 ## On an Android phone
 
 1. In [Workbench VPN](phone-android.md), tap **More**, then **For AI services**.
-2. Choose the services you need. The app looks for a server that lets you into all of them and connects.
+2. Choose the services you need and tap **Find a server and connect** (**Find a server for them** if already connected). The app looks for a server that lets you into all of them and connects. If all chosen services already work through your current connection, the screen says **All that you chose work**.
 
 ## What the results mean
 

@@ -463,9 +463,12 @@ class GameServiceTests(base.Case):
                 self.assertEqual(service_game.minecraft_waits(opts, opts['minecraft_servers']), expected)
                 self.assertEqual(service_game.minecraft_rules(self.service, opts), {})
 
-            # Turning off restores exact user lists and emits no Minecraft bypass rules.
-            mc_off = self.ok('game.minecraft', enabled=False)
-            self.assertFalse(mc_off['enabled'])
+            # Turning off restores exact user lists and emits no Minecraft bypass rules. What stands in the field never stops it.
+            for wrong in ([f's{i}.example.org' for i in range(21)], ['not a domain']):
+                self.ok('game.minecraft', enabled=True, agree=True, servers=['mc.example.org'])
+                mc_off = self.ok('game.minecraft', enabled=False, servers=wrong)
+                self.assertFalse(mc_off['enabled'])
+                self.assertEqual(mc_off['servers'], ['mc.example.org'])
             after = service_rules.given(self.service)
             self.assertEqual(after.get('direct_apps'), ('/opt/custom-app',))
             self.assertNotIn('direct_domains', after)

@@ -12,7 +12,7 @@
     <string name="seal_who_sealed">첫 번째 서버는 내 주소를 볼 수 있지만 사이트는 볼 수 없어요. Cloudflare는 사이트와 첫 번째 서버를 볼 수 있지만 내 주소는 볼 수 없어요. 사이트에는 Cloudflare가 보여요.</string>
     <string name="seal_who_two">첫 번째 서버는 내 주소를 볼 수 있지만 사이트는 볼 수 없어요. 두 번째 서버는 사이트와 첫 번째 서버를 볼 수 있지만 내 주소는 볼 수 없어요. 사이트에는 두 번째 서버가 보여요.</string>
     <string name="seal_limits">서버 하나만 쓸 때보다 느려요. 트래픽이 두 서버를 거치기 때문이에요. Cloudflare는 내가 여는 사이트를 볼 수 있어요. 일부 사이트는 WARP 주소를 거부하거나 추가 확인을 요청해요. 인터넷 제공업체는 VPN 사용 여부를 계속 볼 수 있어요. 계정에 로그인하면 사이트에서 나를 알 수 있어요.</string>
-    <string name="seal_exit_note">Cloudflare는 첫 번째 서버와 가까운 출구를 선택해요. 첫 화면에 표시된 국가는 사이트에서 보이는 국가예요.</string>
+    <string name="seal_exit_note">Cloudflare는 첫 번째 서버와 가까운 출구를 선택해요. 홈 화면에 표시된 국가는 사이트에서 보이는 국가예요.</string>
     <string name="seal_need_others">무료 서버는 다른 사람이 운영해요. 봉인 보호에서는 첫 번째 서버가 내 주소를 보고, 그 뒤의 Cloudflare 네트워크가 사이트를 봐요.</string>
     <string name="seal_warp_consent">봉인 보호를 사용하려면 먼저 Cloudflare 약관에 동의하세요. Cloudflare가 내 주소를 보지 않도록 서버를 통해 기기를 등록해요.</string>
     <string name="seal_direct_reg">이전에 WARP에 직접 등록해 Cloudflare가 등록 정보와 내 주소를 함께 봤어요. 등록을 삭제한 뒤 서버를 통해 다시 등록하세요.</string>
@@ -34,6 +34,6 @@
     <string name="seal_checked_only_hint">사용 가능한 서버가 적어요</string>
     <string name="seal_page">보호</string>
     <string name="seal_page_hint">내가 여는 사이트를 누가 볼 수 있는지</string>
-    <string name="seal_risk">서버 운영자에게 사이트를 숨겨요</string>
+    <string name="seal_risk">서버 운영자에게 사이트 숨기기</string>
     <string name="seal_risk_hint">‘봉인’ 보호는 서버 뒤에 있는 Cloudflare를 거쳐요</string>
 </resources>

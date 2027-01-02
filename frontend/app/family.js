@@ -4,6 +4,7 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
   const part = id => el('family-' + id), panel = el('family'), source = part('source');
   el('ways').querySelector('[data-ob-open="phone"]').after(part('open'));
   el('help').before(panel);
+  el('help-review').after(el('help-met'), el('help-meeting'));     // The review stays right below the button that opens it.
   const text = (key, values) => label('family.' + key, values);
   const clear = box => { box.replaceChildren(); box.hidden = true; };
   const show = (box, ...items) => { box.replaceChildren(...items); box.hidden = false; };
@@ -165,6 +166,63 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
       if (made.limits) showLimits(made);
     });
   });
+  // Sharing without an open port. The form above stays the same, only its next review is about the meeting point.
+  const meeting = createMeetingBox({box: el('help-meeting-box'), action: 'sharing.meeting', label, node, button,
+    write: (item, value) => { if (item.textContent !== value) item.textContent = value; }, task, run: fn => work('help', fn), ready: showWay, titled: false});
+  async function showWay() {
+    const way = await task('sharing.way');
+    meeting.fill(way);
+    el('help-form').dispatchEvent(new Event('input'));      // A review of the other way is out of date.
+    el('help-meeting-next').textContent = way.next ? label('meeting.next', {host: way.next.host}) : '';
+    el('help-meeting-back').hidden = !way.next;
+  }
+  el('help-meeting').addEventListener('toggle', () => {
+    if (el('help-meeting').open) work('help', showWay);
+    else meeting.forget();
+  });
+  el('help-meeting-back').addEventListener('click', () => work('help', async () => {
+    await task('sharing.router');
+    meeting.forget();
+    await showWay();
+  }));
+  function renderWay() {
+    const {running, meeting: point, hidden} = tools().sharing || {};
+    const lines = !running ? [] : [point && label('homeexit.' + (point.silent ? 'meetingSilent' : 'meetingOn'), {host: point.host}),
+      hidden && label('help.addressOpen')].filter(Boolean);
+    el('help-meeting').hidden = Boolean(running);
+    el('help-met').hidden = !lines.length;
+    if (el('help-met').textContent !== lines.join(' ')) el('help-met').textContent = lines.join(' ');
+    part('move').hidden = Boolean(point);       // The address is not in such a link, so there is nothing to tell.
+    part('move-hint').hidden = Boolean(point);
+  }
+
+  // The other side: a home that is saved here and does not answer.
+  let homes = [], homesDrawn = '';
+  const readHomes = () => task('family.homes').then(found => { homes = found.homes || []; renderHomes(); }, () => {});
+  function renderHomes() {
+    const rows = nodes().filter(row => homes.includes(row.id)).map(row => [row.id, nameOf(row)]);
+    part('homes').hidden = !rows.length;
+    const signature = JSON.stringify([wordsNow(), rows]), select = part('home'), current = select.value;
+    if (signature === homesDrawn) return;
+    homesDrawn = signature;
+    select.replaceChildren(...rows.map(([id, name]) => new Option(name, id)));
+    if (rows.some(row => row[0] === current)) select.value = current;
+    clear(part('because'));
+  }
+  part('home').addEventListener('change', () => clear(part('because')));
+  submit('why', () => {
+    const id = part('home').value;
+    clear(part('because'));
+    if (!id) return;
+    run(async () => {
+      const {state} = await task('family.why', {id});
+      if (!panel.open || part('home').value !== id) return;
+      part('because').textContent = ['ready', 'same_address'].includes(state) ? text(state === 'ready' ? 'whyReady' : 'whySame') :
+        label('err.' + state.replace(/_(.)/g, (_, letter) => letter.toUpperCase()));
+      part('because').hidden = false;
+    });
+  });
+
   submit('limits', () => {
     const selected = guest();
     if (!selected || !window.confirm(text('confirmLimits', {name: named(selected.name)}))) return;
@@ -269,8 +327,12 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     closeMembers();
   });
   panel.addEventListener('toggle', () => {
-    if (panel.open) return render();
+    if (panel.open) {
+      render();
+      return readHomes();
+    }
     closeLan();
+    clear(part('because'));
     closeMembers();
     forget();
     cancel();
@@ -279,13 +341,14 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     notice('family');
   });
   function render() {
+    renderWay();
     if (!panel.open) return;
     const guests = tools().sharing?.list || [];
     const items = [...guests.map(row => ['guest:' + row.id, named(row.name)]),
       ...nodes().filter(row => row.enabled && row.source === 'personal' &&
         ['ss', 'vless', 'trojan', 'hysteria2', 'tuic', 'vmess'].includes(row.kind))
         .map(row => [row.id, nameOf(row)])];
-    const signature = JSON.stringify([lang, items]);
+    const signature = JSON.stringify([wordsNow(), items]);
     if (signature !== choices) {
       const current = source.value;
       choices = signature;
@@ -296,6 +359,7 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     }
     part('make').disabled = !source.value;
     if (part('send-empty')) part('send-empty').hidden = items.length > 0;
+    renderHomes();
     part('outdated').hidden = !guest()?.outdated;
     if (guest()?.outdated && !part('output').hidden) forget();
     part('guests').hidden = !guests.length;

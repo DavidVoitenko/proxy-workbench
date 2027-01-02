@@ -1,0 +1,60 @@
+name: Links by a click
+
+# The system itself opens a server link, and the program has to ask. Publishes nothing.
+on:
+  pull_request:
+    paths:
+      - .github/workflows/open-links.yml
+      - packaging/native_checks/open_link.py
+      - proxy_workbench/desktop/link_handler.py
+      - native/server-links/**
+      - packaging/links_helper.py
+      - proxy_workbench/unblock/service/open_link.py
+      - packaging/proxy-workbench-macos.spec
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: links-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  click:
+    name: Links / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        os: [macos-15, macos-15-intel, windows-2025, windows-11-arm, ubuntu-24.04, ubuntu-24.04-arm]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Build the encryption library for every macOS that the app promises
+        if: matrix.os == 'macos-15-intel'
+        run: python packaging/intel_cryptography.py
+      - run: python -m pip install --requirement requirements.txt
+      - name: Build the app, because macOS knows links only from a bundle
+        if: runner.os == 'macOS'
+        run: |
+          python -m pip install pyinstaller==6.22.3
+          python packaging/build_macos.py --dist dist --no-dmg --no-tray --no-verify
+      - name: Windows
+        if: runner.os == 'Windows'
+        run: python packaging/native_checks/open_link.py
+      - name: macOS
+        if: runner.os == 'macOS'
+        run: python packaging/native_checks/open_link.py --app 'dist/Proxy Workbench.app'
+      - name: Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update --quiet
+          sudo apt-get install --yes --no-install-recommends libglib2.0-bin desktop-file-utils xvfb
+          xvfb-run python packaging/native_checks/open_link.py

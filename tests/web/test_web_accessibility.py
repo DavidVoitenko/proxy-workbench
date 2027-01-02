@@ -70,7 +70,7 @@ class LabelTests(unittest.TestCase):
             self.assertTrue(fields.named(control) or control.get('id') in fields.labels or
                             (label is not None and fields.named(label)), control)
         # These controls receive their names together with the dynamic count or action.
-        dynamic = {'jobs-review-paused', 'fresh-file-save', 'compare-selected', 'view-submit', 'ob-level'}
+        dynamic = {'jobs-review-paused', 'fresh-file-save', 'compare-selected', 'view-submit', 'ob-level', 'ob-call-apps-switch'}
         for button in fields.buttons:
             if button.get('id') not in dynamic:
                 name = fields.named(button)
@@ -93,6 +93,15 @@ class LabelTests(unittest.TestCase):
         self.assertEqual(indexed['quick-status']['role'], 'status')
         self.assertEqual(indexed['phase']['role'], 'status')
         self.assertEqual(indexed['results-view-tabs']['role'], 'group')
+
+    def test_no_heading_speaks_by_itself(self):
+        # VoiceOver in Safari reads a live region inside of a heading with its old text, so "Not connected" was said on connecting.
+        # The demo is a copy of the first page and gets its text when it is built.
+        pages = [UI / 'index.html', *(page for page in sorted((UI.parents[1] / 'docs').rglob('*.html')) if page.name != 'demo.html')]
+        self.assertGreater(len(pages), 20)
+        for page in pages:
+            for heading in re.findall(r'<h[1-6]\b.*?</h[1-6]>', page.read_text(encoding='utf-8'), re.S):
+                self.assertIsNone(re.search(r'aria-live="(?!off)|role="(?:status|alert|log)"', heading), (page.name, heading[:200]))
 
     def test_generated_service_fields_have_localized_names(self):
         script = (UI / 'app.js').read_text(encoding='utf-8')

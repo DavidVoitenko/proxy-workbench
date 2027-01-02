@@ -9,7 +9,7 @@
     <string name="games_measuring">Medindo o tempo de resposta do servidor…</string>
     <string name="games_udp_good">Bom para jogos · %1$s ms</string>
     <string name="games_udp_calls">Bom para chamadas · %1$s ms</string>
-    <string name="games_udp_slow">A latência é perceptível · %1$s ms</string>
+    <string name="games_udp_slow">O atraso é perceptível · %1$s ms</string>
     <string name="games_udp_none">Chamadas e jogos podem não funcionar aqui</string>
     <string name="games_find">Buscar servidor para jogos</string>
     <string name="games_searching">Comparando o tempo de resposta dos servidores…</string>
@@ -23,7 +23,7 @@
     <string name="games_no_installed">Nenhum jogo encontrado neste celular. Você pode escolher qualquer app abaixo.</string>
     <string name="games_all_apps">Todos os apps</string>
     <string name="games_honest_section">Bom saber</string>
-    <string name="games_honest_ping">A VPN raramente reduz a latência. Ela ajuda quando o jogo ou os servidores dele estão bloqueados.</string>
+    <string name="games_honest_ping">A VPN raramente reduz o ping. Ela ajuda quando o jogo ou os servidores dele estão bloqueados.</string>
     <string name="games_honest_own">Os servidores grátis mudam com frequência. Para jogar por mais tempo, um servidor próprio é mais estável.</string>
     <string name="games_own_hint">Mais estável para jogar por mais tempo</string>
 </resources>

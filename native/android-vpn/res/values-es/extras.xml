@@ -12,8 +12,8 @@
     <string name="routes_direct">Sin VPN, directamente</string>
     <string name="routes_direct_hint">Para sitios que no aceptan visitas desde otros países, como su banco. Verán su dirección.</string>
     <string name="routes_direct_waits">Esta lista está en espera: «Ocultar siempre mi dirección» está activado.</string>
-    <string name="exit_but">Los sitios ven %1$s en vez de su dirección, salvo los que elija</string>
-    <string name="address_hidden_but">Su dirección está oculta, salvo para los sitios que elija</string>
+    <string name="exit_but">Los sitios ven %1$s en vez de su dirección, salvo los que eligió</string>
+    <string name="address_hidden_but">Su dirección está oculta, salvo para los sitios que eligió</string>
     <string name="site_past">Abrirlo sin VPN</string>
     <string name="site_past_added">%1$s se abre ahora sin VPN y ve su dirección. Recargue la página del sitio.</string>
     <string name="ads_title">Bloquear anuncios y rastreadores</string>

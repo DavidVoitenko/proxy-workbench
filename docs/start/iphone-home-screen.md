@@ -37,7 +37,7 @@ To change countries, add the new profile and select it in sing-box. If the short
 
 **Check VPN** asks Cloudflare which country it sees for your IP address. Compare it with your own country. If you check again with the page still open, it also compares the two addresses. The result is a clue. A VPN can use a server in your country, and a proxy can also change the address. Only iOS and sing-box can confirm the VPN switch. For more detail, [check the connection](https://proxyworkbench.com/vpn-check.html).
 
-Under **Add to Home Screen**, turn on **Keep an offline copy** from the installed icon. Wait for **Ready offline**. The device keeps the page, your choice of profile, the last country and check time, and public server counts. It does not save your IP address. Turn the option off to remove the copy. Safari and the icon may keep separate settings. Offline results describe the last check only.
+Open the icon from the Home Screen. Under **Add to Home Screen**, turn on **Keep an offline copy**. Wait for **Ready offline**. The device keeps the page, the chosen country, the last checked country and check time, and public server counts (**Profile with controls** starts off and is not saved). It does not save your IP address. Turn the option off to remove the copy. Safari and the icon may keep separate settings. Offline results describe the last check only.
 
 ## Not working?
 

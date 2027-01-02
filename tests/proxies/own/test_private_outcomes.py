@@ -12,6 +12,7 @@ import httpcore
 from httpcore._backends.auto import AutoBackend
 import httpx
 
+from proxy_workbench.base import local_network
 from proxy_workbench.proxies.own import desk as personal, check, history
 from proxy_workbench.proxies.checks import engine as proxytool
 
@@ -76,10 +77,15 @@ class PrivateOutcomes(unittest.IsolatedAsyncioTestCase):
         for failure, expected in ((refused, 'proxy_error'), (unreachable, 'unknown'), (not_resolved, 'dns_error'),
                                   (httpcore.ConnectTimeout(MARKER), 'proxy_timeout')):
             with self.subTest(expected=expected), patch.object(AutoBackend, 'connect_tcp', side_effect=failure) as dial:
-                answer = await self.once()
+                # One address without a route, on a network that works.
+                with patch.object(local_network, 'route_addresses', return_value=('192.0.2.5',)):
+                    answer = await self.once()
                 self.assertEqual(answer[3], expected)
                 dial.assert_awaited_once()
                 self.assertEqual((dial.await_args.kwargs['host'], dial.await_args.kwargs['port']), ('192.0.2.1', 8123))
+        with (patch.object(AutoBackend, 'connect_tcp', side_effect=unreachable),
+              patch.object(local_network, 'route_addresses', return_value=())):
+            self.assertEqual((await self.once())[3], 'network_down')       # The Wi-Fi is switched off.
         for failure in (httpcore.ConnectError(MARKER), httpcore.ConnectTimeout(MARKER)):
             # Use HTTPcore's real CONNECT and TLS flow. The only substituted
             # object is the in-memory TCP stream, with no listener or socket.

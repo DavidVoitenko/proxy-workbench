@@ -6,7 +6,7 @@
     <string name="ai_from">Desde su dirección</string>
     <string name="ai_through">A través de la conexión</string>
     <string name="ai_seek">Buscar un servidor y conectar</string>
-    <string name="ai_move">Buscarles un servidor</string>
+    <string name="ai_move">Buscar un servidor para ellos</string>
     <string name="ai_ready">Todo lo que eligió funciona</string>
     <string name="ai_free">Estos servicios suelen bloquear las direcciones gratuitas. Su propio proxy es más fiable.</string>
     <string name="ai_account">Tener una dirección de un país admitido no cambia las condiciones del servicio: podrían limitar su cuenta.</string>

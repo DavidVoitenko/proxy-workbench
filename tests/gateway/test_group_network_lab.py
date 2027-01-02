@@ -561,6 +561,15 @@ class GroupNetworkLabTests(unittest.TestCase):
         self.assertEqual([p['id'] for p in schema['profiles'][:2]], ['3g', 'poor-wifi'])
         self.assertFalse(schema['ip_packet_loss_emulated'])
 
+    def test_a_failed_switch_stops_the_group_that_the_lab_started(self):
+        self._publish([export_row(self._start_upstream(b'unused'), country='DE')])
+        group = self._save_group(country='DE')
+        self.lab.start(group['id'], profile='3g', start_group=True)
+        with socket.create_server((gnl.HOST, 0)) as busy, self.assertRaises(gnl.GroupNetworkLabError) as caught:
+            self.lab.switch(group['id'], profile='poor-wifi', listen_port=busy.getsockname()[1])
+        self.assertEqual(caught.exception.code, 'port_unavailable')
+        self.assertIsNone(self.manager.get_listener_binding(group['id']))
+
 
 if __name__ == '__main__':
     unittest.main()

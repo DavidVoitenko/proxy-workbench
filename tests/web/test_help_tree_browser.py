@@ -26,7 +26,7 @@ class HelpTreePage(unittest.TestCase):
         self.fold('computer')
         self.fold('not-yet')
         cafe = self.fold('not-yet-cafe')
-        expect(cafe).to_contain_text('Open any site in the browser and do that: the search goes on by itself.')
+        expect(cafe).to_contain_text('Press “Open the sign-in page”: after that the search goes on by itself.')
         link = cafe.locator('a')
         expect(link).to_have_attribute('href', 'https://proxyworkbench.com/start/hotel-wifi.html')
         expect(link).to_have_attribute('rel', 'noopener noreferrer')

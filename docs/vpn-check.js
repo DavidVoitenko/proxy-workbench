@@ -528,6 +528,9 @@
       .slice(0, maxLen);
   }
 
+  // XX and ZZ stand for an unknown country and must not look like another one.
+  const knownCountry = code => (typeof code === 'string' && /^[A-Z]{2}$/.test(code) && code !== 'XX' && code !== 'ZZ' ? code : '');
+
   function parseBashWsRows(raw) {
     if (typeof raw !== 'string' || !raw.trim() || raw.length > BASH_WS_JSON_MAX_BYTES) return null;
     let parsed;
@@ -550,8 +553,7 @@
       const type = typeof row.type === 'string' ? row.type.trim() : '';
       const ip = typeof row.ip === 'string' ? row.ip.trim() : '';
       if (!isValidIp(ip)) continue;
-      const rawCountry = typeof row.country === 'string' ? row.country.trim().toUpperCase() : '';
-      const country = /^[A-Z]{2}$/.test(rawCountry) ? rawCountry : '';
+      const country = knownCountry(typeof row.country === 'string' ? row.country.trim().toUpperCase() : '');
       const orgRaw = cleanLabel(row.org) || cleanLabel(row.asn);
       if (type === 'ip' && !exit) {
         exit = { ip, country, org: orgRaw };
@@ -568,12 +570,12 @@
 
   function classifyDns(resolvers, exitCountry) {
     if (!Array.isArray(resolvers) || !resolvers.length) return 'empty';
-    const exitCode = typeof exitCountry === 'string' && /^[A-Z]{2}$/.test(exitCountry) ? exitCountry : '';
+    const exitCode = knownCountry(exitCountry);
     if (!exitCode) return 'check';
     let hasUnknown = false;
     let hasMismatch = false;
     for (const item of resolvers) {
-      const code = item && typeof item.country === 'string' && /^[A-Z]{2}$/.test(item.country) ? item.country : '';
+      const code = knownCountry(item?.country);
       if (!code) hasUnknown = true;
       else if (code !== exitCode) hasMismatch = true;
     }
@@ -907,21 +909,39 @@
     return verdict !== 'unavailable';
   }
 
+  const clearDeepAddresses = () => {
+    deepState.resolvers = [];
+    deepState.rtcIps = [];
+    dnsList.replaceChildren();
+    deepRtcIp.textContent = '';
+  };
+
+  let deepCheck;
+  window.addEventListener?.('pagehide', () => {
+    deepCheck?.abort();
+    deepResults.hidden = true;
+    clearDeepAddresses();
+    setDeepStatus('', '');
+  });
+
   async function runDeepCheck() {
     if (deepState.busy) return;
     deepState.busy = true;
     deepBtn.disabled = true;
     deepBtn.textContent = deepText.btn_checking;
     deepResults.hidden = true;
+    clearDeepAddresses();
     setDeepStatus('', deepText.status_loading_dns);
 
-    const check = new AbortController();
+    deepCheck = new AbortController();
+    const { signal } = deepCheck;
     try {
       const [dnsRes, rtcRes, traceRes] = await Promise.allSettled([
-        runDnsCheck(check.signal),
-        probeWebRtc(WEBRTC_TIMEOUT_MS, check.signal),
-        fetchTrace(TRACE_URL),
+        runDnsCheck(signal),
+        probeWebRtc(WEBRTC_TIMEOUT_MS, signal),
+        fetchTrace(TRACE_URL, signal),
       ]);
+      if (signal.aborted) return;
 
       const dnsOutcome = dnsRes.status === 'fulfilled'
         ? { ok: true, data: dnsRes.value }
@@ -935,7 +955,8 @@
       let seen = new Set();
       if (exitIp) {
         if (trace) {
-          seen = await seenBySites(trace.ip, rtc.ips, trace.loc);
+          seen = await seenBySites(trace.ip, rtc.ips, trace.loc, signal);
+          if (signal.aborted) return;
         } else {
           seen = new Set([lineOf(exitIp)]);
         }
@@ -953,9 +974,9 @@
         setDeepStatus('error', deepText.status_failed);
       }
     } catch {
-      setDeepStatus('error', deepText.status_failed);
+      if (!signal.aborted) setDeepStatus('error', deepText.status_failed);
     } finally {
-      check.abort();
+      deepCheck.abort();
       deepState.busy = false;
       deepBtn.disabled = false;
       deepBtn.textContent = deepText.btn_again;

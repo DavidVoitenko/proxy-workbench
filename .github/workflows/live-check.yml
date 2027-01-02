@@ -198,9 +198,43 @@ jobs:
           if-no-files-found: ignore
           overwrite: true
 
+  test-call:
+    name: Trial call through free servers
+    if: github.repository == 'DavidVoitenko/proxy-workbench'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install from checkout
+        run: |
+          set -eu
+          python -m venv "$RUNNER_TEMP/user-venv"
+          "$RUNNER_TEMP/user-venv/bin/python" -m pip install .
+      - name: Try a call through each of 12 servers
+        run: |
+          "$RUNNER_TEMP/user-venv/bin/python" packaging/live_check.py test-call \
+            --executable "$RUNNER_TEMP/user-venv/bin/proxy-workbench" \
+            --out "$RUNNER_TEMP/test_call.json"
+      - name: Upload trial call counts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: live-test-call
+          path: ${{ runner.temp }}/test_call.json
+          retention-days: 1
+          if-no-files-found: ignore
+          overwrite: true
+
   summary:
     name: Live check summary
-    needs: [connect, kill-switch, phone-opens, docker-vpn, proxies]
+    needs: [connect, kill-switch, phone-opens, docker-vpn, proxies, test-call]
     if: always() && github.repository == 'DavidVoitenko/proxy-workbench'
     runs-on: ubuntu-latest
     timeout-minutes: 5

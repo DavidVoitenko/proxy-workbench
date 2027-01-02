@@ -31,6 +31,11 @@ function langDict(code) {
   return messages[code] || (window.__PW_LANGS && window.__PW_LANGS[code]) || null;
 }
 
+/** For a signature of something drawn: a pack of words comes later than the name of its language. What was drawn before that is drawn again. */
+function wordsNow() {
+  return lang + (langDict(lang) ? '' : ' waits');
+}
+
 function initialLang() {
   let saved = null;
   try { saved = localStorage.getItem(LANG_KEY); } catch {}
@@ -377,6 +382,7 @@ function serverText(text, context = {}) {
     return t('results.exportRunning');
   }
   if (/^(?:Источник:|Source:|Не удалось скачать базу|Could not download the)/.test(trimmed)) return t('error.sourceRead');
+  if (trimmed.startsWith('no measurement exists for ')) return t('sourceCompare.warnNothingMeasured');
   if (Object.hasOwn(serverMessagesEn, trimmed)) {
     if (lang === 'en') return serverMessagesEn[trimmed];
     if (lang === 'ru') return trimmed;
@@ -576,8 +582,14 @@ const guiFetch = (() => {
   const marker = {'X-Workbench-Request': 'gui'};
   let session;
 
+  // No answer at all, neither a refusal nor a limit of time: perhaps the program is closed.
+  const ask = (path, options) => fetch(path, options).catch(error => {
+    if (error instanceof TypeError && typeof programClosed === 'object') programClosed.suspect();
+    throw error;
+  });
+
   async function openSession() {
-    const response = await fetch('/api/session', {
+    const response = await ask('/api/session', {
       ...local, method: 'POST', headers: marker, signal: AbortSignal.timeout(10000)
     });
     const data = response.ok && await response.json();
@@ -594,7 +606,7 @@ const guiFetch = (() => {
     // The menu of the computer speaks the language of the page.
     const language = globalThis.document?.documentElement?.lang;
     const headers = {...options.headers, ...marker, 'X-Workbench-Session': pass, ...(language && {'X-Workbench-Language': language})};
-    return fetch(path, {...options, ...local, headers});
+    return ask(path, {...options, ...local, headers});
   };
 })();
 

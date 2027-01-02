@@ -773,6 +773,8 @@ def _dispatch(p, args, resources=None):
     export_now = cli_export.prepare_export(p, args, countries=countries, country_exclude=country_exclude,
                                            country_basis=country_basis, country_unknown=country_unknown)
     if args.command == 'test':
+        if args.format not in ('txt', 'hostport', 'json'):
+            p.reject(tr('Формат test: txt, hostport или json.', 'test format must be txt, hostport or json.'))
         return test_proxies(args)
     os.umask(0o077)
     project_sign.use(args.data)
@@ -792,6 +794,35 @@ def _dispatch(p, args, resources=None):
     if args.command == 'gateway':
         return run_gateway(args, countries)
     if args.command == 'get':
+        if args.format not in ('txt', 'hostport', 'json'):
+            from proxy_workbench.proxies.export import programs
+            from proxy_workbench.web.api import server as api
+
+            if args.format not in programs.PROGRAM_FORMAT_KEYS:
+                p.reject(tr('Неизвестный формат get.', 'Unknown get format.'))
+            rows, _ = api.Exports(args.data / 'exports').load()
+            query = {
+                'protocol': args.protocol, 'countries': countries, 'anonymity': args.min_anonymity,
+                'max_latency': args.max_latency, 'min_mbps': 0, 'hosting': '0' if args.no_hosting else '',
+            }
+            selected = api.select(rows, query)
+            if args.random:
+                random.shuffle(selected)
+            if args.top:
+                selected = selected[:args.top]
+            # Even an empty selection must leave redirected output fail-closed.
+            res = programs.render_program(args.format, selected)
+            out = getattr(sys.stdout, 'buffer', None)
+            if out is None:
+                sys.stdout.write(res.content)
+            else:
+                # The same bytes as from the window: text mode would write other line ends on Windows.
+                sys.stdout.flush()
+                out.write(res.content.encode('utf-8'))
+                out.flush()
+            if not res.included or res.skipped or res.verification == 'form_only':
+                print(tr(res.summary_ru, res.summary_en), file=sys.stderr)
+            return 0 if res.included else 1
         return print_proxies(args, countries)
     if args.command == 'bench':
         return bench_chain(args)
@@ -875,7 +906,7 @@ def _dispatch(p, args, resources=None):
                  'The country database could not be verified. Check the restore status.'), file=sys.stderr)
         lock.close()
         return 2
-    if countries and geo is None:
+    if (countries or country_exclude) and geo is None:
         print(tr('База стран не найдена: страна известна только для адресов из Geonode. '
               'Скачайте базу командой update-geoip.', 'No country database: countries are known only for Geonode addresses. '
               'Download it with the update-geoip command.'), file=sys.stderr)
@@ -1010,7 +1041,7 @@ def _dispatch(p, args, resources=None):
                     report.update(stop_reason=skip_sources, stopped_early=True,
                                   sources_total=collection_run.previous.get('sources_total', 0))
                     return report
-                return await collect_to_size(
+                report = await collect_to_size(
                     db, args.collection, selected_sources, args.input,
                     want=args.want if args.command == 'collect' else 0,
                     **limits, **options,
@@ -1022,6 +1053,11 @@ def _dispatch(p, args, resources=None):
                     max_source_candidates=args.source_max_candidates,
                     max_source_redirects=args.source_max_redirects,
                     allow_private_endpoints=args.allow_private_endpoints, _batches=batches)
+                # A run with its own limits spends exactly what it was given. Without them one small file follows.
+                if all(limits[key] is None for key in limits) and not (batches is not None and batches.stopped):
+                    from ..sources import abandoned
+                    await abandoned.refresh_github_dates(args.data, report)
+                return report
 
             def save_collection(report):
                 atomic(args.data / 'sources-report.json', json.dumps(report, indent=2) + '\n')

@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="tile_off">Wyłączono</string>
-    <string name="tile_search">Szukam serwera…</string>
+    <string name="tile_search">Szukanie serwera…</string>
     <string name="tile_failed">Nie udało się połączyć</string>
     <string name="tile_add">Dodaj przycisk do szybkich ustawień</string>
     <string name="tile_hint">Jednym dotknięciem włączysz lub wyłączysz VPN bez otwierania aplikacji.</string>

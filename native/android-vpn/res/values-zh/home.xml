@@ -15,7 +15,7 @@
     <string name="face_home_connecting">正在查找服务器</string>
     <string name="face_progress">%1$s / %2$s</string>
     <string name="face_way_title">免费服务器</string>
-    <string name="face_way_fast">了解并连接</string>
+    <string name="face_way_fast">明白，连接</string>
     <string name="face_download">下载</string>
     <string name="face_upload">上传</string>
     <string name="face_exit">网站看到的位置：%1$s</string>
@@ -33,13 +33,13 @@
     <string name="face_try">列表中：%1$s</string>
     <string name="face_unchecked">尚未检查</string>
     <string name="face_untested">尚未检查</string>
-    <string name="face_unchecked_hint">点按一个国家/地区，应用会在那里查找可用服务器。</string>
+    <string name="face_unchecked_hint">点击一个国家/地区，应用会在那里查找可用服务器。</string>
     <string name="face_none_there">%1$s：目前没有服务器</string>
     <string name="face_reading">正在读取服务器列表</string>
     <string name="face_checking">正在检查此国家/地区的服务器：%1$s / %2$s</string>
     <string name="face_keeps">找到新服务器前，当前连接会保持开启。</string>
     <string name="face_kept">之前的连接仍处于开启状态。</string>
-    <string name="face_other">其他服务器</string>
+    <string name="face_other">换一台服务器</string>
     <string name="face_no_other">此处目前没有其他服务器响应。</string>
     <string name="face_seek">查找服务器</string>
     <string name="face_seek_more">继续查找</string>
@@ -61,7 +61,7 @@
     <string name="face_region_oceania">澳大利亚和大洋洲</string>
     <string name="face_region_africa">非洲</string>
     <string name="face_widened">目前没有标注为此国家/地区的可用服务器。</string>
-    <string name="face_checking_rest">正在询问未标注国家/地区的服务器：%1$s / %2$s</string>
+    <string name="face_checking_rest">正在检查未标注国家/地区的服务器：%1$s / %2$s</string>
     <string name="face_found_opening">找到服务器，正在通过它打开网站</string>
     <string name="face_found">找到服务器：%1$s</string>
     <string name="face_more">在这里查找更多服务器</string>
@@ -87,7 +87,7 @@
     <string name="face_how_check">如何检查服务器</string>
     <string name="face_how_check_text">应用通过服务器打开网页，查看网站识别出的国家/地区。没有响应或位置不符的服务器会被排除。</string>
     <string name="face_how_numbers">数字代表什么</string>
-    <string name="face_how_numbers_text">应用先询问标注了该国家/地区的服务器。如果都不可用，就会一次最多检查 200 台未标注国家/地区的服务器。因此这个数字不代表该国家/地区拥有的服务器数量。</string>
+    <string name="face_how_numbers_text">应用先检查标注了该国家/地区的服务器。如果都不可用，就会一次最多检查 200 台未标注国家/地区的服务器。因此这个数字不代表该国家/地区拥有的服务器数量。</string>
     <string name="face_how_empty">为什么某个国家/地区没有服务器</string>
     <string name="face_how_empty_text">免费服务器每小时都可能出现或失效，有些国家/地区没人分享服务器。请试试附近的国家/地区，或稍后再试此处。</string>
 </resources>

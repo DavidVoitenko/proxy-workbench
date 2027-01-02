@@ -5,7 +5,7 @@
     <string name="card_safe_vpn">Quien vea la imagen sabrá que usa una VPN. Muéstrela solo donde sea seguro para usted.</string>
     <string name="card_safe_proxies">Quien vea la imagen sabrá que usa proxies. Muéstrela solo donde sea seguro para usted.</string>
     <string name="card_square">Cuadrada</string>
-    <string name="card_wide">Apaisada</string>
+    <string name="card_wide">Horizontal</string>
     <string name="card_country">Mostrar el país del servidor</string>
     <string name="card_save">Guardar en la galería</string>
     <string name="card_saved">Guardada en la galería, en la carpeta «Workbench VPN».</string>

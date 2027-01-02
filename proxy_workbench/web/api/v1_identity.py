@@ -49,6 +49,7 @@ class Principal:
     rate_limit: tuple | None = None        # (requests, window_seconds)
     concurrency: int | None = None
     last_used_at: float | None = None
+    in_grace: bool = False                 # the previous secret, inside its rotation window
 
     def has(self, permission):
         return permission in self.permissions
@@ -78,6 +79,8 @@ def require_permission(principal, permission, now):
             'передайте ключ в заголовке Authorization: Bearer',
             'send the key in the Authorization: Bearer header'))
     principal.check_time(now)
+    if principal.in_grace and permission.startswith('admin.'):
+        raise ApiError('E_AUTH_ROTATION_GRACE', status=401)
     if not principal.has(permission):
         raise ApiError('E_AUTH_PERMISSION', status=403,
                        details={'required': permission, 'granted': sorted(principal.permissions)},
@@ -167,15 +170,18 @@ class ApiKeyStore:
         """An apikeys error keeps its code; an unknown key id is a 404 here."""
         original = getattr(exc, 'code', 'E_AUTH_INVALID')
         body = exc.as_json() if hasattr(exc, 'as_json') else {}
-        code = 'E_STATE_NOT_FOUND' if original == 'E_VALIDATION_FIELD' and not_found else original
+        err = body.get('error') if isinstance(body.get('error'), dict) else body
+        detail = err.get('detail')
+        is_missing = original == 'E_VALIDATION_FIELD' and not_found and detail == 'unknown key id'
+        code = 'E_STATE_NOT_FOUND' if is_missing else original
         known = code if code in MESSAGES else 'E_AUTH_INVALID'
-        details = dict(body.get('details') or {})
-        if body.get('detail'):
-            details['reason'] = body['detail']
+        details = dict(err.get('details') or {})
+        if detail:
+            details['reason'] = detail
         # a remapped code owns its status; an unchanged one keeps the manager's
         status = getattr(exc, 'http_status', None) if known == original else None
-        return ApiError(known, action=body.get('action'), details=details or None,
-                        status=status, retry_after=body.get('retry_after'))
+        return ApiError(known, action=err.get('action'), details=details or None,
+                        status=status, retry_after=err.get('retry_after'))
 
     def _call(self, operation, not_found=False, **kwargs):
         try:
@@ -204,7 +210,7 @@ class ApiKeyStore:
             rotation_grace_until=principal.info.rotation_grace_until,
             rate_limit=(rate.requests, rate.window_s) if rate else None,
             concurrency=principal.concurrency.max_active if principal.concurrency else None,
-            last_used_at=principal.info.last_used_at)
+            last_used_at=principal.info.last_used_at, in_grace=principal.in_grace)
 
     @staticmethod
     def _scope_of(spec):
@@ -220,13 +226,17 @@ class ApiKeyStore:
     def verify(self, secret):
         if not secret:
             return None
-        return self._principal_of(self._call('authenticate', secret=secret))
+        # Inside its rotation window the previous secret still works, as promised
+        # when the key was rotated. Only the management of keys needs the new one.
+        return self._principal_of(self._call('authenticate', secret=secret, allow_grace=True))
 
-    def list_keys(self, principal, limit=None, **kwargs):
-        infos = self._call('list_keys', actor=principal.key_id, limit=limit or 500)
-        now = self.manager.now()
-        return {'items': [info.as_dict(now) for info in infos], 'stream_id': 'keys',
-                'next_seq': None}
+    def list_keys(self, principal, limit=None, offset=0, purpose=None, **kwargs):
+        infos = self._call('list_keys', actor=principal.key_id, limit=100_000)
+        if purpose is not None:
+            infos = [info for info in infos if info.purpose == purpose]
+        now, end = self.manager.now(), offset + (limit or 500)
+        return {'items': [info.as_dict(now) for info in infos[offset:end]], 'stream_id': 'keys',
+                'next_seq': end + 1 if end < len(infos) else None}
 
     def create_key(self, principal, spec):
         requests = spec.get('rate_limit_requests')
@@ -353,6 +363,10 @@ class KeyOperationsMixin:
             spec = dict(call.body, permissions=sorted(SUBSCRIPTION_PERMISSIONS),
                         purpose=SUBSCRIPTION_PURPOSE, collections=[call.body['collection_id']]
                         if call.body.get('collection_id') else [])
+            if age := spec.pop('max_age_seconds', None):
+                ends = self.clock() + age
+                given = spec.get('expires_at')
+                spec['expires_at'] = ends if given is None else min(given, ends)
             return self.keys.create_key(principal, spec)
         if route.operation == 'keys.update':
             return self.keys.update_key(principal, key_id,
@@ -360,13 +374,16 @@ class KeyOperationsMixin:
         if route.operation == 'keys.rotate':
             return self.keys.rotate_key(principal, key_id,
                                         grace_s=call.body.get('rotation_grace_seconds') or 0.0)
-        if route.operation == 'subscriptions.list':
-            page = self.keys.list_keys(principal, limit=call.query.get('limit'))
-            page = dict(page, items=[item for item in page.get('items', [])
-                                     if item.get('purpose') == SUBSCRIPTION_PURPOSE])
+        if route.operation in ('keys.list', 'subscriptions.list'):
+            # The subscriptions are chosen before the page is cut: with a small
+            # ``limit`` they used to be looked for among the first keys only.
+            wanted = {'purpose': SUBSCRIPTION_PURPOSE} if route.operation == 'subscriptions.list' else {}
+            page = self.keys.list_keys(principal, limit=call.query.get('limit'),
+                                       offset=max(0, int(call.query.get('cursor_seq') or 1) - 1), **wanted)
+            if wanted:
+                page = dict(page, items=[item for item in page.get('items', [])
+                                         if item.get('purpose') == SUBSCRIPTION_PURPOSE])
             return page
-        if route.operation == 'keys.list':
-            return self.keys.list_keys(principal, limit=call.query.get('limit'))
         if route.operation == 'audit.list':
             return self.keys.read_audit(principal, limit=call.query.get('limit'))
         if route.operation == 'keys.get':

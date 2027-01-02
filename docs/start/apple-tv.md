@@ -18,7 +18,7 @@ Our own app does not run on Apple TV. You have two main options: install a free 
 ### The same sing-box profile as on your iPhone or iPad
 
 1. Install [sing-box](https://apps.apple.com/app/sing-box-mt/id6785326793) from the App Store on both devices. Use tvOS 17 or later, iOS or iPadOS 15 or later and the same app version on both devices. Availability depends on your App Store.
-2. On the phone or tablet, [add the auto-switching profile](iphone-auto-switch.md). You can scan the code under **Phone and other devices → iPhone and Apple TV** on the computer. Save the profile and check Auto Update.
+2. On the phone or tablet, [add the auto-switching profile](iphone-auto-switch.md). You can scan the code under **Phone and other people → Phone and other devices → iPhone and Apple TV** on the computer (if **Built-in VPN** opens instead, choose **sing-box**). Save the profile and check Auto Update.
 3. Join the same home network on both devices. For the transfer, sing-box asks you to turn off VPN on both devices. Traffic may go directly during that time. Postpone the transfer if you need continuous protection. Keep sing-box open on the unlocked phone or tablet.
 4. In sing-box on Apple TV choose New Profile → Import from iPhone or iPad → Select Device. Select your device, confirm the request on it and pick the profile on TV. If the device is missing, check local network access for sing-box and make sure you are outside the guest network.
 5. Select the imported profile on Apple TV, start VPN, allow the tvOS prompt and open the app you want. If you paused VPN on the phone or tablet, turn it back on. The TV can now connect without a phone or computer. To disconnect, turn VPN off in sing-box on the TV.

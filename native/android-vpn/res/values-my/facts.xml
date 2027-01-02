@@ -2,14 +2,14 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="home_free">အခမဲ့ဆာဗာ</string>
-    <string name="home_bank">VPN မသုံးဘဲ ဘဏ်ကိုဖွင့်ရန်</string>
+    <string name="home_bank">VPN မသုံးဘဲ ဘဏ်</string>
     <string name="home_hotspot">သင်က အင်တာနက်ကို မျှဝေနေသည်။ ထိုစက်များက VPN ကို ကျော်၍ ချိတ်ဆက်သည်။</string>
     <string name="home_partly">အက်ပ်တိုင်းတွင် သင့်လိပ်စာကို မဖျောက်ထားနိုင်ပါ</string>
     <string name="key_claimed">ဆာဗာအမည်မှ ရယူထားသော နိုင်ငံ</string>
     <string name="key_use_stranger">မတုံ့ပြန်တော့လျှင် အက်ပ်က အခြားဆာဗာကို ယူမည်။</string>
-    <string name="why_cast">တီဗီက ဗီဒီယိုကို VPN ကိုကျော်ပြီး ကိုယ်တိုင်ဖွင့်သဖြင့် ကာစ်ခလုတ်က မကူညီပါ။ ဖုန်းမျက်နှာပြင်တစ်ခုလုံးကို ပြပါ။</string>
+    <string name="why_cast">တီဗီက ဗီဒီယိုကို VPN ကိုကျော်ပြီး ကိုယ်တိုင်ဖွင့်သဖြင့် Cast ခလုတ်က မကူညီပါ။ ဖုန်းမျက်နှာပြင်တစ်ခုလုံးကို ထပ်တူပြပါ။</string>
     <string name="routes_home">VPN ဖွင့်ထားသော်လည်း အိမ်ရှိ ပရင်တာ၊ တီဗီနှင့် အခြားစက်များကို အသုံးပြုနိုင်သည်။</string>
-    <string name="routes_home_locked">Android က VPN မပါသော ချိတ်ဆက်မှုများကို ပိတ်ထားသောကြောင့် ယခု ထိုစက်များကို ရှာမတွေ့နိုင်ပါ။</string>
+    <string name="routes_home_locked">Android က VPN မပါသော ချိတ်ဆက်မှုများကို ပိတ်ထားသောကြောင့် ယခု ထိုစက်များကို ရှာမတွေ့နိုင်ဘဲ ဖြစ်နိုင်သည်။</string>
     <string name="home_sees">ဝဘ်ဆိုက်များ မြင်သည်: %1$s</string>
     <string name="safe_address_unknown">ဝဘ်ဆိုက်များ မြင်သောလိပ်စာနှင့် သင့်လိပ်စာကို နှိုင်းယှဉ်၍မရခဲ့ပါ။ ထို့ကြောင့် သင့်လိပ်စာကို ဖျောက်ထားကြောင်း မသေချာပါ။</string>
     <string name="trouble_unproven">ဆာဗာက တုံ့ပြန်နေသော်လည်း သင့်လိပ်စာကို ဖျောက်ထားကြောင်း မသေချာပါ။ “ကျွန်ုပ်၏လိပ်စာကို အမြဲဖျောက်ရန်” ကို ဖွင့်ထားသဖြင့် အားလုံးကို ပိတ်ထားသည်။</string>

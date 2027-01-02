@@ -11,8 +11,10 @@ import time
 
 from ..diagnosis.blocked_sites import BLOCKED, SITES, domains
 from ..nodes.model import UnblockError
+from . import afterwards
 from .connection import WITHOUT_SERVER, broken_promise
 from .jobs import blocking, report
+from .rules import allowed
 
 
 #: Seconds for the tests of one step. What the step needed to get ready ran before that, beside an earlier step.
@@ -27,6 +29,11 @@ LIMITED = 20.0
 #: Seconds for the first lists. On a cold start only an unranked package gives them a head start.
 LISTS = 5.0
 COLD_LISTS = .15
+#: Seconds that the servers at hand have the line for themselves. The lists are a megabyte or more, and on a phone line
+#: they took the time of the very test that made them needless. When nobody at hand works they begin at once.
+LISTS_LATER = 3.0
+#: With fewer saved servers than this some of the fresh selection are asked beside them. A quick start leaves only one.
+LONELY = 3
 #: Public servers that are taken from the lists. With a choice of a country `Lists.portion` picks them.
 LISTED = 600
 #: For pairs: each server has one of two roles, and not every one can be the second.
@@ -61,6 +68,9 @@ async def _surely(work):
 
 class Steps:
     """The part of `Auto` that knows the ways one by one."""
+
+    #: The download that somebody waits for already, and the signal to one that lets others go first, see `LISTS_LATER`.
+    _lists_urgent = _lists_due = None
 
     async def _step_own(self):
         """The keys of the person, and beside them the own entry for limited networks when there is one.
@@ -209,10 +219,7 @@ class Steps:
         self._agreed()
         self._prepare(['public'])
         budget = self._budget('public')
-        cold = (not self.limits and not self.shielded and not self._settings['country'] and not self._anew
-                and not self._settings.get('weak_link') and not self._settings.get('two_paths')
-                and self._settings['strategy'] == 'auto' and self._service.connection.session is None
-                and not self._service.private.get('selected'))
+        cold = self._plain_search() and self._service.connection.session is None
         package = cold                          # Whether the servers of the package still wait for their turn.
         lists, ready = self._ready.get('public'), bool(self._usable(True, only='public'))
         if self._anew and lists is not None:
@@ -234,13 +241,19 @@ class Steps:
             ready = not lists.done() if self._arrived(lists) else not self.limits and await self._packed()
             package = package and self._arrived(lists)
         if ready:
+            await self._company(lists)
             with suppress(UnblockError):
                 return await self._test('public', budget / 2, allow_public=True)
+            with suppress(UnblockError):        # Those of yesterday are silent, and the lists are on their way.
+                return await self._selection(lists)
         try:
             await self._wait('public', 20)
         except UnblockError as exc:             # One dead list holds up all the others.
             if exc.code != 'timeout' or not self._early.is_set():
-                raise
+                if not self.limits and await self._saved_reserve():
+                    with suppress(UnblockError):
+                        return await self._test('public', budget / 2, allow_public=True)
+                raise                           # The reason stays: after a timeout the lists get a second turn.
         if not package:
             return await self._test('public', budget, allow_public=True, nameless=True)
         begun = time.monotonic()
@@ -278,8 +291,62 @@ class Steps:
     def _budget(self, way):
         return COUNTRY if way == 'public' and self._settings['country'] else BUDGET[way]
 
+    def _plain_search(self):
+        """Whether any server will do: then a fresh selection is as good as the lists, and quicker."""
+        settings = self._settings
+        return not (self.limits or self.shielded or self._anew or settings['country'] or settings.get('weak_link')
+                    or settings.get('two_paths') or settings['strategy'] != 'auto' or self._service.private.get('selected'))
+
+    async def _company(self, lists):
+        """The one saved server may have died overnight, and nobody should wait for its silence to hear of others."""
+        if lists is None or self._arrived(lists) or not self._plain_search() or self._service.connection.session is not None:
+            return
+        from ..nodes import reliable
+        saved = self._usable(True, only='public')
+        if not 0 < len(saved) < LONELY:
+            return
+        if found := await blocking(reliable.current, self._service.folder):
+            known = {node.key for node in saved}
+            left = allowed(self._service, [node for node in found.nodes if node.key not in known], self._settings)
+            some = reliable.first(left, self.home, self._service.spread_seed())[:LONELY]
+            if some:
+                await blocking(self._service.store.save_public, some, replace=False)
+
+    async def _selection(self, lists):
+        """The robot's fresh selection, without the servers that this search has looked at already."""
+        from ..nodes import reliable
+        if lists is None or self._arrived(lists) or not self._plain_search():
+            raise UnblockError('no_nodes')
+        found = await blocking(reliable.current, self._service.folder)
+        left = [node for node in (*found.nodes, *found.alternates) if self._service.sites._recent(node) is None] if found else []
+        if not left:
+            raise UnblockError('no_nodes')
+        return await self._starters(left)
+
+    def _at_hand(self):
+        """Whether there is probably somebody to try. Whoever finds out that there is not calls `_need_lists`."""
+        from ..nodes import reliable, seed
+        return (bool(self._usable(True, only='public')) or (self._service.folder / reliable.NAME).is_file()
+                or seed.shortlist() is not None)
+
+    async def _later(self):
+        """Let the servers at hand go first."""
+        self._lists_due = due = asyncio.Event()
+        if self._lists_urgent is asyncio.current_task() or not self._plain_search() or not await blocking(self._at_hand):
+            return
+        with suppress(TimeoutError):
+            async with asyncio.timeout(LISTS_LATER):
+                await due.wait()
+
+    def _need_lists(self):
+        """Somebody waits for them. The download may not even have begun to let others go first."""
+        self._lists_urgent = self._ready.get('public')
+        if self._lists_due is not None:
+            self._lists_due.set()
+
     async def _first(self, lists, *, cold=False):
         """Whether a public list arrived before the package is needed, including for pairs."""
+        self._need_lists()
         early = asyncio.ensure_future(self._early.wait())
         try:
             timeout = min(COLD_LISTS, LISTS) if cold else LISTS
@@ -300,11 +367,20 @@ class Steps:
             await blocking(self._service.store.save_public, nodes, replace=False)
         return bool(nodes)
 
+    async def _saved_reserve(self):
+        """No list can be read here, and nothing else has worked. The reserve is still on the disk, perhaps out of a file from
+        a USB stick. Its own step is for networks with an approved list, and there it has had its turn."""
+        nodes = await blocking(self._service.reserve.nodes)
+        if nodes:
+            await blocking(self._service.store.save_public, nodes, replace=False)
+        return bool(nodes)
+
     async def _collect(self):
         """Read the lists. For a chosen country its next servers are taken from all of them."""
         from ..nodes import public_nodes
         from . import countries as service_countries
         self._first_picks = ()
+        await self._later()
         service, store, country = self._service, self._service.store, self._settings['country']
         pairs = self._settings['shield'] in ('two', 'sealed')
         near = self._settings['entry_country'] if pairs else ''
@@ -363,6 +439,8 @@ class Steps:
                 stay = await blocking(service_countries.kept, service)
                 await blocking(store.save_public, [*stay, *self._first_picks, *nodes], replace=complete)
             listed()
+            if not (country or near or pairs):
+                afterwards.read(service, nodes)
         finally:
             if not recorded:
                 self._phases.record('list_read', time.monotonic() - begun)
@@ -395,6 +473,8 @@ class Steps:
     async def _wait(self, way, seconds):
         """Wait for what `_prepare` has begun. In a limited network nothing was begun."""
         task = self._ready.get(way)
+        if way == 'public':
+            self._need_lists()
         if task is None:
             raise UnblockError('whitelist_only' if self.network == 'limited' else 'no_nodes')
         try:

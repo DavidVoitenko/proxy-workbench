@@ -10,13 +10,13 @@
     <string name="task_video_hint">Utamakan kecepatan unduh dan server yang stabil</string>
     <string name="task_calls">Panggilan</string>
     <string name="task_calls_hint">Mendukung UDP, dengan jeda singkat dan stabil</string>
-    <string name="task_games">Permainan</string>
+    <string name="task_games">Game</string>
     <string name="task_games_hint">Jeda sesingkat mungkin dan UDP melalui server</string>
     <string name="task_ai">AI</string>
     <string name="task_ai_hint">Server yang diterima oleh layanan AI pilihan Anda</string>
     <string name="task_for_video">Untuk video</string>
     <string name="task_for_calls">Untuk panggilan</string>
-    <string name="task_for_games">Untuk permainan</string>
+    <string name="task_for_games">Untuk game</string>
     <string name="task_for_ai">Untuk AI</string>
     <string name="task_fallback">Tidak ada server yang cocok. Terhubung seperti biasa</string>
     <string name="task_searching">Mencari server untuk kebutuhan ini</string>

@@ -2,7 +2,7 @@
 <!-- Made by packaging/family_words.py from the texts of the computer: edit those. -->
 <resources>
     <string name="family_title">Familie und Freunde</string>
-    <string name="family_share">Gefundene Server im heimischen WLAN teilen</string>
+    <string name="family_share">Kostenlose Server im heimischen WLAN weitergeben</string>
     <string name="family_local">Nur im eigenen WLAN verwenden. Auf beiden Geräten müssen öffentliche Server zugelassen sein. Die Übertragung läuft direkt über das WLAN am VPN vorbei. Private Server werden nicht übertragen.</string>
     <string name="family_how">Sie geben für 5 Minuten bis zu 8 öffentliche Server frei, die in den letzten 24 Stunden eine Prüfung bestanden haben. Geben Sie den Einmalcode nur auf Ihrem zweiten Gerät ein.</string>
     <string name="family_offer">Einmal teilen</string>

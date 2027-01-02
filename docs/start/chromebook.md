@@ -17,13 +17,12 @@ You want a VPN on a Chromebook, but ChromeOS does not install `.apk` files simpl
 
 No Linux or developer toggles are needed ([ChromeOS Wi-Fi settings](https://support.google.com/chromebook/answer/1047420)):
 
-1. Start sharing from an [Android phone](share-from-phone.md) or a [computer](tv-console-router.md) on the same Wi-Fi (not a guest network).
+1. Connect the VPN through a server and start sharing on an [Android phone](share-from-phone.md) (same Wi-Fi or the phone’s hotspot) or a [computer](tv-console-router.md) on the same Wi-Fi (not a guest network).
 2. On the Chromebook, click the time at the bottom right → Settings → Network → Wi-Fi → your network name.
-3. Expand Proxy. For automatic configuration, paste the full `/proxy.pac` link if the sharing screen offers one, then go to step 5.
-4. For manual configuration, select Use the same proxy for all protocols. Enter the **Address** and **Port** shown on the Android phone or computer, leaving login and password empty.
-5. Open a site and tap **Yes, allow** on the Android phone or computer.
+3. Expand Proxy, choose Manual proxy configuration, and turn on Use the same proxy for all protocols. Enter the **Address** and **Port** shown on the Android phone or computer, leaving login and password empty.
+4. Open a site, tap **Yes, allow** on the Android phone or computer, and reload the page if the first load failed.
 
-Apps that ignore the proxy can expose your address. Restore the previous proxy settings when you finish.
+Apps that ignore the proxy can expose your address. Restore the previous proxy setting (Direct internet connection) when you finish, or sites will stop opening once sharing turns off.
 
 ## Install the Android app via Linux and ADB
 
@@ -33,9 +32,9 @@ Before enabling ADB, back up local files. Turning it off later may require a fac
 
 1. Open Settings → Developers → Linux development environment and select Turn on.
 2. Under Linux development environment, open Develop Android apps and turn on ADB debugging. The Chromebook restarts.
-3. Download the `.apk` from the [download page](https://proxyworkbench.com/download.html#android): pick `x86-64` for Intel/AMD Chromebooks, or `ARM64` for ARM Chromebooks. Save it in Linux files.
-4. In the Linux terminal, install the `adb` package if needed. Run `adb connect arc`, confirm the prompt and run `adb install filename.apk`.
-5. Open Workbench VPN from the launcher, tap **Get started** and **Connect**.
+3. Download the `.apk` from the [download page](https://proxyworkbench.com/download.html#android): pick `x86-64` (under “Older phone, TV box, Chromebook?” if collapsed) for Intel/AMD Chromebooks, or `ARM64` for ARM Chromebooks. Save it in Linux files.
+4. In the Linux terminal, install the `adb` package if needed (for example, `sudo apt install adb`). Run `adb connect arc`, confirm the prompt and run `adb install filename.apk`.
+5. Open Workbench VPN from the launcher, tap **Get started**, then **Connect**, confirm free servers with **Got it, connect**, and allow the VPN connection when asked.
 
 School or work Chromebooks often block both proxy changes and ADB.
 

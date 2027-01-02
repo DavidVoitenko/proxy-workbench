@@ -250,6 +250,17 @@ class Schedule(unittest.TestCase):
         self.assertEqual(self.live, [preview.IP])
         self.assertFalse(self.queue)
 
+    def test_a_corrected_clock_does_not_lock_the_review_for_good(self):
+        approved = self.start()['approved_at']
+        schedule._scan(self.conn, schedule._saved(self.conn), approved - 1)
+        self.assertEqual(schedule._saved(self.conn)['checked_at'], approved)
+        self.post(self.run_now)
+        self.assertEqual(self.post(self.read)['state'], 'ready')
+        # A clock that was ahead for a while must not hold the next review back either.
+        self.conn.execute('UPDATE provider_replacement_schedule SET checked_at=? WHERE slot=1', (approved + 9e6,))
+        schedule._scan(self.conn, schedule._saved(self.conn), approved + 1)
+        self.assertEqual(schedule._saved(self.conn)['checked_at'], approved + 1)
+
 
 @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'opt-in Desktop browser test')
 class Browser(unittest.TestCase):

@@ -372,6 +372,18 @@ class FirstPress(Case):
         self.assertEqual(self.start(allow_public=True)['result'], dict(way='public'), self.steps())
         self.assertEqual(self.view()['current']['name'], 'Packed')
 
+    def test_the_servers_of_a_file_from_a_stick_are_tried_where_github_is_closed(self):
+        """Other sites open here, so this is no network with an approved list, and the reserve had no turn."""
+        self.opens.add('Stick')
+        for saved in ([], [stranger('Yesterday', 2)]):
+            with self.subTest(saved=len(saved)):
+                self.lists, self.packed = [], [stranger('Packed', 1)]
+                self.service.store.save_public(saved)
+                self.service.reserve.merge([stranger('Stick', 3)], time.time(), first=True)
+                self.assertEqual(self.start(allow_public=True)['result'], dict(way='public'), self.steps())
+                self.assertEqual(self.view()['current']['name'], 'Stick')
+                self.ok('stop')
+
     def test_they_wait_for_the_consent(self):
         self.lists, self.packed = [], [stranger('Packed', 1)]
         self.opens.add('Packed')
@@ -439,6 +451,11 @@ class FirstPress(Case):
             return await real(auto, way, .05 if way == 'public' else seconds)
         with mock.patch.object(service_steps.Steps, '_wait', impatient), \
                 mock.patch.object(service_auto.Auto, '_step_proxies', self.nothing):
+            self.assertEqual(self.start(allow_public=True)['result'], dict(way='public'), self.steps())
+            # A reserve in which nobody lives any more does not take that second turn away.
+            self.ok('stop')
+            self.service.store.save_public([])
+            self.service.reserve.merge([stranger('Dead', 9)], time.time())
             self.assertEqual(self.start(allow_public=True)['result'], dict(way='public'), self.steps())
 
     async def nothing(self, *_):
@@ -704,6 +721,15 @@ class Packed(unittest.TestCase):
         self.assertTrue(body['tested'])
         self.assertEqual(body['nodes'][0]['name'], 'DE · 5.10.1.7')         # No advertisement gets in.
         self.assertEqual({item['id'] for item in body['lists']}, set(found))
+
+    def test_servers_that_have_worked_for_days_come_before_those_on_a_better_port(self):
+        nodes = [Node.build({'type': 'trojan', 'server': f'5.1.{n}.7', 'port': 8443 if n > 20 else 443, 'password': 'x'}, 'x', 'public')
+                 for n in range(25)]
+        seen = {node.key[:16]: days for node, days in zip(nodes[21:], (1, 7, 7, 3))}
+        with mock.patch.dict(self.script.SEEN, seen):
+            self.assertEqual([node.server for node in self.script.choose(nodes, 5)],
+                             ['5.1.22.7', '5.1.23.7', '5.1.24.7', '5.1.21.7', '5.1.0.7'])
+        self.assertEqual(self.script.choose(nodes, 1)[0].port, 443)
 
     def test_too_few_servers_leave_the_old_file(self):
         out = mock.Mock(spec=Path)

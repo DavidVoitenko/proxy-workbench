@@ -32,9 +32,7 @@
 
 </td></tr></table>
 
-**4.7 нұсқасындағы жаңалықтар**<br>[Сапарда өз үйіңіз арқылы интернетке шығу](https://proxyworkbench.com/start/home-exit.kk.html) · [Сапар алдындағы жинақ](https://proxyworkbench.com/start/before-a-trip.kk.html) · [Серверді жақындарыңызбен бөлісу](https://proxyworkbench.com/start/family.kk.html)
-
-**[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.kk.html)** App Store дүкенінен тегін sing-box қолданбасын орнатыңыз. Safari браузерінде біздің бетті ашып, профилімізді қосыңыз. Содан кейін sing-box ішінде VPN қосыңыз.<br>**[Кірістірілген VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.kk.html)** Safari арқылы VPN Gate қызметінің қол қойылмаған профилін жүктеп алыңыз. Баптауларда тексеріп, орнатыңыз. Серверді өзіңіз таңдап, ауыстырыңыз.<br>[Telegram боты арқылы реттеу](https://t.me/ProxyWorkbenchBot)<br>App Store дүкенінде өз қолданбамыз жоқ. Басқалардың серверлеріне біз жауап бермейміз.
+**4.8 нұсқасындағы жаңалықтар**<br>[What opens now](../vpn/site-fit.md)<sup>EN</sup> · [Pause, and an icon next to the clock](https://proxyworkbench.com/start/connect.kk.html) · [The whole computer, asked once](https://proxyworkbench.com/start/whole-computer.kk.html) · [For video, calls or games](../vpn/test-call.md)<sup>EN</sup> · [A closed site on your phone](https://proxyworkbench.com/start/phone-android.kk.html) · [A TV or console through this computer](https://proxyworkbench.com/start/home-gateway.kk.html) · [A game with a friend by one invitation](https://proxyworkbench.com/start/minecraft-with-friend.kk.html) · [The VPN file you already have](https://proxyworkbench.com/start/i-have-a-key.kk.html) · [A new version from a USB stick](https://proxyworkbench.com/start/without-internet.kk.html) · [All changes](../../CHANGELOG.md)
 
 <a id="free-vpn"></a>
 
@@ -98,7 +96,7 @@
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Бізді қалай тексеруге болады</b></summary>
 
 - GitHub файлдарды осы кодтан құрастырып, соны растайтын жазбаға қол қояды: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
-- Windows, macOS және Linux жүйелерінде 21 000-тен астам автоматты сынақ орындалады. [Нәтижелерін көру](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- Windows, macOS және Linux жүйелерінде 23 000-тен астам автоматты сынақ орындалады. [Нәтижелерін көру](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - Қауіпсіздік мәселесін байқадыңыз ба? Оны ашық талқылауға жазбай, [жеке хабарлаңыз](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new).
 
 Ішінде VPN-ді жүргізетін ашық бастапқы коды бар [Mihomo v1.19.36](https://github.com/MetaCubeX/mihomo) тұр. pip арқылы орнатқанда немесе Docker қолданғанда ол алғашқы қосылым кезінде жүктеледі, шамамен 25 МБ.
@@ -138,6 +136,8 @@ Linux · `sha256sum 'FILE'`
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/prompt-dark.svg"><img src="../assets/readme/signs/prompt-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Linux**<br><sub>файл сипат­та­ры­нан іске қосуға рұқсат беріп, ашыңыз</sub> | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-arm64.AppImage) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/box-dark.svg"><img src="../assets/readme/signs/box-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; Python 3.11+ орна­тыл­ған кез келген жүйе | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy_workbench-4.7.0-py3-none-any.whl) · [Орнату](https://proxyworkbench.com/manual.en.html#install) |
 
+**[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.kk.html)** App Store дүкенінен тегін sing-box қолданбасын орнатыңыз. Safari браузерінде біздің бетті ашып, профилімізді қосыңыз. Содан кейін sing-box ішінде VPN қосыңыз.<br>**[Кірістірілген VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.kk.html)** Safari арқылы VPN Gate қызметінің қол қойылмаған профилін жүктеп алыңыз. Баптауларда тексеріп, орнатыңыз. Серверді өзіңіз таңдап, ауыстырыңыз.<br>[Telegram боты арқылы реттеу](https://t.me/ProxyWorkbenchBot)<br>App Store дүкенінде өз қолданбамыз жоқ. Басқалардың серверлеріне біз жауап бермейміз.
+
 [Барлық жүктеулер](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.7.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/SHA256SUMS) · [Бастапқы код](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-v4.7.0.tar.gz)
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/star-dark.svg"><img src="../assets/readme/signs/star-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; Көмегі тиді ме? [Жоба бетіне](https://github.com/DavidVoitenko/proxy-workbench) жұлдызша қойсаңыз, қолданбаны табу оңайырақ болады. Жұлдызша қойғандардың бәрі көрінеді.<br>Қолданбаны сұрады ма? Файлды емес, осы беттің сілтемесін жіберіңіз. [Егер GitHub ашылмаса](https://proxyworkbench.com/start/without-internet.kk.html)
@@ -148,10 +148,10 @@ Linux · `sha256sum 'FILE'`
 
 <h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-grid-dark.svg"><img src="../assets/readme/signs/chapter-grid-light.svg" width="48" alt=""></picture><br>Қолданба не істей алады</h2>
 
-<a href="https://proxyworkbench.com/features.kk.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/more-dark.webp"><img src="../assets/readme/en/more-light.webp" alt="Жылдамдықты, бұғаттау тізімдерін және нақты мекенжайыңыз көрінетін-көрінбейтінін тексеру, Тегін тізімдерден кез келген елді таңдау, ЖИ қызметтері қабылдайтын мекенжай табу" width="100%"></picture></a><br><sub>Мысал деректері.</sub>
+<a href="https://proxyworkbench.com/features.kk.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/more-dark.webp"><img src="../assets/readme/en/more-light.webp" alt="See which popular sites open right now, Тегін тізімдерден кез келген елді таңдау, Жылдамдықты, бұғаттау тізімдерін және нақты мекенжайыңыз көрінетін-көрінбейтінін тексеру" width="100%"></picture></a><br><sub>Мысал деректері.</sub>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/grid-dark.svg"><img src="../assets/readme/signs/grid-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Негізгі мүмкіндіктер</b>&nbsp;·&nbsp;22</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/grid-dark.svg"><img src="../assets/readme/signs/grid-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Негізгі мүмкіндіктер</b>&nbsp;·&nbsp;26</summary>
 
 | Мүм­кін­дік | <sub>Комп­ью­тер</sub> | <sub>Android</sub> |
 | --- | :---: | :---: |
@@ -159,18 +159,22 @@ Linux · `sha256sum 'FILE'`
 | Тегін тізім­дер­ден кез келген елді таңдау | ✓ | ✓ |
 | Жыл­дам­дықты, бұғаттау тізім­де­рін және нақты мекен­жа­йы­ңыз көрі­не­тін-көрін­бей­ті­нін тексеру | ✓ | ✓ |
 | Өз прок­сиі­ңіз арқылы қосылу | ✓ | ✓ |
+| Connect with an OpenVPN or Wire­Guard file | ✓ | ✓ |
 | ЖИ қыз­мет­тері қабыл­дай­тын мекенжай табу | ✓ | ✓ |
 | Тегін прок­си­лерді ел бойынша тауып, біреуі арқылы қосылу | ✓ | ✓ |
+| See which popular sites open right now | ✓ | ✓ |
 | Сайт неге ашыл­май­ты­нын білу | ✓ | ✓ |
 | Банк пен басқа қол­дан­ба­ларды VPN-нен тыс қалдыру | ✓ | ✓ |
 | Тек сіз атаған сайт­тарды ашатын сервер арқылы қосылу | ✓ | ✓ |
 | Қата­ры­нан екі сервер: ешкім сізді де, кірген сайт­та­ры­ңызды да білмейді | ✓ | ✓ |
 | Сайт­тарды қолдан жасайтын бейтаныс адамның серверін ажырату | ✓ | ✓ |
 | Жарнама мен бақы­ла­ғыш­тарды бұғаттау | ✓ | ✓ |
+| Take a server that suits video, calls or games | ✓ | ✓ |
 | Қоңы­рау­лар мен ойын­дар­дың өтетін-өтпей­ті­нін білу | ✓ | ✓ |
 | Сайт аз ашылатын желі­лерге жұмыс істейтін сер­вер­лерді қорда ұстау | ✓ | ✓ |
 | Интер­нет­сіз қол­дан­баны басқаға беру | ✓ | ✓ |
 | Қайта іске қосыл­ған­нан кейін қайта қосылу | ✓ | ✓ |
+| Pause the VPN, it comes back by itself | ✓ | ✓ |
 | Ойын консолін немесе теле­ди­дарды қосу | ✓ | ✓ |
 | Android TV, Google TV және Fire TV-дегі қол­дан­ба­мыз | – | ✓ |
 | Telegram-ды VPN сер­ве­рін­сіз қайта қосу | ✓ | – |
@@ -181,13 +185,17 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Компьютердегі VPN</b>&nbsp;·&nbsp;23</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Компьютердегі VPN</b>&nbsp;·&nbsp;27</summary>
 
 - [Бір түйме](https://proxyworkbench.com/start/connect.kk.html). Қолданба қосылу жолын өзі іздейді: серверсіз, тегін серверлер немесе тексерілген тегін проксилер арқылы.
 - [Ел](https://proxyworkbench.com/start/choose-country.kk.html). Ең жылдам елді не тегін тізімдердегі кез келген елді таңдаңыз. Қолданба сол жерден сервер іздеп, сайттар сізді шынымен сол елден көретінін тексереді.
 - [Елдерді алып тастау](../vpn/internet-connection.md)<sup>EN</sup>. Көрсетілгіңіз келмейтін елдерді, мысалы, өз еліңізді таңдаңыз.
 - [Жылдамдық пен мекенжай тазалығы](https://proxyworkbench.com/start/check-connection.kk.html). Бір түйме жылдамдықты, сайттар мекенжайыңызды қалай көретінін және деректің VPN-нен тыс кетіп жатқанын көрсетеді.
+- [What opens now](../vpn/site-fit.md)<sup>EN</sup>. One button checks popular sites, AI services and your own ones. For a closed site it names the cause and looks for another server.
+- [What for](../vpn/test-call.md)<sup>EN</sup>. Video, calls, games or AI: the app compares several servers and takes the one that fits. A trial call shows whether a voice gets through.
+- [Pause](https://proxyworkbench.com/start/connect.kk.html). For 5, 15 or 60 minutes, or switch the VPN off in an hour. On Windows, Mac and Linux an icon next to the clock does the same.
 - [Өз проксиіңіз](https://proxyworkbench.com/start/own-proxy.kk.html). Сатушы жіберген жолды қойып, **Тексеру және қосылу** түймесін басыңыз.
+- [Your VPN file](https://proxyworkbench.com/start/i-have-a-key.kk.html). OpenVPN (.ovpn), WireGuard and AmneziaWG (.conf): choose the file, check the server and connect.
 - [Сервер істемей қалса](https://proxyworkbench.com/start/connect.kk.html), қолданба келесі жұмыс істейтін серверге ауысады. Өз серверлеріңіздің ешқайсысы жауап бермесе, бөтен серверді пайдаланбас бұрын сұрайды.
 - [Бүкіл компьютер немесе браузер](https://proxyworkbench.com/start/whole-computer.kk.html). Бір қосқыш барлық қолданбаны VPN арқылы өткізеді. Оны қоспасаңыз, VPN браузер мен көптеген қолданбаға ғана қолданылады.
 - [Ойын консолі, теледидар және роутер](https://proxyworkbench.com/start/tv-console-router.kk.html). Телефон не компьютерден PlayStation мен Switch-ке VPN таратыңыз; Xbox-қа Windows қатынасу нүктесі не кабель арқылы қосыңыз; Apple TV, Samsung және LG үшін роутер, экранды қайталау не HDMI қолданыңыз.
@@ -224,7 +232,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;28</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;29</summary>
 
 - [Телефондағы сол түйме](https://proxyworkbench.com/start/phone-android.kk.html). Компьютерсіз және тіркелгісіз, 24 тілдегі өз қолданбамыз.
 - [Кабель арқылы орнату](https://proxyworkbench.com/start/phone-android.kk.html). Компьютердегі қолданба дұрыс файлды таңдайды, тексереді және телефонға USB арқылы орнатады.
@@ -239,6 +247,7 @@ Linux · `sha256sum 'FILE'`
 - [Қосарлы қорғау](../vpn/double-protection.md)<sup>EN</sup>. Екі елдегі екі сервер: біріншісі сізді біледі, бірақ сайттарды білмейді; екіншісі керісінше.
 - [Бейтаныс адамдардың серверлерінен қорғау](../vpn/strangers-servers.md)<sup>EN</sup>. Қосулы кезде қолданба белгілі сайттардың сертификаттарын қайта-қайта тексеріп, оларды қолдан жасайтын серверді ажыратады.
 - [Сайт ашылмай ма?](https://proxyworkbench.com/start/site-does-not-open.kk.html) Телефон себебін өзі табады.
+- [Share a closed site](https://proxyworkbench.com/start/phone-android.kk.html). Tap “Share” in the browser and choose Workbench VPN: the app looks for the cause or for a server that opens it.
 - [Бәрі дұрыс па](https://proxyworkbench.com/start/it-does-not-work.kk.html). Бір түрту телефонды, желіні және қолданбаны тексереді, алдымен нені түзету керегін көрсетіп, жеке деректері жоқ есепті көшіреді.
 - [Жабық желілер](https://proxyworkbench.com/start/allowed-sites-only.kk.html). Тек рұқсат етілген сайттар ашылатынын байқап, сол күнге 100-ге дейін сервер қорын сақтайды.
 - [Ашылуы тиіс сайттар](../phone/phone-extras.md)<sup>EN</sup>. Төрт сайтқа дейін атаңыз, сонда қолданба бәрін ашатын серверді ғана таңдайды.
@@ -435,7 +444,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 </details>
 
-[Әр функция жеке жолда · 1401](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[Әр функция жеке жолда · 1456](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 

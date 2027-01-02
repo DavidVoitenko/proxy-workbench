@@ -240,19 +240,21 @@ class ReservationOperationsMixin:
         pool_id = str(body.get('pool_id') or '')
         endpoint_id = str(body.get('endpoint_id') or '')
         ok = bool(body.get('ok'))
-        store, conn = self._pool_store()
+        conn = self.writable_connection()
         try:
-            if store is None:
-                raise apiv1.ApiError('E_STATE_NOT_FOUND', status=409,
-                                     details={'reason': 'no readable database'})
+            store = pools_module.PoolStore(conn)
             store.require(pool_id)
             if store.member(pool_id, endpoint_id) is None:
                 raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404,
                                      details={'pool_id': pool_id, 'endpoint_id': endpoint_id})
-            state = pools_module.MEMBER_ACTIVE if ok else pools_module.MEMBER_COOLDOWN
-            store.set_member_state(pool_id, endpoint_id, state)
-            if conn is not None:
-                conn.commit()
+            if ok:
+                state = pools_module.MEMBER_ACTIVE
+                store.set_member_state(pool_id, endpoint_id, state)
+            else:
+                # The rest starts now. Without its start the next refill ended it at once.
+                state = pools_module.MEMBER_COOLDOWN
+                store.set_member_state(pool_id, endpoint_id, state, released_at=self.clock())
+            conn.commit()
         except apiv1.ApiError:
             raise
         except Exception as exc:

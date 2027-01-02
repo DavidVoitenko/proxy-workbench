@@ -30,8 +30,8 @@ final class Queue {
 
         static Kind of(OpenNodes.Node node) {
             String type = node.kind(), network = String.valueOf(node.options.get("network"));
-            if (type.equals("hysteria2") || type.equals("tuic")) return DATAGRAMS;
-            if (type.equals("wireguard")) return TUNNEL;
+            if (Arrays.asList("hysteria2", "tuic", "shadowquic").contains(type) || Boolean.TRUE.equals(node.options.get("quic"))) return DATAGRAMS;
+            if (type.equals("wireguard") || type.equals("openvpn")) return TUNNEL;
             if (node.options.containsKey("reality-opts")) return REALITY;
             if (type.equals("ss")) {
                 String plugin = String.valueOf(node.options.get("plugin"));
@@ -40,7 +40,7 @@ final class Queue {
                 if (plugin.equals("shadow-tls") || plugin.equals("restls") || mode.equals("tls")) return TLS;
                 if (mode.equals("websocket")) return CARRIED;
             }
-            boolean secure = Boolean.TRUE.equals(node.options.get("tls")) || type.equals("trojan") || type.equals("anytls");
+            boolean secure = Boolean.TRUE.equals(node.options.get("tls")) || Arrays.asList("trojan", "anytls", "trusttunnel").contains(type);
             if (!secure) return PLAIN;
             return Arrays.asList("ws", "grpc", "h2", "http", "xhttp").contains(network) ? CARRIED : TLS;
         }

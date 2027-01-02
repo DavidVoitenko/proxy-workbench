@@ -2,15 +2,19 @@
       <details class="ob-section" id="ob-homeexit">
         <summary><span data-i18n="workspace.unblock.homeexit.title">Exit through your home while travelling</span></summary>
         <p class="hint" data-i18n="workspace.unblock.homeexit.hint">Away from home, your phone or laptop goes online through this computer, and sites see your home address. Leave the computer on and do not let it sleep.</p>
+        <button type="button" class="ob-link" id="ob-homeexit-have" data-ob-open="more-keys" data-i18n="workspace.unblock.homeexit.have">Already away? Paste the invitation from home</button>
         <div class="ob-lines" id="ob-homeexit-setup">
           <div class="ob-actions"><button type="button" class="button primary" id="ob-homeexit-check" data-i18n="workspace.unblock.homeexit.check">Check my home network</button></div>
           <p class="hint" data-i18n="workspace.unblock.homeexit.checkHint">The app asks your router and the server stun.cloudflare.com for the address of your home. The check opens nothing.</p>
           <div class="ob-review" id="ob-homeexit-verdict" role="status" hidden></div>
+          <div class="ob-review" id="ob-homeexit-meeting" hidden></div>
           <form id="ob-homeexit-form" autocomplete="off" hidden>
             <label id="ob-homeexit-name-box"><span data-i18n="workspace.vpn.deviceName">Device name</span><input id="ob-homeexit-name" type="text" maxlength="40" required autocomplete="off"></label>
             <p class="hint" id="ob-homeexit-known" hidden></p>
-            <label><span data-i18n="workspace.unblock.homeexit.host">Internet name of your home (DDNS), if you have one</span><input id="ob-homeexit-host" type="text" dir="ltr" maxlength="253" spellcheck="false" autocapitalize="off" autocomplete="off"></label>
-            <p class="hint" data-i18n="workspace.unblock.homeexit.hostHint">Your provider may change the address of your home, and then every device needs a new code. A name follows the address.</p>
+            <div class="ob-lines" id="ob-homeexit-host-box">
+              <label><span data-i18n="workspace.unblock.homeexit.host">Internet name of your home (DDNS), if you have one</span><input id="ob-homeexit-host" type="text" dir="ltr" maxlength="253" spellcheck="false" autocapitalize="off" autocomplete="off"></label>
+              <p class="hint" data-i18n="workspace.unblock.homeexit.hostHint">Your provider may change the address of your home, and then every device needs a new code. A name follows the address.</p>
+            </div>
             <label class="check-label" id="ob-homeexit-myself-box" hidden><input type="checkbox" id="ob-homeexit-myself" autocomplete="off"><span data-i18n="workspace.unblock.homeexit.myself">I have opened the port on the router myself</span></label>
             <label class="check-label"><input type="checkbox" id="ob-homeexit-auto" autocomplete="off"><span data-i18n="workspace.unblock.homeexit.auto">Turn on by itself when the app starts</span></label>
             <div class="ob-actions"><button type="submit" class="button light" data-i18n="workspace.unblock.preview">See what will change</button></div>
@@ -18,11 +22,16 @@
           <div class="ob-review" id="ob-homeexit-review" hidden>
             <p id="ob-homeexit-ports"></p>
             <p data-i18n="workspace.unblock.homeexit.terms">Everything your devices do online will look as if it was done from home. They do not get into the home network itself. Their traffic passes your provider twice, in and out.</p>
-            <div class="ob-actions"><button type="button" class="button primary" id="ob-homeexit-start" data-i18n="workspace.unblock.turnOn">Turn on</button></div>
+            <div class="ob-risk" id="ob-homeexit-open" hidden></div>
+            <div class="ob-actions">
+              <button type="button" class="button primary" id="ob-homeexit-start" data-i18n="workspace.unblock.turnOn">Turn on</button>
+              <button type="button" class="button light" id="ob-homeexit-leave" hidden data-i18n="workspace.unblock.homeexit.leaveClosed">Leave closed</button>
+            </div>
           </div>
         </div>
         <div class="ob-lines" id="ob-homeexit-live" hidden>
           <p id="ob-homeexit-now" role="status"></p>
+          <div class="ob-risk" id="ob-homeexit-question" role="status" hidden></div>
           <div id="ob-homeexit-notes"></div>
           <ul class="ob-nodes" id="ob-homeexit-list" data-tool-exclude></ul>
           <form id="ob-homeexit-add" autocomplete="off">

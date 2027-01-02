@@ -22,20 +22,20 @@ First [find free proxies](find-free-proxies.md) or [check your own list](check-m
 1. Open Proxy Workbench and choose **Gateway** on the left. No app yet? [Download it](https://proxyworkbench.com/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download). At the top you see **On**, and below it an address, usually `127.0.0.1:8899`.
 2. It says **Off**? Turn on the switch next to it.
 3. Press **Copy** next to the address.
-4. Open the proxy settings of your program and choose the type **SOCKS5** or **HTTP**. Usually either works.
-5. Your program has one field for everything? Paste what you copied in step 3: the login and the password are already in it. It has several fields? Enter the address `127.0.0.1` and the port `8899`, or whatever the app shows, and copy the login and the password from the same page. The address does not work without them.
+4. Open the proxy settings of your program. Choose **HTTP** or **SOCKS5** (usually either works).
+5. Your program has one field for everything? Paste what you copied in step 3: the login and the password are already in it, with `http://` at the start. If the program wants SOCKS5, replace `http://` with `socks5h://` or `socks5://`. It has several fields? Enter the address `127.0.0.1` and the port `8899`, or whatever the app shows, and copy the **Login** (`workbench`) and **Password** from the same page (press **Show password** to view it). The address does not work without them.
 6. In that program, open any page that shows your IP address. It should not be your own.
 
 ![The page with the address for your programs](../assets/screenshots/open/gateway.webp)
 
-Keep Proxy Workbench running while your program works. You may close its page in the browser. The address is open only to this computer. The password stays the same after a restart, so you enter it once. Does somebody else know it? Press **New password** next to it, then enter the new one in your program.
+Keep Proxy Workbench running while your program works. You may close its page in the browser. The address is open only to this computer. The password stays the same after a restart, so you enter it once. Does somebody else know it? Press **New password** next to it and confirm, then enter the new one in your program (the old one stops working at once; while LAN access is on, this button is hidden because LAN uses its own password).
 
 **One thing to know.** Strangers run free proxies. Do not set this address in your everyday browser, and never open your mail or bank through it.
 
 ## When you need more
 
 - **Another address on errors, every few minutes or at once when you ask.** See [Change the exit automatically](../gateway/exit-rotation.md).
-- **The same address for a while.** Put a session name into the login. See [the manual](../program/manual.en.md#gateway).
+- **The same address for a while.** Put a session name into the login (in a separate gateway started with `--session-ttl`). See [Sessions and your own IPv6 network](../gateway/gateway-sessions.md).
 - **One port for each country or task.** See [Group ports](../gateway/group-ports.md).
 - **Your own and paid proxies too.** Add them in [My proxies](../proxies/personal.md) and switch them on [in the same settings](../gateway/exit-rotation.md).
 

@@ -31,7 +31,7 @@
     <string name="autonet_home_added_now">Disimpan %1$s · sekarang</string>
     <string name="autonet_forget_item">Lupakan %1$s</string>
     <string name="autonet_bg_section">Saat aplikasi ditutup</string>
-    <string name="autonet_always_on_active">VPN selalu aktif di Android, jadi Android menjaga VPN tetap aktif di semua jaringan.</string>
+    <string name="autonet_always_on_active">“VPN selalu aktif” menyala di Android, jadi Android menjaga VPN tetap aktif di semua jaringan.</string>
     <string name="autonet_always_on">VPN selalu aktif di Android</string>
     <string name="autonet_always_on_hint">Lebih andal jika VPN harus aktif di setiap jaringan</string>
     <string name="autonet_battery">Izinkan tanpa batasan baterai</string>

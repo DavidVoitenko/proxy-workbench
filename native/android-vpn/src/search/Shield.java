@@ -123,6 +123,11 @@ public final class Shield {
         return level(context) != Level.SEALED && code != null && code.equals(AutoRun.country(context)) ? null : code;
     }
 
+    /** A country of the first server that the person has left out since then gives way, as the one of the main page does. */
+    static void forget(Context context, java.util.Set<String> away) {
+        if (away.contains(String.valueOf(memory(context).getString("first", null)))) memory(context).edit().remove("first").apply();
+    }
+
     public static void first(MainActivity app, String code) {
         memory(app).edit().putString("first", code).apply();
         if (doubled(app)) renew(app);

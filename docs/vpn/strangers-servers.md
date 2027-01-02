@@ -4,7 +4,7 @@
 
 Free servers belong to people you do not know. The app does not take their word: it checks them while you are connected.
 
-Open **Internet → All ways and settings → Protection: usual, sealed or double**. The block **What is protected now** shows what was checked in this connection and when. If a check has not finished, the page says so.
+Open **Internet → All ways and settings → Protection: usual, sealed or double**. The block **What is protected now** shows what was checked in this connection and when. If a check has not finished, the page says so. Detailed controls (such as opening a blocked page without encryption or switching automatic replacement off) are under **What else protects you** on the same page.
 
 ## Pages without encryption
 
@@ -12,7 +12,7 @@ The owner of a stranger’s server could read and change everything that is not 
 
 A page on any other port still passes, because encrypted traffic uses those ports too. You recognize it by the number in the address, such as `http://site:8888`. Enter nothing personal there.
 
-Your browser shows an explanation instead of the page, with the button **Open with encryption**. If the site has no secure version, press **Open until I disconnect** in the app. That opens only this site with its subdomains, and only until the connection ends. The owner of the server can then read and change it.
+Your browser shows an explanation instead of the page, with the button **Open with encryption**. If the site has no secure version, press **Open until I disconnect** in the app (on the notice or under **Protection → What else protects you → Pages without encryption**). That opens only this site with its subdomains, and only until the connection ends. The owner of the server can then read and change it.
 
 If mail stops working, choose port 465 for sending and 993 for receiving in your mail program: encryption is on there from the start. Everything passes through your own server as before.
 
@@ -36,9 +36,9 @@ If your own server forges sites, the app warns you and stays on it. You decide.
 
 ## Your own server stops answering
 
-A stranger’s server does not replace yours without asking, even if you allowed strangers’ servers before. Sites do not open, and the app asks: connect a free server or wait for yours. When yours answers again, the connection returns by itself. The tick **Next time connect a free one without asking** always allows the replacement. You can turn that off on the same page.
+A stranger’s server does not replace yours without asking, even if you allowed strangers’ servers before. Sites do not open, and the app asks: **Connect a free one** or **Wait for mine**. When yours answers again, the connection returns by itself. The tick **Next time connect a free one without asking** always allows the replacement. To turn that off later, open **Protection → What else protects you** and turn on **Ask before a stranger’s server**.
 
-The app also asks when your server works but a site you need no longer opens through it. You then stay connected to your server until you answer.
+The app also asks when your server works but a site you need no longer opens through it (**Stay on mine** or **Connect a free one**), or when your server was left because sites could see your address through it. While a needed site is the reason, you stay on your server until you answer; when your server does not answer or exposed your address, no site opens until you answer.
 
 The question appears when your server disappears during a connection. It also appears after a restart of the app or the computer, if your server carried the connection before and does not answer now. Until you answer, no site opens. When you press **Connect** yourself, the app tries your servers first and strangers’ servers after them, and shows each step.
 
@@ -46,9 +46,9 @@ The question appears when your server disappears during a connection. It also ap
 
 “Your address is hidden” appears only after a check. If **Always hide my address** is on and the address cannot be found out, the app takes another server or does not connect. If the server dies, no site opens in the browser until another one works or you press **Disconnect**. Every site goes through the server then, even if you had chosen only some sites.
 
-Lists of servers and subscriptions are downloaded through the connection. If the server refuses a download, the app normally tries without it. With **Always hide my address** or **Stay offline if the connection drops** it does not, and tries again later. While you are not connected, the lists come directly, because there is no other way to find a server.
+Lists of servers and subscriptions are downloaded through the connection. If the server refuses a download, the app normally tries without it. With **Always hide my address**, **Stay offline if the connection drops**, or a protection level above **Usual** (**Sealed**, **Double** or **Through Tor**), it does not, and tries again later. While you are not connected, the lists come directly, because there is no other way to find a server.
 
-Cloudflare WARP cannot be used with **Always hide my address**: the check asks Cloudflare which address it sees, and behind WARP it knows your real one.
+Plain Cloudflare WARP cannot be used with **Always hide my address**: the check asks Cloudflare which address it sees, and behind WARP it knows your real one. (**Sealed** protection puts another server in front of Cloudflare, so Cloudflare does not see your address.)
 
 If another program takes the browser off the connection, the page says so and shows no ticks.
 

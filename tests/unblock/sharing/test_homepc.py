@@ -363,6 +363,7 @@ const task = async (action, args = {}) => {
   }
   return {};
 };
+const createHomeDoor = () => ({render() {}, clear() {}});     // It has a test in Chrome of its own.
 """ + source + r"""
 el('homepc-s-desktop').value = 'desktop';
 el('homepc-s-files').value = 'files';

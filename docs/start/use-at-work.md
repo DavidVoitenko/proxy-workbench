@@ -27,7 +27,7 @@ Yes. The open-source licenses of Proxy Workbench allow free use in a company, in
 1. **Ask your IT administrator first.** Company policies often restrict installing apps, changing proxy/DNS settings or bypassing the corporate firewall.
 2. **Never send work data through strangers’ servers.** Free public servers and proxies belong to unknown people who see site names and unencrypted traffic ([How safe is it?](is-it-safe.md)). For work tasks, use only approved company proxies or [your own server](own-server.md).
 3. **For security review.** Every destination host and local file is documented in the [Technical privacy reference](../privacy-technical.md). Automatic update checks can be turned off with `PROXY_WORKBENCH_UPDATES=off`.
-4. **Read the licenses inside the app.** On a computer open **How it works → Licenses**. On Android open **More → Help → Licenses**.
+4. **Read the licenses inside the app.** On a computer open **About the project → Licenses** (or turn on **Advanced mode** and open **How it works → Licenses → Show licenses**). On Android open **More → Help → Licenses**.
 
 Check local rules as well: [Is a VPN legal where you live?](is-vpn-legal.md).
 

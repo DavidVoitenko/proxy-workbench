@@ -283,7 +283,7 @@ func TestMeetSpreadsGoodBandWhileCallsStaysExact(t *testing.T) {
 	test := func(map[int]C.Proxy, int, func([]tested)) []tested {
 		return []tested{{at: 0, delay: 90}, {at: 1, delay: 100}, {at: 2, delay: 500}}
 	}
-	view := func(now int, rows []tested) report { return report{Now: now} }
+	view := func(now int, rows []tested, _ map[int]bool) report { return report{Now: now} }
 	// With Seed and Strangers, meet picks among good nodes (0 or 1), never slow node 2 first.
 	seenFirst := map[int]bool{}
 	for seed := uint64(1); seed < 30; seed++ {
@@ -304,4 +304,56 @@ func TestMeetSpreadsGoodBandWhileCallsStaysExact(t *testing.T) {
 func seedChoice(nodes []map[string]any, seed uint64) int {
 	rows := []tested{{at: 0, delay: 90}, {at: 1, delay: 100}, {at: 2, delay: 500}}
 	return orderGood(rows, seed, func(at int) string { return nodeSpreadKey(nodes[at], at) })[0].at
+}
+
+// One line carries the pages of one server after the other. The next one begins when the one before has ended, or beside it
+// when that one takes long.
+func TestServersTakeTurns(t *testing.T) {
+	var line turns
+	line.begin(100)
+	began, next := time.Now(), make(chan time.Duration)
+	wait := func() {
+		line.begin(100)
+		next <- time.Since(began)
+	}
+	go wait()
+	time.Sleep(50 * time.Millisecond)
+	line.end()
+	if took := <-next; took > 350*time.Millisecond {
+		t.Error("nobody loads, and the next one has waited for", took)
+	}
+	began = time.Now()
+	go wait()
+	if took := <-next; took < 350*time.Millisecond || took > 5*time.Second {
+		t.Error("a slow server was followed after", took)
+	}
+	if line.running != 2 {
+		t.Error("running:", line.running)
+	}
+}
+
+// The pages of the proof show too that a network stops every connection halfway. One site that stops is its own affair.
+func TestTheProofTellsCutServers(t *testing.T) {
+	swap(t, &proofSites, []string{"a.example", "b.example", "c.example", "d.example"})
+	stopped := visit{TCP: "ok", TLS: "ok", HTTP: &page{Status: 200, Outcome: "stalled", Size: 18 << 10}}
+	full := visit{TCP: "ok", TLS: "ok", HTTP: &page{Status: 200, Outcome: "sample", Size: enough}}
+	for name, tc := range map[string]struct {
+		answers    []visit
+		works, cut bool
+	}{
+		"every page stops":         {[]visit{stopped, stopped, stopped, stopped}, false, true},
+		"one site stops":           {[]visit{stopped, full, full, full}, true, false},
+		"one page came whole":      {[]visit{full, stopped, stopped, stopped}, false, false},
+		"no site lets us in":       {[]visit{shown(403), shown(403), shown(403), shown(403)}, false, false},
+		"nothing answers any more": {[]visit{{TCP: "timeout"}, {TCP: "timeout"}, {TCP: "timeout"}, {TCP: "timeout"}}, false, false},
+	} {
+		works, cut := openRequest{Proof: true}.weighed(func(address, _ string) (visit, string) {
+			at := slices.IndexFunc(proofSites, func(site string) bool { return address == "https://"+site+"/" })
+			time.Sleep(time.Duration(at) * 20 * time.Millisecond) // the last one of the list answers last
+			return tc.answers[at], ""
+		})
+		if works != tc.works || cut != tc.cut {
+			t.Error(name, works, cut)
+		}
+	}
 }

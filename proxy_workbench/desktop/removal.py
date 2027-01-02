@@ -13,18 +13,19 @@ from __future__ import annotations
 from contextlib import suppress
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, HTTPServer
+import importlib.util
 import json
 import os
 from pathlib import Path
 import re
 import secrets
-import shutil
 import sys
 import time
 
 from . import profile as desktop_profile
 from .tray import TRAY_HELPER_NAME
 from proxy_workbench.base import maintenance
+from proxy_workbench.base.held import remove_tree
 
 
 #: Files and folders of the application directly inside a data folder.
@@ -174,7 +175,7 @@ def _delete(path):
     for attempt in range(6):
         with suppress(OSError):
             if path.is_dir() and not path.is_symlink():
-                shutil.rmtree(path, ignore_errors=attempt < 5)
+                remove_tree(path, ignore_errors=attempt < 5)
             else:                               # Also the socket that a crash has left behind.
                 path.unlink()
         if not os.path.lexists(path):
@@ -208,6 +209,28 @@ def busy(layout):
     return False
 
 
+# Outside of the folders -------------------------------------------------------
+
+#: What the application may have written into the system itself: a line at the sign-in, a registration for server links. The
+#: function `left_over` of each module takes its own thing out and returns the names of what is still there. The first word
+#: is the record that it belongs to, see `waiting` in `places`.
+OUTSIDE = (('proxy', 'return_proxy'), ('links', 'link_handler'))
+
+
+def outside(waiting=()):
+    """Take these things out as well. One that a waiting record still needs stays with it."""
+    left = []
+    for record, name in OUTSIDE:
+        module = f'{__package__}.{name}'
+        if record in waiting or importlib.util.find_spec(module) is None:
+            continue
+        try:
+            left += importlib.import_module(module).left_over()
+        except Exception:                       # The others go all the same, and the person hears about this one.
+            left.append(record)
+    return left
+
+
 # After the application has ended ----------------------------------------------
 
 @dataclass
@@ -234,7 +257,7 @@ class Farewell:
             return dict(done=False, code='session_busy', left=[str(self.layout.data)], strange=[])
         found = places(self.layout, home=home, waiting=self.waiting)
         strange = [str(item) for place in found for item in place.strange()][:50] + older(self.layout)
-        left = wipe(found)
+        left = wipe(found) + outside(self.waiting)
         return dict(done=not left, code=None if not left else 'file_unwritable', left=left, strange=strange)
 
 

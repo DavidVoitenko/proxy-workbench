@@ -60,7 +60,7 @@ def build(tag, recipe):
 def setup(stack):
     build(BASE, """FROM debian:bookworm-slim
 RUN apt-get update -qq && apt-get install -y --no-install-recommends \
-    python3 nftables iproute2 systemd systemd-sysv ca-certificates
+    python3 nftables iptables iproute2 systemd systemd-sysv ca-certificates
 ENV container=docker
 """)
     build(CLIENT, f"""FROM {BASE}
@@ -78,7 +78,9 @@ RUN apt-get install -y --no-install-recommends {' '.join(ikev2.PACKAGES)}
     docker('network', 'connect', '--ip', EXIT, 'origin', GATEWAY)
     wait_for(lambda: inside(GATEWAY, 'systemctl', 'is-active', 'basic.target', required=False).returncode == 0,
              'systemd did not start')
-    print('Debian systemd ready in a separate network namespace')
+    # ufw and Docker leave a server in this state: nothing is forwarded without a rule in this chain.
+    inside(GATEWAY, 'iptables', '-P', 'FORWARD', 'DROP')
+    print('Debian systemd ready in a separate network namespace, forwarding refused like by ufw')
     fixture = Path(__file__).with_name('ikev2_origin.py').read_text(encoding='ascii')
     docker('run', '-d', '--name', 'echo', '--network', 'origin', '--ip', DESTINATION,
            BASE, 'python3', '-c', fixture, DESTINATION, EXIT)
@@ -202,6 +204,24 @@ def check_pfs(name, group=b'ECP_384'):
     print(name, 'rekeyed CHILD with PFS and', group.decode())
 
 
+def hold_packages(seconds):
+    # What unattended-upgrades does on a server that was rented a minute ago.
+    docker('exec', '-d', GATEWAY, 'python3', '-c', f'''
+import fcntl, time
+with open("/var/lib/dpkg/lock-frontend", "w") as lock:
+    fcntl.lockf(lock, fcntl.LOCK_EX)
+    time.sleep({seconds})
+''')
+    time.sleep(1)
+
+
+def restart_server():
+    docker('restart', '--time', '5', GATEWAY, timeout=60)
+    wait_for(lambda: inside(GATEWAY, 'systemctl', 'is-system-running', required=False).stdout.strip()
+             in (b'running', b'degraded'), 'the server did not come back', 40)
+    inside(GATEWAY, 'iptables', '-P', 'FORWARD', 'DROP')
+
+
 def check_exit(name):
     # Docker bind-mounts resolv.conf, so let the resolve plugin write a regular file first.
     received = inside(name, 'cat', '/run/profile.dns').stdout.decode('ascii')
@@ -226,6 +246,7 @@ async def exercise(stack):
     review = await ikev2_install.preview(access, plan)
     check(set(review.packages) == set(ikev2.PACKAGES), 'need a fresh installation')
     check(any(row['action'] == 'enable_forwarding' for row in review.changes), 'expected forwarding off')
+    hold_packages(15)
     result = await ikev2_install.install(access, plan, confirm=review.confirm)
     check(result['state'] == 'installed' and 'firewall_failed' not in result['warnings'], 'installation failed')
     state = await ikev2_install.status(access, plan)
@@ -238,11 +259,24 @@ async def exercise(stack):
     check_exit('phone')
     check_pfs('phone')
     check_exit('phone')
+    restart_server()
+    state = await ikev2_install.status(access, plan)
+    check(all(state[k] for k in ('active', 'listening', 'current', 'firewall')), 'server status after a restart')
+    inside('phone', 'swanctl', '--terminate', '--force', '--ike', 'peer', '--timeout', '5', required=False)
+    connect('phone')
+    check_exit('phone')
+    print('The server was restarted, the phone reached the probe again')
     client(stack, plan, 'tablet', '192.0.2.22')
     connect('tablet')
     check((await ikev2_install.status(access, plan))['active_sessions'] == 2, 'missing sessions')
     plan, device = ikev2.revoke_device(plan, 'phone')
+    # A lost phone: it is out of reach and confirms nothing.
+    docker('network', 'disconnect', 'outside', 'phone')
+    started = time.monotonic()
     result = await ikev2_install.sync(access, plan, terminate=(device.username,))
+    check(time.monotonic() - started < 30, 'revocation waited for the lost phone')
+    docker('network', 'connect', '--ip', '192.0.2.21', 'outside', 'phone')
+    inside('phone', 'swanctl', '--terminate', '--force', '--ike', 'peer', '--timeout', '5', required=False)
     check(len(result['terminated']) == 1, 'revocation did not terminate one session')
     check((await ikev2_install.status(access, plan))['active_sessions'] == 1, 'wrong remaining session count')
     check_exit('tablet')

@@ -18,8 +18,8 @@
     <string name="task_for_calls">Қоңыраулар үшін</string>
     <string name="task_for_games">Ойындар үшін</string>
     <string name="task_for_ai">ЖИ үшін</string>
-    <string name="task_fallback">Бұл тапсырмаға лайықты сервер табылмады, қосылым әдеттегідей орнатылды</string>
-    <string name="task_searching">Осы тапсырмаға сервер ізделуде</string>
+    <string name="task_fallback">Бұл мақсатқа сай сервер табылмады, қосылым әдеттегідей орнатылды</string>
+    <string name="task_searching">Осы мақсатқа сервер ізделуде</string>
     <string name="task_ai_pick">Қай ЖИ қызметтері ашылуы керегін таңдаңыз</string>
-    <string name="task_metered_note">Ұялы желіде жылдамдық тексеруі түймені басқанда ғана орындалады.</string>
+    <string name="task_metered_note">Мобильді желіде жылдамдық тексеруі түймені басқанда ғана орындалады.</string>
 </resources>

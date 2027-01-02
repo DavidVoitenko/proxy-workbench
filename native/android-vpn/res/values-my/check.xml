@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="check_title">အမြန်နှုန်းနှင့် လိပ်စာ</string>
-    <string name="check_first">အရင်ချိတ်ဆက်ပါ။ ထို့နောက် တစ်ချက်နှိပ်ရုံဖြင့် အမြန်နှုန်း၊ ဝဘ်ဆိုက်များက သင့်လိပ်စာကို ဘယ်လိုမြင်သည်၊ VPN ကို ကျော်သွားတာရှိမရှိ ပြပါမည်။</string>
+    <string name="check_first">အရင်ချိတ်ဆက်ပါ။ ထို့နောက် တစ်ချက်နှိပ်ရုံဖြင့် အမြန်နှုန်း၊ ဝဘ်ဆိုက်များက သင့်လိပ်စာကို မည်သို့မြင်သည်၊ VPN ကို ကျော်သွားခြင်း ရှိမရှိ ပြပါမည်။</string>
     <string name="check_start">စစ်ဆေးရန်</string>
     <string name="check_stop">ရပ်ရန်</string>
     <string name="check_other">အခြားဆာဗာ</string>
@@ -29,14 +29,14 @@
     <string name="check_speed_slow_more">ဝဘ်ဆိုက်နှင့် မက်ဆေ့ချ်များအတွက်သာ လုံလောက်သည်။</string>
     <string name="check_speed_weak">အလွန်နှေးသည်</string>
     <string name="check_speed_weak_more">ဝဘ်ဆိုက်များပင် နှေးနှေးဖွင့်မည်။</string>
-    <string name="check_speed_unknown_more">စမ်းသပ်ဖိုင်များ မဖွင့်ပါ။ ခဏကြာမှ ထပ်စမ်းကြည့်ပါ။</string>
+    <string name="check_speed_unknown_more">စမ်းသပ်ဖိုင်များ မပွင့်ပါ။ ခဏကြာမှ ထပ်စမ်းကြည့်ပါ။</string>
     <string name="check_clean">သန့်ရှင်းသောလိပ်စာ</string>
     <string name="check_clean_clean">သန့်ရှင်းသည်</string>
     <string name="check_clean_clean_more">သာမန်လိပ်စာတစ်ခုလိုပင် ဖြစ်သည်။ ဝဘ်ဆိုက်များက မေးခွန်းမမေးဘဲ ဝင်ခွင့်ပေးနိုင်သည်။</string>
     <string name="check_clean_quiet">ပြဿနာမရှိပါ</string>
-    <string name="check_clean_quiet_more">အမည်ပျက်စာရင်းတွင် မပါသလို VPN လို့လည်း မသတ်မှတ်ထားပါ။</string>
+    <string name="check_clean_quiet_more">အမည်ပျက်စာရင်းတွင် မပါသလို VPN ဟုလည်း မသတ်မှတ်ထားပါ။</string>
     <string name="check_clean_seen">VPN လို မြင်ရသည်</string>
-    <string name="check_clean_seen_more">ChatGPT နှင့် စတိုးဆိုင်များက သင်စက်ရုပ်မဟုတ်ကြောင်း သက်သေပြခိုင်းနိုင်သည်။</string>
+    <string name="check_clean_seen_more">ChatGPT နှင့် အွန်လိုင်းဆိုင်များက သင်စက်ရုပ်မဟုတ်ကြောင်း သက်သေပြခိုင်းနိုင်သည်။</string>
     <string name="check_clean_listed">အမည်ပျက်စာရင်းတွင် ပါသည်</string>
     <string name="check_clean_listed_more">အချို့ဝဘ်ဆိုက်များက ဝင်ခွင့်မပေးနိုင်ပါ။</string>
     <string name="check_clean_unknown_more">ဝန်ဆောင်မှုများက အကြောင်းမပြန်ပါ သို့မဟုတ် အဖြေမတူပါ။ နောက်မှထပ်စစ်ပါ။</string>

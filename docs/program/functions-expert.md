@@ -1,5 +1,5 @@
 ---
-title: "708 functions for experienced people"
+title: "713 functions for experienced people"
 ---
 
 <!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->
@@ -8,7 +8,7 @@ title: "708 functions for experienced people"
 
 [Русский](functions-expert.ru.md)
 
-These are the advanced tools of version 4.7.0: 708 functions. The everyday ones are on the page [All functions](functions.md).
+These are the advanced tools of version 4.7.0: 713 functions. The everyday ones are on the page [All functions](functions.md).
 
 - [VPN and connected devices](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)
 
@@ -37,11 +37,12 @@ These are the advanced tools of version 4.7.0: 708 functions. The everyday ones 
 - [Test a tunnel inside a virtual machine](../development/vpn-lab-desktop.md). On an Apple silicon Mac, start a test Linux tunnel and switch profiles without changing Mac routes.
 - [Recover a test tunnel after a failure](../development/vpn-lab-desktop.md). If the VM is lost, restore the last profile manually or allow one automatic restart.
 - [Configure WSL 2 and Docker alongside a VPN](../start/fix-internet.md). Reversibly enables dnsTunneling and autoProxy in ~/.wslconfig and creates a separate docker-proxy.list for docker run --env-file.
-- [Switch server for one site](../vpn/site-fit.md). Checks the site through the current server, remembers refusals (403, 429 or a robot check) for 10 minutes and switches only to a server that opens all required sites without weakening protection.
-- [Find out what is slow: site, server or network](../vpn/site-fit.md). Sends one short request to the site and one to a reference address through the current server (no direct path) and returns site, server, network, ok or unknown with timing and byte count.
-- [Check connectivity for calls](../vpn/site-fit.md). Test UDP and access to Telegram, WhatsApp, Discord and Zoom endpoints without placing a call. · `python -m proxy_workbench.unblock.service calls all`
-- [Check CapCut templates and video pages](../vpn/site-fit.md). Use media capcut to check access to templates or media video to check video pages. Test playback separately. · `python -m proxy_workbench.unblock.service media capcut`
-- [Pin a server to a site or AI service](../vpn/site-fit.md). If the server goes offline, wait, pick a replacement or remove the pin. A country rule must select the same server. · `python -m proxy_workbench.unblock.service pin list`
+- [Switch server for one site](../vpn/site-fit.md). Checks the site through the current server, remembers refusals (403, 429 or a robot check) for 10 minutes and switches only to a server that opens all required sites without weakening protection. · `Internet → All ways and settings → What opens and what is wrong with a site`
+- [Find out who is to blame: the site, the server or your internet](../vpn/site-fit.md). One short question to the site and one to a reference address through your server. The app names the reason in words and offers the step that helps. · `Internet → All ways and settings → What opens and what is wrong with a site`
+- [Check connectivity for calls](../vpn/site-fit.md). Test UDP and access to Telegram, WhatsApp, Discord and Zoom endpoints without placing a call. · `proxy-workbench unblock calls all`
+- [Check CapCut templates and video pages](../vpn/site-fit.md). Opens the page with CapCut templates and pages of video services through your server. No video is played. · `Internet → All ways and settings → What opens and what is wrong with a site → Video services`
+- [Pin a server to a site or AI service](../vpn/site-fit.md). The site opens only through the chosen server. When the server has gone, the site is closed and the app asks: wait, change the server or remove the pin. · `Internet → All ways and settings → What opens and what is wrong with a site`
+- [Check what gets past the VPN when the connection breaks](../start/it-does-not-work.md). After a warning it closes the way to the servers for ten seconds and tries to get out directly over IPv4, IPv6 and DNS. It says whether an attempt got out and which setting closes that. Settings and servers stay as they are. · `Internet → All ways and settings → Is everything all right? → Check what happens when the connection breaks`
 
 **Trusted networks**
 
@@ -72,9 +73,12 @@ These are the advanced tools of version 4.7.0: 708 functions. The everyday ones 
 - [Run a home web gateway on Mac or Windows](../start/home-gateway.md). The IPv4 gateway handles HTTP and HTTPS with a visible site name for devices you select. · `python -m proxy_workbench.vpn.home.desktop gateway --host HOST --device IP --port PORT --ipv4-only`
 - [Set just the DNS address on a TV](../start/home-gateway.md). Selected sites need a visible host name at the start of the HTTPS connection. This mode requires your permission to send all other sites and their DNS requests through the router outside the VPN. · `python -m proxy_workbench.vpn.home.desktop tv --host HOST --device IP --port PORT --site SITE --router-dns DNS --allow-direct`
 - [Measure overnight traffic by device](../start/home-gateway.md). Opt in to count data sent and received between midnight and 6 am. The gateway keeps the totals in memory only. · `python -m proxy_workbench.vpn.home.desktop gateway --host HOST --device IP --port PORT --ipv4-only --night`
-- [Control the VPN on an OpenWrt router](../start/openwrt-vpn.md). The separate luci-app-proxy-workbench package adds a connection button, country selection and a kill switch to LuCI. · `LuCI → Services → Proxy Workbench VPN`
+- [Control the VPN on an OpenWrt router](../start/openwrt-vpn.md). The separate luci-app-proxy-workbench package for OpenWrt 24.10 and 25.12 adds a connection button, country selection and a kill switch to LuCI. · `LuCI → Services → Proxy Workbench VPN`
+- [Connect an OpenWrt router to your own server](../start/openwrt-vpn.md). Paste the link on the page of the router. It is checked and stored only there. Free servers stand in for yours only if you allow it. · `LuCI → Services → Proxy Workbench VPN → Your own server`
+- [Choose which devices at home go around the VPN of the router](../start/openwrt-vpn.md). Every device on the page of the router has the choice “Through the VPN” or “Directly”. By default the whole home uses the VPN. · `LuCI → Services → Proxy Workbench VPN → Devices at home`
+- [Keep opened ports of the router reachable while the VPN is on](../start/openwrt-vpn.md). Answers to connections from outside leave the way the request came. Everything else still goes through the VPN. · `LuCI → Services → Proxy Workbench VPN → Ports opened on this router`
 - [Connect to a home gaming PC](../start/home-pc-remote.md). Create a one-use invitation for the Moonlight or Steam Link ports. The home computer must be reachable from outside your network. · `proxy-workbench peers preview --preset moonlight`
-- [Manage remote home computer access from the window](../start/home-pc-remote.md). Access starts closed. In the window you prepare access to the desktop, files or games with a required expiry, issue a one-time invitation and revoke it. You turn on the tunnel and the firewall yourself. · `Internet → All ways and settings → Home computer from another city`
+- [Open a port by invitation from the terminal](../start/home-pc-remote.md). The command open keeps the access open until Ctrl+C, join opens an invitation on the other computer. The commands and the window see the same invitations. · `proxy-workbench unblock door open minecraft_java --hours 6`
 - [Invite a friend to your Minecraft server](../start/minecraft-with-friend.md). Share the Java or Bedrock game port with a one-use invitation. You can revoke access later. · `proxy-workbench peers preview --preset minecraft_java`
 - [Prepare a WireGuard profile for an exit through your home](../start/home-exit.md). Prepare an invitation for your device. Your provider’s NAT may prevent incoming connections to the home computer. · `proxy-workbench peers preview --preset home_exit`
 
@@ -103,6 +107,7 @@ These are the advanced tools of version 4.7.0: 708 functions. The everyday ones 
 
 - [Import servers from other apps](../vpn/keys-and-subscriptions.md). Extract supported servers from Clash, sing-box, Xray and Shadowsocks files.
 - [Add a WireGuard or AmneziaWG profile](../vpn/keys-and-subscriptions.md). Read tunnel settings from a configuration file.
+- [Connect to a TrustTunnel, ShadowQUIC or Sudoku server](../start/i-have-a-key.md). The program reads tt:// links and these three kinds of servers in Clash and Mihomo files. · `Internet → I have my own proxy`
 - [Inspect server settings and errors](../vpn/keys-and-subscriptions.md). The card shows the address, connection type, security, visible host name and failure reason.
 - [Find another address for the same server](../vpn/keys-and-subscriptions.md). For a compatible key behind a CDN, test alternative addresses and select one that works.
 
@@ -555,7 +560,7 @@ These are the advanced tools of version 4.7.0: 708 functions. The everyday ones 
 
 - Take the found proxies to Squid. A ready example turns the export into settings of Squid.
 - Make a Markdown table of the found proxies. A ready example turns the export into a table for a page or notes.
-- [Export proxies for Playwright, Prometheus, Surge, 3proxy and nginx](../proxies/export-formats.md). Exports checked proxies in five additional formats, failing closed when no live addresses remain.
+- [Get the file for your program with a command or through the API](../proxies/export-formats.md). The command get with the key of a program, for example squid or playwright, prints the same file that the window saves. The simple API and API v1 give it too.
 - [Write working proxies to CSV or TSV on a schedule](../proxies/scheduled-export.md). Atomically updates the configured CSV or TSV table file when the export job runs.
 - [Run an allowlisted local command after export](../proxies/scheduled-export.md). Runs one pre-approved local command after export without a shell and without network data in arguments.
 
@@ -954,7 +959,7 @@ These are the advanced tools of version 4.7.0: 708 functions. The everyday ones 
 - [Move settings between Windows and Linux portables](portable.md). Exports and imports a settings plan before launch to move between portable Windows and Linux builds.
 - [Back up, upgrade, and verify portable builds](portable.md). Backs up, upgrades beside the old folder with rollback, and verifies signed Windows or Linux portable builds.
 - [Run and carry the app on USB](portable.md). Keeps data, cache, and logs beside the app in portable mode with safe exit and path inspection.
-- [Verify one offline pack for four systems](../start/without-internet.md). Check the size and signatures of a .pwpack file with Windows, Mac, Linux and Android installers. The separate server test runs outside the VPN only with your permission. · `python -m proxy_workbench.delivery.offline_pack verify one.pwpack --public-key-file publisher.pub`
+- [Verify one offline pack for four systems](../start/without-internet.md). Check the size and signatures of a .pwpack file with Windows, Mac, Linux and Android installers. The separate server test runs outside the VPN only with your permission. · `python -m proxy_workbench.delivery.offline_pack verify one.pwpack`
 - [Allow a backup download source](../start/without-internet.md). If backup addresses are configured, the command tries them after the main source only with your permission. The download goes outside the Workbench VPN. · `python -m proxy_workbench.delivery.offline_pack fetch-list --output fresh.txt --allow-network --allow-backup`
 
 **Safety of the page**

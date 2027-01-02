@@ -7,7 +7,7 @@ In **Internet**, press **Simple view** to keep one large button and safety messa
 
 ## Open the page I use most at startup
 
-1. On the very first launch, the screen **What do you want?** appears with two choices.
+1. On the very first launch, the screen **What would you like to do?** appears with two choices.
 2. Choose **Open blocked sites** to start on **Internet**, or **Find proxies** to start on **Check** (called **Scan** in advanced mode).
 3. To change this later in a wide window, find **Open at start** at the bottom of the window and switch between **Internet** and **Check** (or **Scan** in advanced mode).
 4. In a narrow window (under 768 pixels wide), press the gear button **Settings** at the top and press **Open at start** to switch between them.
@@ -44,7 +44,7 @@ Pages, error messages, and the desktop tray menu all switch to the chosen langua
 
 1. Resize the browser window below 768 pixels wide, or open the local page on a small screen. The narrow layout turns on automatically with no switch needed.
 2. Use the bottom bar to move between **Internet**, **Check**, **Proxies**, **Gateway**, and **Sources**. Press the **Tools** icon beside the gear at the top to open all tools.
-3. Press the gear button **Settings** at the top to open the bottom sheet with **Language**, **Theme**, **Interface**, **Open at start**, **Find a tool**, **Getting started**, and any advanced sections when **Advanced** mode is on.
+3. Press the gear button **Settings** at the top to open the bottom sheet with **Language**, **Theme**, **Interface**, **Open at start**, **Updates** (when available), **It did not work? Write to us**, **About the project**, **Find a tool**, **Getting started**, and any advanced sections when **Advanced** mode is on.
 4. On **Proxies**, tap a compact proxy card to open its details in a bottom sheet, or press **Filters and export** to open search, filters, downloads, and **More** in a bottom sheet. Below 600 pixels wide, cards show only the country flag without the country name text.
 5. Close any bottom sheet by swiping its top handle down, pressing **Close**, tapping outside the sheet, or pressing `Escape`.
 
@@ -66,7 +66,7 @@ The demo runs in memory with 20 sample proxies on documentation addresses such a
 2. Press `Enter` on a sidebar tab to switch pages. Focus moves directly to the heading of the new page.
 3. Press `Ctrl+K` (on macOS `⌘K`) or choose **Find a tool** to jump to a section or tool. Type a word, move with `ArrowDown` and `ArrowUp`, and press `Enter`.
 4. Inside menus and pickers such as the language list or country list, move with the arrow keys (`Home` and `End` also work in the language menu), toggle options with `Space`, and confirm with `Enter`.
-5. Press `Escape` to close any menu, bottom sheet, or dialog; focus returns to the button that opened it. In the wide results table in advanced mode, focus the table area with `Tab` and scroll left or right with the arrow keys.
+5. Press `Escape` to close any menu, bottom sheet, or dialog; focus returns to the button that opened it. In scrollable quality and comparison tables in advanced mode, focus the table area with `Tab` and scroll left or right with the arrow keys.
 
 - **Named landmarks and controls.** Navigation, main content, dialogs, and icon buttons such as **Settings**, **Close**, and copy buttons carry localized labels. Decorative icons are hidden from speech.
 - **Status updates without table noise.** Notifications, scan progress, and connection status announce updates politely. The results table, jobs list, and connection timer stay quiet so background refreshes do not interrupt reading.

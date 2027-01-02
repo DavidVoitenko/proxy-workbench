@@ -5,9 +5,9 @@
     <string name="links_site">وب‌سایت</string>
     <string name="links_site_hint">دانلود و راهنما</string>
     <string name="links_bot">راه‌اندازی با ربات</string>
-    <string name="links_bot_hint">ربات تلگرام: راه‌اندازی VPN گام‌به‌گام و پروکسی تلگرام</string>
+    <string name="links_bot_hint">ربات Telegram: راه‌اندازی VPN گام‌به‌گام و پروکسی Telegram</string>
     <string name="links_channel">اخبار در کانال</string>
-    <string name="links_channel_hint">کانال تلگرام: نسخه‌های جدید و اخبار</string>
+    <string name="links_channel_hint">کانال Telegram: نسخه‌های جدید و اخبار</string>
     <string name="links_youtube">YouTube</string>
     <string name="links_tiktok">TikTok</string>
     <string name="links_instagram">Instagram</string>

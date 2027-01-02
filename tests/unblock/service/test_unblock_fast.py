@@ -54,7 +54,8 @@ class _KeepAliveServer:
                     parent.requests += 1
                     count = parent.requests
                 if parent.drop_after is not None and count == parent.drop_after:
-                    self.connection.close()
+                    self.close_connection = True
+                    self.connection.shutdown(socket.SHUT_RDWR)      # Only close() would leave the line open and silent.
                     return
                 body = json.dumps({'version': f'v{count}'}).encode('utf-8')
                 self.send_response(200)

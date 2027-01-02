@@ -62,8 +62,8 @@ jobs:
     needs: due
     if: needs.due.outputs.run == 'true'
     runs-on: ubuntu-latest
-    # On a slow day the steps below may take 36 minutes by their own limits. A cut job publishes nothing.
-    timeout-minutes: 40
+    # On a slow day the steps below may take 41 minutes by their own limits. A cut job publishes nothing.
+    timeout-minutes: 45
     permissions:
       contents: read
       actions: read
@@ -125,47 +125,7 @@ jobs:
           if [ -s "$PREV/fresh.txt" ]; then
             SEEDTOOL_SPEED_BUDGET=0 env -u GH_TOKEN python packaging/fresh_history.py --engine "$RUNNER_TEMP/engine" --prev-dir "$PREV" --out-dir "$RUNNER_TEMP/fresh" --sample 300 --budget 90 || true
           fi
-      - name: Collect and check public servers
-        id: servers
-        run: |
-          set +e
-          batch="$RUNNER_TEMP/server-batch"
-          python packaging/fresh_servers.py --engine "$RUNNER_TEMP/engine" --prev-dir "$RUNNER_TEMP/prev-survival" --out-dir "$batch" --budget 660 --recheck-wait 60 --recheck-budget 180 --least 100 --networks "$RUNNER_TEMP/networks.csv.gz"
-          rc=$?
-          if [ "$rc" -eq 0 ]; then
-            python packaging/fresh_iphone.py --screen-lists --dir "$batch" --least 100
-            rc=$?
-          fi
-          set -e
-          echo "rc=$rc" >> "$GITHUB_OUTPUT"
-          if [ "$rc" -eq 0 ]; then
-            # The summary can exist before the collector finishes its country lists.
-            mv "$batch/fresh.txt" "$batch/fresh.json" "$RUNNER_TEMP/fresh/"
-            for file in reliable.txt servers life.json stability.json; do
-              if [ -e "$batch/$file" ]; then mv "$batch/$file" "$RUNNER_TEMP/fresh/"; fi
-            done
-            echo "ok=true" >> "$GITHUB_OUTPUT"
-          elif [ "$rc" -eq 2 ]; then
-            echo "::notice::Too few servers answered; keeping the previous fresh.txt on branch servers."
-            echo "ok=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "::warning::Server check failed (exit $rc); keeping the previous fresh.txt on branch servers."
-            echo "ok=false" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Check where services open
-        if: steps.servers.outputs.ok == 'true'
-        run: |
-          set -eu
-          rc=0
-          batch="$RUNNER_TEMP/opens-batch"
-          python packaging/fresh_opens.py --sites --engine "$RUNNER_TEMP/engine" --list "$RUNNER_TEMP/fresh/fresh.txt" --out-dir "$batch" --budget 240 || rc=$?
-          if [ "$rc" -eq 2 ]; then
-            echo "::notice::Too few countries answered for opens.json; keeping the previous one if still fresh."
-          elif [ "$rc" -ne 0 ]; then
-            echo "::notice::Service openness check failed (exit $rc); keeping the previous opens.json if still fresh."
-          elif [ -s "$batch/opens.json" ]; then
-            mv "$batch/opens.json" "$RUNNER_TEMP/fresh/"
-          fi
+      # The proxies take a quarter of an hour. The servers come after them, so that a list is young when it is published.
       - name: Collect and check free proxies
         id: proxies
         run: |
@@ -200,6 +160,47 @@ jobs:
             mv "$batch/proxy-lists.json" "$RUNNER_TEMP/fresh/"
           else
             echo "::warning::The open proxy lists were not compared (exit $rc); the previous table stays."
+          fi
+      - name: Collect and check public servers
+        id: servers
+        run: |
+          set +e
+          batch="$RUNNER_TEMP/server-batch"
+          python packaging/fresh_servers.py --engine "$RUNNER_TEMP/engine" --prev-dir "$RUNNER_TEMP/prev-survival" --out-dir "$batch" --budget 840 --recheck-wait 60 --recheck-budget 300 --honest-budget 90 --least 100 --networks "$RUNNER_TEMP/networks.csv.gz"
+          rc=$?
+          if [ "$rc" -eq 0 ]; then
+            python packaging/fresh_iphone.py --screen-lists --dir "$batch" --least 100
+            rc=$?
+          fi
+          set -e
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          if [ "$rc" -eq 0 ]; then
+            # The summary can exist before the collector finishes its country lists.
+            mv "$batch/fresh.txt" "$batch/fresh.json" "$RUNNER_TEMP/fresh/"
+            for file in reliable.txt servers life.json stability.json; do
+              if [ -e "$batch/$file" ]; then mv "$batch/$file" "$RUNNER_TEMP/fresh/"; fi
+            done
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          elif [ "$rc" -eq 2 ]; then
+            echo "::notice::Too few servers answered; keeping the previous fresh.txt on branch servers."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Server check failed (exit $rc); keeping the previous fresh.txt on branch servers."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Check where services open
+        if: steps.servers.outputs.ok == 'true'
+        run: |
+          set -eu
+          rc=0
+          batch="$RUNNER_TEMP/opens-batch"
+          python packaging/fresh_opens.py --sites --engine "$RUNNER_TEMP/engine" --list "$RUNNER_TEMP/fresh/fresh.txt" --out-dir "$batch" --budget 240 || rc=$?
+          if [ "$rc" -eq 2 ]; then
+            echo "::notice::Too few countries answered for opens.json; keeping the previous one if still fresh."
+          elif [ "$rc" -ne 0 ]; then
+            echo "::notice::Service openness check failed (exit $rc); keeping the previous opens.json if still fresh."
+          elif [ -s "$batch/opens.json" ]; then
+            mv "$batch/opens.json" "$RUNNER_TEMP/fresh/"
           fi
       - name: Decide whether to publish
         id: check

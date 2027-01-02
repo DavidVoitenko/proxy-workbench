@@ -18,10 +18,10 @@ On Android TV, Google TV (Android 8+) and Fire TV (Fire OS 7+), you can install 
 ## How to install on Android TV, Google TV or Fire TV
 
 1. Check the system inside your TV under **Settings → About** ([brand guide](tv-brands.md)). You need Android 8 or newer, or Fire OS 7 or newer ([Fire TV guide](fire-tv.md)).
-2. Put the APK (`android-arm64.apk`, or `android-armv7.apk` if refused) on the TV via a TV browser/Downloader from the [download page](https://proxyworkbench.com/download.html), a USB stick, or **Share over Wi-Fi** from an Android phone ([details](android-tv.md)).
+2. Put the APK ending in `android-arm64.apk` (or `android-armv7.apk` if refused; on Fire TV you can start with `android-armv7.apk`) on the TV via a TV browser/Downloader from the [download page](https://proxyworkbench.com/download.html), a USB stick, or **Share over Wi-Fi** from an Android phone ([details](android-tv.md)).
 3. Unlock developer options (press OK 7 times on Build/device name) and allow unknown-app installs for your browser, Downloader or file manager.
-4. Install and open **Workbench VPN**. Focus sits on **Connect**: press **OK**, choose **Got it, connect** or **Without strangers’ servers**, and confirm the Android VPN prompt.
-5. Turn off the unknown-apps permission afterwards. Use **More → Turn on automatically** if you want Always-on VPN after a restart.
+4. Install and open **Workbench VPN**. Focus sits on **Connect**: press **OK**, choose **Got it, connect** (to use free servers) or **Without strangers’ servers** (uses only your own server, if you added one), and confirm the Android VPN prompt.
+5. Turn off the unknown-apps permission afterwards. To keep VPN on after a restart, open **More → Turn on automatically**, press **Open the Android settings**, and turn on **Always-on VPN** in Android settings.
 
 Free servers are run by strangers and can drop during video: do not sign into sensitive accounts through them ([How safe is it?](is-it-safe.md)). For steady daily viewing, [your own server](own-server.md) works better.
 
@@ -31,7 +31,7 @@ No. Consumer Samsung (Tizen), LG (webOS), Apple TV (tvOS), Roku, VIDAA and Titan
 
 ## Which APK file fits my TV box?
 
-Try `android-arm64.apk` first. If the TV or box rejects it as incompatible, install `android-armv7.apk` from the same [download page](https://proxyworkbench.com/download.html#android).
+Try the file ending in `android-arm64.apk` first (on Fire TV you can start with `android-armv7.apk`). If the TV or box rejects it as incompatible, install the other one from the same [download page](https://proxyworkbench.com/download.html#android).
 
 ## Does casting from a phone video player use the phone’s VPN?
 

@@ -63,9 +63,9 @@ The page opens for one device and for 15 minutes. It has no keys, links or visit
 2. Read the text and send it yourself using **Copy report** or **Save file**.
 3. When your helper sends back a new link or `.txt` file, paste or open it in the same panel, review the changes, and confirm each time.
 
-## Share finds on home Wi-Fi
+## Hand over free servers on home Wi-Fi
 
-Two devices of yours on the same home Wi-Fi can pass each other public servers that worked today. This works between two computers, a computer and an Android phone, or two phones. Open **Family and friends** and find **Share finds on home Wi-Fi**.
+Two devices of yours on the same home Wi-Fi can pass each other public servers that worked today. This works between two computers, a computer and an Android phone, or two phones. Open **Family and friends** and find **Hand over free servers on home Wi-Fi**.
 
 1. Both devices must allow public servers. Personal servers are never sent. This transfer goes directly over Wi-Fi outside the VPN, and it is unavailable when strict protection settings are enabled.
 2. On the device that has working public servers, press **Share once**. Access stays open for 5 minutes for up to 8 public servers that passed a check in the last day.

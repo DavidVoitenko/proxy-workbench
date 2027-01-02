@@ -46,7 +46,7 @@
     <string name="health_msg_other_vpn_ok">Aucun autre VPN n’est activé.</string>
     <string name="health_msg_other_vpn_active">Un autre VPN est activé et bloque cette application.</string>
     <string name="health_msg_perm_ok">Android autorise cette application à utiliser le VPN.</string>
-    <string name="health_msg_perm_locked">Android refuse le VPN, souvent parce qu’un autre VPN est défini comme toujours actif.</string>
+    <string name="health_msg_perm_locked">Android refuse le VPN, souvent parce qu’un autre VPN est défini comme VPN permanent.</string>
     <string name="health_msg_perm_refused">L’autorisation d’utiliser le VPN n’a pas été accordée.</string>
     <string name="health_msg_perm_other_vpn">Désactivez l’autre VPN pour vérifier l’autorisation ici.</string>
     <string name="health_msg_perm_not_yet">L’autorisation sera demandée lors de la connexion.</string>
@@ -60,7 +60,7 @@
     <string name="health_msg_lists_fresh">Les listes de serveurs sont lisibles (%1$s).</string>
     <string name="health_msg_reserve_preparing">La réserve est en cours de préparation.</string>
     <string name="health_msg_reserve_empty_doubled">La réserve est vide. La protection double empêche sa collecte automatique.</string>
-    <string name="health_msg_reserve_empty">Aucune réserve n’est encore prête pour les réseaux fermés.</string>
+    <string name="health_msg_reserve_empty">Aucune réserve n’est encore prête pour les réseaux restreints.</string>
     <string name="health_msg_reserve_stale">La réserve contient %1$s, mais date de plus d’une semaine.</string>
     <string name="health_msg_reserve_ready">La réserve est prête : %1$s.</string>
     <string name="health_msg_engine_ok">Le moteur démarre et répond.</string>
@@ -75,12 +75,12 @@
     <string name="health_msg_conn_no_data">Le VPN est activé, mais ne transmet pas de données pour le moment.</string>
     <string name="health_msg_conn_failed">La dernière tentative de connexion a échoué.</string>
     <string name="health_msg_conn_off">Aucune connexion pour le moment.</string>
-    <string name="health_msg_battery_ok">Les règles de batterie permettent au VPN de rester actif.</string>
+    <string name="health_msg_battery_ok">L’optimisation de la batterie d’Android est désactivée pour cette application. Votre téléphone peut avoir d’autres limites.</string>
     <string name="health_msg_battery_optimized">Android peut arrêter le VPN pour économiser la batterie.</string>
     <string name="health_msg_battery_power_save">L’économiseur de batterie est activé et peut mettre le VPN en pause.</string>
     <string name="health_msg_battery_data_saver">La limite des données en arrière-plan peut arrêter le VPN.</string>
     <string name="health_msg_notif_ok">Les notifications sont activées.</string>
-    <string name="health_msg_notif_off">Les notifications sont désactivées. Vous risquez de ne pas voir si le VPN s’arrête.</string>
+    <string name="health_msg_notif_off">Certaines notifications sont désactivées. Vous risquez de manquer un changement d’état du VPN.</string>
     <string name="health_msg_space_unknown">Impossible de vérifier l’espace libre.</string>
     <string name="health_msg_space_critical">Il reste très peu d’espace libre (%1$s).</string>
     <string name="health_msg_space_low">L’espace libre commence à manquer (%1$s).</string>
@@ -97,7 +97,7 @@
     <string name="health_btn_networks">Réglages réseau</string>
     <string name="health_btn_sign_in">Ouvrir la page de connexion</string>
     <string name="health_btn_date">Réglages de date</string>
-    <string name="health_btn_closed_net">Ouvrir les réseaux fermés</string>
+    <string name="health_btn_closed_net">Ouvrir les réseaux restreints</string>
     <string name="health_btn_check_net">Vérifier le réseau</string>
     <string name="health_btn_vpn_settings">Réglages VPN</string>
     <string name="health_btn_connect">Se connecter</string>
@@ -129,7 +129,7 @@
     <string name="health_first_lists_catalog">Mettez l’application à jour ou réinstallez-la pour rétablir les sources de serveurs.</string>
     <string name="health_first_lists_none">Ajoutez votre serveur ou autorisez les listes publiques.</string>
     <string name="health_first_lists_refresh">Ouvrez les pays pour actualiser les listes de serveurs.</string>
-    <string name="health_first_reserve">Préparez une réserve pour les réseaux fermés.</string>
+    <string name="health_first_reserve">Préparez une réserve dans les réseaux restreints.</string>
     <string name="health_first_engine">Mettez d’abord l’application à jour ou réinstallez-la pour démarrer le moteur.</string>
     <string name="health_first_conn_problem">Ouvrez d’abord l’écran d’accueil et reconnectez-vous.</string>
     <string name="health_first_conn_attention">Consultez les détails de la connexion actuelle.</string>
@@ -138,8 +138,8 @@
     <string name="health_first_space">Libérez d’abord de l’espace de stockage sur ce téléphone.</string>
     <string name="health_first_update">Une version plus récente de l’application est disponible.</string>
     <string name="health_first_crash">Consultez le dernier rapport de plantage si l’application se ferme encore.</string>
-    <string name="health_age_now">mise à jour récente</string>
-    <string name="health_age_hours">mise à jour il y a %1$s h</string>
-    <string name="health_age_days">mise à jour il y a %1$s j</string>
+    <string name="health_age_now">mises à jour récemment</string>
+    <string name="health_age_hours">mises à jour il y a %1$s h</string>
+    <string name="health_age_days">mises à jour il y a %1$s j</string>
     <string name="health_size_gb">%1$s Go</string>
 </resources>

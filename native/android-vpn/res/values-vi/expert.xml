@@ -3,7 +3,7 @@
 <resources>
     <string name="kind_free">Miễn phí, của người khác</string>
     <string name="kind_own">Của bạn</string>
-    <string name="kind_two">Kép</string>
+    <string name="kind_two">Hai lớp</string>
     <string name="look_title">Ngôn ngữ và giao diện</string>
     <string name="expert_ways">Cách kết nối</string>
     <string name="expert_sites">Trang web và quảng cáo</string>

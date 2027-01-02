@@ -32,9 +32,7 @@
 
 </td></tr></table>
 
-<b>4.7의 새로운 기능</b><br>[여행 중 우리 집을 거쳐 인터넷 사용하기](https://proxyworkbench.com/start/home-exit.ko.html) · [여행 전 오프라인 키트](https://proxyworkbench.com/start/before-a-trip.ko.html) · [가족과 서버 공유](https://proxyworkbench.com/start/family.ko.html)
-
-<b>[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.ko.html)</b> App Store에서 무료 sing-box 앱을 설치하세요. Safari에서 저희 페이지를 열고 프로파일을 추가한 다음 sing-box에서 VPN을 켜세요.<br><b>[내장 VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.ko.html)</b> Safari에서 서명되지 않은 VPN Gate 프로파일을 다운로드하세요. 설정에서 내용을 확인하고 설치하세요. 서버는 직접 선택하고 변경합니다.<br>[텔레그램 봇으로 설정](https://t.me/ProxyWorkbenchBot)<br>App Store에 저희가 만든 앱은 없습니다. 다른 사람이 운영하는 서버는 저희가 책임지지 않습니다.
+<b>4.8의 새로운 기능</b><br>[What opens now](../vpn/site-fit.md)<sup>EN</sup> · [Pause, and an icon next to the clock](https://proxyworkbench.com/start/connect.ko.html) · [The whole computer, asked once](https://proxyworkbench.com/start/whole-computer.ko.html) · [For video, calls or games](../vpn/test-call.md)<sup>EN</sup> · [A closed site on your phone](https://proxyworkbench.com/start/phone-android.ko.html) · [A TV or console through this computer](https://proxyworkbench.com/start/home-gateway.ko.html) · [A game with a friend by one invitation](https://proxyworkbench.com/start/minecraft-with-friend.ko.html) · [The VPN file you already have](https://proxyworkbench.com/start/i-have-a-key.ko.html) · [A new version from a USB stick](https://proxyworkbench.com/start/without-internet.ko.html) · [All changes](../../CHANGELOG.md)
 
 <a id="free-vpn"></a>
 
@@ -98,7 +96,7 @@
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>직접 확인하는 방법</b></summary>
 
 - GitHub에서 이 코드로 파일을 만들고 기록에 서명해요: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
-- Windows, macOS, Linux에서 자동 테스트를 21 000개 넘게 실행해요. [실행 결과 보기](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- Windows, macOS, Linux에서 자동 테스트를 23 000개 넘게 실행해요. [실행 결과 보기](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - 보안 문제를 발견했나요? 공개 이슈에 올리지 말고 [비공개로 알려 주세요](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new).
 
 VPN을 작동시키는 오픈 소스 프로그램 [Mihomo v1.19.36](https://github.com/MetaCubeX/mihomo)가 포함돼 있어요. pip나 Docker로 설치하면 처음 연결할 때 다운로드해요. 용량은 약 25MB예요.
@@ -138,6 +136,8 @@ Linux · `sha256sum 'FILE'`
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/prompt-dark.svg"><img src="../assets/readme/signs/prompt-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Linux</b><br><sub>속성에서 실행을 허용한 다음 여세요</sub> | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-arm64.AppImage) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/box-dark.svg"><img src="../assets/readme/signs/box-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; Python 3.11 이상이 설치된 모든 시스템 | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy_workbench-4.7.0-py3-none-any.whl) · [설치](https://proxyworkbench.com/manual.en.html#install) |
 
+<b>[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.ko.html)</b> App Store에서 무료 sing-box 앱을 설치하세요. Safari에서 저희 페이지를 열고 프로파일을 추가한 다음 sing-box에서 VPN을 켜세요.<br><b>[내장 VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.ko.html)</b> Safari에서 서명되지 않은 VPN Gate 프로파일을 다운로드하세요. 설정에서 내용을 확인하고 설치하세요. 서버는 직접 선택하고 변경합니다.<br>[텔레그램 봇으로 설정](https://t.me/ProxyWorkbenchBot)<br>App Store에 저희가 만든 앱은 없습니다. 다른 사람이 운영하는 서버는 저희가 책임지지 않습니다.
+
 [모든 다운로드](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.7.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/SHA256SUMS) · [소스 코드](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-v4.7.0.tar.gz)
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/star-dark.svg"><img src="../assets/readme/signs/star-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; 도움이 됐나요? [프로젝트 페이지](https://github.com/DavidVoitenko/proxy-workbench)에 별표를 남기면 앱을 더 쉽게 찾을 수 있어요. 별표를 누른 사람은 누구나 볼 수 있어요.<br>누군가 앱을 부탁하나요? 파일 대신 이 페이지 링크를 보내세요. [그곳에서 GitHub가 열리지 않는다면](https://proxyworkbench.com/start/without-internet.ko.html)
@@ -148,10 +148,10 @@ Linux · `sha256sum 'FILE'`
 
 <h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-grid-dark.svg"><img src="../assets/readme/signs/chapter-grid-light.svg" width="48" alt=""></picture><br>앱에서 할 수 있는 일</h2>
 
-<a href="https://proxyworkbench.com/features.ko.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/more-dark.webp"><img src="../assets/readme/en/more-light.webp" alt="속도와 차단 목록을 확인하고 실제 주소가 보이는지 확인해요, 무료 목록에서 원하는 국가 선택, AI 서비스에서 허용하는 주소를 찾아요" width="100%"></picture></a><br><sub>예시 데이터</sub>
+<a href="https://proxyworkbench.com/features.ko.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/more-dark.webp"><img src="../assets/readme/en/more-light.webp" alt="See which popular sites open right now, 무료 목록에서 원하는 국가 선택, 속도와 차단 목록을 확인하고 실제 주소가 보이는지 확인해요" width="100%"></picture></a><br><sub>예시 데이터</sub>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/grid-dark.svg"><img src="../assets/readme/signs/grid-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>주요 기능</b>&nbsp;·&nbsp;22</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/grid-dark.svg"><img src="../assets/readme/signs/grid-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>주요 기능</b>&nbsp;·&nbsp;26</summary>
 
 | 기능 | <sub>컴퓨터</sub> | <sub>Android</sub> |
 | --- | :---: | :---: |
@@ -159,18 +159,22 @@ Linux · `sha256sum 'FILE'`
 | 무료 목록에서 원하는 국가 선택 | ✓ | ✓ |
 | 속도와 차단 목록을 확인하고 실제 주소가 보이는지 확인해요 | ✓ | ✓ |
 | 내 프록시로 연결 | ✓ | ✓ |
+| Connect with an OpenVPN or WireGuard file | ✓ | ✓ |
 | AI 서비스에서 허용하는 주소를 찾아요 | ✓ | ✓ |
 | 국가별 무료 프록시를 찾아 연결 | ✓ | ✓ |
+| See which popular sites open right now | ✓ | ✓ |
 | 사이트가 열리지 않는 이유 확인 | ✓ | ✓ |
 | 은행과 다른 앱은 VPN을 사용하지 않게 하기 | ✓ | ✓ |
 | 지정한 사이트가 열리는 서버로만 연결 | ✓ | ✓ |
 | 서버 두 대를 연달아 사용해도 둘 다 내 주소와 사이트를 알 수 없어요 | ✓ | ✓ |
 | 사이트를 위조하는 모르는 사람의 서버 연결 끊기 | ✓ | ✓ |
 | 광고와 추적기 차단 | ✓ | ✓ |
+| Take a server that suits video, calls or games | ✓ | ✓ |
 | 통화와 게임이 연결되는지 확인 | ✓ | ✓ |
 | 사이트가 거의 열리지 않는 네트워크에서 쓸 수 있도록 작동하는 서버를 여분으로 확보해요 | ✓ | ✓ |
 | 인터넷 없이 앱 전달 | ✓ | ✓ |
 | 다시 시작한 뒤 자동으로 연결 | ✓ | ✓ |
+| Pause the VPN, it comes back by itself | ✓ | ✓ |
 | 게임기 또는 TV 연결 | ✓ | ✓ |
 | Android TV, Google TV, Fire TV에서 앱 사용 | – | ✓ |
 | VPN 서버 없이 Telegram을 다시 사용해요 | ✓ | – |
@@ -181,13 +185,17 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>컴퓨터 VPN</b>&nbsp;·&nbsp;23</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>컴퓨터 VPN</b>&nbsp;·&nbsp;27</summary>
 
 - [버튼 하나](https://proxyworkbench.com/start/connect.ko.html). 앱이 알아서 연결 방법을 찾아요. 서버 없이 연결하거나, 무료 서버 또는 확인된 무료 프록시를 사용할 수 있어요.
 - [국가](https://proxyworkbench.com/start/choose-country.ko.html). 가장 빠른 국가나 무료 목록에 있는 국가를 선택하세요. 앱이 해당 국가의 서버를 찾고 사이트에서 실제로 그 국가로 인식하는지 확인해요.
 - [국가 제외](../vpn/internet-connection.md)<sup>EN</sup>. 내 국가처럼 연결되고 싶지 않은 나라를 빼 둘 수 있어요.
 - [속도와 주소 상태](https://proxyworkbench.com/start/check-connection.ko.html). 버튼 하나로 속도, 사이트에 표시되는 주소, VPN을 거치지 않는 연결이 있는지 확인할 수 있어요.
+- [What opens now](../vpn/site-fit.md)<sup>EN</sup>. One button checks popular sites, AI services and your own ones. For a closed site it names the cause and looks for another server.
+- [What for](../vpn/test-call.md)<sup>EN</sup>. Video, calls, games or AI: the app compares several servers and takes the one that fits. A trial call shows whether a voice gets through.
+- [Pause](https://proxyworkbench.com/start/connect.ko.html). For 5, 15 or 60 minutes, or switch the VPN off in an hour. On Windows, Mac and Linux an icon next to the clock does the same.
 - [내 프록시](https://proxyworkbench.com/start/own-proxy.ko.html). 판매자가 보낸 한 줄을 붙여넣고 <b>확인하고 연결</b>을 누르세요.
+- [Your VPN file](https://proxyworkbench.com/start/i-have-a-key.ko.html). OpenVPN (.ovpn), WireGuard and AmneziaWG (.conf): choose the file, check the server and connect.
 - [서버가 응답하지 않으면](https://proxyworkbench.com/start/connect.ko.html), 앱이 작동하는 다음 서버로 전환해요. 직접 운영하는 서버가 있는데 모두 응답하지 않으면, 다른 사람의 서버를 사용하기 전에 물어봐요.
 - [컴퓨터 전체 또는 브라우저](https://proxyworkbench.com/start/whole-computer.ko.html). 스위치 하나로 모든 앱이 VPN을 사용해요. 끄면 브라우저와 대부분의 앱만 VPN을 사용해요.
 - [게임기, TV, 공유기](https://proxyworkbench.com/start/tv-console-router.ko.html). PlayStation과 Switch는 휴대전화나 컴퓨터에서 VPN을 공유하고, Xbox는 Windows 핫스팟이나 케이블로 연결해요. Apple TV, Samsung, LG는 공유기, 화면 미러링, HDMI를 쓰세요.
@@ -224,7 +232,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;28</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;29</summary>
 
 - [휴대폰에서도 같은 버튼](https://proxyworkbench.com/start/phone-android.ko.html). 컴퓨터나 계정 없이 사용하는 자체 앱이에요. 24개 언어를 지원해요.
 - [케이블로 설치](https://proxyworkbench.com/start/phone-android.ko.html). 컴퓨터 앱이 알맞은 파일을 골라 확인한 뒤 USB로 휴대전화에 설치해요.
@@ -239,6 +247,7 @@ Linux · `sha256sum 'FILE'`
 - [이중 보호](../vpn/double-protection.md)<sup>EN</sup>. 두 국가의 서버 두 대를 사용해요. 첫 번째 서버는 내 주소만 알고 사이트는 모르며, 두 번째 서버는 그 반대예요.
 - [모르는 사람의 서버로부터 보호](../vpn/strangers-servers.md)<sup>EN</sup>. 연결 중에도 앱이 잘 알려진 사이트의 인증서를 계속 확인해요. 인증서를 위조하는 서버는 연결을 끊어요.
 - [사이트가 열리지 않나요?](https://proxyworkbench.com/start/site-does-not-open.ko.html) 휴대폰이 이유를 직접 찾아요.
+- [Share a closed site](https://proxyworkbench.com/start/phone-android.ko.html). Tap “Share” in the browser and choose Workbench VPN: the app looks for the cause or for a server that opens it.
 - [문제가 없는지 확인](https://proxyworkbench.com/start/it-does-not-work.ko.html). 버튼을 한 번 누르면 휴대전화, 네트워크, 앱을 확인하고 먼저 해결할 항목을 알려 줘요. 개인정보가 담기지 않은 보고서도 복사해요.
 - [제한된 네트워크](https://proxyworkbench.com/start/allowed-sites-only.ko.html). 허용된 사이트만 열리는 때를 알아채고, 그날 쓸 서버를 최대 100개까지 미리 보관해요.
 - [꼭 열려야 하는 사이트](../phone/phone-extras.md)<sup>EN</sup>. 최대 네 개를 지정하면 앱이 모두 열리는 서버만 선택해요.
@@ -435,7 +444,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 </details>
 
-[모든 기능을 한 줄씩 보기 · 1401](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[모든 기능을 한 줄씩 보기 · 1456](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 

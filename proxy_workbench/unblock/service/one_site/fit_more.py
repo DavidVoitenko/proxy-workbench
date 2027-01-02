@@ -12,7 +12,7 @@
 from __future__ import annotations
 
 import asyncio
-from contextlib import suppress
+from contextlib import nullcontext, suppress
 from dataclasses import dataclass
 import ipaddress
 import os
@@ -28,7 +28,7 @@ from proxy_workbench.proxies.checks import ai_services
 from proxy_workbench.unblock.diagnosis import blocked_sites, diagnose_net
 from proxy_workbench.unblock.nodes import public_nodes
 from proxy_workbench.unblock.nodes.model import UnblockError, host as clean_host
-from proxy_workbench.unblock.nodes.profile import carries_udp, proven
+from proxy_workbench.unblock.nodes.profile import carries_udp, is_local, proven
 from proxy_workbench.unblock.terminal.shared import say
 from proxy_workbench.unblock.terminal.texts import TEXT
 from proxy_workbench.unblock.ways import stun
@@ -147,11 +147,12 @@ def _socks5_udp_header(target_host, target_port):
     return b'\x00\x00\x00\x04' + ip.packed + struct.pack('!H', target_port)
 
 
-def socks5_stun(port, targets, *, login=None, timeout=3.0, rounds=3, max_bytes=_MAX_STUN_BYTES):
+def socks5_stun(port, targets, *, login=None, line=None, timeout=3.0, rounds=3, max_bytes=_MAX_STUN_BYTES):
     """Send bounded STUN Binding Requests through a local SOCKS5 relay.
 
     Returns None when the local port or UDP relay cannot be opened, else a dict with
-    `ok`, `delay_ms`, `ports`, `sent`, `got`.
+    `ok`, `delay_ms`, `ports`, `sent`, `got`. `line` is the socket for a server beside the connection: the core knows its
+    datagrams by their port and not by the login, see `runtime_guests`.
     """
     from ..truth import _payload
 
@@ -166,7 +167,7 @@ def socks5_stun(port, targets, *, login=None, timeout=3.0, rounds=3, max_bytes=_
         with socket.create_connection(('127.0.0.1', port), timeout=timeout) as stream:
             relay = _socks5_relay(stream, login=login)
             family = socket.AF_INET6 if ':' in relay[0] else socket.AF_INET
-            with socket.socket(family, socket.SOCK_DGRAM) as line:
+            with nullcontext(line) if line is not None else socket.socket(family, socket.SOCK_DGRAM) as line:
                 asked = {}
                 answered_ports = set()
                 best_ms = None
@@ -251,7 +252,7 @@ def _call_app_specs(app):
     return key, (spec,)
 
 
-async def _check_calls_on(node, port, login, specs, timeout=3.0):
+async def _check_calls_on(node, port, login, specs, timeout=3.0, line=None):
     """Return `(all_ok, rows, best_udp_ms)` for the given node and call apps."""
     if not carries_udp(node):
         rows = [
@@ -262,7 +263,7 @@ async def _check_calls_on(node, port, login, specs, timeout=3.0):
         return False, rows, None
     udp_targets = tuple(dict.fromkeys(target for spec in specs for target in spec.udp_targets))
     network = fit._Through(port, login)
-    stun_task = blocking(socks5_stun, port, udp_targets, login=login, timeout=timeout)
+    stun_task = blocking(socks5_stun, port, udp_targets, login=login, line=line, timeout=timeout)
     signal_tasks = [_probe_signal(network, spec.signal_targets, timeout) for spec in specs]
     stun_res, *sig_results = await asyncio.gather(stun_task, *signal_tasks)
     udp_ok = bool(stun_res and stun_res.get('ok'))
@@ -281,6 +282,9 @@ async def _check_calls_on(node, port, login, specs, timeout=3.0):
 
 def _beside_calls(session, nodes, specs, required_sites, stopped):
     """Test call UDP/STUN + signaling + required sites on guest candidates without touching traffic."""
+    from ..test_call import own_line
+    lines = {node.key: own_line() for node in nodes}
+
     async def check(rows):
         if stopped():
             return []
@@ -288,7 +292,7 @@ def _beside_calls(session, nodes, specs, required_sites, stopped):
         async def one(way, port, user, password):
             node = way[0]
             login = (user, password)
-            all_ok, _, udp_ms = await _check_calls_on(node, port, login, specs, timeout=3.0)
+            all_ok, _, udp_ms = await _check_calls_on(node, port, login, specs, timeout=3.0, line=lines[node.key])
             sites_ok = True
             if all_ok and required_sites:
                 found = await fit._ask(fit._Through(port, login), required_sites, 4)
@@ -297,7 +301,11 @@ def _beside_calls(session, nodes, specs, required_sites, stopped):
 
         return await asyncio.gather(*(one(*row) for row in rows))
 
-    return session.beside([(node,) for node in nodes], lambda rows: asyncio.run(check(rows)))
+    try:
+        return session.beside([(node,) for node in nodes], lambda rows: asyncio.run(check(rows)), lines)
+    finally:
+        for line in lines.values():
+            line.close()
 
 
 def _can_suggest_calls(settings):
@@ -861,7 +869,8 @@ class Pins:
             return 'shield_on'
         if settings.get('without_server'):
             return 'without_server'
-        if settings.get('strategy') == 'manual':
+        # One server for everything: the engine refuses each site with an exit of its own beside it.
+        if settings.get('strategy') == 'manual' or self._service.private.get('selected'):
             return 'manual'
         return None
 
@@ -891,6 +900,8 @@ class Pins:
             return None, 'node_unavailable'
         if service.guard.bad(node):
             return None, 'server_forged'
+        if is_local(node.server):               # A program on this computer. The engine makes no exit for it.
+            return None, 'local_server'
         opts = service.options()
         public_ok = bool(settings.get('allow_public') or (not settings.get('once') and opts.get('allow_public')))
         if node.source != 'personal' and not public_ok:
@@ -992,20 +1003,26 @@ class Pins:
                 return
             await blocking(session.change, site_pins=site_pins, pin_exits=pin_exits)
 
+    async def _keep(self, session):
+        """A choice of the person can pause the pins or bring them back. The engine has to hear of it."""
+        connection, asked = self._service.connection, getattr(session, 'options', None)
+        if asked is None or connection.holding or session.state()['state'] != 'on':
+            return
+        wanted = self.options(connection.settings, self._session_nodes(session), main=connection.live_main())
+        if (getattr(asked, 'site_pins', {}), getattr(asked, 'pin_exits', ())) != (wanted.get('site_pins', {}), wanted.get('pin_exits', ())):
+            await self._sync_live()
+
     async def tick(self):
         saved = self.saved()
-        if not saved:
-            with self._lock:
-                self._waiting.clear()
-            return
         connection = self._service.connection
         session = connection.session
-        if session is None or connection.starting or connection.stopping or connection._turn.locked():
-            return
-        if self.paused_reason(connection.settings):
+        if not saved or self.paused_reason(connection.settings):
             with self._lock:
                 self._waiting.clear()
+        if session is None or connection.starting or connection.stopping or connection._turn.locked():
             return
+        if not saved or self.paused_reason(connection.settings):
+            return await self._keep(session)
         state = session.state()
         health = connection.health()
         live_ids = {row['id'] for row in state['nodes']}
@@ -1037,6 +1054,8 @@ class Pins:
             self._service.event('node_unavailable', label, site=site, reason=reason)
         if changed:
             await self._sync_live()
+        else:
+            await self._keep(session)
 
     def view(self):
         saved = self.saved()
@@ -1081,6 +1100,8 @@ def site_pin_action(service, site, id):
         ident = view['current']['id']
     else:
         ident = service.find(id).key[:16]
+    if is_local(service.find(ident).server):
+        raise UnblockError('local_server')
     saved = service.pins.saved()
     if name not in saved and len(saved) >= _MAX_PINS:
         raise UnblockError('too_many_sites')
@@ -1204,18 +1225,54 @@ def cli_run(args, client):
         client.show(result, *lines)
         return 0
     if cmd == 'pin':
-        if not args.target or args.target == 'list':
-            result = client.action('site.pins')
+        unpin_all = bool(getattr(args, 'all', False))
+        target = args.target
+        if args.unpin and args.answer:
+            raise UnblockError('invalid_request')
+        if unpin_all:
+            if not args.unpin or target or args.server or args.answer:
+                raise UnblockError('invalid_request')
+            result = client.act('site.unpin', all=True)
         elif args.unpin:
-            result = client.action('site.unpin', site=args.target)
+            if not target or target == 'list' or args.server:
+                raise UnblockError('invalid_request')
+            result = client.act('site.unpin', site=target)
         elif args.answer:
-            result = client.action('site.pin.answer', site=args.target, choice=args.answer, id=args.server)
+            if not target or target == 'list':
+                raise UnblockError('invalid_request')
+            result = client.act('site.pin.answer', site=target, choice=args.answer, id=args.server)
+        elif not target or target == 'list':
+            if args.server:
+                raise UnblockError('invalid_request')
+            result = client.act('site.pins')
         else:
-            result = client.action('site.pin', site=args.target, id=args.server)
+            result = client.act('site.pin', site=target, id=args.server)
+
+        def _pin_reason(code):
+            if code == 'shield_on':
+                return tr('включена усиленная защита', 'stronger protection is on')
+            if code == 'manual':
+                return tr('включён ручной выбор сервера', 'manual server selection is on')
+            if code == 'without_server':
+                return tr('подключение работает без сервера', 'the connection runs without a server')
+            return say(TEXT, code) if code else tr('неизвестно', 'unknown')
+
         lines = [
             f"{item['site']} -> {item['name']} ({item['server']}) [{item['state']}]"
             for item in result.get('items', [])
         ] or [tr('Закреплённых сайтов нет.', 'No pinned sites.')]
+        if result.get('paused'):
+            lines.append(tr(
+                f"Закрепления приостановлены правилом защиты: {_pin_reason(result['paused'])}.",
+                f"Pins are paused by protection rules: {_pin_reason(result['paused'])}.",
+            ))
+        for wait_row in result.get('waiting', ()):
+            lines.append(tr(
+                f"Ждёт решения: {wait_row['site']} ({wait_row['name']}, {_pin_reason(wait_row['reason'])}). "
+                "Варианты: --answer wait | switch | unpin",
+                f"Waiting for your answer: {wait_row['site']} ({wait_row['name']}, {_pin_reason(wait_row['reason'])}). "
+                "Choices: --answer wait | switch | unpin",
+            ))
         client.show(result, *lines)
         return 0
     raise UnblockError('invalid_request')

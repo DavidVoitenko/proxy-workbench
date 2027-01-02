@@ -755,6 +755,8 @@ def _cell_row(number: int, cells: dict, credentials: tuple, columns: Sequence,
         value = host
     else:
         scheme = cells.get('scheme', '').strip().lower()
+        if host.count(':') > 1 and '[' not in host:     # An IPv6 address in a column of its own has no brackets.
+            host = f'[{host}]'
         value = f'{scheme}://{host}:{port}' if scheme else f'{host}:{port}'
     column_credentials = ((cells.get('username') or cells.get('user') or ''),
                           (cells.get('password') or cells.get('pass') or '')) if credentials else None

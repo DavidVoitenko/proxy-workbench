@@ -86,7 +86,9 @@ class InventoryAndStageTests(unittest.TestCase):
         tag = 'v' + PRODUCT_VERSION
         pair = arm64.names(PRODUCT_VERSION)
         required = {*pair, *(n + '.sha256' for n in pair)}
-        self.assertFalse(arm64.included(tag))
+        self.assertIs(arm64.included(tag), origin.includes_windows_arm(tag))
+        self.assertFalse(arm64.included('v4.7.0'))
+        self.assertTrue(arm64.included('v4.8.0'))
         with mock.patch.object(origin, 'asset_names', return_value=required | {'other'}):
             self.assertTrue(arm64.included(tag))
         with mock.patch.object(origin, 'asset_names', return_value={pair[0]}):

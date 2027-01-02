@@ -71,18 +71,18 @@
       "nodes": 29
     },
     {
-      "id": "metafetch",
-      "url": "https://raw.githubusercontent.com/lanzm/MetaFetch/master/list.txt",
+      "id": "morpheus-verified",
+      "url": "https://raw.githubusercontent.com/morpheusadam/v2ray-config/main/subs/bundles/verified.txt",
       "format": "links",
-      "homepage": "https://github.com/lanzm/MetaFetch",
-      "checked": "2026-12-29",
+      "homepage": "https://github.com/morpheusadam/v2ray-config",
+      "checked": "2027-01-02",
       "mirrors": [
-        "https://raw.githack.com/lanzm/MetaFetch/master/list.txt",
-        "https://cdn.jsdelivr.net/gh/lanzm/MetaFetch@master/list.txt"
+        "https://raw.githack.com/morpheusadam/v2ray-config/main/subs/bundles/verified.txt",
+        "https://cdn.jsdelivr.net/gh/morpheusadam/v2ray-config@main/subs/bundles/verified.txt"
       ],
       "region": "any",
       "purpose": "blocked",
-      "nodes": 212
+      "nodes": 495
     },
     {
       "id": "barabama",
@@ -300,6 +300,21 @@
       "late": true
     },
     {
+      "id": "metafetch",
+      "url": "https://raw.githubusercontent.com/lanzm/MetaFetch/master/list.txt",
+      "format": "links",
+      "homepage": "https://github.com/lanzm/MetaFetch",
+      "checked": "2027-01-02",
+      "mirrors": [
+        "https://raw.githack.com/lanzm/MetaFetch/master/list.txt",
+        "https://cdn.jsdelivr.net/gh/lanzm/MetaFetch@master/list.txt"
+      ],
+      "region": "any",
+      "purpose": "blocked",
+      "nodes": 1605,
+      "late": true
+    },
+    {
       "id": "proxycollector",
       "url": "https://raw.githubusercontent.com/Mahdi0024/ProxyCollector/master/sub/proxies.txt",
       "format": "links",
@@ -360,36 +375,6 @@
       "late": true
     },
     {
-      "id": "morpheus-verified",
-      "url": "https://raw.githubusercontent.com/morpheusadam/v2ray-config/main/subs/bundles/verified.txt",
-      "format": "links",
-      "homepage": "https://github.com/morpheusadam/v2ray-config",
-      "checked": "2026-12-26",
-      "mirrors": [
-        "https://raw.githack.com/morpheusadam/v2ray-config/main/subs/bundles/verified.txt",
-        "https://cdn.jsdelivr.net/gh/morpheusadam/v2ray-config@main/subs/bundles/verified.txt"
-      ],
-      "region": "any",
-      "purpose": "blocked",
-      "nodes": 500,
-      "late": true
-    },
-    {
-      "id": "barry-far-sub1",
-      "url": "https://raw.githubusercontent.com/barry-far/V2ray-Config/main/Sub1.txt",
-      "format": "links",
-      "homepage": "https://github.com/barry-far/V2ray-Config",
-      "checked": "2026-12-26",
-      "mirrors": [
-        "https://raw.githack.com/barry-far/V2ray-Config/main/Sub1.txt",
-        "https://cdn.jsdelivr.net/gh/barry-far/V2ray-Config@main/Sub1.txt"
-      ],
-      "region": "any",
-      "purpose": "blocked",
-      "nodes": 284,
-      "late": true
-    },
-    {
       "id": "hamedcode-vless",
       "url": "https://raw.githubusercontent.com/hamedcode/port-based-v2ray-configs/main/sub/vless.txt",
       "format": "links",
@@ -402,6 +387,20 @@
       "region": "any",
       "purpose": "blocked",
       "nodes": 4014,
+      "late": true
+    },
+    {
+      "id": "nirevil-vless",
+      "url": "https://raw.githubusercontent.com/NiREvil/vless/main/sub/SSTime",
+      "format": "links",
+      "homepage": "https://github.com/NiREvil/vless",
+      "checked": "2027-01-02",
+      "mirrors": [
+        "https://cdn.jsdelivr.net/gh/NiREvil/vless@main/sub/SSTime"
+      ],
+      "region": "any",
+      "purpose": "blocked",
+      "nodes": 1940,
       "late": true
     }
   ],
@@ -418,8 +417,8 @@
     "au1rxx-countries": {"spdx": "MIT", "url": "https://github.com/Au1rxx/free-vpn-subscriptions/blob/main/LICENSE"},
     "matin-vless": {"spdx": "MIT", "url": "https://github.com/MatinGhanbari/v2ray-configs/blob/main/LICENSE"},
     "morpheus-verified": {"spdx": "MIT", "url": "https://github.com/morpheusadam/v2ray-config/blob/main/LICENSE"},
-    "barry-far-sub1": {"spdx": "MIT", "url": "https://github.com/barry-far/V2ray-Config/blob/main/LICENSE"},
     "hamedcode-vless": {"spdx": "GPL-3.0", "url": "https://github.com/hamedcode/port-based-v2ray-configs/blob/main/LICENSE"},
+    "nirevil-vless": {"spdx": "GPL-3.0", "url": "https://github.com/NiREvil/vless/blob/main/LICENSE"},
     "metafetch": {"spdx": "MIT", "url": "https://github.com/lanzm/MetaFetch/blob/master/LICENSE"},
     "freedom-v2ray": {"spdx": "MIT", "url": "https://github.com/MahanKenway/Freedom-V2Ray/blob/main/LICENSE"}
   },

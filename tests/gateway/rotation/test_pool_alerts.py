@@ -1,10 +1,11 @@
 """Health alerts of the active publication, with a fake clock and a real loopback receiver."""
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import closing, redirect_stderr, redirect_stdout
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
 import json
 import os
 from pathlib import Path
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -311,6 +312,20 @@ class PoolAlertsTests(unittest.TestCase):
         self.assertEqual([json.loads(line)['result'] for line in result.stdout.splitlines()],
                          ['first_run', 'status', 'alert'])
         self.assertEqual(result.stderr, b'')
+
+    def test_a_relative_data_folder_shows_missed_schedules_too(self):
+        from proxy_workbench.base.storage import db
+
+        db.migrate(self.home / alerts.DATABASE)
+        with closing(sqlite3.connect(self.home / alerts.DATABASE)) as conn, conn:
+            conn.execute("INSERT INTO schedules (id, pool_id, kind, interval_minutes, timezone, enabled, paused) "
+                         "VALUES ('s1', 'p1', 'scan', 60, 'UTC', 1, 0)")
+            conn.execute("INSERT INTO schedule_run (id, schedule_id, state, missed) VALUES ('r1', 's1', 'failed', 2)")
+        expected = alerts.missed_schedules(self.home)
+        self.assertEqual(len(expected), 1)
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(self.home.parent)
+        self.assertEqual(alerts.missed_schedules(Path(self.home.name)), expected)
 
 
 if __name__ == '__main__':

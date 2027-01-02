@@ -5,10 +5,10 @@
     <string name="closed_lead">Sur certains réseaux, seuls les sites autorisés s’ouvrent à certains moments. Rien ne peut alors être téléchargé : les serveurs doivent donc déjà être sur le téléphone.</string>
     <string name="closed_net_ordinary">Réseau ordinaire</string>
     <string name="closed_net_approved">Seuls les sites autorisés s’ouvrent ici</string>
-    <string name="closed_net_offline">Pas d’Internet</string>
+    <string name="closed_net_offline">Pas d’internet</string>
     <string name="closed_net_unknown">Réseau pas encore vérifié</string>
     <string name="closed_short_approved">Sites autorisés uniquement</string>
-    <string name="closed_short_offline">Pas d’Internet</string>
+    <string name="closed_short_offline">Pas d’internet</string>
     <string name="closed_short_ordinary_ready">Ordinaire, réserve prête</string>
     <string name="closed_short_ordinary_empty">Ordinaire, sans réserve</string>
     <string name="closed_short_ready">Réserve prête</string>
@@ -37,7 +37,7 @@
     <string name="closed_prepare_none">Aucun des serveurs vérifiés ne répond pour le moment. Réessayez plus tard ou sur un autre réseau.</string>
     <string name="closed_help_section">Autres solutions</string>
     <string name="closed_help_entry">Votre serveur pour les réseaux restreints</string>
-    <string name="closed_help_entry_hint">Chercher un serveur personnel sur votre réseau</string>
-    <string name="closed_help_give">Transmettre l’application sans Internet</string>
+    <string name="closed_help_entry_hint">Vérifier votre réseau pour un serveur personnel</string>
+    <string name="closed_help_give">Transmettre l’application sans internet</string>
     <string name="closed_help_give_hint">Envoyer un fichier ou partager via Wi-Fi</string>
 </resources>

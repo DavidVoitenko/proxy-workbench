@@ -109,7 +109,8 @@ def check(dist):
     disposable(('win32',))
     run_tests(('tests.base.test_download_guidance.DownloadGuidance.test_windows_checks_just_the_file_copied_from_explorer',
                'tests.desktop.test_windows_login195.WindowsLogin.test_windows_runs_the_exact_generated_line_with_a_local_argv_probe',
-               'tests.desktop.test_windows_session_end'))
+               *('tests.desktop.test_windows_session_end.' + name for name in (
+                   'Window', 'Settings', 'Host', 'DoubleClick.test_a_program_opened_inside_the_zip_asks_first'))))
     setup, = dist.glob('*-setup.exe')
     archive, = dist.glob('*-portable.zip')
     before = stored()

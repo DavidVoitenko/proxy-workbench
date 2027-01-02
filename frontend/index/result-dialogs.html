@@ -15,7 +15,7 @@
       <button type="button" class="button light" id="picked-collection-close" data-i18n="common.close">Close</button>
     </div>
     <p id="picked-collection-size"></p>
-    <p class="hint" data-i18n="pickedList.help">Includes every checked address across the review, even those hidden by search. This does not change the main selection or start a check.</p>
+    <p class="hint" data-i18n="pickedList.help">All checked addresses in this review are included, even those hidden by search. The main selection and check settings stay unchanged.</p>
     <label id="picked-collection-chooser">
       <span data-i18n="pickedList.target">Destination</span>
       <select id="picked-collection-target"></select>
@@ -38,7 +38,7 @@
       <h2 id="selection-title" data-i18n="picked.title">Selected addresses</h2>
       <button type="button" class="button light" id="selection-close" data-i18n="common.close">Close</button>
     </div>
-    <p class="hint" data-i18n="picked.help">Each address is listed once. Its position and timing are from the measurement you selected. Uncheck addresses to leave them out.</p>
+    <p class="hint" data-i18n="picked.help">Each address appears once. Position and latency refer to the measurement you selected. Uncheck addresses to leave them out.</p>
     <div class="field-grid" id="selection-filters">
       <label><span data-i18n="movement.search">Address or port</span>
         <input type="search" id="selection-search" spellcheck="false" autocomplete="off" maxlength="128">
@@ -54,7 +54,7 @@
         <select id="selection-order">
           <option value="selected" data-i18n="picked.order">Selection order</option>
           <option value="position" data-i18n="picked.position">Original position</option>
-          <option value="address" data-i18n="col.proxy">Address</option>
+          <option value="address" data-i18n="col.proxy">Proxy</option>
           <option value="latency" data-i18n="col.latency">Latency</option>
         </select>
       </label>
@@ -115,19 +115,19 @@
       <h2 id="plan-title" data-i18n="plan.title">Review check settings</h2>
       <button type="button" class="button light" id="plan-close" data-i18n="common.close">Close</button>
     </div>
-    <p class="hint" data-i18n="plan.help">Review the current form locally without sending any service requests or saving changes.</p>
+    <p class="hint" data-i18n="plan.help">This local review reads the current form without saving settings or contacting services.</p>
     <p id="plan-status" role="status"></p>
     <div id="plan-issues"></div>
     <button class="button light" type="button" id="plan-retry" data-i18n="results.retry" hidden>Retry</button>
     <div id="plan-body" hidden>
       <div id="plan-summary" class="imp-summary"></div>
-      <p class="hint" data-i18n="plan.bounds">Request counts cover the service checks for one address only. The optional checks and source downloads are separate.</p>
+      <p class="hint" data-i18n="plan.bounds">Request counts cover service checks for one address. Optional checks and source downloads are separate.</p>
       <section id="plan-example" aria-labelledby="plan-example-title">
         <h3 id="plan-example-title" data-i18n="plan.example">Simulate the attempts</h3>
-        <p class="hint" data-i18n="plan.explain">Choose a hypothetical outcome for each attempt to see when the threshold can still be met.</p>
+        <p class="hint" data-i18n="plan.explain">Choose hypothetical outcomes in order. This example tests the threshold only.</p>
         <div class="button-row" id="plan-actions">
           <button type="button" class="button primary" id="plan-pass" data-i18n="details.success">Success</button>
-          <button type="button" class="button light" id="plan-fail" data-i18n="measure.failed">Failure</button>
+          <button type="button" class="button light" id="plan-fail" data-i18n="measure.failed">Failed</button>
           <button type="button" class="button light" id="plan-fill" data-i18n="plan.fill">Pass the rest</button>
           <button type="button" class="button light" id="plan-undo" data-i18n="plan.undo">Undo step</button>
           <button type="button" class="button light" id="plan-reset" data-i18n="plan.reset">Reset</button>
@@ -143,7 +143,7 @@
       <h2 id="change-title" data-i18n="movement.title">Changes by address</h2>
       <button type="button" class="button light" id="change-close" data-i18n="common.close">Close</button>
     </div>
-    <p class="hint" data-i18n="movement.help">Compare the last recorded check per address in two consecutive periods. The main table stays unchanged.</p>
+    <p class="hint" data-i18n="movement.help">Compare the last check per address in two consecutive periods. Only the period and collection determine this list. The results table stays unchanged.</p>
     <div class="field-grid" id="change-source">
       <label><span data-i18n="movement.period">Days per period</span>
         <select id="change-days"><option>1</option><option>7</option><option>30</option></select>
@@ -159,7 +159,7 @@
           <input type="search" autocomplete="off" spellcheck="false" id="change-search" maxlength="128">
         </label>
         <label><span data-i18n="movement.group">Change</span><select id="change-group"></select></label>
-        <label><span data-i18n="movement.reason">Latest failure</span><select id="change-reason"></select></label>
+        <label><span data-i18n="movement.reason">Last failure in the pair</span><select id="change-reason"></select></label>
         <label id="change-threshold-box" hidden><span data-i18n="movement.threshold">Minimum change, ms</span>
           <input type="number" id="change-threshold" min="0" step="any" value="100">
         </label>
@@ -168,7 +168,7 @@
             <option value="change" data-i18n="movement.byChange">New failures first</option>
             <option value="latency" data-i18n="movement.byLatency">Largest latency increase</option>
             <option value="recent" data-i18n="movement.byDate">Most recent</option>
-            <option value="address" data-i18n="col.proxy">Address</option>
+            <option value="address" data-i18n="col.proxy">Proxy</option>
           </select>
         </label>
       </div>
@@ -176,7 +176,7 @@
         <button type="button" class="button light chip" id="change-reset" data-i18n="col.reset">Clear filters</button>
         <button type="button" class="button light chip" id="change-download" data-i18n="viewPair.download">Summary CSV</button>
       </div>
-      <p class="hint" data-i18n="movement.privacy">CSV includes counts by group only. Latency compares successful checks with known timing on both sides.</p>
+      <p class="hint" data-i18n="movement.privacy">CSV contains filtered counts by group only. Latency is compared only for successful checks with known timing on both sides.</p>
       <div class="button-row" id="change-navigation">
         <button type="button" class="button chip" id="change-first" data-i18n="col.first">First</button>
         <button type="button" class="button chip" id="change-prev" data-i18n="col.prev">Previous</button>
@@ -194,27 +194,27 @@
       <button type="button" class="button light" id="check-log-close" data-i18n="common.close">Close</button>
     </div>
     <p id="check-log-address"></p>
-    <p class="hint" data-i18n="trend.scope">Only comparable checks up to the selected measurement are included.</p>
+    <p class="hint" data-i18n="trend.scope">Up to 200 saved checks through the selected measurement with the same profile, network, collection and access revision. Dates use local time.</p>
     <p id="check-log-status" role="status"></p>
     <button type="button" class="button light" id="check-log-retry" data-i18n="results.retry" hidden>Retry</button>
     <div id="check-log-body" hidden>
       <section id="check-log-summary" class="imp-summary"></section>
       <label id="check-log-size">
-        <span data-i18n="trend.window">Checks in each period</span>
+        <span data-i18n="trend.window">Checks per period</span>
         <select id="check-log-window" class="compact-select">
           <option value="5">5</option><option value="10">10</option><option value="20">20</option>
           <option value="50">50</option><option value="100">100</option>
         </select>
       </label>
       <div id="check-log-compare"></div>
-      <p class="hint" data-i18n="trend.method">The periods contain equal numbers of checks. Latency uses successful checks with a valid timing.</p>
+      <p class="hint" data-i18n="trend.method">The most recent group of checks is compared with the same number immediately before it. Latency uses timed successes only. No timing is shown as a dash.</p>
       <div class="button-row" id="check-log-actions">
         <label><span data-i18n="trend.filter">History filter</span>
           <select id="check-log-filter"></select>
         </label>
         <button type="button" class="button light" id="check-log-download">CSV</button>
       </div>
-      <p class="hint" data-i18n="trend.private">The filter only affects the list and CSV. CSV omits addresses, names and original errors.</p>
+      <p class="hint" data-i18n="trend.private">Filtering affects only the list and CSV. CSV includes UTC time, outcome, latency and reason category. It omits addresses, names and original errors.</p>
       <div class="button-row" id="check-log-pages">
         <button type="button" class="button light chip" id="check-log-prev" data-i18n="col.prev">Previous</button>
         <span class="hint" id="check-log-range" role="status"></span>
@@ -229,7 +229,7 @@
       <h2 id="ranking-title" data-i18n="ranking.title">Why this ranking?</h2>
       <button type="button" class="button light" id="ranking-close" data-i18n="common.close">Close</button>
     </div>
-    <p class="hint" data-i18n="ranking.help">Review this page or pin one result to compare across pages. Changing the filters clears the pin.</p>
+    <p class="hint" data-i18n="ranking.help">Choose another result on this page or pin A to compare across pages. A pin keeps the values at the time you selected it. Changing filters clears it.</p>
     <div class="field-grid" id="ranking-choices">
       <label><span data-i18n="ranking.first">Result A</span>
         <select id="ranking-first"></select>
@@ -265,8 +265,8 @@
       <label><span data-i18n="targetIssues.kind">Measurement outcome</span>
         <select id="target-issues-kind">
           <option value="issues" data-i18n="targetIssues.issues">Any failed attempt</option>
-          <option value="failed" data-i18n="targetHealth.failed_rows">Only failures</option>
-          <option value="mixed" data-i18n="targetHealth.mixed_rows">Mixed results</option>
+          <option value="failed" data-i18n="targetHealth.failed_rows">All attempts failed</option>
+          <option value="mixed" data-i18n="targetHealth.mixed_rows">Mixed</option>
           <option value="missing" data-i18n="targetHealth.missing_rows">No record</option>
           <option value="skipped" data-i18n="targetHealth.skipped_rows">Skipped after early stop</option>
         </select>
@@ -315,8 +315,8 @@
     </div>
     <details id="threshold-explorer" hidden>
       <summary data-i18n="limits.title">What if the success threshold changed?</summary>
-      <p class="hint" data-i18n="limits.help">The selection stays fixed. This example tests only the success rule for each service. Nothing is saved or rechecked.</p>
-      <p id="threshold-unavailable" class="hint" hidden data-i18n="limits.unavailable">The profile does not specify a usable number of attempts.</p>
+      <p class="hint" data-i18n="limits.help">This fixed selection keeps the same measurements. Only the success rule per service is evaluated. No other filters, settings or checks are changed.</p>
+      <p id="threshold-unavailable" class="hint" hidden data-i18n="limits.unavailable">The number of attempts is missing or unsupported for this profile.</p>
       <div id="threshold-controls">
         <p id="threshold-evidence" class="hint"></p>
         <p id="threshold-missing" class="hint"></p>
@@ -331,10 +331,10 @@
           <button type="button" class="button light chip" id="threshold-reset" data-i18n="limits.reset">Current threshold</button>
           <button type="button" class="button light chip" id="threshold-save" data-i18n="limits.save">All thresholds as CSV</button>
         </div>
-        <p class="hint" data-i18n="limits.why">Missing attempts stay unknown. A result is certain only if the missing outcomes cannot reverse it.</p>
+        <p class="hint" data-i18n="limits.why">Only numbered attempts count. A pass or failure is certain if missing results cannot reverse it. Changes count only definite transitions.</p>
         <div id="threshold-targets"></div>
         <details id="threshold-comparison">
-          <summary data-i18n="limits.compare">Thresholds where the result changes</summary>
+          <summary data-i18n="limits.compare">Thresholds where the outcome changes</summary>
           <div id="threshold-levels"></div>
         </details>
       </div>

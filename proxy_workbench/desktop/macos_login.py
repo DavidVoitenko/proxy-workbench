@@ -11,6 +11,7 @@ import time
 from pathlib import Path
 from xml.parsers.expat import ExpatError
 
+from proxy_workbench.base.branding import PRODUCT_VERSION
 from proxy_workbench.base.i18n import tr
 
 from . import autostart as login
@@ -67,7 +68,7 @@ def _gone(found):
             and not os.path.lexists(path))
 
 
-def status(path, command):
+def status(path, command, *, data=None):
     def result(supported, enabled, reason):
         return login.AutostartStatus('darwin', supported, enabled, path, command, reason)
 
@@ -78,7 +79,9 @@ def status(path, command):
         found, blocked = item
         # Older releases omitted --data and resolved symlinks in a virtual environment.
         old = list(command[:command.index('--background') + 1])
-        mine = list(command), old, [str(Path(old[0]).resolve()), *old[1:]]
+        mine = [list(command), old, [str(Path(old[0]).resolve()), *old[1:]]]
+        if data is not None:                    # The page names the folder in any case, the menu only when it is not the usual one.
+            mine += [[*item, '--data', str(Path(data).resolve())] for item in mine[1:]]
         if type(found) is dict and found.get('ProgramArguments') not in mine and _gone(found):
             return result(True, False, tr('Автозапуск ведёт к программе, которой больше нет. Включите его заново.',
                                           'The login item starts a copy that is gone. Turn it on again.'))
@@ -106,12 +109,13 @@ def change(layout, enabled, environ, executable, now):
         raise DesktopError(tr('Перенесите программу в «Программы» и откройте её оттуда.',
                               'Move the app to Applications and open it there.'))
     with login._preferences_lock:
-        current = status(path, command)
+        current = status(path, command, data=layout.data)
         if not current.supported:
             raise DesktopError(current.reason)
         prefs = host.read_preferences(layout, strict=True)
         prefs['autostart'] = {'enabled': enabled, 'changed_at': time.time() if now is None else now,
-                              'platform': 'darwin', 'gateway': False, 'command': list(command) if enabled else []}
+                              'platform': 'darwin', 'gateway': False, 'version': PRODUCT_VERSION,
+                              'command': list(command) if enabled else []}
         if enabled:
             layout.logs.mkdir(parents=True, exist_ok=True)
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -127,7 +131,7 @@ def change(layout, enabled, environ, executable, now):
                             command, environment=login._login_environment(layout, 'darwin'),
                             working_directory=bundle if host.frozen() else Path(login.PACKAGE).parent, stdout=log, stderr=log)
                         login._write_text(path, content)
-                        check = status(path, command)
+                        check = status(path, command, data=layout.data)
                         if not check.enabled:
                             raise DesktopError(check.reason)
                     host.save_preferences(layout, prefs)
@@ -140,4 +144,4 @@ def change(layout, enabled, environ, executable, now):
         else:
             host.save_preferences(layout, prefs)
     host.journal(layout, 'autostart.enabled' if enabled else 'autostart.disabled', platform='darwin')
-    return status(path, command)
+    return status(path, command, data=layout.data)

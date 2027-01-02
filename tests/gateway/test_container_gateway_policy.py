@@ -29,9 +29,9 @@ class ContainerGatewayPolicyTests(unittest.IsolatedAsyncioTestCase):
         await asyncio.wait_for(self.relay.handle(peer, peer), 2)
         return peer.buf
 
-    def http(self, line, token=None):
+    def http(self, line, token=None, user=b'workbench'):
         auth = b'' if token is None else (
-            b'\r\nProxy-Authorization: Basic ' + base64.b64encode(b'workbench:' + token.encode()))
+            b'\r\nProxy-Authorization: Basic ' + base64.b64encode(user + b':' + token.encode()))
         return self.request(line + auth + b'\r\n\r\n')
 
     async def test_protected_destinations_are_refused_before_upstream_selection(self):
@@ -55,6 +55,14 @@ class ContainerGatewayPolicyTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn(b'502 Bad Gateway', await self.http(line, self.token))
         self.relay.connect.assert_awaited_once()
         self.assertEqual(self.relay.connect.await_args.args[:2], ('ordinary.invalid', 80))
+
+    async def test_the_user_name_chooses_the_session_that_PW_SESSION_TTL_is_for(self):
+        line = b'GET http://ordinary.invalid/ HTTP/1.1\r\nHost: ordinary.invalid'
+        self.assertIn(b'407 Proxy Authentication Required', await self.http(line, 'wrong', b'session-a1'))
+        self.relay.connect.assert_not_awaited()
+        self.assertIn(b'502 Bad Gateway', await self.http(line, self.token, b'country-de-session-a1'))
+        chosen = self.relay.connect.await_args.kwargs
+        self.assertEqual((chosen['request'], chosen['session']), ({'countries': ('DE',)}, 'a1'))
 
     async def test_status_and_traffic_still_redact_pool_addresses(self):
         marker = 'http://192.0.2.14:8080'

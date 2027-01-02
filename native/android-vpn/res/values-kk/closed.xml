@@ -23,8 +23,8 @@
     <string name="closed_servers_one">%1$s сервер</string>
     <string name="closed_servers_few">%1$s сервер</string>
     <string name="closed_servers_many">%1$s сервер</string>
-    <string name="closed_updated_today">бүгін %1$s жаңартылды</string>
-    <string name="closed_updated_yesterday">кеше %1$s жаңартылды</string>
+    <string name="closed_updated_today">бүгін сағат %1$s жаңартылды</string>
+    <string name="closed_updated_yesterday">кеше сағат %1$s жаңартылды</string>
     <string name="closed_updated_on">%1$s жаңартылды</string>
     <string name="closed_reserve_honest">Қор қосылу мүмкіндігін арттырады, бірақ кепілдік бермейді.</string>
     <string name="closed_mobile_data">Мобильді интернетте бұған 1 МБ-тан аз жұмсалады.</string>
@@ -37,7 +37,7 @@
     <string name="closed_prepare_none">Тексерілген серверлердің ешқайсысы қазір жауап бермеді. Кейінірек не басқа желіде көріңіз.</string>
     <string name="closed_help_section">Тағы не көмектеседі</string>
     <string name="closed_help_entry">Жабық желілерге арналған өз серверіңіз</string>
-    <string name="closed_help_entry_hint">Жеке сервердің бар-жоғын желіден тексеру</string>
+    <string name="closed_help_entry_hint">Жеке сервер үшін желіні тексеру</string>
     <string name="closed_help_give">Қолданбаны интернетсіз беру</string>
     <string name="closed_help_give_hint">Файл ретінде жіберіңіз не Wi-Fi арқылы бөлісіңіз</string>
 </resources>

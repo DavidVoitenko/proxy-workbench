@@ -92,6 +92,8 @@ __all__ = [
     'compare_export_reports', 'compat_report', 'generation_name', 'list_export_reports',
     'load_snapshot', 'prune_generations', 'publish', 'read_client_sidecar',
     'read_pointer', 'record_artifact', 'redact_row', 'render_clash', 'render_csv', 'render_current_results',
+    'render_curl_script', 'render_glider', 'render_markdown_table', 'render_proxychains_conf',
+    'render_quantumult', 'render_squid', 'render_telegram_links', 'render_xray', 'render_zeroomega',
     'render_hostport', 'render_json', 'render_nginx_stream', 'render_pac',
     'render_playwright', 'render_prometheus_sd', 'render_protocol_files',
     'render_proxychains', 'render_singbox', 'render_snapshot_txt', 'render_surge',
@@ -486,29 +488,73 @@ def _render_clash(rows, options, report):
     return formats.clash(_limit_rows(rows, report.supported, options.limit('clash')), left=formats.without_clash(rows))
 
 
+def _redacted_program_rows(rows):
+    for row in rows:
+        item = row if isinstance(row, Mapping) else {'proxy': row}
+        # Redaction rebuilds URLs. Reject malformed paths and controls before they disappear.
+        if formats._valid_endpoint(item.get('proxy')) is not None:
+            yield redact_row(item)
+
+
 def render_playwright(rows: Sequence[Mapping[str, Any]], *, limit: int = formats.CLASH_LIMIT) -> str:
     """Playwright proxy config list (JSON) with redacted endpoints."""
-    return formats.playwright([redact_row(row) for row in rows], limit=limit)
+    return formats.playwright(_redacted_program_rows(rows), limit=limit)
 
 
 def render_prometheus_sd(rows: Sequence[Mapping[str, Any]], *, limit: int = formats.CLASH_LIMIT) -> str:
     """Prometheus file_sd_configs JSON targets with redacted endpoints."""
-    return formats.prometheus_sd([redact_row(row) for row in rows], limit=limit)
+    return formats.prometheus_sd(_redacted_program_rows(rows), limit=limit)
 
 
 def render_surge(rows: Sequence[Mapping[str, Any]], *, limit: int = formats.CLASH_LIMIT) -> str:
     """Surge configuration; empty set fails closed with FINAL,REJECT."""
-    return formats.surge([redact_row(row) for row in rows], limit=limit)
+    return formats.surge(_redacted_program_rows(rows), limit=limit)
 
 
-def render_threeproxy(rows: Sequence[Mapping[str, Any]], *, limit: int = formats.CLASH_LIMIT) -> str:
+def render_threeproxy(rows: Sequence[Mapping[str, Any]], *, limit: int = formats.THREEPROXY_LIMIT) -> str:
     """3proxy configuration; empty set fails closed with deny *."""
-    return formats.threeproxy([redact_row(row) for row in rows], limit=limit)
+    return formats.threeproxy(_redacted_program_rows(rows), limit=limit)
 
 
 def render_nginx_stream(rows: Sequence[Mapping[str, Any]], *, limit: int = formats.CLASH_LIMIT) -> str:
     """nginx stream configuration; empty set fails closed with deny all."""
-    return formats.nginx_stream([redact_row(row) for row in rows], limit=limit)
+    return formats.nginx_stream(_redacted_program_rows(rows), limit=limit)
+
+
+def render_squid(rows, *, limit: int = formats.CLASH_LIMIT) -> str:
+    return formats.squid(_redacted_program_rows(rows), limit=limit)
+
+
+def render_glider(rows, *, limit: int = formats.CLASH_LIMIT) -> str:
+    return formats.glider(_redacted_program_rows(rows), limit=limit)
+
+
+def render_xray(rows, *, limit: int = formats.CLASH_LIMIT) -> str:
+    return formats.xray(_redacted_program_rows(rows), limit=limit)
+
+
+def render_proxychains_conf(rows, *, limit: int = formats.CLASH_LIMIT) -> str:
+    return formats.proxychains_conf(_redacted_program_rows(rows), limit=limit)
+
+
+def render_zeroomega(rows, *, limit: int = formats.CLASH_LIMIT) -> str:
+    return formats.zeroomega(_redacted_program_rows(rows), limit=limit)
+
+
+def render_quantumult(rows, *, limit: int = formats.CLASH_LIMIT) -> str:
+    return formats.quantumult(_redacted_program_rows(rows), limit=limit)
+
+
+def render_curl_script(rows, *, limit: int = formats.CLASH_LIMIT) -> str:
+    return formats.curl_script(_redacted_program_rows(rows), limit=limit)
+
+
+def render_telegram_links(rows, *, limit: int = formats.CLASH_LIMIT) -> str:
+    return formats.telegram_links(_redacted_program_rows(rows), limit=limit)
+
+
+def render_markdown_table(rows, *, limit: int = formats.CLASH_LIMIT) -> str:
+    return formats.markdown_table(_redacted_program_rows(rows), limit=limit)
 
 
 def render_singbox(rows: Sequence[Mapping[str, Any]], *, options: ExportOptions | None = None,

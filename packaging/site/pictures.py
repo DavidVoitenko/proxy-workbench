@@ -8,6 +8,7 @@ docs/assets/small/, and the pages offer both: the browser takes the one that fit
 app becomes AVIF there, a browser that cannot read it takes the usual file. Writing needs Pillow, checking does not.
 """
 import argparse
+from concurrent.futures import ProcessPoolExecutor
 import hashlib
 import json
 from pathlib import Path
@@ -77,11 +78,11 @@ def main(argv=None):
         print('\n'.join(str(path.relative_to(ROOT)) for path in old + left) or 'All small pictures are current')
         return 1 if old or left else 0
     done = {name: value for name, value in known.items() if now.get(name) == value}
-    for path in old:
-        write(path, wanted[path])
-        name = path.relative_to(ASSETS).as_posix()
-        done[name] = now[name]
-        LIST.write_text(json.dumps(dict(sorted(done.items())), indent=1) + '\n', encoding='utf-8', newline='\n')
+    with ProcessPoolExecutor() as pool:
+        for path, _ in zip(old, pool.map(write, old, [wanted[path] for path in old])):
+            name = path.relative_to(ASSETS).as_posix()
+            done[name] = now[name]
+    LIST.write_text(json.dumps(dict(sorted(done.items())), indent=1) + '\n', encoding='utf-8', newline='\n')
     for path in left:
         path.unlink()
     print(f'Written: {len(old)}, removed: {len(left)}')

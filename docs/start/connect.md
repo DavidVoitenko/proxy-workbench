@@ -21,7 +21,8 @@ This is a free VPN for your computer. You press one button, and the app looks fo
 2. Press **Connect**. The first time, the app asks about free servers. Strangers run them and see which sites you open: fine for sites and video, not for passwords and the bank. Press **Got it, connect**, or **Only without other people’s servers** to go without them.
 3. Wait, usually less than a minute.
 4. When you see **You are connected** or **On, without a server**, open the site that did not open before.
-5. Finished? Press **Disconnect**.
+5. Look at the words under the speed. “The browser and most programs go through the VPN” means that games and calls may go past it. Do you need every program? Press **Turn on “Entire computer”**. You can also do it beforehand: the switch **Entire computer** is in **All ways and settings** before you connect.
+6. Finished? Press **Disconnect**.
 
 ![The app is connected: the large round button, the country and the speed](../assets/screenshots/open/connected.webp)
 
@@ -33,22 +34,63 @@ This is a free VPN for your computer. You press one button, and the app looks fo
 
 - **“Not yet”.** The internet works, but this network has closed everything the app found. Press **Try again**.
 - **It did not help.** Leave the app open and connect to another Wi-Fi or to the hotspot of a phone. For an hour and a half the app notices a new network and searches again by itself. Nothing happens? Press **Try again**.
-- **“This network wants a sign-in or a payment first.”** Open any site in the browser and do that. The search goes on by itself.
+- **“Your browser goes past the VPN.”** The server works, and the settings of the computer lead past it: the system refused, or another program changed them. Press **Use for the browser and most programs** and answer the system.
+- **“Sign in to the Wi-Fi first.”** Open any site in the browser and do that. The search goes on by itself.
 - **Nothing helps.** Try again later or in another network: free servers come and go. If you have bought a proxy, [connect through it](own-proxy.md).
 - **One site still does not open.** Press **All ways and settings**, then **Find out why a site does not open**, and [type its address](site-does-not-open.md).
 - **One program does not go through the VPN.** Turn on [**Entire computer**](whole-computer.md).
-- **The bank refuses to work.** Press **Disconnect** while you use it, or [let the bank go past the VPN](whole-computer.md#only-some-sites).
+- **The bank refuses to work.** Press [**Pause**](#pause): the VPN comes back by itself after some minutes. Or [let the bank go past the VPN](whole-computer.md#only-some-sites).
 - **The internet is gone after a crash.** Start the app again. [More about this](it-does-not-work.md#the-internet-is-gone-completely)
 
 ## What else you can do here
 
 - **Choose a country.** Press **Country**. At the start it is **The fastest one**. While you are connected, press the card with the name of the country.
-- **Simple view and next steps.** The first screen notes that both parts stay in the menu and that the start page can be changed at the bottom of the window. **Simple view** leaves one large connection button and safety messages. Empty states and error messages show one clear button for what to do next.
+- **Simple view and next steps.** The first screen notes that both parts stay in the menu and that the start page can be changed at the bottom of the window. **Simple view** leaves one large connection button, safety messages and the link **All ways and settings**. Empty states and error messages show one clear button for what to do next.
 - **Do nothing when a server dies.** The app moves to the next one by itself. If none of your own servers or proxies answers, it asks you before a server of a stranger takes over. Until you answer, no site opens.
-- **Close the page.** The connection stays. To disconnect, open Proxy Workbench again. On a Mac, the menu next to the clock can do it too.
+- **Close the page.** The connection stays. To disconnect, open Proxy Workbench again or press the [icon next to the clock](#clock-icon).
 - **Restart the computer.** Tick **Connect when the computer starts** in **All ways and settings → Choose which sites go through the connection**, and the app starts and connects again. With **Entire computer** on, press **Connect** yourself: the system asks for permission each time.
-- **Name the sites that must open.** Press **All ways and settings**, then **Set which sites must open** and **Which sites must open?** Type up to eight and press **Save**. The app connects only through a way that opens all of them.
+- **Name the sites that must open.** Press **All ways and settings**, then **Set which sites must open**. Type up to eight and press **Save**. The app connects only through a way that opens all of them.
 - **Hide your address every time.** <a id="always-hide"></a>Some ways open a site without a server, and then the site sees your own address. Press **All ways and settings**, then **Choose which sites go through the connection**, tick **Always hide my address** and press **Save**. The app then skips these ways. Calls in the browser and some programs can still go past the VPN: turn on [**Entire computer**](whole-computer.md) too.
+
+<a id="pause"></a>
+
+## Pause for 5, 15 or 60 minutes
+
+Does a bank or a shop refuse VPN? You do not have to disconnect.
+
+1. While you are connected, press **Pause** and choose how long.
+2. Sites open directly and see your real address. The screen says until what time.
+3. Then the VPN comes back by itself, through the same server. Sooner? Press **Turn on now**.
+
+- **If you hide your address.** With “Always hide my address”, “Stay offline if the connection drops” or a stronger level of protection the app asks first, because sites see your address during the pause.
+- **Entire computer.** The pause stays inside the same connection, so no second password is needed.
+- **Sleep and restart.** The clock of the computer counts. An app that is opened again during the pause waits for its end and connects, perhaps through another server. Then turn on **Entire computer** yourself: the system asks for a password. Until then the VPN serves the browser only.
+- **If the server stops answering meanwhile.** The app looks for another one by your usual rules. Is the page closed? A notice tells whether the VPN is back.
+- **Other devices.** Phones and TVs that get the VPN from this computer do without it during the pause. While a console is online through the hotspot of this computer, there is no pause.
+- **If pages are open already.** They connect anew at the start and at the end of a pause. A download can break off.
+
+**Turn off in an hour** is in the same place: the VPN works as usual and ends by itself. A shorter pause meanwhile changes nothing about that. Changed your mind? Press **Cancel auto turn off**.
+
+<a id="previous-server"></a>
+
+## Return to the previous server
+
+Did you change the server or the country, and the new one is slower? For two minutes the first page and the menu next to the clock have **Return to the previous server**. The app first asks that server whether it answers and whether it fits your protection. If not, you stay on the new one. When the app itself has changed the server there is no such button: the one before did not work.
+
+<a id="clock-icon"></a>
+
+## The icon next to the clock
+
+It shows whether the VPN is on, also when the page is closed. On a Mac it is there from the start. On Windows and Linux the app offers it once after you connect: press **Show the icon**. It never appears without you. If a Linux panel accepts no icons, the page says so. Later you can turn it on or off in **How it works → The background layer**.
+
+In its menu you can:
+
+- connect and disconnect;
+- pause the VPN, or turn it off in an hour;
+- choose a country: the fastest one, one of the last three, or one with a working server;
+- take another server and return to the previous one.
+
+The last countries are kept on this computer only. **Clear the last countries** in this menu and in the list of countries erases them.
 
 <a id="one-command"></a>
 

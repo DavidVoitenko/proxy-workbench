@@ -55,7 +55,7 @@ To‘xtatish tugmasini, keyin yana ishga tushirish uchun o‘sha tugmani bosing.
 **Qaysi tarmoq?**
 
 - **Uyda yoki mobil internetda**<br>Telefoningizda internet ulashishni yoqing, kompyuterdagi Wi‑Fi ro‘yxatidan uni tanlang va qayta urinib ko‘ring.<br>[Bitta tugma bilan bloklangan saytlarni ochish](connect.uz.md)
-- **Mehmonxona, kafe yoki aeroportda**<br>Bu tarmoq avval kirish yoki to‘lovni so‘raydi. Brauzerda istalgan saytni ochib buni bajaring: qidiruv o‘zi davom etadi.<br>[Mehmonxona, kafe yoki aeroport Wi-Fi tarmog‘i](hotel-wifi.uz.md)
+- **Mehmonxona, kafe yoki aeroportda**<br>Bu tarmoq avval kirish yoki to‘lovni so‘raydi. “Kirish sahifasini ochish” tugmasini bosing: shundan keyin qidiruv o‘zi davom etadi.<br>[Mehmonxona, kafe yoki aeroport Wi-Fi tarmog‘i](hotel-wifi.uz.md)
 - **Ishda yoki maktabda**<br>Ish yoki maktab kompyuterida administratordan so‘rang. O‘z qurilmangizda mobil internetga o‘ting.<br>[Maktab yoki universitet tarmog‘ida sayt bloklangan](school-or-university-block.uz.md)
 - **Bu yerda faqat ayrim saytlar ochiladi**<br>Bu tarmoqda hozir faqat ruxsat berilgan ro‘yxatdagi saytlar ochiladi. Uydagi Wi-Fi kabi boshqa tarmoqni yoki shunday cheklovlarga mos kalitni sinab ko‘ring.<br>[Faqat ruxsat berilgan saytlar ochiladi](allowed-sites-only.uz.md)
 
@@ -69,7 +69,7 @@ To‘xtatish tugmasini, keyin yana ishga tushirish uchun o‘sha tugmani bosing.
 **Qaysi tarmoq?**
 
 - **Uyda yoki mobil internetda**<br>Internet yo‘q. Wi-Fi yoki kabelni tekshirib, qayta urinib ko‘ring.<br>[Ulangan, lekin hech narsa ochilmayapti](connected-but-nothing-opens.uz.md)
-- **Mehmonxona, kafe yoki aeroportda**<br>Bu tarmoq avval kirish yoki to‘lovni so‘raydi, internet esa manzilingizni yashirish uchun yopilgan. “Uzish” tugmasini bosing, tarmoqqa kiring va qayta ulaning.<br>[Mehmonxona, kafe yoki aeroport Wi-Fi tarmog‘i](hotel-wifi.uz.md)
+- **Mehmonxona, kafe yoki aeroportda**<br>Bu tarmoq avval kirish yoki to‘lovni so‘raydi, internet esa manzilingizni yashirish uchun yopilgan. “Kirish sahifasini ochish” tugmasini bosing: faqat shu sahifa ochiladi, keyin ilova o‘zi davom etadi.<br>[Mehmonxona, kafe yoki aeroport Wi-Fi tarmog‘i](hotel-wifi.uz.md)
 - **Ishda yoki maktabda**<br>Ish yoki maktab kompyuterida administratordan so‘rang. O‘z qurilmangizda mobil internetga o‘ting.<br>[Maktab yoki universitet tarmog‘ida sayt bloklangan](school-or-university-block.uz.md)
 
 </details>
@@ -106,7 +106,7 @@ Ulanish allaqachon yoqilgan. Sayt sahifasini yangilang.<br>[Sayt yoki messenjer 
 <details markdown="1">
 <summary>Ulangan, lekin hech narsa ochilmayapti</summary>
 
-Server hozir ishlamayapti. Keyinroq tekshiring yoki boshqasini tanlang.<br>[Ulangan, lekin hech narsa ochilmayapti](connected-but-nothing-opens.uz.md)
+Boshqa serverni tanlang. U bilan ham hech narsa ochilmasa, “Uzish”ni bosing va internetning o‘zini, sana va vaqtni hamda boshqa VPN yoqilmaganini tekshiring.<br>[Ulangan, lekin hech narsa ochilmayapti](connected-but-nothing-opens.uz.md)
 
 </details>
 
@@ -157,7 +157,7 @@ VPN’ni o‘chirdingiz va internet ishlamay qoldimi? Tekshiruv bu kompyuter soz
 
 **Qaysi tarmoq?**
 
-- **Uyda yoki mobil internetda**<br>Boshqa tarmoqni tanlang<br>[Android telefonda bloklangan saytlarni ochish](phone-android.uz.md)
+- **Uyda yoki mobil internetda**<br>Boshqa tarmoqni tanlash<br>[Android telefonda bloklangan saytlarni ochish](phone-android.uz.md)
 - **Mehmonxona, kafe yoki aeroportda**<br>Bu tarmoq avval o‘z sahifasida kirishingizni so‘raydi. Shundan keyin qidiruv o‘zi boshlanadi.<br>[Mehmonxona, kafe yoki aeroport Wi-Fi tarmog‘i](hotel-wifi.uz.md)
 - **Ishda yoki maktabda**<br>Ish yoki maktab kompyuterida administratordan so‘rang. O‘z qurilmangizda mobil internetga o‘ting.<br>[Maktab yoki universitet tarmog‘ida sayt bloklangan](school-or-university-block.uz.md)
 - **Bu yerda faqat ayrim saytlar ochiladi**<br>Bu tarmoqda hozir faqat ruxsat berilgan saytlar ochiladi. Mobil internetda samolyot rejimini bir marta yoqib-o‘chirish yordam berishi mumkin.<br>[Faqat ruxsat berilgan saytlar ochiladi](allowed-sites-only.uz.md)
@@ -178,7 +178,7 @@ Internet yo‘q. Wi-Fi, mobil internet yoki hisobingizni tekshirib, qayta urinib
 <details markdown="1">
 <summary>Bu mamlakatdagi hech bir server hozir javob bermayapti.</summary>
 
-Eng tez mamlakatni tanlang<br>[Mamlakatni tanlang](choose-country.uz.md)
+Eng tez mamlakatni tanlash<br>[Mamlakatni tanlang](choose-country.uz.md)
 
 </details>
 
@@ -187,7 +187,7 @@ Eng tez mamlakatni tanlang<br>[Mamlakatni tanlang](choose-country.uz.md)
 <details markdown="1">
 <summary>Boshqa VPN yoqilgan va bu ilovaga xalaqit beryapti.</summary>
 
-VPN sozlamalarini oching<br>[Istalgan VPNni qanday o‘chirish yoki olib tashlash mumkin](turn-off-vpn.uz.md)
+VPN sozlamalarini ochish<br>[Istalgan VPNni qanday o‘chirish yoki olib tashlash mumkin](turn-off-vpn.uz.md)
 
 </details>
 

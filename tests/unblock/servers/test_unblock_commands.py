@@ -114,6 +114,7 @@ class CloudTests(Case):
     def test_the_token_goes_to_the_keyring(self):
         kept = {}
         keychain = SimpleNamespace(set_password=lambda name, user, value: kept.update({user: value}),
+                                   get_password=lambda name, user: kept.get(user),
                                    delete_password=lambda name, user: kept.pop(user))
         with mock.patch.object(cloud_ip, '_keychain', return_value=keychain):
             out, err = self.run_cli('cloud', 'token', '--provider', 'vultr', stdin=SECRET)

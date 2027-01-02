@@ -16,6 +16,7 @@ a privileged system helper still require their own setup.
 For a signed Windows kit, use the [Windows upgrade](#upgrade-a-signed-windows-kit-and-keep-the-previous-copy)
 to keep the previous folder available for rollback.
 On Linux, use the [side-by-side upgrade](#upgrade-a-linux-appimage-and-keep-the-previous-copy) to retain the old image and its own profile.
+With the names of our releases you can also just [open the new version beside the old one](old-versions.md#linux-and-the-portable-kit): at its first start it copies the data, and the old copy stays whole.
 Newer builds also support [backup and recovery directly from the AppImage](#manage-a-linux-appimage-without-a-python-installation).
 For [a private WireGuard port](../gateway/wireguard-port.md), run the image once with
 `--print-paths` and install the pinned core in its own data directory. Pass
@@ -914,16 +915,18 @@ The portable kit is a ZIP for Windows that needs no installer and no administrat
 
 ### Windows architecture and core selection
 
-The kit, Scoop ZIP and per-user installer all deliver the same x64 GUI and CLI.
-The installer uses [Inno Setup’s `x64compatible` check](https://jrsoftware.org/ishelp/topic_archidentifiers.htm).
+The kit, the Scoop ZIP and the `windows-x64` installer deliver the same x64 GUI and CLI.
+That installer uses [Inno Setup’s `x64compatible` check](https://jrsoftware.org/ishelp/topic_archidentifiers.htm).
+Since 4.8.0 a release also has a `windows-arm64` installer and ZIP with programs built for ARM. There is no portable kit for ARM: extract the ZIP and run `.\proxy-workbench-cli.exe --portable` there.
 Windows 10 on Arm lacks [x64 emulation](https://learn.microsoft.com/en-us/windows/arm/apps-on-arm-x86-emulation).
 
 | Host | Desktop | Optional core target |
 | --- | --- | --- |
 | Windows x64 | Native x64 | `windows-amd64` |
-| Windows 11 Arm64 with x64 emulation | Emulated x64 | `windows-arm64` |
+| Windows 11 Arm64, `windows-arm64` files | Native Arm64 | `windows-arm64` |
+| Windows 11 Arm64, `windows-x64` files | Emulated x64 | `windows-arm64` |
 
-There is no native Arm64 desktop package. The separate core follows the
+The [automatic update](auto-update.md) goes by the processor of the computer: an x64 copy on Windows 11 Arm64 gets the Arm64 files with the first update after 4.8.0 and keeps its data. A copy with the portable marker, such as the kit on a USB drive, keeps its x64 programs, because the next computer may have an x64 processor. The separate core follows the
 native host reported by [IsWow64Process2](https://learn.microsoft.com/en-us/windows/win32/api/wow64apiset/nf-wow64apiset-iswow64process2).
 The core manager reports `unsupported_platform` if this call is unavailable,
 fails or reports an unsupported machine. Selecting an archive does not enable

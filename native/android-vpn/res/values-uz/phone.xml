@@ -15,7 +15,7 @@
     <string name="phone_outside">Hozir VPN’dan tashqarida\n%1$s</string>
     <string name="phone_data">Mobil internet</string>
     <string name="phone_save">Mobil internetni tejash</string>
-    <string name="phone_save_hint">VPN’da reklama va kuzatuvni to‘sing. Serverlar ro‘yxati va ilovaning avtomatik yangilanishi Wi-Fi’ni kutadi. Ikkalasini ham pastda boshlashingiz mumkin.</string>
+    <string name="phone_save_hint">VPN’da reklama va kuzatuvni to‘sadi. Serverlar ro‘yxati va ilovaning avtomatik yangilanishi Wi-Fi’ni kutadi. Ikkalasini ham pastda boshlashingiz mumkin.</string>
     <string name="phone_ads">Internetni tejash yoqilganida filtr ishlaydi. Bu tugma keyin nima bo‘lishini belgilaydi.</string>
     <string name="phone_lists">Serverlar ro‘yxatini hozir yangilash</string>
     <string name="phone_lists_done">Serverlar ro‘yxati tekshirildi.</string>

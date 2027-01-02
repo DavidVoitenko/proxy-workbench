@@ -33,7 +33,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Die App wurde neu gestartet, und diese Seite gehört noch zum früheren Start. Laden Sie sie neu.
 - Abgebrochen.
 - Ein Teil der App ist zu langsam gestartet. Vielleicht ist der Computer ausgelastet. Warten Sie kurz und versuchen Sie es noch einmal.
-- Die Einstellungen des Computers wurden nicht geändert. Tragen Sie die Adresse selbst ein oder versuchen Sie es erneut.
+- Die Einstellungen des Computers wurden nicht geändert. Versuchen Sie es erneut: Das System fragt eventuell nach Ihrem Passwort.
 - In diesem Modus der App ist das nicht verfügbar. Starten Sie sie wie gewohnt auf diesem Computer.
 - Der Status ist nicht abrufbar
 - Die App antwortet nicht, daher ist unklar, ob die Verbindung besteht
@@ -50,9 +50,11 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Zugriff verweigert. Prüfen Sie Ihre Berechtigungen und die angeforderte Adresse.
 - Dieses Sprachpaket konnte nicht geladen werden.
 - Verbindung fehlgeschlagen. Den Grund finden Sie in der App.
+- Die Pause ist vorbei, aber das VPN hat sich nicht wieder eingeschaltet. Öffnen Sie die App.
 - Der Prüfdienst hat nicht geantwortet. Versuchen Sie es noch einmal.
 - Eine andere Prüfung läuft noch. Versuchen Sie es gleich noch einmal.
 - Der Wechsel zu einem anderen Server hat nicht geklappt. Versuchen Sie es noch einmal.
+- Die Liste wurde nicht geladen. Verbinden Sie sich und versuchen Sie es erneut.
 
 <a id="wait"></a>
 
@@ -68,6 +70,8 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Teil der App wird geladen…
 - Ein funktionierender Weg wird gesucht…
 - Verbindung unterbrochen. Neuer Versuch…
+- Pause
+- VPN pausiert
 - Schwache Verbindung
 - Sie müssen nichts tun: Die App wählt einen anderen Server
 - Gerade antwortet kein Server. Die App versucht es weiter
@@ -102,8 +106,9 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 
 [WLAN im Hotel, Café oder am Flughafen](hotel-wifi.de.md)
 
-- Dieses Netzwerk verlangt zuerst eine Anmeldung oder Zahlung. Öffnen Sie eine beliebige Webseite im Browser und erledigen Sie das. Die Suche wird automatisch fortgesetzt.
-- Dieses Netzwerk verlangt zuerst eine Anmeldung oder Zahlung. Der Internetzugang ist gesperrt, damit Ihre Adresse verborgen bleibt. Wählen Sie „Trennen“, melden Sie sich an und verbinden Sie sich erneut.
+- Zuerst im WLAN anmelden
+- Dieses Netzwerk verlangt zuerst eine Anmeldung oder Zahlung. Tippen Sie auf „Anmeldeseite öffnen“: Danach geht die Suche automatisch weiter.
+- Dieses Netzwerk verlangt zuerst eine Anmeldung oder Zahlung, und der Internetzugang ist gesperrt, damit Ihre Adresse verborgen bleibt. Tippen Sie auf „Anmeldeseite öffnen“: Nur diese Seite öffnet sich, danach macht die App allein weiter.
 - Fremdes Netz. Das VPN hat sich nicht eingeschaltet
 - Fremdes Netz. Öffnen Sie die App und schalten Sie das VPN ein.
 - Fremdes Netz, und das VPN hat sich nicht eingeschaltet. Öffnen Sie die App.
@@ -128,6 +133,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 
 [Ein Land auswählen](choose-country.de.md)
 
+- Der vorige Server antwortet nicht oder passt nicht. Die Verbindung bleibt wie zuvor.
 - Kein Server hat geantwortet. Versuchen Sie ein anderes Land oder wechseln Sie das Netz.
 - Der Server funktioniert gerade nicht. Prüfen Sie ihn später oder nehmen Sie einen anderen.
 - Der Server antwortet nicht. Vielleicht sperrt ihn dieses Netz. Wählen Sie einen anderen.
@@ -137,6 +143,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Der Server hat Websites gefälscht. Deshalb haben wir die Verbindung getrennt. Wählen Sie einen anderen Server oder drücken Sie „Trennen“.
 - Websites würden über diesen Server Ihre Adresse sehen. Daher wird nichts darüber geleitet.
 - Es konnte nicht geprüft werden, welche Adresse Websites sehen. Daher wurde nichts verbunden. Versuchen Sie es erneut oder erlauben Sie es unter „Welche Websites laufen über die Verbindung“.
+- Keine Antwort über diesen Server. Versuchen Sie es erneut oder wählen Sie einen anderen Server.
 - Keine Server außerhalb ausgeschlossener Länder. Land entfernen oder eigenen Server hinzufügen.
 - Gerade wurde kein funktionierender kostenloser Proxy gefunden. Versuchen Sie es später oder nehmen Sie einen anderen Weg: eine Einladung, Tor oder einen eigenen Schlüssel.
 - Es sind nur öffentliche Server übrig. Lesen Sie zuerst die Hinweise zum Risiko und stimmen Sie zu.
@@ -177,6 +184,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Lassen Sie höchstens 8 Webseiten in der Liste.
 - Diese Website lehnt alle Server ab: …. Mit dem Netzwerk ist alles in Ordnung, das Problem liegt bei der Website selbst.
 - Die Website lässt sich von hier öffnen. Zeigt der Browser einen Fehler, laden Sie die Seite neu oder schalten Sie Erweiterungen aus.
+- Ohne VPN öffnet sich diese Website. Lädt sie im Browser nicht, liegt es am Server: Wählen Sie einen anderen.
 - Das Netz liefert eine falsche Adresse dieser Website. Die Wege unten helfen.
 - Das Netz sperrt die Adresse dieser Website. Über einen Server im Ausland lässt sie sich öffnen.
 - Das Netz erkennt diese Website am Namen und bricht die Verbindung ab. Die Wege unten helfen.
@@ -217,6 +225,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 
 - Das sieht nicht nach einem Link oder Proxy aus. Kopieren Sie ihn noch einmal, vom ersten bis zum letzten Zeichen.
 - Die App unterstützt diese Art von Server nicht. Bitten Sie dort, wo Sie ihn bekommen haben, um einen anderen.
+- Das ist eine OpenVPN-Datei. Speichern Sie den Text als Datei mit der Endung .ovpn und wählen Sie sie auf der Seite „Internet“ unter „Ich habe eine .conf- oder .ovpn-Datei“. Dort fragt die App nach dem Passwort oder sagt, was nicht stimmt.
 - Zu viele Schlüssel auf einmal. Fügen Sie sie in Teilen hinzu oder löschen Sie überflüssige.
 - Das Abo wurde nicht geladen. Die bisherigen Schlüssel bleiben erhalten. Prüfen Sie die Adresse oder versuchen Sie ein anderes Netz.
 - Die Abo-Adresse muss mit https:// beginnen. Prüfen Sie sie und fügen Sie sie erneut ein.
@@ -241,6 +250,8 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Eine benötigte Website wird über Ihren Server nicht geöffnet
 - Server, die diese App nicht unterstützt: …
 - Die Schlüssel sind abgelaufen und werden nicht hinzugefügt.
+- Gesperrt. Entsperren Sie … und versuchen Sie es erneut. Ihre Server wurden nicht gelöscht.
+- Kein Schlüssel in … gefunden. Stellen Sie eine Sicherung wieder her oder legen Sie die verschlüsselten Dateien beiseite.
 
 <a id="proxy"></a>
 
@@ -266,6 +277,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - „Meine Proxys“ lassen sich gerade nicht lesen. Entsperren Sie dort den Passwortspeicher und versuchen Sie es erneut.
 - Ihr Proxy ist nicht verschlüsselt und kann daher nur der erste Server sein. Sonst würde der erste Server die Websites sehen.
 - Der Proxy funktioniert nicht, daher wurde nichts eingeschaltet.
+- Chrome, Chromium oder Edge wurde auf diesem Computer nicht gefunden. Kopieren Sie die Adresse in Ihren eigenen Browser.
 
 <a id="telegram"></a>
 
@@ -325,6 +337,10 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Verbunden, aber nur für die gewählten Webseiten
 - Aktivieren Sie „Ganzer Computer“. Dann läuft nichts an der Verbindung vorbei.
 - Der Browser nutzt die Verbindung gerade nicht, deshalb sehen Websites Ihre IP-Adresse. „Ganzer Computer“ schützt alle Programme.
+- Ihre Schutzeinstellungen verhindern den lokalen Zugriff. Es wurde nichts geändert.
+- Warten Sie, bis die VPN-Verbindung wiederhergestellt ist, und versuchen Sie es erneut.
+- Anfrage konnte nicht gesendet werden. Prüfen Sie die Berechtigung für den Zugriff auf das lokale Netzwerk und die Firewall-Regeln.
+- Das Ergebnis konnte nicht bestätigt werden. Öffnen Sie diesen Bereich erneut und wiederholen Sie die Prüfung.
 - Nur der Browser ist geschützt. Öffnen Sie die App und schalten Sie „Ganzer Computer“ ein, um alle Programme zu schützen.
 - Fremdes Netz. Das VPN hat sich eingeschaltet, aber nur für den Browser. Für alle Programme öffnen Sie die App.
 
@@ -358,12 +374,12 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Noch kein doppelter Schutz: Es wurden keine zwei Server gefunden, die zusammen funktionieren. Versuchen Sie es erneut oder verwenden Sie einen Server.
 - Noch kein doppelter Schutz: Es wurden keine zwei Server gefunden, die zusammen funktionieren. Versuchen Sie es erneut.
 - Tor funktioniert hier gerade nicht. Es wurde nichts anderes eingeschaltet.
-- Zurzeit funktioniert kein Serverpaar, deshalb ist die Verbindung getrennt. Ein neues Paar finden Sie nur durch einen Neustart: Tippen Sie auf „Trennen“ und dann auf „Verbinden“. In der Zwischenzeit sehen Websites Ihre Adresse.
+- Zurzeit funktioniert kein Serverpaar, deshalb ist der Datenverkehr gesperrt. Um ein neues Paar zu suchen, tippen Sie auf „Trennen: Websites sehen Ihre Adresse“ und dann auf „Verbinden“. Schließen Sie vorher private Seiten: Dazwischen sehen Websites Ihre Adresse.
 - Für doppelten Schutz sind zwei Server nötig. Sie haben kostenlose Server anderer nicht erlaubt und besitzen noch keine zwei eigenen.
 - Noch kein abgeschirmter Schutz: Es wurde kein funktionierender UDP-Server mit Verbindung über Cloudflare gefunden. Versuchen Sie es erneut oder wählen Sie einen Server.
 - Noch kein abgeschirmter Schutz: Es wurde kein funktionierender UDP-Server mit Verbindung über Cloudflare gefunden. Versuchen Sie es erneut.
 - Für den abgeschirmten Schutz wird vor Cloudflare ein Server mit UDP benötigt. Erlauben Sie kostenlose Server oder fügen Sie Ihren eigenen hinzu.
-- Die abgeschirmte Verbindung wurde unterbrochen. Der Datenverkehr ist deshalb gesperrt. Drücken Sie „Trennen“ und dann „Verbinden“, um erneut zu suchen. In der Zwischenzeit sehen Websites Ihre Adresse.
+- Die abgeschirmte Verbindung wurde unterbrochen, deshalb ist der Datenverkehr gesperrt. Um erneut zu suchen, tippen Sie auf „Trennen: Websites sehen Ihre Adresse“ und dann auf „Verbinden“. Schließen Sie vorher private Seiten: Dazwischen sehen Websites Ihre Adresse.
 
 <a id="clock"></a>
 
@@ -400,6 +416,16 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Der VPN-Server hat nicht rechtzeitig geantwortet. Öffnen Sie VPN → Erweiterte Optionen → Bearbeiten und prüfen Sie die Adresse. Bei IPsec bitten Sie den Administrator, die UDP-Ports 500 und 4500 zu prüfen.
 - DNS konnte den Servernamen nicht auflösen. Öffnen Sie VPN → Erweiterte Optionen → Bearbeiten und prüfen Sie den Namen. Wenn er stimmt, klicken Sie im Reparaturbereich auf „Untersuchen“ und prüfen Sie DNS.
 
+<a id="leave"></a>
+
+### Alles von diesem Computer entfernen
+
+[Die App entfernen](remove-the-app.de.md)
+
+- Der Router hat es nicht bestätigt. Versuchen Sie es erneut in Ihrem Heimnetzwerk.
+- Eine andere Kopie der App verwendet die Einstellungen. Schließen Sie sie und versuchen Sie es erneut.
+- Das hat nicht geklappt. Versuchen Sie es erneut.
+
 <a id="dns"></a>
 
 ### Geschütztes DNS
@@ -408,7 +434,6 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 
 - Die DNS-Einstellungen des Computers wurden nicht geändert. Versuchen Sie es erneut.
 - Verschlüsseltes DNS ist schon eingeschaltet, oder die vorige Änderung läuft noch.
-- Die Liste wurde nicht geladen. Verbinden Sie sich und versuchen Sie es erneut.
 
 <a id="tor"></a>
 
@@ -449,8 +474,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Ein anderes Programm auf dem Server belegt bereits einen vom VPN benötigten Port, meistens ein Webserver. Installieren Sie in der Hosting-Verwaltung erneut ein unverändertes Ubuntu oder Debian auf dem Server (dabei wird alles gelöscht) und richten Sie ihn noch einmal ein.
 - Der Server ist eingerichtet, antwortet aber von hier aus nicht. Öffnen Sie diese Ports in der Firewall der Hosting-Verwaltung und klicken Sie dann auf „Verbinden“: ….
 - Erstellen Sie zuerst in Schritt 1 einen Schlüssel und hinterlegen Sie ihn auf dem Server. Ohne ihn erhält die App keinen Zugriff.
-- Gesperrt. Entsperren Sie … und versuchen Sie es erneut. Ihre Server wurden nicht gelöscht.
-- Kein Schlüssel in … gefunden. Stellen Sie eine Sicherung wieder her oder legen Sie die verschlüsselten Dateien beiseite.
+- Die App hat diesen Server noch nicht eingerichtet. Drücken Sie zuerst „Anzeigen, was sich ändert“.
 
 <a id="entry"></a>
 
@@ -522,6 +546,23 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Der Port auf diesem Computer ist belegt. Schließen Sie das Programm, das ihn nutzt, und versuchen Sie es erneut.
 - Die frühere Einladung gilt nicht mehr. Kopieren Sie sie neu und senden Sie die neue.
 - Sie haben weniger Personen zugestimmt. Für mehr beenden Sie das Teilen und prüfen Sie die Änderungen erneut: Wer jetzt verbunden ist, verliert kurz die Verbindung.
+
+<a id="homeexit"></a>
+
+### Über mein Zuhause surfen
+
+[Unterwegs über den Heimanschluss surfen](home-exit.de.md)
+
+- Dieses Netz nutzt für jede Verbindung einen neuen Port, sodass Zuhause und Gerät sich nicht finden. Probieren Sie ein anderes Netz. Auch Tailscale oder ein eigener Server helfen hier.
+- Dieses Netz lässt kein UDP durch, und ohne UDP treffen sich beide Seiten nicht. Versuchen Sie ein anderes Netz.
+- Der Treffpunkt antwortet nicht. Versuchen Sie es später erneut oder tragen Sie einen eigenen ein.
+- Der Treffpunkt akzeptiert diesen Schlüssel nicht. Prüfen Sie ihn.
+- Der Treffpunkt nimmt keine weiteren Haushalte von Ihrer Adresse an. Das passiert, wenn Ihr Anbieter viele Haushalte hinter einer Adresse führt. Versuchen Sie es später oder tragen Sie einen eigenen Treffpunkt ein.
+- Der Name dieses Zuhauses ist am Treffpunkt vergeben, etwa durch eine zweite Kopie der App. Schalten Sie es noch einmal ein: Es bekommt einen neuen Namen, und jedes Gerät braucht einen neuen Code.
+- Das sieht nicht nach der Adresse eines Treffpunkts aus. Sie hat das Format meet.example.org:8443.
+- Das Zuhause ist nicht am Treffpunkt. Der Computer dort ist aus, im Ruhezustand oder ohne Internet, oder der Zugang ist aus. Läuft dort alles, versuchen Sie es in zwei Minuten erneut: Nach einem Adresswechsel braucht es einen Moment. Hilft das nicht, bitten Sie um einen neuen Code.
+- Sie haben gewählt, Ihre Adresse zu verbergen, aber andere Geräte gehen noch über diesen Computer ins Internet und zeigen sie
+- Sie haben gewählt, Ihre Adresse zu verbergen. Ihre Gäste und die Websites, die sie öffnen, sehen sie.
 
 <a id="devices"></a>
 
@@ -608,12 +649,8 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Speichern nicht möglich. Prüfen Sie den freien Platz und den Zugriff auf den App-Ordner.
 - Der Ordner ließ sich nicht öffnen. Kopieren Sie den Pfad und suchen Sie die Datei selbst.
 - Hier lässt sich kein Dateifenster öffnen. Tragen Sie den vollständigen Pfad in das Feld ein.
-- Chrome, Chromium oder Edge wurde auf diesem Computer nicht gefunden. Kopieren Sie die Adresse in Ihren eigenen Browser.
-- Der Router hat es nicht bestätigt. Versuchen Sie es erneut in Ihrem Heimnetzwerk.
-- Eine andere Kopie der App verwendet die Einstellungen. Schließen Sie sie und versuchen Sie es erneut.
-- Das hat nicht geklappt. Versuchen Sie es erneut.
 - Die Datei ist noch nicht bereit.
-- Maximal 32 MB pro Datei.
+- Die Datei ist größer als 20 MB.
 - Kein Zugriff auf lokale Daten. Prüfen Sie die Ordnerberechtigungen und den freien Speicherplatz.
 - Unbekannter Protokolleintrag zum Schutz privater Daten ausgeblendet.
 
@@ -631,10 +668,6 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Ihre aktuellen Schutzeinstellungen verhindern diese Übertragung.
 - Die Websites ließen sich nicht öffnen.
 - Der VPN-Status lässt die Ursache nicht erkennen.
-- Ihre Schutzeinstellungen verhindern den lokalen Zugriff. Es wurde nichts geändert.
-- Warten Sie, bis die VPN-Verbindung wiederhergestellt ist, und versuchen Sie es erneut.
-- Anfrage konnte nicht gesendet werden. Prüfen Sie die Berechtigung für den Zugriff auf das lokale Netzwerk und die Firewall-Regeln.
-- Das Ergebnis konnte nicht bestätigt werden. Öffnen Sie diesen Bereich erneut und wiederholen Sie die Prüfung.
 
 <a id="fields"></a>
 
@@ -748,7 +781,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - **Der Browser hat die Verbindung zur Desktop-App verloren.**<br>Öffne die laufende Desktop-App. Prüfe den Auftragsstatus, bevor du eine Aktion wiederholst.
 - **Die lokale Anwendung hat eine nicht lesbare Antwort zurückgegeben.**<br>Öffne die laufende Desktop-App. Prüfe den Auftragsstatus, bevor du eine Aktion wiederholst.
 - **Eine Einstellung im Prüfprofil ist ungültig.**<br>Korrigieren Sie diese Einstellung vor der Planprüfung.
-- **Der Vorgang konnte nicht abgeschlossen werden.**<br>Prüfe die ausgewählten Einstellungen. Wenn das Problem weiterhin besteht, öffne die Hilfe und erstelle einen Fehlerbericht ohne private Daten.
+- **Der Vorgang konnte nicht abgeschlossen werden.**<br>Prüfe die ausgewählten Einstellungen. Wenn das Problem weiterhin besteht, öffne „Anleitung“ und erstelle einen Fehlerbericht ohne private Daten.
 - **Der Dienst hat die Anfrage vorübergehend abgelehnt.**<br>Warte bis …, bevor du es erneut versuchst.
 
 <a id="start"></a>
@@ -779,7 +812,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Das hat nicht geklappt. Versuchen Sie es erneut.
 - Es gibt noch nichts mitzuteilen. Starten Sie zuerst eine Prüfung.
 - Verbindung nicht möglich.
-- Die Verbindung wurde ausgeschaltet.
+- Die Verbindung wurde getrennt.
 - Das VPN ist nicht gestartet. Versuchen Sie es erneut. Hilft das nicht, starten Sie das Handy neu.
 - Das VPN ist nicht gestartet.
 - Die Prüfung ist fehlgeschlagen.
@@ -807,7 +840,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 
 [Gesperrte Websites mit einer Taste öffnen](connect.de.md)
 
-- Verbindung schwach, wir verbinden neu…
+- Schwache Verbindung, wird neu verbunden…
 - Prüfung, ob Webseiten laden…
 - Die Verbindung wird gerade hergestellt.
 - Die Reserve wird gerade vorbereitet.
@@ -830,8 +863,8 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Ein Netz ist verbunden, aber das Internet antwortet nicht.
 - Der Internetzugang in diesem Netz wurde noch nicht bestätigt.
 - In diesem Netz gibt es kein Internet.
-- Jetzt: Kein Wi-Fi
-- Keine lokale Wi-Fi- oder Hotspot-Adresse gefunden.
+- Jetzt: kein WLAN
+- Keine lokale WLAN- oder Hotspot-Adresse gefunden.
 - Kein Internet
 - Warten auf ein Netz.
 
@@ -844,7 +877,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Dieses Netzwerk möchte, dass Sie sich zuerst auf seiner eigenen Seite anmelden. Danach beginnt die Suche automatisch.
 - Dieses WLAN verlangt zuerst eine Anmeldung auf seiner Webseite.
 - Dieses WLAN öffnet zuerst eine Anmeldeseite.
-- Jetzt: Wi-Fi wartet auf Anmeldung
+- Jetzt: WLAN wartet auf Anmeldung
 - Android hat den Start des VPN im Hintergrund blockiert. Tippen Sie auf „Verbinden“, um es einzuschalten.
 
 <a id="android-not-yet"></a>
@@ -867,9 +900,11 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 [Ein Land auswählen](choose-country.de.md)
 
 - Kein Server in diesem Land antwortet gerade.
+- No working server was found outside the countries you left out. Allow some of them again or add your own server.
+- The previous server does not answer any more. This connection stays.
 - Gerade antwortet kein Server.
 - Kein Server gefunden, mit dem die ausgewählten Dienste funktionieren
-- Diese Website ließ sich über keinen der geprüften Server öffnen. Oft hilft ein eigener Proxy mit einer Heimadresse.
+- Diese Website ließ sich über keinen der geprüften Server öffnen. Oft hilft ein eigener Proxy mit einer Adresse aus einem Heimnetz.
 - Über diesen Server würden Websites Ihre eigene Adresse sehen. „Meine Adresse immer verbergen“ ist aktiviert. Deshalb bleibt alles gesperrt.
 - Ein Server antwortet, aber es ist nicht sicher, ob er Ihre Adresse verbirgt. „Meine Adresse immer verbergen“ ist aktiviert. Deshalb bleibt alles gesperrt.
 - Kein Server antwortet
@@ -882,7 +917,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Dieser Server öffnet die Seite nicht
 - Anrufe und Spiele funktionieren hier möglicherweise nicht
 - Anrufe und Spiele funktionieren hier vielleicht nicht
-- Ein Server hat Websites ersetzt
+- Ein Server hat Websites gefälscht
 - Ein Server hat unechte Websites angezeigt
 - Ein Server ließ uns Websites nicht prüfen
 - YouTube, Discord und Instagram öffneten sich über diesen Server nicht
@@ -907,7 +942,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - In diesem Netz laden gerade nur erlaubte Webseiten. Versuchen Sie ein anderes Netz, etwa das WLAN zu Hause, oder einen Server für solche Beschränkungen.
 - In diesem Netz lassen sich nur erlaubte Webseiten öffnen.
 - In diesem Netz öffnen sich gerade nur erlaubte Seiten. Gewöhnliche Server funktionieren vielleicht nicht.
-- Für gesperrte Netze gibt es noch keine Reserve.
+- Für eingeschränkte Netze gibt es noch keine Reserve.
 - Es gibt noch keine Reserve. Bei doppeltem Schutz wird sie nicht automatisch gesammelt.
 - Die Reserve enthält …, ist aber älter als eine Woche.
 - Die Serverlisten ließen sich in diesem Netz nicht laden. Versuchen Sie es in einem gewöhnlichen Netz.
@@ -922,7 +957,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 
 - Geben Sie eine Webadresse ein, zum Beispiel example.org.
 - Von hier aus öffnet sich die Website. Zeigt der Browser einen Fehler, laden Sie die Seite neu oder versuchen Sie einen anderen Browser.
-- Das Netz liefert eine falsche Adresse dieser Website.
+- Das Netz liefert eine falsche Adresse für diese Website.
 - Das Netz sperrt die Adresse dieser Website. Über einen Server im Ausland lässt sie sich öffnen.
 - Das Netz erkennt diese Website am Namen und bricht die Verbindung ab.
 - Die Website beginnt zu laden, aber das Netz bricht ab.
@@ -939,7 +974,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Der Website gefällt Ihre Adresse nicht. Nehmen Sie eine andere.
 - Ohne Server hat es nicht geklappt
 - Das Internet funktioniert, aber gesperrte Webseiten haben sich nicht geöffnet. Ein Server ist nötig.
-- Wird gerade nicht geöffnet: …
+- Öffnet sich gerade nicht: …
 
 <a id="android-forged"></a>
 
@@ -958,12 +993,19 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 [Eigenen Server verbinden](i-have-a-key.de.md)
 
 - Das sieht nicht nach einem Server-Link aus. Kopieren Sie ihn noch einmal vollständig.
-- Die App unterstützt diese Art von Server nicht. Bitten Sie dort um einen anderen Link.
+- Die App unterstützt diese Art von Server nicht. Bitten Sie dort, woher Sie diesen Link haben, um einen anderen.
 - Zu viele Server auf einmal. Fügen Sie sie in Teilen hinzu oder löschen Sie einige.
 - Die Serverliste wurde nicht geladen. Die bisherigen Server sind noch da. Prüfen Sie die Adresse oder versuchen Sie ein anderes Netz.
 - Ihr Server antwortet nicht.
 - Adressen konnten nicht verglichen werden. Das ist Ihr Server. Wenn dieser Server bei Ihnen zu Hause steht, können Websites Ihre Adresse sehen. Verbinden?
 - Die gespeicherten Server sind nicht lesbar.
+- This OpenVPN file is cut off, damaged or put together from parts of different files. Ask for it once more.
+- The certificate in this OpenVPN file is no longer valid. Ask for a new file.
+- Parts of this VPN lie in other files. Ask for one .ovpn file with everything inside, or open all of them together in the program on a computer.
+- This file is locked with one more password. Open it in the program on a computer and hand the server over to the phone from there.
+- Enter both the name and the password.
+- This file wants to start programs on your device. The app never does that, so it did not take the file.
+- This OpenVPN file asks for something that the app cannot do. Ask for an ordinary file for OpenVPN Connect, with “dev tun” and certificates.
 - Die gespeicherten Server sind nicht lesbar
 - Ihr Server antwortet nicht
 - Gespeicherte App-Daten lassen sich nicht lesen.
@@ -985,7 +1027,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 
 [Über meinen eigenen Proxy verbinden](own-proxy.de.md)
 
-- Das ist SOCKS4, es funktioniert hier nicht. Fragen Sie den Verkäufer nach SOCKS5 oder HTTP.
+- Das ist SOCKS4, das funktioniert hier nicht. Fragen Sie den Anbieter nach SOCKS5 oder HTTP.
 - Setzen Sie die IPv6-Adresse in Klammern: \[2001:db8::1\]:1080.
 - Antwortet gerade nicht
 - Die Listen ließen sich in diesem Netz nicht öffnen. Versuchen Sie es mit einem anderen.
@@ -1015,7 +1057,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Schalten Sie das andere VPN aus, um die Berechtigung hier zu prüfen.
 - Android hat dieses VPN ausgeschaltet. Vielleicht wurde ein anderes VPN eingeschaltet.
 - Ein anderes VPN ist eingeschaltet, das Ergebnis beschreibt also dessen Weg.
-- Jetzt: Ein anderes VPN ist eingeschaltet
+- Jetzt: ein anderes VPN ist aktiv
 
 <a id="android-whole"></a>
 
@@ -1024,12 +1066,12 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 [Festlegen, was durch das VPN läuft](whole-computer.de.md)
 
 - Android braucht Ihre Erlaubnis für die Verbindung.
-- Android hat keine Erlaubnis für das VPN erhalten. Tippen Sie noch einmal auf die Taste und stimmen Sie im Fenster von Android zu.
+- Android hat keine Erlaubnis für das VPN erhalten. Tippen Sie noch einmal auf die Schaltfläche und stimmen Sie im Fenster von Android zu.
 - Die VPN-Berechtigung wurde nicht erteilt.
 - Android kann das VPN zum Akkusparen beenden.
 - Der Energiesparmodus ist eingeschaltet und kann das VPN unterbrechen.
 - Beschränkungen für Hintergrunddaten können das VPN beenden.
-- Benachrichtigungen sind ausgeschaltet. Sie könnten verpassen, wenn das VPN stoppt.
+- Einige Benachrichtigungen sind ausgeschaltet. Sie könnten verpassen, wenn sich der VPN-Status ändert.
 - Diese App kann nicht ohne VPN bleiben: ….
 - Die App-Auswahl ist veraltet. Der Tunnel ist angehalten. Trennen Sie die Verbindung und wählen Sie die Apps erneut aus.
 - Prüfen Sie Apps, Pool und Erlaubnis. Der Datenverkehr läuft wie gewohnt.
@@ -1044,11 +1086,11 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 [Geschwindigkeit und Adresse prüfen](check-connection.de.md)
 
 - Eingeschaltet, ohne Server
-- Gewöhnliche Webseiten öffnen sich direkt und sehen Ihre Adresse, gesperrte bleiben zu.
+- Gewöhnliche Webseiten öffnen sich direkt und sehen Ihre Adresse, gesperrte öffnen sich nicht.
 - Eingeschaltet, aber ohne Server. Daher sehen Webseiten Ihre Adresse.
 - Seiten sehen Ihre Adresse wieder
 - Gerade antwortet kein Server, deshalb öffnen sich Seiten ohne Server.
-- Der Server, der jetzt funktioniert, hat dieselbe Adresse wie dieses Telefon.
+- Der Server, der jetzt funktioniert, hat dieselbe Adresse wie dieses Handy.
 - Ihre Adresse konnte nicht mit der verglichen werden, die Websites sehen. Daher ist nicht sicher, ob sie verborgen ist.
 - Noch nicht geprüft, welche Adresse Websites sehen
 - Ihre Adresse ist nicht in jeder App verborgen
@@ -1075,8 +1117,8 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 
 [Verbunden, aber nichts öffnet sich](connected-but-nothing-opens.de.md)
 
-- Das Datum oder die Uhrzeit dieses Telefons ist falsch. Deshalb lassen sich Websites nicht öffnen.
-- Das Datum dieses Telefons ist falsch
+- Datum oder Uhrzeit auf diesem Handy stimmen nicht. Deshalb lassen sich Websites nicht öffnen.
+- Das Datum auf diesem Handy stimmt nicht
 - Datum oder Uhrzeit auf diesem Handy stimmen nicht. Deshalb lassen sich sichere Webseiten nicht öffnen.
 - Das Datum der gespeicherten Listen liegt in der Zukunft.
 
@@ -1097,7 +1139,7 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 
 - Zum Teilen muss ein Server verbunden sein. Ohne Server ist das nicht möglich.
 - In dieser Sitzung sind noch keine Geräte zugelassen.
-- Keine App hier kann diesen Link öffnen. Code mit dem Handy scannen oder Adresse eintippen.
+- Keine App hier kann diesen Link öffnen. Scannen Sie den Code mit dem Handy oder tippen Sie die Adresse ein.
 
 <a id="android-cable"></a>
 
@@ -1110,9 +1152,9 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Von den Entwicklern, aber nicht neuer als Ihre.
 - Sie gibt sich als diese App aus, ist aber von jemand anderem signiert. Nicht installieren.
 - Die Datei stammt nicht von den Entwicklern dieser App. Sie wurde gelöscht.
-- Die App ließ sich von nirgendwo laden. Verbinden Sie sich zuerst oder versuchen Sie es später.
+- Die App ließ sich von keiner Quelle herunterladen. Verbinden Sie sich zuerst oder versuchen Sie es später.
 - Android hat das Installationsprogramm nicht geöffnet. Versuchen Sie es noch einmal oder installieren Sie die App aus der Datei.
-- Die Datei ist nicht mehr da. Holen Sie sie noch einmal.
+- Die Datei ist nicht mehr da. Laden Sie sie erneut herunter.
 - Die Adresse muss mit https:// beginnen und zu einem Ordner führen.
 - Eine neuere Version von den Entwicklern. Die Signatur stimmt.
 - Eine andere App. Von wem sie stammt, ist unbekannt.
@@ -1123,13 +1165,13 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 
 [Die App ohne Internet weitergeben](without-internet.de.md)
 
-- Die Datei ist beschädigt oder wurde unterwegs verändert. Lassen Sie sie sich erneut geben.
-- Das Passwort passt nicht. Prüfen Sie es und versuchen Sie es erneut.
+- Die Datei ist beschädigt oder wurde unterwegs verändert. Lassen Sie sie sich erneut senden.
+- Das Passwort stimmt nicht. Prüfen Sie es und versuchen Sie es erneut.
 - Das wurde mit einer neueren Version erstellt. Aktualisieren Sie die App.
 - Das ist zu viel für Codes. Wählen Sie weniger Server oder senden Sie eine Datei.
 - Speichern nicht möglich. Prüfen Sie, ob das Handy freien Speicher hat.
 - Diese Datei gehört zu einem anderen Programm. Bitten Sie um einen gewöhnlichen Link.
-- Wählen Sie, was Sie teilen: Server oder die App.
+- Wählen Sie, was Sie teilen möchten: Server oder die App.
 - Speichern nicht möglich. Prüfen Sie den freien Speicher.
 - Fast kein Speicherplatz mehr frei (…).
 - Der freie Speicherplatz wird knapp (…).
@@ -1140,9 +1182,9 @@ Suchen Sie die Wörter, die Sie sehen. Daneben steht, was zu tun ist.
 - Die Kamera hat sich nicht geöffnet. Schließen Sie andere Apps, die sie verwenden, oder wählen Sie ein Bild mit dem Code.
 - Die Kamera ist nicht erlaubt. Erlauben Sie sie in den Android-Einstellungen oder wählen Sie ein Bild mit dem Code.
 - Im Bild wurde kein QR-Code gefunden. Wählen Sie ein schärferes Bild.
-- Dieser Code gehört zu einem anderen Satz. Zeigen Sie die Codes eines Satzes.
+- Dieser Code gehört zu einer anderen Serie. Zeigen Sie die Codes derselben Serie.
 - Dieses Gerät hat keine Kamera. Öffnen Sie ein Bild des Codes oder eine Datei.
-- Keine App hier kann diesen Link öffnen. Adresse kopieren und woanders öffnen.
+- Keine App hier kann diesen Link öffnen. Kopieren Sie die Adresse und öffnen Sie sie woanders.
 
 <a id="android-helpers"></a>
 

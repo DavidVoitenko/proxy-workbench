@@ -20,6 +20,7 @@ import sqlite3
 import time
 
 from . import catalog as source_catalog
+from .abandoned import ABANDONED_DAYS
 
 MAX_QUERY = 200
 MAX_ROWS = 500
@@ -70,7 +71,7 @@ FETCH_STATES = ("not_run", "not_attempted", "http_2xx_nonempty", "empty_body", "
 CACHE_STATES = ("none", "last_good", "stale_last_good", "not_modified", "cache_evicted", "partial")
 FILTER_STATES = ("selected", "unselected", "disabled", "custom", "not_proxy_source", "provider",
                  "needs_access", "rights_unresolved", "never_checked", "has_data", "last_good", "unreadable",
-                 "stale", "failed", "quarantined", "collectable", "retired")
+                 "stale", "failed", "quarantined", "collectable", "retired", "abandoned")
 SORT_KEYS = ("name", "id", "category", "access", "last_attempt", "accepted", "exclusive")
 
 
@@ -449,6 +450,7 @@ STATE_FILTERS = {
     'has_data': lambda row, now: row['runtime'].get('observed_at') is not None,
     'last_good': lambda row, now: bool(row['runtime'].get('generation')),
     'stale': lambda row, now: row['runtime'].get('cache_state') in ('stale_last_good', 'partial'),
+    'abandoned': lambda row, now: bool(row.get('abandoned')),
     'failed': lambda row, now: bool(row['runtime'].get('error')),
     'quarantined': lambda row, now: bool(row['runtime'].get('quarantine_until') and row['runtime']['quarantine_until'] > now),
     'collectable': lambda row, now: row['collectable'],
@@ -553,8 +555,15 @@ def provider_groups(rows):
     return result
 
 
+def _attach_freshness(row, freshness):
+    entry = (freshness or {}).get(row['id']) or {}
+    row.update(last_changed_day=entry.get('last_changed_day'), unchanged_days=entry.get('unchanged_days'),
+               last_checked_day=entry.get('last_checked_day'), abandoned=bool(entry.get('abandoned')),
+               freshness_source=entry.get('freshness_source'))
+
+
 def build_view(catalog, selection, runtime=None, query=None, *, redact=True, now=None, contributions=True,
-               db=None):
+               db=None, freshness=None, abandoned_threshold_days=ABANDONED_DAYS):
     """Filtered, paginated catalog view plus facets and the provider groups."""
     now = time.time() if now is None else now
     runtime = runtime if runtime is not None else {}
@@ -585,6 +594,10 @@ def build_view(catalog, selection, runtime=None, query=None, *, redact=True, now
     for source_id in _retired_selection(selected_ids, disabled, rows, custom):
         rows.append(public_row(_retired_view_record(source_id), selected_ids=selected_ids,
                                disabled_ids=disabled, runtime=runtime.get(source_id), now=now))
+    for row in rows:
+        _attach_freshness(row, freshness)
+    abandoned_ids = [row['id'] for row in rows if row['abandoned'] and row['selected']
+                     and not row['download_disabled'] and not row['custom']]
     if contributions and db is not None:
         attach_contributions(runtime, db, [row['id'] for row in rows])
         for row in rows:
@@ -622,6 +635,8 @@ def build_view(catalog, selection, runtime=None, query=None, *, redact=True, now
         'revision': catalog.get('revision'),
         'published_at': catalog.get('published_at'),
         'minimum_app_version': catalog.get('minimum_app_version'),
+        'abandoned_summary': {'threshold_days': abandoned_threshold_days,
+                              'count': len(abandoned_ids), 'ids': abandoned_ids},
         'selection': {'selected': len([row for row in rows if row['selected']]),
                       'disabled': len([row for row in rows if row['download_disabled']]),
                       'selected_ids': [row['id'] for row in page if row['selected']],
@@ -727,12 +742,13 @@ def _facets(rows):
         'formats': counter([value for row in rows for value in row['formats']]),
         'access': counter([row['access'] for row in rows]),
         'access_groups': counter([row['access_group'] for row in rows]),
-        'states': counter([row['state'] for row in rows]),
+        'states': counter([row['state'] for row in rows] + ['abandoned' for row in rows if row.get('abandoned')]),
         'adapters': counter([row['adapter'] for row in rows]),
     }
 
 
-def detail_view(catalog, selection, source_id, runtime=None, db=None, *, now=None, redact=True):
+def detail_view(catalog, selection, source_id, runtime=None, db=None, *, now=None, redact=True,
+                freshness=None, abandoned_threshold_days=ABANDONED_DAYS):
     """One source with its five research statuses, rights, history and cache.
 
     Only the requested row is built, so opening a detail does not cost the
@@ -758,6 +774,7 @@ def detail_view(catalog, selection, source_id, runtime=None, db=None, *, now=Non
                      set_ids=[key for key, members in set_members.items() if source_id in members],
                      runtime=runtime.get(source_id), custom=source_id in custom,
                      redact=redact, now=now)
+    _attach_freshness(row, freshness)
     if db is not None and source_id in runtime:
         attach_contributions(runtime, db, [source_id])
         row['runtime']['contribution'] = runtime[source_id].get('contribution')

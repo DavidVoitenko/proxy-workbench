@@ -1,0 +1,7 @@
+/* A kit from a USB stick: is it real, fresh and for these systems */
+#page-unblock #ob-receive.ob-kit-over { outline: 2px dashed var(--pw-accent); outline-offset: 4px; }
+#page-unblock #ob-receive > :is(#ob-kit-drop, #ob-kit-folder, #ob-kit-result) { margin-top: 14px; }
+#page-unblock #ob-kit-result .ob-facts dd { font-family: inherit; font-size: 14px; }
+#page-unblock #ob-kit-files { display: flex; flex-direction: column; gap: 8px; }
+#page-unblock #ob-kit-warnings { display: flex; flex-direction: column; gap: 8px; }
+#page-unblock #ob-kit-title { font-size: 17px; }

@@ -24,6 +24,7 @@ import dataclasses
 import hashlib
 import hmac
 import json
+import math
 import re
 import secrets as random_source
 import sqlite3
@@ -307,13 +308,16 @@ def _deadline(expires_at, ttl_s, now):
         raise ApiKeyError(E_FIELD, detail='expires_at and ttl_s are mutually exclusive',
                           action='pass either expires_at or ttl_s')
     if ttl_s is not None:
-        if not isinstance(ttl_s, (int, float)) or isinstance(ttl_s, bool) or ttl_s <= 0:
+        if not isinstance(ttl_s, (int, float)) or isinstance(ttl_s, bool) or not math.isfinite(ttl_s) or ttl_s <= 0:
             raise ApiKeyError(E_FIELD, detail='ttl_s must be a positive number',
                               action='pass ttl_s > 0 or omit it')
         return float(now) + float(ttl_s)
     if expires_at is not None:
+        if isinstance(expires_at, bool) or not isinstance(expires_at, (int, float)):
+            raise ApiKeyError(E_FIELD, detail='expires_at must be a finite timestamp',
+                              action='pass a future expires_at or omit it')
         expires_at = float(expires_at)
-        if expires_at <= now:
+        if not math.isfinite(expires_at) or expires_at <= now:
             raise ApiKeyError(E_FIELD, detail='expires_at is already in the past',
                               action='pass a future expires_at or omit it')
         return expires_at
@@ -446,7 +450,7 @@ class RateLimit:
         if not isinstance(requests, int) or isinstance(requests, bool) or requests < 1:
             raise ApiKeyError(E_FIELD, detail='rate_limit.requests must be an integer >= 1',
                               action='pass a positive request count')
-        if not isinstance(window_s, (int, float)) or isinstance(window_s, bool) or window_s <= 0:
+        if not isinstance(window_s, (int, float)) or isinstance(window_s, bool) or not math.isfinite(window_s) or window_s <= 0:
             raise ApiKeyError(E_FIELD, detail='rate_limit.window_s must be a positive number',
                               action='pass a positive window in seconds')
         self.requests = int(requests)
@@ -1058,6 +1062,9 @@ class ApiKeyManager:
         if expires_at is not _UNSET or ttl_s is not _UNSET:
             fields.append(('expires_at', _deadline(None if expires_at is _UNSET else expires_at,
                                                    None if ttl_s is _UNSET else ttl_s, now)))
+        if not fields:
+            raise ApiKeyError(E_FIELD, detail='no metadata fields to update',
+                              action='pass name, purpose or expires_at')
         with self._lock:
             self.conn.execute(*self._update(key_id, fields))
             self.conn.commit()
@@ -1156,7 +1163,7 @@ class ApiKeyManager:
             raise ApiKeyError(E_REVOKED, detail='a revoked key cannot be rotated',
                               action='create a new key instead', state='revoked')
         if grace_s is not None and (not isinstance(grace_s, (int, float)) or isinstance(grace_s, bool)
-                                    or grace_s < 0):
+                                    or not math.isfinite(grace_s) or grace_s < 0):
             raise ApiKeyError(E_FIELD, detail='grace_s must be a number >= 0',
                               action='pass grace_s = 0 to end the old secret at once')
         now = self.now()

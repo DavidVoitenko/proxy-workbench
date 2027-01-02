@@ -196,8 +196,9 @@
       font-size: 14px !important;
       padding: 0 12px 0 42px !important;
     }
+    html[dir="rtl"] #shell-scan #quick-url { padding: 0 42px 0 12px !important; }
     #shell-site svg {
-      left: 14px !important;
+      inset-inline-start: 14px !important;
       width: 18px !important;
       height: 18px !important;
     }

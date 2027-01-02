@@ -19,7 +19,7 @@
     <string name="autonet_now_none">현재: Wi-Fi 없음</string>
     <string name="autonet_mark_home">집으로 표시</string>
     <string name="autonet_forget_this">이 네트워크 삭제</string>
-    <string name="autonet_router_note">네트워크 이름이나 위치 정보 권한 없이 라우터 주소로 네트워크를 구분해요. 라우터 설정이 같은 카페는 집으로 인식될 수 있어요. 예외 없이 모든 네트워크에서 VPN을 사용하려면 아래의 항상 사용 설정 VPN을 켜세요. 라우터를 바꾸면 다시 ‘집으로 표시’를 누르세요.</string>
+    <string name="autonet_router_note">네트워크 이름이나 위치 정보 권한 없이 공유기 주소로 네트워크를 구분해요. 공유기 설정이 같은 카페는 집으로 인식될 수 있어요. 예외 없이 모든 네트워크에서 VPN을 사용하려면 아래의 ‘항상 사용 설정 VPN’을 켜세요. 공유기를 바꾸면 다시 ‘집으로 표시’를 누르세요.</string>
     <string name="autonet_home_section">집 네트워크에서</string>
     <string name="autonet_home_nothing">아무것도 하지 않기</string>
     <string name="autonet_home_turn_off">자동으로 켜졌다면 끄기</string>
@@ -42,6 +42,6 @@
     <string name="autonet_channel">네트워크 자동 VPN</string>
     <string name="autonet_note_title_wifi">낯선 Wi-Fi 네트워크</string>
     <string name="autonet_note_title_mobile">모바일 네트워크</string>
-    <string name="autonet_note_blocked">Android가 백그라운드에서 VPN을 시작하지 못하게 했어요. 켜려면 연결을 누르세요.</string>
-    <string name="autonet_note_open">이 네트워크에서 VPN을 켜려면 연결을 누르세요.</string>
+    <string name="autonet_note_blocked">Android가 백그라운드에서 VPN 시작을 막았어요. 켜려면 ‘연결’을 누르세요.</string>
+    <string name="autonet_note_open">이 네트워크에서 VPN을 켜려면 ‘연결’을 누르세요.</string>
 </resources>

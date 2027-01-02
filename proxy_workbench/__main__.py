@@ -35,6 +35,9 @@ DESKTOP_ARGS = frozenset({
     '--gateway-port', '--gateway-host', '--gateway-interface', '--gateway-token', '--no-gateway', '--lan',
 })
 
+#: Before a link that somebody clicked, see `desktop.link_handler`. It comes from a web page, so it chooses no command.
+OPEN_LINK = '--open-link'
+
 #: The word that asks for the interface and nothing else.
 INTERFACE_ONLY = 'gui'
 
@@ -108,6 +111,8 @@ def resolve(argv):
     and routing on the first token would send that to the interface.
     """
     argv = list(argv)
+    if OPEN_LINK in argv:
+        return 'desktop', argv
     if argv and argv[0] == INTERFACE_ONLY:
         return 'interface', argv[1:]
     if _has_cli_command(argv):
@@ -130,7 +135,7 @@ def _launches_app(argv):
     """
     if not argv:
         return True
-    return (argv[0] == INTERFACE_ONLY or NO_DESKTOP in argv
+    return (argv[0] == INTERFACE_ONLY or NO_DESKTOP in argv or OPEN_LINK in argv
             or argv[0].split('=', 1)[0] in DESKTOP_ARGS)
 
 
@@ -185,6 +190,9 @@ def main(argv=None):
     if argv == ['--system-proxy-watch']:
         from .network.system_proxy_watch import main as watch_main
         return watch_main()
+    if argv and argv[0] == '--return-proxy':
+        from .desktop.return_proxy import main as return_main
+        return return_main(argv)
     if argv == ['--system-dns-guard']:
         from .network.dns.system_apply import main as dns_main
         return dns_main(['_guard'])

@@ -13,7 +13,7 @@
     <string name="move_way_qr_hint">Wenn beide Handys nebeneinander liegen</string>
     <string name="move_way_file">Datei</string>
     <string name="move_way_file_hint">Mit einer einmaligen Phrase geschützt</string>
-    <string name="move_way_wifi">Über Wi-Fi ohne Internet</string>
+    <string name="move_way_wifi">Über WLAN ohne Internet</string>
     <string name="move_way_wifi_hint">Auf dem neuen Handy neben diesem öffnen</string>
     <string name="move_preparing">Einstellungen werden vorbereitet…</string>
     <string name="move_sealing">Einstellungen werden mit einer Phrase geschützt…</string>
@@ -23,8 +23,8 @@
     <string name="move_prev_code">Vorheriger Code</string>
     <string name="move_next_code">Nächster Code</string>
     <string name="move_code_place">Code %1$s von %2$s</string>
-    <string name="move_codes_hint">Wählen Sie auf dem neuen Handy Diese App ist schon installiert und dann Code scannen.</string>
-    <string name="move_qr_too_big">Zu viele Daten für Bildschirmcodes. Senden Sie eine Datei oder nutzen Sie Wi-Fi.</string>
+    <string name="move_codes_hint">Wählen Sie auf dem neuen Handy „Diese App ist schon installiert“ und dann „Code scannen“.</string>
+    <string name="move_qr_too_big">Zu viele Daten für Bildschirmcodes. Senden Sie eine Datei oder nutzen Sie WLAN.</string>
     <string name="move_new_lead">Scannen Sie den Code vom alten Handy oder öffnen Sie die gespeicherte Datei.</string>
     <string name="move_scan_code">Code scannen</string>
     <string name="move_open_file">Datei öffnen</string>
@@ -33,7 +33,7 @@
     <string name="move_preview_title">Das wird übertragen</string>
     <string name="move_replace">Alles auf diesem Handy ersetzen</string>
     <string name="move_replace_ask">Eigene Server, markierte Server und Einstellungen auf diesem Handy werden ersetzt.</string>
-    <string name="move_add">Zu den vorhandenen hinzufügen</string>
+    <string name="move_add">Zu vorhandenen Daten hinzufügen</string>
     <string name="move_no_autoconnect">Nach der Übertragung wird nichts automatisch verbunden.</string>
     <string name="move_applying">Einstellungen werden übernommen…</string>
     <string name="move_done">Einstellungen übertragen. Es wurde nichts automatisch verbunden.</string>

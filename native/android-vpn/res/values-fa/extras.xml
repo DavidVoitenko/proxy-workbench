@@ -11,7 +11,7 @@
     <string name="tile_step_drag">Workbench VPN را به بالا بکشید</string>
     <string name="routes_direct">بدون VPN، مستقیم</string>
     <string name="routes_direct_hint">برای سایت‌هایی که بازدیدکننده‌های خارج از کشور را راه نمی‌دهند، مثل بانک شما. آن‌ها آدرس شما را می‌بینند.</string>
-    <string name="routes_direct_waits">این فهرست منتظر است: «همیشه آدرسم را پنهان کن» روشن است.</string>
+    <string name="routes_direct_waits">این فهرست منتظر است: «همیشه نشانی من را پنهان کن» روشن است.</string>
     <string name="exit_but">سایت‌ها به‌جز مواردی که انتخاب کرده‌اید، شما را با آدرس %1$s می‌بینند</string>
     <string name="address_hidden_but">آدرس شما از همهٔ سایت‌ها به‌جز مواردی که انتخاب کرده‌اید پنهان است</string>
     <string name="site_past">بدون VPN بازش کنید</string>

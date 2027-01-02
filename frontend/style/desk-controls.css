@@ -1,0 +1,8 @@
+/* The small round buttons of the first page stand in one row: the server from before, the pause, the speed. */
+.ob-pills { display: flex; flex-wrap: wrap; gap: 10px 12px; }
+.ob-pills:not(:has(> :not([hidden]))) { display: none; }
+#page-unblock .ob-hero-text > #ob-silent { width: 100%; }
+@media (width < 768px) {
+  .ob-hero-text > .ob-pills { width: 100%; justify-content: center; margin-bottom: 14px; }
+  .ob-hero-text > #ob-silent { justify-self: stretch; margin-bottom: 14px; text-align: start; }
+}

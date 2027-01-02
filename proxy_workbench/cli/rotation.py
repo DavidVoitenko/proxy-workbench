@@ -26,8 +26,10 @@ def add_arguments(parser, tr):
         'gateway: сколько секунд не возвращаться на прежний выход для этого сайта; по умолчанию 300',
         'gateway: seconds before a site gets the previous exit again; default 300'))
     add('--exit-order', metavar='TIERS', help=tr(
-        'gateway: порядок выходов: public (бесплатные), personal (свои), paid (платные); по умолчанию public',
-        'gateway: order of exits: public (free), personal (your own), paid; default public'))
+        'gateway: порядок выходов: public (бесплатные), personal (свои), paid (платные); по умолчанию public, '
+        'затем personal с --own-exits и paid с --paid-exits',
+        'gateway: order of exits: public (free), personal (your own), paid; default public, '
+        'then personal with --own-exits and paid with --paid-exits'))
     add('--own-exits', metavar='FILE', help=tr(
         'gateway: файл со своими прокси, по одному scheme://user:password@host:port в строке',
         'gateway: file with your own proxies, one scheme://user:password@host:port per line'))
@@ -51,11 +53,14 @@ _CHANGE = ('change_for', 'change_on', 'change_text', 'change_every', 'change_pau
 
 
 def _lines(path):
+    limit = 4 * 1024 * 1024
     try:
         with open(path, encoding='utf-8-sig') as stream:
-            text = stream.read(4 * 1024 * 1024)
+            text = stream.read(limit + 1)
     except (OSError, UnicodeError):
         raise UnblockError('rotation_file') from None
+    if len(text) > limit:
+        raise UnblockError('rotation_file')
     return [line.strip() for line in text.splitlines() if line.strip() and not line.lstrip().startswith('#')]
 
 

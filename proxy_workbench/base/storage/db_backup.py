@@ -137,17 +137,20 @@ def _default_backup_name(reason, user_version, now):
 
 
 def create_backup(source, backup_dir, *, reason="pre-migration", name=None, app_version=None, now=None,
-                  verify=False):
+                  verify=False, stays=False):
     """Copy a database through a consistent SQLite path and write a manifest.
 
     ``source`` is a path or an already open connection. The copy is a complete,
     readable database rather than a byte copy of a WAL-mode file, which is what makes
     the pre-migration backup restorable. An existing artifact is never overwritten.
     With verify=True the manifest is published only after integrity checks pass.
+    A copy that is made to be kept or carried away is refused while the database holds a
+    plaintext credential. With stays=True it lies in the private folder of the database
+    for the way back from an update, next to the same credential, and is made all the same.
     """
     from .db import (
         _copy_consistently, _require_space, backup_workspace_bytes, connect, contains_credential,
-        database_contains_credentials, sha256_file, verify_backup,
+        database_contains_credentials, path_contains_credential, sha256_file, verify_backup,
     )
 
     now = _now(now)
@@ -155,7 +158,8 @@ def create_backup(source, backup_dir, *, reason="pre-migration", name=None, app_
     reserved = owns = False
     try:
         source_path = str(source) if isinstance(source, (str, Path)) else _database_file(source)
-        if any(contains_credential(str(value)) for value in (reason, name, backup_dir, source_path)):
+        if not stays and (any(contains_credential(str(value)) for value in (reason, name))
+                          or any(path_contains_credential(path) for path in (backup_dir, source_path))):
             raise BackupError(E_BACKUP_FAILED, "backup metadata contains credentials")
         backup_dir.mkdir(parents=True, exist_ok=True)
         if isinstance(source, (str, Path)):
@@ -183,7 +187,7 @@ def create_backup(source, backup_dir, *, reason="pre-migration", name=None, app_
         # Check before creating even a temporary database. If another
         # connection commits while we copy, inspect the actual snapshot too.
         version = conn.execute("PRAGMA data_version").fetchone()[0]
-        if database_contains_credentials(conn):
+        if not stays and database_contains_credentials(conn):
             raise BackupError(E_BACKUP_FAILED,
                               "plaintext credentials detected. Move them to the vault before backing up.")
         try:
@@ -192,7 +196,7 @@ def create_backup(source, backup_dir, *, reason="pre-migration", name=None, app_
             raise BackupError(E_BACKUP_FAILED, "backup file already exists", path=target) from exc
         reserved = True
         tool = _copy_consistently(conn, target)
-        if conn.execute("PRAGMA data_version").fetchone()[0] != version:
+        if not stays and conn.execute("PRAGMA data_version").fetchone()[0] != version:
             copy = connect(target.absolute(), read_only=True)
             try:
                 if database_contains_credentials(copy):
@@ -286,7 +290,11 @@ def local_backup_manifest(artifact):
 
 
 def list_backups(backup_dir, *, local_only=False):
-    """List readable manifests newest first, optionally requiring local artifacts."""
+    """List readable manifests newest first, optionally requiring local artifacts.
+
+    A copy lies beside its manifest. The path inside is that of the day it was made, and a portable
+    folder gets another one with every drive letter.
+    """
     from .db import read_json
 
     backup_dir = Path(backup_dir)
@@ -295,11 +303,11 @@ def list_backups(backup_dir, *, local_only=False):
     found = []
     for path in sorted(backup_dir.glob("*" + MANIFEST_SUFFIX)):
         try:
+            artifact = path.with_name(path.name[:-len(MANIFEST_SUFFIX)])
             if local_only:
-                artifact = path.with_name(path.name[:-len(MANIFEST_SUFFIX)])
                 found.append(local_backup_manifest(artifact))
             else:
-                found.append(BackupManifest.from_dict(read_json(path)))
+                found.append(replace(BackupManifest.from_dict(read_json(path)), path=str(artifact)))
         except (OSError, ValueError, KeyError, TypeError, OverflowError, RecursionError):
             continue
     return sorted(found, key=lambda item: item.created_at, reverse=True)
@@ -349,11 +357,11 @@ def restore(source, target_data_path, *, apply=False, reason="restore", now=None
     consistently. The database it came from is left exactly where it is.
     """
     from .db import (
-        _clean_snapshot, contains_credential, database_contains_credentials, probe,
+        _clean_snapshot, contains_credential, database_contains_credentials, path_contains_credential, probe,
         restore_preview, sha256_file, verify_backup,
     )
 
-    if any(contains_credential(str(value)) for value in (source, target_data_path, reason)):
+    if contains_credential(str(reason)) or any(path_contains_credential(path) for path in (source, target_data_path)):
         raise BackupError(E_BACKUP_FAILED, "restore metadata contains credentials")
     preview = restore_preview(source, target_data_path, reason=reason)
     if not apply:
@@ -409,6 +417,8 @@ def rollback(manifest_or_backup, target_data_path, *, apply=False, now=None):
     from .db import restore, verify_backup
 
     manifest = as_manifest(manifest_or_backup)
+    if manifest is not manifest_or_backup:      # A file, and its folder may have moved since.
+        manifest = replace(manifest, path=str(manifest_or_backup).removesuffix(MANIFEST_SUFFIX))
     if not verify_backup(manifest):
         raise BackupError(E_BACKUP_FAILED, "backup failed checksum verification", path=manifest.path)
     return restore(manifest.path, target_data_path, apply=apply, reason="rollback", now=now)

@@ -456,13 +456,14 @@ def _naive(node, options, first):
 
 
 def _absent(node, options, first):
-    """ShadowsocksR left sing-box in 1.6, Snell came in 1.14, and Mieru was never there."""
+    """ShadowsocksR left sing-box in 1.6, Snell came in 1.14, and Mieru and the four newest kinds were never there."""
     raise UnblockError('unsupported_protocol')
 
 
 _CONVERTERS = {'vless': _v2ray, 'vmess': _v2ray, 'trojan': _v2ray, 'ss': _shadowsocks, 'hysteria': _hysteria,
                'hysteria2': _hysteria2, 'tuic': _tuic, 'anytls': _anytls, 'ssh': _ssh, 'socks5': _plain_proxy,
-               'http': _plain_proxy, 'wireguard': _wireguard, 'ssr': _absent, 'snell': _absent, 'mieru': _absent}
+               'http': _plain_proxy, 'wireguard': _wireguard,
+               **dict.fromkeys(('ssr', 'snell', 'mieru', 'openvpn', 'trusttunnel', 'shadowquic', 'sudoku'), _absent)}
 
 
 def _convert(link, options, taken, target_114=False):

@@ -90,7 +90,7 @@ def tor_start(service, country, bridges, path, approve):
     async def begin():
         nonlocal task
         await service.hold('tor', tool)
-        if 'homepc' in service.tools:
+        if {'homepc', 'door', 'visit'} & set(service.tools):
             from ..sharing import homepc as service_homepc
             await blocking(service_homepc.enforce_protection, service)
         task = asyncio.ensure_future(run())
@@ -404,6 +404,8 @@ async def tunnel_start(service, job, program, sha256, **wanted):
     from ..ways import dns_tunnel
     path, wanted, last = _saved(service, 'tunnel', program), given(wanted), service.private.get('tunnel', {})
     if wanted.get('domain') in (None, last.get('domain')):
+        if 'kind' in wanted:                    # An ordinary SOCKS server behind the tunnel has no number.
+            last = {name: value for name, value in last.items() if name != 'id'}
         wanted = {**last, **wanted}
     if not {'domain', 'public_key', 'resolver', 'transport'} <= wanted.keys():
         raise UnblockError('invalid_request')
@@ -470,6 +472,13 @@ async def volunteer_preview(service, job, program, **settings):
     shown = await blocking(bridge.preview, Settings(**settings))
     job.answer = dict(confirm=service.confirm.issue('volunteer', shown.pop('confirm')))
     return shown
+
+
+@action('volunteer.saved')
+def volunteer_saved(service):
+    """What the form of `volunteer.preview` was filled with the last time, or nothing."""
+    known = (service.folder / 'volunteer.json').exists()
+    return dict(settings=service.volunteer().state()['settings'] if known else None)
 
 
 @job('volunteer.start', key='volunteer', confirm=(str, None))

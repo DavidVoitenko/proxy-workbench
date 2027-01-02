@@ -20,6 +20,8 @@ _RESULTS = {
     'tls',
     'size_rule',
 }
+# On Windows every connection starts an SSH client that has to log in first, and OpenSSH itself waits ten seconds.
+_LOGIN_SECONDS = 10
 
 
 def valid(row):
@@ -100,6 +102,9 @@ async def measure(plan, port, password, current):
     sample = {}
     try:
         config = personal_check.check_config(url, status=200)
+        if plan.get('windows'):
+            config.update(timeout=config['timeout'] + _LOGIN_SECONDS,
+                          connect_timeout=config['connect_timeout'] + _LOGIN_SECONDS)
         (target,) = config['targets']
         async with asyncio.timeout(config['timeout']):
             sample = await proxytool.request_once(
