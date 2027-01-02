@@ -578,7 +578,7 @@ const guiFetch = (() => {
 
   // No answer at all, neither a refusal nor a limit of time: perhaps the program is closed.
   const ask = (path, options) => fetch(path, options).catch(error => {
-    if (error instanceof TypeError) programClosed.suspect();
+    if (error instanceof TypeError && typeof programClosed === 'object') programClosed.suspect();
     throw error;
   });
 

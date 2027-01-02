@@ -28,8 +28,6 @@ const messages = {
 
 // @include rtl-locales.js
 
-// @include program-closed.js
-
 // @include kit-micro.js
 
 // @include flags.js
@@ -114,6 +112,7 @@ const messages = {
 // @include guard.js
 // @include a11y.js
 // @include ux-audit.js
+// @include program-closed.js
 
 // ---------------------------------------------------------------------------
 // The background layer

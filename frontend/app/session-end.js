@@ -5,7 +5,8 @@ function createSessionEnd(kit) {
   const label = (key, values) => kit.label('ended.' + key, values);
   if (!part('session-end')) return {render() {}};
   const card = el('ended'), robots = el('robots');
-  let last = null, lists = null, asked = '', shown = '';
+  const HOUR = 3600;                            // As in ended.py: after that it is no news any more.
+  let last = null, lists = null, asked = '', old = null;
   el('tile-country').after(card);
   el('helps').before(robots);
 
@@ -15,7 +16,7 @@ function createSessionEnd(kit) {
   };
   function draw() {
     const quiet = session().phase === 'stopped' && !auto().running && el('helps').hidden;
-    card.hidden = !(quiet && last);
+    card.hidden = !(quiet && last && Date.now() / 1000 - last.at < HOUR);
     if (!card.hidden) {
       el('ended-title').textContent = label('title', {time: span(last.seconds)});
       el('ended-more').textContent = [last.country && countryName(last.country), last.bytes >= 1e6 && size(last.bytes)].filter(Boolean).join(' · ');
@@ -36,7 +37,12 @@ function createSessionEnd(kit) {
       asked = now;
       if (session().phase !== 'stopped' || auto().running) { last = null; return void draw(); }
       if (silent) task('lists.robots').then(reply => { lists = reply; draw(); }, () => {});
-      else act('session.last').then(reply => { last = reply.last; draw(); }, () => {});
+      else act('session.last').then(reply => {
+        last = reply.last;
+        clearTimeout(old);                      // Nobody asks the program while nothing happens, so the page ends the line itself.
+        if (last) old = setTimeout(draw, (last.at + HOUR) * 1000 - Date.now() + 1000);
+        draw();
+      }, () => {});
     },
     language: draw,
   };

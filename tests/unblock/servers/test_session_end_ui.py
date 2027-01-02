@@ -56,6 +56,15 @@ class SessionEnd(unittest.TestCase):
         expect(self.page.locator('#ob-ended')).to_be_hidden()
         self.assertLessEqual(self.stub.actions().count('session.last'), 2)
 
+    def test_after_an_hour_the_line_goes_by_itself(self):
+        from playwright.sync_api import expect
+        self.ended = dict(seconds=4320, bytes=340_000_000, country='NL', at=int(time.time()) - 3590)
+        self.page.clock.install()
+        self.open()
+        expect(self.page.locator('#ob-ended')).to_be_visible()
+        self.page.clock.run_for(20000)
+        expect(self.page.locator('#ob-ended')).to_be_hidden()
+
     def trouble(self, **reply):
         self.auto.update(code='nothing_worked')
         self.stub.replies['lists.robots'] = dict(ok=True, **reply)

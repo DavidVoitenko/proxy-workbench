@@ -1,6 +1,6 @@
 name: First page extra
 
-# Only on this branch, taken away before the join: the same old test on the tree before this branch, and pictures of the first page.
+# Only on this branch, taken away before the join: pictures of the first page.
 on:
   push:
     branches: [new48/missing]
@@ -20,21 +20,6 @@ env:
   NO_PROXY: "127.0.0.1,localhost"
 
 jobs:
-  before:
-    name: The tree of 4.7.0 on Windows
-    runs-on: windows-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
-          ref: f5254a20698c5ec882e19025af07cf43050db7fb
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
-        with:
-          python-version: "3.12"
-      - run: |
-          python -m pip install --only-binary=:all: --requirement requirements.txt playwright==1.66.0
-      - run: python -m unittest -v tests.web.test_screens_together
   pictures:
     name: Pictures of the first page
     runs-on: ubuntu-latest
