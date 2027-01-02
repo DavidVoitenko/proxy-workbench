@@ -152,7 +152,7 @@ func surveyed(ctx context.Context, speed pace, proxies map[int]C.Proxy, urls fun
 				waiting = false
 			}
 			if row.delay > 0 {
-				if alive++; time.Since(told) >= soonest {
+				if alive++; time.Since(told) >= soonest && len(rows) < len(queue) { // after the last one the caller tells it
 					told, shown = time.Now(), len(rows)
 					progress(rows)
 				}

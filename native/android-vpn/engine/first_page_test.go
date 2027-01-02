@@ -4,12 +4,12 @@
 package main
 
 import (
+	"bytes"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net"
 	"net/http"
-	"bytes"
-	"encoding/json"
 	"os"
 	"strings"
 	"sync"
@@ -123,21 +123,15 @@ func (l *phoneLine) strangers(t *testing.T, count int) (list []map[string]any) {
 }
 
 type firstPage struct {
-	found, open    time.Duration // until a server has passed, and until the session with it may open
-	calls, bytes   int64         // of the search
-	passed, asked  int
+	found, open  time.Duration // until a server has passed, and until the session with it may open
+	calls, bytes int64         // of the search
+	asked        int
 }
 
 func searchAndOpen(t *testing.T, l *phoneLine, list []map[string]any) (result firstPage) {
-	secure := trusted(t, func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/generate_204" {
-			w.WriteHeader(204)
-			return
-		}
-		w.Write(bytes.Repeat([]byte("page "), 20000))
-	})
+	origin(t)
+	secure := trusted(t, func(w http.ResponseWriter, r *http.Request) { w.Write(bytes.Repeat([]byte("page "), 20000)) })
 	host := strings.TrimPrefix(secure.URL, "https://")
-	swap(t, &testURL, secure.URL+"/generate_204")
 	swap(t, &proofSites, []string{host, host, host, host})
 	swap(t, &traceURL, "")
 	swap(t, &slowNow, func() bool { return false })
@@ -169,7 +163,7 @@ func searchAndOpen(t *testing.T, l *phoneLine, list []map[string]any) (result fi
 		}
 		if len(found.Passed) > 0 {
 			winner = found.Passed[0]
-			result = firstPage{found: time.Since(began), calls: l.calls.Load(), bytes: l.bytes.Load(), passed: len(found.Passed), asked: found.Asked}
+			result = firstPage{found: time.Since(began), calls: l.calls.Load(), bytes: l.bytes.Load(), asked: found.Asked}
 		}
 	}
 	near.Close()
@@ -181,17 +175,19 @@ func searchAndOpen(t *testing.T, l *phoneLine, list []map[string]any) (result fi
 }
 
 func TestFirstPageOnASlowPhoneLine(t *testing.T) {
-	lines := map[string]*phoneLine{
-		"slow phone line": {trip: 250 * time.Millisecond, width: 250_000},
-		"good line":       {trip: 60 * time.Millisecond, width: 3_000_000},
-	}
-	for name, line := range lines {
-		t.Run(name, func(t *testing.T) {
-			if os.Getenv("FIRST_PAGE") == "" && name != "slow phone line" {
+	for _, tc := range []struct {
+		name string
+		line *phoneLine
+	}{
+		{"slow phone line", &phoneLine{trip: 250 * time.Millisecond, width: 250_000}},
+		{"good line", &phoneLine{trip: 60 * time.Millisecond, width: 3_000_000}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if os.Getenv("FIRST_PAGE") == "" && tc.name != "slow phone line" {
 				t.Skip("only for the table")
 			}
-			found := searchAndOpen(t, line, line.strangers(t, 24))
-			fmt.Printf("FIRST_PAGE %s: found %.2f s, open %.2f s, %d connections, %d KB, %d asked\n", name,
+			found := searchAndOpen(t, tc.line, tc.line.strangers(t, 24))
+			fmt.Printf("FIRST_PAGE %s: found %.2f s, open %.2f s, %d connections, %d KB, %d asked\n", tc.name,
 				found.found.Seconds(), found.open.Seconds(), found.calls, found.bytes/1000, found.asked)
 		})
 	}
