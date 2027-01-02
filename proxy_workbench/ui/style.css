@@ -27301,6 +27301,11 @@ html[data-theme="light"] .ob-sd-badge[data-state="closed"] { color: #be123c; bac
 #page-unblock .ob-sd-hero .ob-check-text small { padding: 0; border: 0; font-size: 14px; }
 #ob-sd-beside { align-self: start; margin-top: 8px; }
 
+/* Beside the big button both checks fit in one row without the examples, and the links below stay in the window. */
+@media (min-width: 1024px) {
+  #page-unblock .ob-sd-hero .ob-check-text small { display: none; }
+}
+
 @media (min-width: 560px) {
   .ob-sd-sites { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ob-sd-sites .ob-sd-row:is([data-state="closed"], [data-state="human"], [data-own]) { grid-column: 1 / -1; }

@@ -120,12 +120,12 @@ class PromiseTests(unittest.TestCase):
                         self.assertEqual(found, ['ob-open-anyway'])
 
     def test_a_network_with_a_sign_in_page_says_how_to_get_there(self):
-        """While the internet is closed no page of the network opens either. The person has to disconnect first."""
+        """While the internet is closed only the sign-in page opens, in a window of its own, and the app goes on afterwards."""
         from playwright.sync_api import expect
         self.home()
         self.stub.state['truth'] = dict(sealed=True, goes_on=False, address=None, calls=None, other_vpn=False, partly=False)
         self.stub.state['auto'].update(running=False, code='nothing_worked')
-        for sites, phase, words, other in (('closed', 'blocked', 'Press “Disconnect”, sign in', 'goes on by itself'), ('direct', 'stopped', 'goes on by itself', 'Press “Disconnect”')):
+        for sites, phase, words, other in (('closed', 'blocked', 'only that page opens', 'Press “Disconnect”'), ('direct', 'stopped', 'after that the search goes on by itself', 'only that page opens')):
             with self.subTest(sites=sites):
                 self.stub.state['session'].update(running=sites == 'closed', phase=phase, sites=sites, current=None, code='nothing_worked', reason='sign_in_first', way=None)
                 self.page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
