@@ -74,7 +74,7 @@
 | Системный прокси | macOS, Windows | `system_proxy_macos.py`, `system_proxy_windows.py` |
 | Шифрованный DNS | Linux, macOS, Windows | `system_dns.py` |
 | Личный префикс IPv6 | Linux | `ipv6_prefix_linux.py` |
-| Общий доступ для близкого за роутером | Linux | `friend_router_linux.py` |
+| Общий доступ для близкого за роутером и дом без открытого порта | Linux | `friend_router_linux.py`, `meeting_linux.py` |
 | Автозапуск и обычная учётная запись | Windows | `windows_login.py` |
 | Сеанс через OpenSSH | Windows | `windows_ssh.py` |
 | Установка, удаление и запись в `Path` | Windows | `windows_setup.py` |
