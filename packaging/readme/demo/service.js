@@ -55,7 +55,7 @@
     shield: null, pause: {kind: null, until: null, can: false, asks: false}, previous: null, truth: {purpose: {purpose: 'everything'}}
   };
   const session = view.session, options = view.options, finish = new Map();
-  let serial = 0, search = null, moved = 0, before = null, resting = null;
+  let serial = 0, search = null, moved = 0, before = null, left = null, resting = null;
 
   function job(action, seconds, result = {}, effect = null) {
     const id = 'demo' + ++serial;
@@ -65,12 +65,16 @@
   }
   const end = (item, state, code = null, result = null) => { Object.assign(item, {state, code, result}); finish.delete(item.id); };
 
+  /** The server that works now, before a search takes its place. */
+  function remember() { if (session.phase === 'connected' && session.current) left = {...session.current}; }
   function connect(node, way) {
     const same = session.phase === 'connected' && session.current?.id === node.id;
-    if (!same && session.phase === 'connected' && session.current) {
-      before = session.current.id;
-      view.previous = {country: session.current.country, own: session.current.source === 'personal', name: session.current.name};
+    remember();
+    if (left && left.id !== node.id) {
+      before = left.id;
+      view.previous = {country: left.country, own: left.source === 'personal', name: left.name};
     }
+    left = null;
     view.pause = {kind: null, until: null, can: true, asks: false};
     Object.assign(session, {running: true, phase: 'connected', port: 17890, ...(!same && {since: now(), up: 0, down: 0}), way, sites: 'connection', address_hidden: true,
       current: {id: node.id, name: node.name, country: node.country, country_checked: node.country_checked === true, latency_ms: node.last.latency_ms, source: node.source}});
@@ -81,7 +85,7 @@
     Object.assign(session, {running: false, phase: 'stopped', current: null, port: null, since: null, way: null, sites: 'direct', address_hidden: null});
     Object.assign(view.auto, {running: false, steps: [], code: null});
     Object.assign(view, {pause: {kind: null, until: null, can: false, asks: false}, previous: null});
-    search = resting = null;
+    search = left = resting = null;
   }
   /** Back from a pause, through the server from before it. */
   function resume() {
@@ -205,6 +209,7 @@
     add: body => add(body.text),
     'auto.start': body => {
       Object.assign(options, {allow_public: Boolean(body.allow_public), auto: true}, body.must_open && {must_open: body.must_open}, 'country' in body && {country: body.country});
+      remember();
       Object.assign(view.auto, {asked: true, running: true, code: null});
       Object.assign(session, {running: true, phase: 'starting', code: null, current: null});
       const reply = job('auto.start', 3600);

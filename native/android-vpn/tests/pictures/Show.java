@@ -20,6 +20,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.FutureTask;
 import org.proxyworkbench.vpn.MainActivity;
 import org.proxyworkbench.vpn.TunnelService;
+import org.proxyworkbench.vpn.check.Look;
 import org.proxyworkbench.vpn.screens.Screen;
 import org.proxyworkbench.vpn.screens.keys.AddScreen;
 import org.proxyworkbench.vpn.search.AutoRun;
@@ -146,7 +147,7 @@ public final class Show extends Instrumentation {
     private void take(String name) throws Exception {
         waitForIdleSync();
         main(() -> still(app.getWindow().getDecorView()));
-        SystemClock.sleep(450);
+        SystemClock.sleep(name.equals("countries") ? 1800 : 450); // a long page shows its bar for a second
         Bitmap seen = null;
         for (int attempt = 0; attempt < 5 && seen == null; attempt++) {
             seen = getUiAutomation().takeScreenshot();
@@ -163,6 +164,8 @@ public final class Show extends Instrumentation {
     }
 
     private void walk(Context context) throws Exception {
+        for (long end = SystemClock.elapsedRealtime() + 30_000; Look.link(context) == null; SystemClock.sleep(500))
+            if (SystemClock.elapsedRealtime() > end) throw new IllegalStateException("The phone has no Wi-Fi, and every page would say so");
         Locales.choose(context, code);
         // The first page and the question about shared servers have been answered.
         context.getSharedPreferences("screen", Context.MODE_PRIVATE).edit().putBoolean("welcome", true).putBoolean("strangers", true).putString("theme", "dark").commit();
