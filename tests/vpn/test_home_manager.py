@@ -342,6 +342,36 @@ class Everything(Case):
             self.assertEqual(await self.codes(), [told])
             self.assertEqual((self.manager.status()['on'], self.service.tools, self.service.private), (False, {}, {}))
 
+    async def test_forwarding_attribute_error_does_not_kill_watch(self):
+        self.assertEqual(await self.codes(), [])
+        self.service.connection.whole = False
+        with mock.patch.object(desktop, '_forwarding', side_effect=AttributeError('no sysctl')):
+            await asyncio.sleep(.08)
+        self.assertEqual(self.manager.reason, 'vpn_needed')
+        self.assertFalse(self.manager.open)
+        self.assertFalse(self.manager._task.done())
+
+    async def test_status_snapshots_devices_without_racing_clear(self):
+        self.assertEqual(await self.codes([TV, BOX]), [])
+        real_numbers = home.numbers
+        called = 0
+
+        def racing_numbers(own, card, device, mode):
+            nonlocal called
+            called += 1
+            if called == 1:
+                self.manager._clear()
+            return real_numbers(own, card, device, mode)
+
+        with mock.patch.object(home, 'numbers', racing_numbers):
+            status = self.manager.status()
+        self.assertEqual([row['address'] for row in status['devices']], [TV, BOX])
+
+    async def test_starting_everything_preserves_saved_web_server(self):
+        self.service.private.set(**{home.NAME: dict(mode='web', devices=[TV], server=MINE)})
+        self.assertEqual(await self.codes([TV], mode='everything'), [])
+        self.assertEqual(self.service.private[home.NAME], dict(mode='everything', devices=[TV], server=MINE))
+
     async def test_seen_means_that_an_answer_came_through_the_vpn(self):
         self.assertEqual(await self.codes([TV, BOX]), [])
         await asyncio.sleep(.05)
@@ -418,6 +448,9 @@ class Pages(Case):
                 self.assertEqual(await self.codes(mode='web', server=MINE), ['forwarding_on'])
         self.service.connection.whole = True
         self.assertEqual(await self.codes(mode='web', server=MINE), ['use_everything'])
+        self.service.connection.whole = False
+        with mock.patch.object(home.sys, 'platform', 'linux'):
+            self.assertEqual(await self.codes(mode='web', server=MINE), ['system'])
         self.assertEqual((self.opened, self.service.lent), ([], []))
 
     async def test_a_lost_server_ends_it_and_the_reason_stays(self):

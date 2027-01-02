@@ -238,7 +238,8 @@ def _rows(text):
 
 
 def _anchor():
-    return _rows(whole.output('/sbin/pfctl', '-a', 'com.apple/proxy-workbench-home', '-s', 'rules'))
+    from proxy_workbench.unblock.connection import elevated_home
+    return _rows(whole.output('/sbin/pfctl', '-a', elevated_home.Mac._ANCHOR, '-s', 'rules'))
 
 
 def restored(before, code):
@@ -482,7 +483,8 @@ class Card:
         choose = connection.Connection.options
         stack.enter_context(mock.patch.object(connection.Connection, 'options', lambda *args, **more: replace(
             choose(*args, **more), test_url=whole.TEST_URL, bypass_addresses=('198.51.100.77',))))
-        stack.enter_context(mock.patch.object(manager, 'home', lambda: (second.OWN, lan.interfaces().get(second.OWN))))
+        stack.enter_context(mock.patch.object(
+            manager, 'homes', lambda: [(second.OWN, card)] if (card := lan.interfaces().get(second.OWN)) else []))
         stack.enter_context(mock.patch.object(manager.handoff_page, 'network_state', lambda *_: dict(kind='unknown', reasons=[])))
         self.service = Service(data)
         stack.callback(self.service.close)

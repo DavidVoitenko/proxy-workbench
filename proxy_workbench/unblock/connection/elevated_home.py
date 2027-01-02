@@ -40,7 +40,7 @@ MAX_DEVICES = 8
 HOME = tuple(map(ipaddress.IPv4Network, ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16')))
 EVERYBODY = ('224.0.0.0/4', '255.255.255.255/32')
 JOURNAL = 'home.json'
-_CARD = re.compile(r'[A-Za-z]{1,12}\d{1,5}', re.A)
+_CARD = re.compile(r'[A-Za-z][A-Za-z0-9_]{0,14}\d{1,5}', re.A)
 
 
 def supported(platform=None):
@@ -155,7 +155,7 @@ class Mac:
     def _rows(self, link):
         """(tables, rules). No state is kept, so a closed way is closed for the calls and downloads of this moment too."""
         cards = [name for name in self._places if name != link]     # Into that one only the core writes: the answers.
-        if not all(_CARD.fullmatch(name) for name in cards):
+        if not all(_CARD.fullmatch(name) for name in cards) or (link is not None and not _CARD.fullmatch(link)):
             raise UnblockError('kill_switch_unavailable', 'name of a card')
         names = {name: f'<here{number}>' for number, name in enumerate(cards)}
         devices, rows = '{ ' + ', '.join(self._devices) + ' }', []

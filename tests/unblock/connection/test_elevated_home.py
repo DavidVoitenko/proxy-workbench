@@ -220,6 +220,15 @@ class MacTests(Case):
         self.assertTrue(self.road.places(inventory))
         self.assertIn('10.9.0.3/32', self.road.rules('utun7'))
 
+    def test_underscore_card_is_allowed_and_invalid_link_is_refused(self):
+        inventory = {**INVENTORY, '10.7.0.2': Interface('pdp_ip0', '10.7.0.0/24', (8,))}
+        road = home.Mac(self.folder, CARD, (TV,), inventory)
+        self.assertIn('block drop in quick on pdp_ip0 inet', road.rules('utun7'))
+        for bad_link in ('utun7 } pass all', 'en 0', '../lo0', ''):
+            if bad_link:
+                with self.subTest(bad_link=bad_link):
+                    self.refuses('kill_switch_unavailable', road.rules, bad_link)
+
 
 class WindowsTests(Case):
     """The order of the calls. The calls themselves are tried on real machines only."""
@@ -433,6 +442,19 @@ class SystemTests(unittest.TestCase):
         self.assertFalse(home.supported('linux'))
         with mock.patch.object(home.sys, 'platform', 'linux'), self.assertRaises(UnblockError):
             home._system()
+
+    def test_native_check_matches_anchor_and_manager_homes_contract(self):
+        import re
+        import sys
+        native_dir = str(Path(__file__).resolve().parents[3] / 'packaging' / 'native_checks')
+        with mock.patch.object(sys, 'path', [native_dir, *sys.path]):
+            import home_gateway as check
+        with mock.patch.object(check.whole, 'output', return_value='') as out:
+            check._anchor()
+        self.assertEqual(out.call_args.args, ('/sbin/pfctl', '-a', home.Mac._ANCHOR, '-s', 'rules'))
+        source = Path(check.__file__).read_text(encoding='utf-8')
+        self.assertRegex(source, r"mock\.patch\.object\(\s*manager,\s*'homes'")
+        self.assertNotIn("manager, 'home',", source)
 
 
 if __name__ == '__main__':

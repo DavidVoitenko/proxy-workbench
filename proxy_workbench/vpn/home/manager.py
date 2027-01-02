@@ -104,11 +104,13 @@ class Manager:
         """Answers at once: everything that takes time is in `discover` and in the watch."""
         connection, saved = self._service.connection, self._service.private.get(NAME) or {}
         # Another thread asks this while the loop may be ending it.
-        on, own, card, mode, gateway, rows = self.on, self.own, self.card, self.mode, self._gateway, []
+        on, own, card, mode, gateway = self.on, self.own, self.card, self.mode, self._gateway
+        devices, seen, past = self.devices, (dict(gateway.seen) if gateway else dict(self._seen)), set(self._past)
         on = on and card is not None
-        for device in self.devices if on else ():
-            at = (gateway.seen if gateway else self._seen).get(device)
-            rows.append(dict(numbers(own, card, device, mode), past=at is None and device in self._past,
+        rows = []
+        for device in devices if on else ():
+            at = seen.get(device)
+            rows.append(dict(numbers(own, card, device, mode), past=at is None and device in past,
                              seen=None if at is None else max(0, int(time.monotonic() - at))))
         return dict(on=on, mode=mode, open=self.open, reason=self.reason, devices=rows, server=self.server, ipv6=self.ipv6,
                     everything=elevated_home.supported(), web=sys.platform != 'linux', captured=connection.captured(),
@@ -195,6 +197,8 @@ class Manager:
         return session is not None and bool(session.paused or session.forsaken or session.state()['direct'])
 
     def _web_issues(self, card, own, server):
+        if sys.platform == 'linux':
+            return [dict(code='system')]
         if self._service.connection.captured():
             return [dict(code='use_everything')]
         if server not in {row['id'] for row in own_servers(self._service)}:
@@ -234,7 +238,8 @@ class Manager:
                     'vpn_needed' if getattr(exc, 'code', '') == 'controller_unavailable' else 'failed')
                 return dict(started=False, issues=[dict(code=code)])
             self.on = self.open = True
-            self._service.private.set(**{NAME: dict(mode=mode, devices=list(devices), server=server)})
+            saved_server = server if mode == WEB else (self._service.private.get(NAME) or {}).get('server')
+            self._service.private.set(**{NAME: dict(mode=mode, devices=list(devices), server=saved_server)})
             await self._service.hold(NAME, Tool(view=self.status, close=self.stop))
             self._task = asyncio.create_task(self._watch())
             return dict(started=True, issues=[])
@@ -282,23 +287,25 @@ class Manager:
                 if not self.on:
                     return
                 try:
-                    self.reason = await (self._look_everything() if self.mode == EVERYTHING else self._look_pages())
+                    reason = await (self._look_everything() if self.mode == EVERYTHING else self._look_pages())
                 except Exception as exc:
                     report(exc, 'home_gateway.watch')
-                    self.reason = 'failed'
-                self.open = not self.reason
-                with suppress(OSError):         # Two lines of the page depend on it, and nothing else.
-                    await self._look_around()
-                if self.reason and self.mode == WEB:
+                    reason = 'failed'
+                if reason and self.mode == WEB:
                     # The ports belong to other programs again. What was told on the page stays there.
-                    reason = self.reason
                     await self._end(task=False)
                     self.reason = reason
                     return
+                self.reason = reason
+                self.open = not reason
+                with suppress(OSError, AttributeError):   # Two lines of the page depend on it, and nothing else.
+                    await self._look_around()
 
     async def _look_around(self):
         """What a person has to know, although nothing here can be closed for it: IPv6 past this computer, and another program
         that lets the system pass packets on while our way is closed."""
+        if self.card is None:
+            return
         now = time.monotonic()
         if now >= self._due:
             self._due = now + RARELY
@@ -308,7 +315,7 @@ class Manager:
             passing = not self._ours and await blocking(desktop._forwarding, self.card)
             self._shared = self._shared + 1 if passing else 0
             if self._shared > 2:
-                self.reason = 'forwarding_on'
+                self.reason, self.open = 'forwarding_on', False
 
     async def _same_network(self):
         card = (await blocking(lan.interfaces)).get(self.own)
