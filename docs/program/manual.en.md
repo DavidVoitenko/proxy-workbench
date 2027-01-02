@@ -1433,7 +1433,7 @@ For a Linux server that you reach over SSH, see [a server without a screen](../v
 
 ### How do I connect a TV, a console, several iPhones or a router?
 
-Open **Internet → All ways and settings → Connect a phone, a TV, a console or a router** and choose the device. A console takes the address and the port from the page, and you let it in with one press. Each iPhone gets a code of its own. For a router the app saves a ready file with your own server. [Step by step, and what does not work](../phone/other-devices.md)
+Open **Internet → All ways and settings → Connect a phone, a TV, a console or a router** and choose the device. A console takes the address and the port from the page, and you let it in with one press. Each iPhone gets a code of its own. For a router the app saves a ready file with your own server. A router with OpenWrt 24.10 or 25.12 can have [a page of its own with one button](../start/openwrt-vpn.md): it takes [the link of your own server](../start/openwrt-vpn.md#own-server) and lets you [choose which devices go directly](../start/openwrt-vpn.md#devices). [Step by step, and what does not work](../phone/other-devices.md)
 
 ### Where can I buy a server for a VPN of my own?
 
