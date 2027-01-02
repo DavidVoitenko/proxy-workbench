@@ -306,6 +306,12 @@ class Controller:
                 found[row.get('id')] = row.get('upload') or 0, row.get('download') or 0
         return found
 
+    def flows(self):
+        """{id: (`tcp` or `udp`, servers and groups on its way, bytes sent, bytes received)} of everything that is open."""
+        return {row['id']: ((row.get('metadata') or {}).get('network'), tuple(row.get('chains') or ()),
+                            row.get('upload') or 0, row.get('download') or 0)
+                for row in self._object('/connections').get('connections') or () if type(row) is dict and row.get('id')}
+
     def routes(self):
         """Private: where each live connection leads and what carries it: (inner, host, port, first outbound).
 

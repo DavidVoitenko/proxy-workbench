@@ -86,7 +86,7 @@ class Workflow(unittest.TestCase):
         self.assertEqual(rows['app_routes.py', 'macos']['os'], 'macos-' + app_routes.MACOS_RELEASE)
         self.assertEqual({key for key, row in rows.items() if row.get('root')},
                          {('system_dns.py', 'macos'), ('system_dns.py', 'ubuntu'), ('ipv6_prefix_linux.py', 'ubuntu'),
-                          ('friend_router_linux.py', 'ubuntu'), ('home_door_linux.py', 'ubuntu'),
+                          ('friend_router_linux.py', 'ubuntu'), ('home_door_linux.py', 'ubuntu'), ('calls_linux.py', 'ubuntu'),
                           ('device_vpn.py', 'macos'), ('device_vpn.py', 'ubuntu'),
                           ('pause.py', 'macos'), ('pause.py', 'ubuntu')})
         for (script, _), row in rows.items():  # the core has to belong to the user who runs it

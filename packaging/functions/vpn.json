@@ -5732,5 +5732,57 @@
   "guide": "docs/start/it-does-not-work.ru.md",
   "guide_ok": true,
   "where_en": "Internet → All ways and settings → Is everything all right? → Programs past the VPN"
+ },
+ {
+  "id": "vpn-48-purpose-select",
+  "group": "Страны и бесплатные серверы",
+  "level": "simple",
+  "ru": "Сервер под ваше дело: видео, звонки, игры или ИИ",
+  "en": "A server for what you do: video, calls, games or AI",
+  "what_ru": "Сравнивает серверы подключения и берёт подходящий: быстрый для видео, ровный для звонков и игр, с открытыми сервисами для ИИ. Выбор остаётся и при смене сервера.",
+  "what_en": "Compares the servers of the connection and takes the one that suits: a fast one for video, a steady one for calls and games, one with open services for AI. The choice stays when the server changes.",
+  "where": "Интернет → Для чего",
+  "where_en": "Internet → What for",
+  "guide": "docs/vpn/test-call.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-48-trial-call",
+  "group": "Игры и звонки",
+  "level": "simple",
+  "ru": "Пробный звонок за десять секунд",
+  "en": "A trial call in ten seconds",
+  "what_ru": "Передаёт через сервер поток размером с голос и говорит, пройдёт ли он чисто, с перебоями или никак. Настоящий звонок с аккаунтом не делается.",
+  "what_en": "Sends as much as a voice takes through the server and says whether it passes cleanly, with gaps or not at all. No real call with an account is made.",
+  "where": "Интернет → Скорость и чистота → Пробный звонок",
+  "where_en": "Internet → Speed and cleanliness → Trial call",
+  "guide": "docs/vpn/test-call.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-48-call-apps-ui",
+  "group": "Игры и звонки",
+  "level": "simple",
+  "ru": "Проверка Telegram, WhatsApp, Discord и Zoom в окне",
+  "en": "Check Telegram, WhatsApp, Discord and Zoom in the window",
+  "what_ru": "Смотрит, отвечают ли приложения через ваш сервер и проходят ли данные звонков. Если нет, предлагает сервер, через который проходит всё.",
+  "what_en": "Looks whether the apps answer through your server and whether the data of calls gets through. If not, offers a server through which everything passes.",
+  "where": "Интернет → Скорость и чистота → Приложения для звонков",
+  "where_en": "Internet → Speed and cleanliness → Apps for calls",
+  "guide": "docs/vpn/test-call.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-48-faster-server",
+  "group": "Страны и бесплатные серверы",
+  "level": "simple",
+  "ru": "Сервер быстрее, когда загрузка идёт медленно",
+  "en": "A faster server when a download is slow",
+  "what_ru": "Если загрузка долго идёт медленно, сравнивает ваш сервер с тремя запасными и предлагает более быстрый. Не во время разговора и игры. Сама ничего не меняет, пока вы не разрешите.",
+  "what_en": "If a download stays slow, compares your server with three spare ones and offers a faster one. Not during calls and games. Changes nothing by itself unless you allow it.",
+  "where": "Интернет, строка под выбором цели",
+  "where_en": "Internet, the line below What for",
+  "guide": "docs/vpn/test-call.ru.md",
+  "guide_ok": true
  }
 ]

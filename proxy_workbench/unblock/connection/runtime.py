@@ -538,7 +538,7 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
             if self._state == 'on' and self._core is not None and self._core.alive():
                 if node:
                     self._route_to(node.name)
-                elif getattr(self._options, 'two_paths', False) or not all(
+                elif getattr(self._options, 'two_paths', False) or self._places or not all(
                         self.permitted(other, self._options) for other in self._named.values()):
                     # The core can pick any group member before the supervisor's next check.
                     self._choose([row for other in self._live if (row := self._health.get(other.key))],
@@ -1241,7 +1241,7 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
             self._leaving = []
             core.controller.close_connections(OPEN, keep=keep)
         elif left := core.controller.others(OPEN, keep):
-            self._leaving.append((time.monotonic() + self.timing.finish, core, left))
+            self._leaving.append((time.monotonic() + (self._unhurried or self.timing.finish), core, left))
 
     def _see_off(self, core):
         now, waiting = time.monotonic(), []
@@ -1758,6 +1758,8 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
                 # url-test may change its decision after a later answer. Keep the first one while it still works.
                 target = self._current if self._current in working else next(
                     row.node.name for row in rows if row.ok and row.node.name in working)
+            elif not chosen and not locked and (suits := self._suits(working)):
+                target = suits                  # It fits what the person does, see `runtime_faster`.
             elif (not chosen and not locked and self._ordered() and keep == self._current and keep in working
                     and not self._may_auto(keep)):
                 # Adding spares must not undo a failover. _look_home checks preferred servers separately.

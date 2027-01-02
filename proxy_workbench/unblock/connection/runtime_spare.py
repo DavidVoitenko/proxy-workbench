@@ -16,6 +16,7 @@ import time
 from .controller import UNVERIFIED_PENALTY_MS, Result, expected_status, reason
 from ..nodes.model import UnblockError
 from ..nodes.profile import AUTO, OPEN, SPARE, proven
+from .runtime_faster import Faster
 
 
 FIRST = 3                           # Spare servers that are asked before all the others.
@@ -54,7 +55,7 @@ class Question:
         return self.delay
 
 
-class Spare:
+class Spare(Faster):
     """The part of `runtime.Session` that notices a dead server and has another one ready."""
 
     def _forget_doubts(self):
@@ -67,6 +68,7 @@ class Spare:
         self._changed = float('-inf')                   # The last quick change.
         self._home = None                               # (epoch, node): the first server of an order, which answers again.
         self._homing, self._home_at, self._away, self._came_home = False, 0.0, 0.0, float('-inf')     # See `_look_home`.
+        self._forget_speed()
 
     # Signs
 
@@ -90,6 +92,7 @@ class Spare:
                 self._doubt(core)
             elif quiet == 1 and up:             # Somebody has asked for something in this second.
                 self._doubt(core, sure=False)
+            self._watch_download(core, down)
 
     def _overhear(self, core, closer):
         """Connections that cannot be opened. The text names sites, so only its beginning and its end are looked at."""
@@ -122,15 +125,15 @@ class Spare:
     # Who could take over
 
     def _others(self, name):
-        """{name: node} of the exits beside this one, the best first: who may take over, who has answered, who stands on
-        another machine, who is quick. Where strangers only help out, the servers of the person come before them.
+        """{name: node} of the exits beside this one, the best first: who may take over, who has answered, who suits what the
+        person does, who stands on another machine, who is quick. Where strangers only help out, the servers of the person come before them.
         """
         here, options, exits, helped = self._node(name), self._options, self._groups[OPEN].members, self._ordered()
 
         def order(item):
             row, node = self._health.get(item[1].key), item[1]
             return (not self.permitted(node, options), 1 if row is None or row.code == 'not_checked' else 0 if row.ok else 2,
-                    helped and node.source != 'personal', here is not None and node.server == here.server,
+                    helped and node.source != 'personal', self._place(node), here is not None and node.server == here.server,
                     (row and row.delay or 0) + (0 if proven(node) else UNVERIFIED_PENALTY_MS))
         return dict(sorted(((key, node) for key, node in self._named.items() if key != name and key in exits), key=order))
 
@@ -171,8 +174,8 @@ class Spare:
         The first one has to give a new answer before. One that is left again soon after its return waits longer each time.
         """
         now = time.monotonic()
-        if getattr(self._options, 'game_mode', False):
-            return
+        if getattr(self._options, 'game_mode', False) or self._suits((self._current,)):
+            return                                  # Who suits stays, also when he is not the first.
         if self._homing or now < self._home_at or not self._ordered() or AUTO not in self._groups or (
                 any(node.key == self._chosen for node in self._live) or self._sealed_keys()):
             return
@@ -328,9 +331,11 @@ class Spare:
                 return self._take_over([Result(node, code='timeout'), row], epoch)
         if others:
             rows, over, go = [Result(node, code='timeout')], threading.Event(), threading.Event()
-            # The best ones are enough most of the time. While servers of the person are among them, no stranger is.
-            best = next(iter(others.values())).source
-            first, unproven = [key for key, row in others.items() if not self._ordered() or row.source == best][:FIRST], []
+            # The best ones are enough most of the time. While servers of the person are among them, no stranger is, and while
+            # one of them suits what the person does, nobody who only answers sooner.
+            best = next(iter(others.values()))
+            first, unproven = [key for key, row in others.items() if (not self._ordered() or row.source == best.source)
+                               and (self._fits(row) or not self._fits(best))][:FIRST], []
 
             def hold(name):
                 if name not in first:
@@ -396,6 +401,8 @@ class Spare:
         self._home_at = now + self._away
         self._choose(rows, epoch, complete=True)
         self._vains, self._warm_at = 0, 0.0     # Another spare one is needed now.
+        if self._places and not self._fits(self._node(self._current)):
+            self._sweep_now = True              # Somebody is better than nobody. One that suits may only be slower to answer.
         if not asked:                           # Its last answer is some seconds old, so it has to give a new one at once.
             self._sure, self._hurry = None, True
             self._kick.set()

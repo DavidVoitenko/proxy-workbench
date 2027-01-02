@@ -54,11 +54,11 @@ const messages = {
 // @include network-ui.js
 // @include network-choices.js
 // @include game-ui.js
+// @include purpose.js
 // @include nearby.js
 // @include stay-allowed.js
 // @include site-doctor.js
 // @include health.js
-// @include purpose.js
 // @include home-gateway.js
 // @include open-kit.js
 // @include open-link.js
