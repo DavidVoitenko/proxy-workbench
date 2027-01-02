@@ -5,6 +5,7 @@ on:
     paths: ['packaging/trial48/run.txt']
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: servers-trial
   cancel-in-progress: true
@@ -56,6 +57,8 @@ jobs:
           test -z "$(gofmt -l seedtool.go honesttool.go)" || { gofmt -d seedtool.go honesttool.go; exit 1; }
           CGO_ENABLED=0 go build -mod=readonly -trimpath -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -o "$RUNNER_TEMP/engine" .
       - run: sh packaging/trial48/run.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: always()
         with:
