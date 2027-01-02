@@ -2,7 +2,7 @@
 layout: guide
 lang: pt
 title: "Posso usar o Proxy Workbench no trabalho?"
-description: "O uso comercial e interno é permitido sob AGPL-3.0 e GPL-3.0. O que a licença quer dizer em palavras simples e o que perguntar à equipe de TI."
+description: "O uso comercial e interno é permitido pelas licenças AGPL-3.0 e GPL-3.0. O que a licença quer dizer em palavras simples e o que perguntar à equipe de TI."
 entrance: open
 order: 4.8
 ---
@@ -24,9 +24,9 @@ Sim. As licenças de código aberto do Proxy Workbench permitem o uso gratuito e
 
 ## Computador de trabalho e dados da empresa
 
-1. **Pergunte ao administrador de TI antes.** Políticas corporativas costumam restringir a instalação de apps, a troca de ajustes de proxy/DNS ou o contorno do firewall da empresa.
+1. **Pergunte ao administrador de TI antes.** Políticas corporativas costumam restringir instalar apps, mudar ajustes de proxy/DNS ou passar por fora do firewall da empresa.
 2. **Nunca mande dados de trabalho por servidores de desconhecidos.** Servidores e proxies públicos grátis pertencem a desconhecidos que veem nomes de sites e tráfego sem criptografia ([É seguro?](is-it-safe.pt.md)). Para tarefas de trabalho, use só proxies aprovados pela empresa ou [seu próprio servidor](own-server.pt.md).
-3. **Para revisão de segurança.** Todo destino acessado e arquivo local está documentado na [Referência técnica de privacidade](../privacy-technical.md). A verificação automática de atualizações pode ser desligada com `PROXY_WORKBENCH_UPDATES=off`.
+3. **Para revisão de segurança.** Todo endereço acessado e todo arquivo local estão documentados na [Referência técnica de privacidade](../privacy-technical.md). A verificação automática de atualizações pode ser desligada com `PROXY_WORKBENCH_UPDATES=off`.
 4. **Leia as licenças dentro do app.** No computador, abra **Como funciona → Licenças**. No Android, abra **Mais → Ajuda → Licenças**.
 
 Confira também as regras locais: [VPN é legal onde você mora?](is-vpn-legal.pt.md).

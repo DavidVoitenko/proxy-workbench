@@ -19,7 +19,7 @@ Proxy Workbench et **Workbench VPN** ne demandent aucune inscription, n’affich
 
 1. Téléchargez Proxy Workbench pour votre ordinateur ou **Workbench VPN** pour Android depuis la [page de téléchargement](https://proxyworkbench.com/download.fr.html). Sur Windows et Mac, vérifiez d’abord la somme de contrôle SHA-256 ([avertissements de téléchargement](../program/download-warnings.md#if-your-system-warns-about-a-download)).
 2. Ouvrez directement l’application : il n’y a ni écran d’inscription, ni formulaire d’e-mail, ni étape de paiement.
-3. Cliquez sur **Se connecter**. Lisez le premier message sur les serveurs gratuits, puis touchez **Compris, se connecter** (ou **Seulement sans serveurs d’inconnus** pour les éviter).
+3. Cliquez sur **Se connecter**. Lisez le message qui s’affiche la première fois sur les serveurs gratuits, puis touchez **Compris, se connecter** (ou **Seulement sans serveurs d’inconnus** pour les éviter).
 4. Attendez **Vous êtes connecté** (ou **Connecté** sur Android). Quand vous avez fini, cliquez sur **Se déconnecter**.
 
 Pour iPhone ou iPad, voir [Un VPN gratuit sur iPhone sans ordinateur](iphone-without-computer.fr.md). Pour utiliser uniquement le navigateur sans installer de logiciel de bureau, voir [Extension de navigateur](extension.fr.md).
@@ -41,7 +41,7 @@ Pour iPhone ou iPad, voir [Un VPN gratuit sur iPhone sans ordinateur](iphone-wit
 
 Proxy Workbench est un programme open source qui vous connecte via des listes publiques de serveurs et proxys tiers, ou via votre propre clé. Il n’a ni abonnement, ni régie publicitaire, ni compte utilisateur à gérer.
 
-## Absence d’inscription veut-elle dire que je suis invisible ?
+## Sans inscription, suis-je invisible ?
 
 Non. Celui qui gère un serveur gratuit voit tout de même votre adresse IP et le nom des sites que vous ouvrez. Ne saisissez jamais de mots de passe, n’ouvrez pas votre banque en ligne et n’envoyez pas de documents via les serveurs d’inconnus ([Est-ce sûr ?](is-it-safe.fr.md)).
 
@@ -53,6 +53,6 @@ Oui. Sur Android 8 ou plus récent, installez **Workbench VPN** depuis la page d
 
 - **Votre système avertit au sujet d’un téléchargement non signé.** Comparez le SHA-256 sur la page de téléchargement avant de l’ouvrir ([détails](../program/download-warnings.md#if-your-system-warns-about-a-download)).
 - **Aucun serveur gratuit n’a répondu.** Cliquez sur **Réessayer**, essayez un autre pays ou lisez [Ça ne fonctionne pas](it-does-not-work.fr.md).
-- **Vous avez besoin de votre banque ou de vos comptes.** Les serveurs gratuits appartiennent à des inconnus ; utilisez plutôt [votre propre serveur](own-server.fr.md).
+- **Vous devez accéder à votre banque ou à vos comptes.** Les serveurs gratuits appartiennent à des inconnus ; utilisez plutôt [votre propre serveur](own-server.fr.md).
 
 Quelque chose ne fonctionne pas ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

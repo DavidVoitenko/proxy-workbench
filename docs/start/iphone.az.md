@@ -88,7 +88,7 @@ Bu, kompüter olmadan iPhone və ya iPad-dəki bütün tətbiqlər üçün işl�
 
 Sayt yenə açılmırsa, Hiddify öz ölkənizdən bir server seçmiş ola bilər: böyük düymənin altındakı server kartına toxunun və başqa ölkədən server seçin.
 
-Bir toxunuşlu keçid heç nə etmirsə, [serverlər səhifəsini](https://proxyworkbench.com/servers.az.html) açın, **Copy link** düyməsinə toxunun (yaxud yanındakı **mirror** linkini basılı saxlayıb kopyalayın), sonra Hiddify-da yuxarı sağdakı **+** işarəsinə və **Clipboard** bəndinə toxunun. Daha sonra yeni siyahı almaq üçün profil kartındakı iki oxlu düyməyə toxunun. Hiddify-ı başqaları hazırlayır və bu layihə ona nəzarət etmir.
+Bir toxunuşlu keçid heç nə etmirsə, [serverlər səhifəsini](https://proxyworkbench.com/servers.az.html) açın, **Kopyalayın** düyməsinə toxunun (yaxud yanındakı **mirror** linkini basılı saxlayıb kopyalayın), sonra Hiddify-da yuxarı sağdakı **+** işarəsinə və **Clipboard** bəndinə toxunun. Daha sonra yeni siyahı almaq üçün profil kartındakı iki oxlu düyməyə toxunun. Hiddify-ı başqaları hazırlayır və bu layihə ona nəzarət etmir.
 
 <div class="caution" role="note"><p>Bu pulsuz serverləri tanımadığınız şəxslər işlədir və hansı saytları açdığınızı görürlər. Onlar vasitəsilə parol daxil etməyin və bankınızı açmayın.</p></div>
 
@@ -113,7 +113,7 @@ Bir toxunuşlu keçid heç nə etmirsə, [serverlər səhifəsini](https://proxy
 Hiddify App Store-unuzda yoxdursa, qoşulmursa və ya aşağıdakı iPhone Shortcuts avtomatlaşdırmasını istəyirsinizsə, **Karing** istifadə edin. Karing pulsuzdur (tərtibatçı: Supernova Nebula LLC, iOS və ya iPadOS 15.0 və daha yeni).
 
 1. App Store-dan [Karing](https://apps.apple.com/app/id6472431552) quraşdırın.
-2. iPhone-da [serverlər səhifəsini](https://proxyworkbench.com/servers.az.html) açın və istədiyiniz ölkənin sətrində **Copy link** düyməsinə toxunun (öz ölkənizdən qaçının). GitHub açılmırsa, barmağınızı yanındakı **mirror** linkinin üzərində saxlayıb onu kopyalayın.
+2. iPhone-da [serverlər səhifəsini](https://proxyworkbench.com/servers.az.html) açın və istədiyiniz ölkənin sətrində **Kopyalayın** düyməsinə toxunun (öz ölkənizi seçməyin). GitHub açılmırsa, barmağınızı yanındakı **mirror** linkinin üzərində saxlayıb onu kopyalayın.
 3. Karing-i açın və **Accept & Continue** düyməsinə toxunun. Dilinizi seçin və yuxarı sağdakı **Next** düyməsinə toxunun. **Country Or Region** bölməsində hazırda olduğunuz yeri seçin. Başqa heç nəyi dəyişmədən **Next**, son ekranda isə **Done** düyməsinə toxunun. Siyahı əlavə etmə menyusu özü açılır.
 4. **Import From Clipboard** düyməsinə toxunun və iPhone soruşarsa, yapışdırmağa icazə verin.
 5. **Add Profile Link** ekranında ünvan artıq yazılıb. **Remark** boşdursa, ora istənilən ad yazın. Yuxarı sağdakı təsdiq işarəsinə toxunun, **Added successfully** yazısını gözləyin və **Ok** düyməsinə toxunun.
@@ -150,7 +150,7 @@ Artıq server linkiniz (`vless://`, `vmess://`, `ss://`, `trojan://`, `hysteria2
 4. Böyük qoşulma düyməsinə toxunun (Karing-də dairəvi qalxan). iPhone VPN konfiqurasiyası barədə soruşanda **Allow** düyməsinə toxunun və parol kodunuzu daxil edin.
 5. Lazım olan saytı və ya tətbiqi açın.
 
-**Login və parollu ödənişli proxy-niz var, yoxsa QR kodu kompüterin hazırlamasını istəyirsiniz?** Kompüterdə Proxy Workbench-i açın, **Internet** (İnternet) seçin, **I have my own proxy** (Öz proxy-m var) basın, sətri yapışdırın və **Check and connect** (Yoxla və qoşul) basın. Sonra **All ways and settings** (Bütün üsullar və ayarlar), **Connect a phone, a TV, a console or a router** (Telefon, televizor, konsol və ya yönləndirici qoşun), **iPhone və Apple TV** və **With my server** (Öz serverimlə) basın. Kodu iPhone kamerası ilə skan edin və səhifədəki addımları izləyin.
+**Login və parollu ödənişli proxy-niz var, yoxsa QR kodu kompüterin hazırlamasını istəyirsiniz?** Kompüterdə Proxy Workbench-i açın, **İnternet** seçin, **Öz proxy-m var** basın, sətri yapışdırın və **Yoxla və qoşul** basın. Sonra **Bütün üsullar və ayarlar**, **Telefon, televizor, konsol və ya yönləndirici qoş**, **iPhone və Apple TV** və **Öz serverimlə** basın. Kodu iPhone kamerası ilə skan edin və səhifədəki addımları izləyin.
 
 Linkinizi məxfi saxlayın: ona sahib olan hər kəs serverinizdən istifadə edə bilər. Hostinq şirkəti və ya proxy satıcısı trafikin hara getdiyini görür. Təlimatlar: [Öz serverinizi qoşun](i-have-a-key.az.md) · [Öz proxy-mlə qoşul](own-proxy.az.md) · [Öz serverinizi qurun](own-server.az.md).
 
@@ -172,12 +172,12 @@ Linkinizi məxfi saxlayın: ona sahib olan hər kəs serverinizdən istifadə ed
 
 iPhone-da heç bir tətbiq lazım deyil. Kompüteriniz açıq qalır və VPN bağlantısını ev Wi-Fi şəbəkəsi ilə Safari və əksər tətbiqlərlə paylaşır. Hələ Proxy Workbench yoxdur? [Kompüteriniz üçün yükləyin](https://proxyworkbench.com/download.az.html).
 
-1. Kompüterdə Proxy Workbench-i açın, **Internet** (İnternet) seçin, **Connect** (Qoşul) basın və **You are connected** (Qoşulmusunuz) yazısını gözləyin.
-2. **All ways and settings** (Bütün üsullar və ayarlar), sonra **Connect a phone, a TV, a console or a router** (Telefon, televizor, konsol və ya yönləndirici qoşun), **iPhone və Apple TV** və **Without apps, over this Wi-Fi** (Tətbiqsiz, bu Wi-Fi ilə) basın. QR kod görünəcək.
-3. iPhone kamerasını koda tutun və səhifəni açın. Həmin səhifədə **Copy the address** düyməsinə toxunun.
+1. Kompüterdə Proxy Workbench-i açın, **İnternet** seçin, **Qoşul** basın və **Qoşuldunuz** yazısını gözləyin.
+2. **Bütün üsullar və ayarlar**, sonra **Telefon, televizor, konsol və ya yönləndirici qoş**, **iPhone və Apple TV** və **Tətbiqsiz, bu Wi-Fi ilə** basın. QR kod görünəcək.
+3. iPhone kamerasını koda tutun və səhifəni açın. Həmin səhifədə **Ünvanı kopyalayın** düyməsinə toxunun.
 4. iPhone-da **Settings → Wi-Fi** açın və şəbəkənizin yanındakı “i” işarəsinə toxunun.
 5. Ən aşağıda **Configure Proxy** açın, **Automatic** seçin, ünvanı **URL** sahəsinə yapışdırın və **Save** düyməsinə toxunun.
-6. Telefon səhifəsinə qayıdın və **Check** düyməsinə toxunun.
+6. Telefon səhifəsinə qayıdın və **Yoxla** düyməsinə toxunun.
 
 **Bilməkdə fayda var:** zənglər, oyunlar, poçt və bəzi messencerlər kompüterdən yan keçir (Telegram-ın həmin səhifədə öz düyməsi var). Eyni anda 8-dək cihaz qoşula bilər. Kompüter sönərsə və ya bağlantısı təxminən bir dəqiqə yarımlıq itərsə, iPhone səssizcə birbaşa internetə keçir. **Bitirəndə Configure Proxy bəndini yenidən Off vəziyyətinə gətirin** ki, kompüter sönülü olanda saytlar ilişməsin.
 

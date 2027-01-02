@@ -11,7 +11,7 @@ order: 14.4
 
 [English](iphone-exclude-app.md)
 
-iOS では通常、普通の VPN アプリから別のアプリを名前で除外できません。Apple はアプリ別 VPN ルールを、MDM を通じて組織が管理する端末だけに制限しています（[Apple](https://support.apple.com/guide/deployment/depae3d361d0/web)）。そのため、[Hiddify](https://apps.apple.com/app/id6596777532) にも [Karing](https://apps.apple.com/app/id6472431552) にも Android のようなアプリ除外リストはありません。
+iOS では通常、普通の VPN アプリから特定のアプリだけを名前で除外できません。Apple がアプリごとの VPN ルールを、MDM（端末管理）で組織が管理している端末だけに制限しているためです（[Apple](https://support.apple.com/guide/deployment/depae3d361d0/web)）。そのため、[Hiddify](https://apps.apple.com/app/id6596777532) にも [Karing](https://apps.apple.com/app/id6472431552) にも Android のようなアプリ除外リストはありません。
 
 ## 代わりに使える方法
 
@@ -30,7 +30,7 @@ Apple の<b>ショートカット</b>アプリ（[Apple](https://support.apple.c
 
 ### 3. アプリ内の地域ルール
 
-初期設定で今いる国を選びます。[Hiddify](https://apps.apple.com/app/id6596777532) では <b>Region</b>、[Karing](https://apps.apple.com/app/id6472431552) では<b>国または地域</b>（Country Or Region）です。自分でリストを作らなくても、多くの国内サイトが自動で直接接続になります。
+はじめの設定で今いる国を選びます。[Hiddify](https://apps.apple.com/app/id6596777532) では <b>Region</b>、[Karing](https://apps.apple.com/app/id6472431552) では<b>国または地域</b>（Country Or Region）です。自分でリストを作らなくても、多くの国内サイトが自動で直接接続になります。
 
 ### 4. 自宅のパソコンを経由する
 
@@ -40,6 +40,6 @@ Android とパソコンでは、アプリ名で 1 つのアプリを除外でき
 
 ## 注意点
 
-直接接続するサイトやアプリには本当の IP アドレスが見え、開いたことはインターネット事業者にも見えます。銀行、パスワード、支払いでは、見知らぬ人が運営する無料サーバーを使うより直接接続のほうが通常は安全です。
+直接接続するサイトやアプリには本当の IP アドレスが見え、開いたことはインターネットプロバイダーにも見えます。銀行、パスワード、支払いでは、見知らぬ人が運営する無料サーバーを使うより直接接続のほうが通常は安全です。
 
 うまくいかない場合は、AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに連絡してください。

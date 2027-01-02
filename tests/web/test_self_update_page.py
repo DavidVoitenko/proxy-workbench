@@ -53,6 +53,15 @@ class UpdatePage(unittest.TestCase):
             url='https://page.test/', command='', updated='4.0.0' if new else '',
             keep_connection=self.keep, handover_supported=self.supported))))
 
+    def test_each_reason_of_an_update_that_failed_has_its_own_sentence(self):
+        """Nothing was downloaded yet when a signature or an address is wrong, so nothing could be "deleted" either."""
+        from playwright.sync_api import expect
+        for self.code, key in (('wrong_checksum', 'wrong'), ('not_signed', 'untrusted'), ('unsafe_address', 'untrusted'), ('bad_release', 'untrusted'),
+                               ('in_use', 'inUse'), ('no_space', 'space'), ('not_writable', 'failed'), ('offline', 'offline')):
+            with self.subTest(code=self.code):
+                self.page.goto('https://page.test/')
+                expect(self.page.locator('#self-update-status')).to_contain_text('selfUpdate.' + key + ' ')
+
     def test_a_program_that_leaves_before_the_second_question_is_waited_for(self):
         """The file came so fast that the page had only seen `looking`. It stayed there with the buttons of the old program."""
         from playwright.sync_api import expect

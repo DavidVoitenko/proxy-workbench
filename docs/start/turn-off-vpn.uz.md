@@ -57,9 +57,9 @@ VPN o‘zidan keyin proksi yoki DNS sozlamasini qoldirishi mumkin. Avval kompyut
 
 ## Agar VPN Proxy Workbench bo‘lgan bo‘lsa
 
-- **Disconnect** (Uzish) dastur o‘zgartirgan internet sozlamalarini qaytaradi.
-- Nosozlikdan keyin dasturni qayta ishga tushiring. Agar u sozlamalar qaytmaganini aytsa, **Details** (Batafsil), keyin **Restore the settings** (Sozlamalarni tiklash)ni bosing.
-- Butun kompyuter uchun shifrlangan DNSni yoqqanmisiz? **Put the previous settings back** (Oldingi sozlamalarni qaytarish)ni bosing.
+- **Uzish** dastur o‘zgartirgan internet sozlamalarini qaytaradi.
+- Nosozlikdan keyin dasturni qayta ishga tushiring. Agar u sozlamalar qaytmaganini aytsa, **Batafsil**, keyin **Sozlamalarni tiklash**ni bosing.
+- Butun kompyuter uchun shifrlangan DNSni yoqqanmisiz? **Avvalgi sozlamalarni qaytarish**ni bosing.
 - Hammasini olib tashlash uchun [Dasturni olib tashlash](remove-the-app.uz.md) ko‘rsatmasiga amal qiling.
 
 Dastur faqat o‘z o‘zgarishlarini qaytaradi. Boshqa VPN qoldirgan narsalarni yuqoridagi kabi qo‘lda olib tashlaysiz.

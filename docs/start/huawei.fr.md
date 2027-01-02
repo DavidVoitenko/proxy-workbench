@@ -22,7 +22,7 @@ Regardez Paramètres → À propos du téléphone (voir l’[assistance Huawei](
 | EMUI 8 à 14 | Si l’appareil prend en charge Android 8 ou plus récent | Installer Workbench VPN directement ci-dessous |
 | HarmonyOS 2 à 4 avec prise en charge des applications Android | Si l’appareil prend en charge Android 8 ou plus récent | Installer Workbench VPN directement ci-dessous |
 | EMUI 5 ou plus ancien (Android 7 ou plus ancien) | Non | Utiliser un proxy Wi-Fi depuis un [ordinateur](tv-console-router.fr.md) ou [un autre téléphone](share-from-phone.fr.md) |
-| HarmonyOS NEXT / HarmonyOS 5+ | Non | N’exécute pas les fichiers Android `.apk` : utilisez un proxy depuis un [ordinateur](tv-console-router.fr.md), [un autre téléphone](share-from-phone.fr.md) ou un [routeur](home-router.fr.md) |
+| HarmonyOS NEXT / HarmonyOS 5+ | Non | N’exécute pas les fichiers `.apk` Android : utilisez un proxy depuis un [ordinateur](tv-console-router.fr.md), [un autre téléphone](share-from-phone.fr.md) ou un [routeur](home-router.fr.md) |
 
 ## Installer sur EMUI 8+ ou HarmonyOS 2 à 4 (Android)
 

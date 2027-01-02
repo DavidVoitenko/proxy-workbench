@@ -32,6 +32,6 @@ Ne vous connectez pas à votre compte Instagram via des serveurs publics gratuit
 
 - Les titres manquent toujours sur un compte professionnel. Utilisez la collection audio libre de droits d’Instagram ou un son original : changer de pays VPN ne lève pas les limites sur la musique commerciale.
 - Instagram demande de vérifier votre identité. Les adresses gratuites partagées déclenchent souvent des contrôles de sécurité. Passez à **Autre serveur** ou utilisez [votre propre serveur](own-server.fr.md).
-- Instagram ne s’ouvre pas du tout. Voyez [Un site ou une messagerie ne s’ouvre pas](site-does-not-open.fr.md).
+- Instagram ne s’ouvre pas du tout. Consultez [Un site ou une messagerie ne s’ouvre pas](site-does-not-open.fr.md).
 
 Quelque chose ne fonctionne pas ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

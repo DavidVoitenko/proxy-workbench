@@ -23,9 +23,9 @@ Parolalı tek bir dosya sunucularınızı, proxy'lerinizi, ayarlarınızı ve si
 4. Yeni bilgisayarda aynı sayfayı açıp **Eski bilgisayardaki dosyayı açın** düğmesine basın. Dosyayı seçip parolayı yazın. Uygulama henüz yok mu? [İndirin](https://proxyworkbench.com/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
 5. **Evet, her şeyi taşıyın** düğmesine, ardından **Bağlan** düğmesine basın. Dosyayı USB bellekten silin.
 
-**Taşınmayanlar.** Denetim sonuçları, barındırma şirketlerindeki erişim anahtarları, yakınlarınıza yönelik davetler, Tor ve SSH anahtarı içeren dosya. Sayfada sizde bulunanlar gösterilir.
+**Taşınmayanlar.** Denetim sonuçları, barındırma şirketlerindeki erişim anahtarları, yakınlarınız için davetler, Tor ve SSH anahtarı içeren dosya. Sayfada sizde bulunanlar gösterilir.
 
-**Bilmeniz gereken bir şey var.** Dosya sunucularınızı açar. Dosyayı parolasıyla birlikte asla göndermeyin.
+**Bilmeniz gereken bir şey var.** Bu dosya sunucularınıza erişim sağlar. Dosyayı parolasıyla birlikte asla göndermeyin.
 
 ## İşe yaramadıysa
 

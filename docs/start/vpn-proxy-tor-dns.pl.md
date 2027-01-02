@@ -28,12 +28,12 @@ VPN to zaszyfrowana droga z Twojego urządzenia do innego komputera, czyli serwe
 
 **Proxy.** To pośrednik dla jednego programu, na przykład przeglądarki. Większość darmowych proxy nie szyfruje ruchu, więc dostawca widzi również otwierane strony.
 
-**VPN.** Kieruje przeglądarkę albo cały komputer przez serwer. Połączenia głosowe w przeglądarce i część programów mogą go omijać, jeśli nie włączysz opcji dla [całego komputera](whole-computer.pl.md).
+**VPN.** Kieruje przeglądarkę albo cały komputer przez serwer. Rozmowy w przeglądarce i część programów mogą go omijać, jeśli nie włączysz opcji dla [całego komputera](whole-computer.pl.md).
 
 **Tor.** Przekazuje połączenie przez kilka serwerów różnych osób. Jest wolny. Dostawca może widzieć, że korzystasz z Tora, a wiele stron podchodzi do jego adresów podejrzliwie. Ostatni serwer widzi stronę, ale nie zna Twojego adresu. [Tor w aplikacji](../vpn/tor-and-warp.md).
 
 **Szyfrowany DNS.** Ukrywa tylko pytanie „jaki jest adres tej strony” i chroni przed jego podmianą. Pomaga przy prostych blokadach, ale nie jest to VPN.
 
-Przy każdym sposobie strona Cię poznaje, gdy się zalogujesz. Przy `https://` właściciel serwera widzi nazwę strony, nie to, co czytasz i wpisujesz. Darmowe serwery należą do nieznajomych: nie otwieraj przez nie banku i nie wpisuj haseł. Więcej: [Czy to bezpieczne?](is-it-safe.pl.md)
+Przy każdym sposobie strona Cię poznaje, gdy się zalogujesz. Przy `https://` właściciel serwera widzi nazwę strony, nie to, co czytasz i wpisujesz. Darmowe serwery należą do nieznajomych: nie korzystaj przez nie z banku i nie wpisuj haseł. Więcej: [Czy to bezpieczne?](is-it-safe.pl.md)
 
 Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

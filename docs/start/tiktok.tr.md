@@ -20,7 +20,7 @@ VPN yalnızca ağ adresinizi değiştirir. [TikTok Privacy Policy](https://www.t
 1. İstediğiniz ülkedeki bir sunucu üzerinden bağlanın (bilgisayarda **Ülke**, Android'de **Ülkeler**; bkz. [Ülke seçin](choose-country.tr.md)). Sunucusuz bağlı olmadığınızdan emin olun (bilgisayarda **Açık, sunucusuz**, Android'de **Sunucusuz**).
 2. Web sitelerinin hangi ülkeyi gördüğünü doğrulamak için [bağlantı kontrol sayfasını](https://proxyworkbench.com/vpn-check.tr.html) açın.
 3. Telefonunuzda sistem konum ayarlarını kontrol edin ve gerekmiyorsa TikTok için GPS iznini kapatın.
-4. Cihazınızın bölge, dil ve saat dilimi ayarlarını kontrol edin. TikTok'ta bu seçenek hesabınızda görünüyorsa Hesap bölgesini (Ayarlar ve gizlilik → Hesap → Hesap bilgileri) de kontrol edin.
+4. Cihazınızın bölge, dil ve saat dilimi ayarlarını kontrol edin. Hesabınızda görünüyorsa TikTok'taki Hesap bölgesi ayarını (Ayarlar ve gizlilik → Hesap → Hesap bilgileri) de kontrol edin.
 5. VPN bağlıyken TikTok'u Wi-Fi üzerinden gizli bir tarayıcı penceresinde açmayı deneyin.
 6. TikTok uygulamasının önbelleğini veya tarayıcı çerezlerini temizleyip uygulamayı yeniden başlatın.
 

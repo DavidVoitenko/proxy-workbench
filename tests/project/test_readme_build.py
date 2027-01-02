@@ -289,6 +289,12 @@ class ReadmeBuild(unittest.TestCase):
         self.assertIn(ENGLISH['limits.title'], text)
         self.assertIn('/manual.en.html)<sup>EN</sup>', text)
 
+    def test_the_name_of_a_novelty_is_found_in_every_script(self):
+        rest = 'Press once. **Twice** does nothing.'
+        for start in ('**[Pause](start/connect.html#pause).**', '\u200f<b>[Pause](start/connect.html#pause).</b>',
+                      '<b>[Pause](start/connect.html#pause)</b>。'):
+            self.assertEqual(BUILD['news'](f'{start} {rest}'), ['Pause', 'start/connect.html#pause', rest, False], start)
+
     def test_originals_are_complete_and_every_line_is_short(self):
         gaps = BUILD['missing'](TEXTS)
         for code in ('en', 'ru'):

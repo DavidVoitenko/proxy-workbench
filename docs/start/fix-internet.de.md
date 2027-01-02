@@ -17,11 +17,11 @@ Sie haben ein VPN ausgeschaltet oder entfernt, und Websites öffnen sich nicht m
 
 ## 1. Ohne Änderungen untersuchen
 
-Öffnen Sie die Karte **Internet nach einem VPN reparieren** und drücken Sie **Untersuchen**. Die Prüfung bleibt auf Ihrem Computer, ändert nichts und öffnet keine Websites.
+Öffnen Sie die Karte **Internet nach einem VPN reparieren** und klicken Sie auf **Untersuchen**. Die Prüfung bleibt auf Ihrem Computer, ändert nichts und öffnet keine Websites.
 
 Geprüft werden:
 - Systemproxy und automatische Proxy-Auswahl (PAC oder WPAD) unter Windows, macOS und Linux.
-- DNS-Adressen, auch solche auf `127.0.0.1` oder unbrauchbare Adressen, wenn kein DNS-Dienst läuft.
+- DNS-Adressen, auch solche, die auf `127.0.0.1` verweisen, oder unbrauchbare Adressen, wenn kein DNS-Dienst antwortet.
 - Standardwege und Netzwerkadapter, die VPN-Apps zurückgelassen haben.
 - Hintergrunddienste bekannter VPN- und Proxy-Tools.
 - Proxy-Umgebungsvariablen (`HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `FTP_PROXY`, `NO_PROXY`).
@@ -35,14 +35,14 @@ Die Programmnamen neben einer Zeile sind Hinweise. Die eigentliche Ursache kann 
 Nach der Untersuchung zeigt die App eine Liste sicherer Änderungen, die sie durchführen kann. Nichts ist für Sie vorausgewählt.
 
 1. Lesen Sie die Liste und haken Sie nur die Schritte an, die Sie möchten.
-2. Drücken Sie **Ausgewählte anwenden**. Vor jedem Schritt sichert die App den vorigen Wert in `~/.proxy-workbench/repair/undo.json`.
-3. Um Einstellungen zurückzusetzen, drücken Sie **Untersuchen**, haken Sie die gespeicherten Schritte an und drücken Sie **Rückgängig**.
+2. Klicken Sie auf **Ausgewählte anwenden**. Vor jedem Schritt sichert die App den vorigen Wert in `~/.proxy-workbench/repair/undo.json`.
+3. Um Einstellungen zurückzusetzen, klicken Sie auf **Untersuchen**, haken Sie die gespeicherten Schritte an und klicken Sie auf **Rückgängig**.
 
 Eine erneute Prüfung beschädigt gespeicherte Sicherungen nie. Wenn ein anderes Programm eine Einstellung nach Ihrer Sicherung geändert hat, lässt die App Einstellung und Sicherung unverändert.
 
 **Arbeitscomputer oder verwaltetes Gerät.** Wenn Gruppenrichtlinien, MDM-Profile oder NRPT-Regeln vorhanden sind, schaltet die Karte auf reine Untersuchung um. Fragen Sie Ihren Administrator.
 
-**Proxy Workbench selbst.** Wenn eine eigene Verbindung, ein Schutz oder eine Wiederherstellung der App aktiv ist, untersucht die Karte nur, damit sie ihrem eigenen Wiederherstellungsablauf nicht in die Quere kommt. Um alles zu entfernen, was Proxy Workbench eingerichtet hat, siehe [Die App entfernen](remove-the-app.de.md).
+**Proxy Workbench selbst.** Wenn eine eigene Verbindung, ein Schutz oder eine Wiederherstellung der App aktiv ist, untersucht die Karte nur, damit sie ihrem eigenen Wiederherstellungsablauf nicht in die Quere kommt. Alles, was Proxy Workbench eingerichtet hat, entfernen Sie unter [Die App entfernen](remove-the-app.de.md).
 
 ## 3. Der Proxy schaltet sich von selbst wieder ein
 
@@ -51,7 +51,7 @@ Manche Programme schalten den Systemproxy bei der Anmeldung oder nach einem Zeit
 - **macOS:** Aktivierte plist-Dateien in `~/Library/LaunchAgents`.
 - **Linux:** Aktivierte `.desktop`-Dateien in `~/.config/autostart`.
 
-Zeilen, die als Proxy-Schreiber markiert sind, bedeuten, dass der Befehl offenbar Proxy-Einstellungen ändert. Öffnen Sie Autostart, Aufgabenplanung, Anmeldeobjekte oder die Autostart-Einstellungen Ihres Desktops, suchen Sie diesen Namen und schalten Sie die automatische Proxy-Einrichtung im Programm aus.
+Zeilen mit dem Hinweis, dass ein Proxy gesetzt wird, bedeuten, dass der Befehl offenbar Proxy-Einstellungen ändert. Öffnen Sie Autostart, Aufgabenplanung, Anmeldeobjekte oder die Autostart-Einstellungen Ihres Desktops, suchen Sie diesen Namen und schalten Sie die automatische Proxy-Einrichtung im Programm aus.
 
 ## 4. WSL 2 und Docker
 
@@ -76,6 +76,6 @@ Unterstützte Codes:
 - **789:** Die L2TP/IPsec-Sicherheitsprüfung ist fehlgeschlagen. Öffnen Sie die VPN-Eigenschaften → **Sicherheit** → **Erweiterte Einstellungen**. Prüfen Sie Anmeldemethode, Zertifikat oder vorinstallierten Schlüssel mit Ihrem Administrator.
 - **806:** Der Server hat geantwortet, aber der Tunnel wurde nicht aufgebaut. Bei PPTP bitten Sie den Administrator, GRE (Protokoll 47) zu prüfen. Wählen Sie in den VPN-Einstellungen einen anderen Typ, falls Ihr Anbieter ihn unterstützt.
 - **809:** Der VPN-Server hat nicht rechtzeitig geantwortet. Öffnen Sie VPN → **Erweiterte Optionen** → **Bearbeiten** und prüfen Sie die Adresse. Bei IPsec bitten Sie den Administrator, die UDP-Ports 500 und 4500 zu prüfen.
-- **868:** DNS konnte den Servernamen nicht auflösen. Öffnen Sie VPN → **Erweiterte Optionen** → **Bearbeiten** und prüfen Sie den Namen. Wenn er stimmt, drücken Sie in der Reparaturkarte auf **Untersuchen** und prüfen Sie DNS.
+- **868:** DNS konnte den Servernamen nicht auflösen. Öffnen Sie VPN → **Erweiterte Optionen** → **Bearbeiten** und prüfen Sie den Namen. Wenn er stimmt, klicken Sie in der Reparaturkarte auf **Untersuchen** und prüfen Sie DNS.
 
 Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie dem Projekt auf [Telegram](https://t.me/david1799) oder [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

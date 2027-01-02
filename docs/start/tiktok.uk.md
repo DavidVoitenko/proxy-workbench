@@ -2,7 +2,7 @@
 layout: guide
 lang: uk
 title: "TikTok показує стару країну"
-description: "Що ще, крім адреси VPN, перевіряє TikTok і що варто подивитися на телефоні або в браузері."
+description: "Що ще, крім адреси VPN, перевіряє TikTok і що варто перевірити на телефоні або в браузері."
 entrance: open
 order: 24
 ---

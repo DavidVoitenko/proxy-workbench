@@ -11,7 +11,7 @@ order: 6
 
 [English](ai-services.md)
 
-Un servicio de IA puede mostrar su página y aun así rechazar su país o su dirección. La aplicación comprueba cada servicio según sus propias reglas. Por eso, una página que dice «no disponible en su país» no cuenta como abierta. Conoce ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney y Mistral.
+Un servicio de IA puede mostrar su página y aun así rechazar su país o su dirección. La aplicación comprueba cada servicio según sus propias reglas. Por eso, una página que dice «no disponible en su país» no cuenta como abierta. Sabe comprobar ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney y Mistral.
 
 **El botón que necesita: Buscar una forma y conectar**
 
@@ -37,14 +37,14 @@ Tras aceptar los servidores públicos, la aplicación también lee `opens.json` 
 - **Funciona.** El servicio acepta esta dirección. La aplicación no inicia sesión y, por eso, no puede ver los límites de su cuenta.
 - **No disponible en el país de esta dirección.** Necesita un servidor en otro país.
 - **Rechaza esta dirección.** El país sirve, pero el servicio ha bloqueado esta dirección concreta. Puede que otra funcione.
-- **El servicio no funciona.** Espere y vuelva a intentarlo.
+- **El propio servicio está caído.** Espere y vuelva a intentarlo.
 - **No está claro.** Abra el servicio en el navegador y compruébelo.
 
-**Tenga en cuenta.** Cambiar de país no modifica las condiciones del servicio, que puede limitar una cuenta. OpenAI y Anthropic publican sus listas de países: [ChatGPT](https://help.openai.com/en/articles/7947663-chatgpt-supported-countries), [Claude](https://www.anthropic.com/legal/supported-regions).
+**Conviene saber.** Cambiar de país no cambia las condiciones del servicio, y este puede limitar una cuenta. OpenAI y Anthropic publican sus listas de países: [ChatGPT](https://help.openai.com/en/articles/7947663-chatgpt-supported-countries), [Claude](https://www.anthropic.com/legal/supported-regions).
 
 ## Si no ha funcionado
 
-- **«Estos sitios no se abrieron con ninguna de las opciones de la aplicación».** Elija menos servicios y vuelva a intentarlo. El mensaje indica cuáles lo rechazaron.
+- **«No se pudo acceder a estos sitios con ninguna de las opciones disponibles».** Elija menos servicios y vuelva a intentarlo. El mensaje indica cuáles rechazaron la conexión.
 - **La aplicación dice «funciona», pero el navegador pregunta si es una persona.** Confírmelo usted en el navegador. La aplicación no lo hace por usted.
 - **Funcionaba y ha dejado de funcionar.** El servicio ha bloqueado la dirección. Pulse otra vez **Buscar una forma y conectar**.
 - **Ocurre a menudo.** Estos servicios bloquean muchas direcciones gratuitas. [Su propio proxy](own-proxy.es.md) suele ser más estable y mantiene la misma dirección.

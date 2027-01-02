@@ -249,7 +249,7 @@ public final class OpenStore {
         Where.cleared(context);
         org.proxyworkbench.vpn.PhoneOptions.cleared(context);
         Checkup.cleared(context);
-        for (String name : new String[]{NODES, RESERVE, LIST, FOUND, ATLAS, "warp-v1", "tor-v1", FamilyAddress.FILE}) {
+        for (String name : new String[]{NODES, RESERVE, LIST, FOUND, ATLAS, "warp-v1", "tor-v1", FamilyAddress.FILE, Undo.FILE}) {
             file(context, name).delete();
             if (file(context, name).getBaseFile().exists()) throw new IllegalStateException();
         }

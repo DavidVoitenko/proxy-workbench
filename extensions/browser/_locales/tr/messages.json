@@ -3,7 +3,7 @@
     "message": "Proxy Workbench"
   },
   "ext_description": {
-    "message": "Tarayıcıyı denetlenmiş ücretsiz proxy'ler, kendi proxy'niz veya yerel Proxy Workbench ağ geçidi üzerinden tek düğmeyle bağlayın."
+    "message": "Tarayıcıyı denetlenmiş ücretsiz proxy’ler, kendi proxy’niz veya yerel Proxy Workbench ağ geçidi üzerinden tek düğmeyle bağlayın."
   },
   "connect": {
     "message": "Bağlan"
@@ -32,7 +32,7 @@
     }
   },
   "status_searching_list": {
-    "message": "Proxy listesi okunuyor..."
+    "message": "Proxy listesi yükleniyor..."
   },
   "status_failover": {
     "message": "Proxy durdu, sıradaki denetleniyor ($1 / $2)",
@@ -49,13 +49,13 @@
     "message": "Çalışan proxy bulunamadı. Proxy kapatıldı."
   },
   "err_list_unavailable": {
-    "message": "Proxy listesi GitHub'dan veya yansılarından yüklenemedi. Proxy kapatıldı."
+    "message": "Proxy listesi GitHub’dan veya yansılarından yüklenemedi. Proxy kapatıldı."
   },
   "err_no_candidates": {
     "message": "Proxy listesi boş. Daha sonra yeniden deneyin."
   },
   "err_no_country_candidates": {
-    "message": "Bu ülke için listede proxy yok. En hızlısı seçeneğini deneyin."
+    "message": "Bu ülke için listede proxy yok. “En hızlısı” seçeneğini deneyin."
   },
   "err_invalid_own_proxy": {
     "message": "Geçerli bir proxy sunucu adresi ve bağlantı noktası girin."
@@ -67,10 +67,10 @@
     "message": "Proxy yanıt vermeyi durdurdu ve kapatıldı."
   },
   "err_consent_required": {
-    "message": "Ücretsiz proxy'leri kullanmadan önce uyarıyı okuyup onaylayın."
+    "message": "Ücretsiz proxy’leri kullanmadan önce uyarıyı okuyup onaylayın."
   },
   "warning_stranger": {
-    "message": "Başkasının proxy'si: Yalnızca HTTPS bu proxy üzerinden geçer. Parola girmeyin veya bankanızı açmayın."
+    "message": "Başkasının proxy’si: yalnızca HTTPS bu proxy üzerinden geçer. Parola girmeyin veya bankanızı açmayın."
   },
   "country_label": {
     "message": "Ülke"
@@ -79,7 +79,7 @@
     "message": "En hızlısı"
   },
   "country_unverified_note": {
-    "message": "Düz metin listesinde her satırda ülke etiketi yok. En hızlı denetlenmiş kayıtlar kontrol ediliyor."
+    "message": "Düz metin listesinde her satırda ülke etiketi yok. Denetlenmiş en hızlı kayıtlar deneniyor."
   },
   "source_label": {
     "message": "Proxy kaynağı"
@@ -88,7 +88,7 @@
     "message": "Ücretsiz ve denetlenmiş"
   },
   "source_own": {
-    "message": "Kendi proxy'niz"
+    "message": "Kendi proxy’niz"
   },
   "source_gateway": {
     "message": "Ağ geçidi"
@@ -103,7 +103,7 @@
     "message": "Yalnızca listedeki siteler"
   },
   "sites_presets_label": {
-    "message": "Hızlı düğmeler"
+    "message": "Hızlı seçim"
   },
   "sites_custom_label": {
     "message": "Siteleriniz (her satıra bir alan adı)"
@@ -112,7 +112,7 @@
     "message": "example.org"
   },
   "bypass_label": {
-    "message": "Proxy'yi atla"
+    "message": "Proxy’yi atla"
   },
   "bypass_hint": {
     "message": "Bu siteler ve yerel adresler proxy koruması olmadan doğrudan açılır."
@@ -142,13 +142,13 @@
     "message": "Parola (isteğe bağlı)"
   },
   "own_auth_perm": {
-    "message": "Proxy oturum açmaya izin ver"
+    "message": "Proxy girişine izin ver"
   },
   "own_auth_granted": {
-    "message": "Proxy oturum açma izni etkin."
+    "message": "Proxy giriş izni etkin."
   },
   "gateway_hint": {
-    "message": "Bu bilgisayarda çalışan Proxy Workbench'i kullanır (varsayılan: 127.0.0.1:8899)."
+    "message": "Bu bilgisayarda çalışan Proxy Workbench’i kullanır (varsayılan: 127.0.0.1:8899)."
   },
   "save": {
     "message": "Kaydet"
@@ -168,13 +168,13 @@
     }
   },
   "consent_title": {
-    "message": "Ücretsiz proxy'leri kullanmadan önce"
+    "message": "Ücretsiz proxy’leri kullanmadan önce"
   },
   "consent_body": {
-    "message": "Bu sunucuları başkaları işletir. Sunucu sahibi hangi siteleri açtığınızı görebilir ve korunmayan sayfaları okuyabilir. Bu proxy'ler üzerinden parola girmeyin veya bankanızı açmayın."
+    "message": "Bu sunucuları başkaları işletir. Sunucu sahibi hangi siteleri açtığınızı görebilir ve korunmayan sayfaları okuyabilir. Bu proxy’ler üzerinden parola girmeyin veya bankanızı açmayın."
   },
   "consent_https_note": {
-    "message": "Bu uzantı ücretsiz proxy üzerinden yalnızca HTTPS gönderir. Şifresiz http:// sayfaları açık olarak gönderilmek yerine durdurulur."
+    "message": "Bu eklenti ücretsiz proxy üzerinden yalnızca HTTPS gönderir. Düz http:// sayfaları şifresiz gönderilmek yerine engellenir."
   },
   "consent_accept": {
     "message": "Anladım, bağlan"
@@ -183,7 +183,7 @@
     "message": "İptal"
   },
   "honest_browser_only": {
-    "message": "Yalnızca bu tarayıcıyı etkiler, bilgisayarın tamamını değil. Sistem VPN'i değildir."
+    "message": "Yalnızca bu tarayıcıyı etkiler, bilgisayarın tamamını değil. Sistem VPN’i değildir."
   },
   "honest_webrtc_on": {
     "message": "Bağlıyken proxy kullanılmayan WebRTC UDP trafiği kısıtlanır."
@@ -245,7 +245,7 @@
     "message": "Kuralları içe aktar"
   },
   "domains_only": {
-    "message": "Yalnızca alan adları ve alt alanlar. Kaydetmeden önce değişiklikleri inceleyin."
+    "message": "Yalnızca alan adları ve alt alan adları. Kaydetmeden önce değişiklikleri inceleyin."
   },
   "skipped": {
     "message": "Atlananlar (profil / kural veya satır)"
@@ -257,10 +257,10 @@
     "message": "Dosyayı ve sınırları kontrol edin (1 MiB, 4096 kural)."
   },
   "err_invalid_scope": {
-    "message": "İstisnalar dışında herkese açık bir site seçin."
+    "message": "Atlama listesi dışında herkese açık bir site seçin."
   },
   "err_auth_required": {
-    "message": "Proxy oturumuna izin verin ve HTTP seçin."
+    "message": "Proxy girişine izin verin ve HTTP kullanın."
   },
   "rtc_limit": {
     "message": "Bağlantı sırasında WebRTC’yi sınırla"
@@ -275,7 +275,7 @@
     "message": "IP ve WebRTC’yi denetle"
   },
   "unavailable": {
-    "message": "Gizli veya kullanılamıyor"
+    "message": "Görünmez veya kullanılamıyor"
   },
   "link_bot": { "message": "Telegram botuyla kur" },
   "link_channel": { "message": "Telegram kanalında haberler" }

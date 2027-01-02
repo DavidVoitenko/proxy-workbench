@@ -1,9 +1,11 @@
 name: Windows setup and recovery
 
+# The finished installer and the ZIP on a real Windows: installation, update while it runs, removal, and the proxy of the system after
+# a crash. By hand before a release and once a week.
 on:
-  push:
-    branches: [ci/winstable]
   workflow_dispatch:
+  schedule:
+    - cron: '9 3 * * 2'
 
 permissions:
   contents: read

@@ -19,11 +19,11 @@ Linux veya geliştirici ayarları gerekmez ([ChromeOS Wi-Fi ayarları](https://s
 
 1. Aynı Wi-Fi ağında (misafir ağı değil) bir [Android telefondan](share-from-phone.tr.md) veya [bilgisayardan](tv-console-router.tr.md) paylaşımı başlatın.
 2. Chromebook’ta sağ alttaki saate tıklayın → Settings → Network → Wi-Fi → ağınızın adı.
-3. Proxy bölümünü genişletin, Manual proxy configuration seçeneğini seçin ve Use the same proxy for all protocols ayarını açın (ya da sunuluyorsa `/proxy.pac` bağlantısını yapıştırın).
-4. Android telefonda veya bilgisayarda gösterilen **Adres** ve **Bağlantı noktası** değerlerini girin; kullanıcı adı ve parolayı boş bırakın.
+3. Proxy bölümünü genişletin. Otomatik yapılandırma için paylaşım ekranında sunuluyorsa `/proxy.pac` bağlantısının tamamını yapıştırın, ardından 5. adıma geçin.
+4. Elle yapılandırma için Use the same proxy for all protocols seçeneğini işaretleyin. Android telefonda veya bilgisayarda gösterilen **Adres** ve **Bağlantı noktası** değerlerini girin; kullanıcı adı ve parolayı boş bırakın.
 5. Bir site açın ve Android telefonda **Evet** seçeneğine dokunun veya bilgisayarda **Evet, izin verin** seçeneğine basın.
 
-Bitirdiğinizde Proxy ayarını tekrar Direct internet connection yapın, yoksa Chromebook’un interneti kesilir. Yalnızca proxy kullanan uygulamalar trafiğini bu yoldan gönderir.
+Proxy’yi yok sayan uygulamalar gerçek adresinizi gösterebilir. İşiniz bittiğinde önceki proxy ayarlarını geri yükleyin.
 
 ## Android uygulamasını Linux ve ADB ile kurun
 

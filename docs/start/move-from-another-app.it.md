@@ -21,7 +21,7 @@ Stai passando a Proxy Workbench da un’altra app VPN o proxy e vuoi portare con
 2. Disconnetti e chiudi la vecchia app VPN così le due app non interferiscono tra loro ([Come disattivare o rimuovere qualsiasi VPN](turn-off-vpn.it.md)).
 3. Apri Proxy Workbench, vai su **Internet** e premi **Ho un proxy personale**.
 4. Incolla i link o l’abbonamento `https://`, oppure premi **Cos'altro posso usare? → Apri il file** per caricare un file `.conf`, YAML o JSON. Su Android apri **Altro → Il mio server o proxy**, poi incolla, **Inquadra un codice QR** oppure **Apri un file**.
-5. Premi **Verifica e connetti**. Se avevi eccezioni per siti diretti (come la banca), aggiungile in **Tutti i metodi e le impostazioni → Scegliere quali siti passano dalla connessione → Tutti tranne** ([Scegli cosa passa dalla VPN](whole-computer.it.md)).
+5. Premi **Verifica e connetti**. Se avevi eccezioni per siti da aprire direttamente (come la banca), aggiungile in **Tutti i metodi e le impostazioni → Scegliere quali siti passano dalla connessione → Tutti tranne** ([Scegli cosa passa dalla VPN](whole-computer.it.md)).
 
 ## Se non ha funzionato
 

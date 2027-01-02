@@ -14,12 +14,12 @@ order: 7.5
 ## Telegram’da proxy açma
 
 1. [Telegram için ücretsiz proxy’ler](https://proxyworkbench.com/telegram-proxy.tr.html) sayfasına gidin. Listenin ne zaman kontrol edildiğine bakın.
-2. **Telegram’da aç** düğmesine basın ve uygulamada **Proxy'ye Bağlan** ile onaylayın. Uygulama açılmazsa **t.me üzerinden aç** seçeneğini deneyin.
+2. **Telegram’da aç** düğmesine basın ve uygulamada **Proxy’ye Bağlan** ile onaylayın. Uygulama açılmazsa **t.me üzerinden aç** seçeneğini deneyin.
 3. Yedek adresleri kaydetmek için bunun yerine **Tek tek ekle** düğmesini kullanın. Her basışta mevcut en hızlı üç proxy’den biri açılır. Telegram’da onaylayıp bir sonraki için sayfaya dönün. Aynı anda yalnızca bir proxy etkindir.
 
 Proxy sahibi IP adresinizi ve ne zaman bağlandığınızı görebilir. Telegram mesajlarınızı şifrelediği için proxy sahibi bunları okuyamaz. Giriş kodunuzu kimseyle paylaşmayın.
 
-Bu MTProto proxy’si bir kanalın tanıtımını yapıyorsa kanal sohbet listenizde görünür. Giriş yapmadan önce bunu kontrol edemeyiz. Proxy’yi değiştirebilir veya kapatabilirsiniz.
+Bir MTProto proxy’si bir kanalın tanıtımını yapıyorsa kanal sohbet listenizde görünür. Giriş yapmadan önce bunu kontrol edemeyiz. Proxy’yi değiştirebilir veya kapatabilirsiniz.
 
 ## Mesajlar artık gelmiyorsa
 
@@ -29,7 +29,7 @@ Telegram’ın proxy ayarlarından kayıtlı bir yedek adres seçin. İsterseniz
 
 Telefonda **Ayarlar → Veri ve Depolama → Proxy Ayarları** yolunu izleyin. Telegram Desktop’ta **Ayarlar → Gelişmiş → Bağlantı Türü** bölümünü açın.
 
-**Proxy Kullan** seçeneğini kapatın veya **Proxy'yi Devre Dışı Bırak** düğmesine basın. Kayıtlı bir adresi kaldırmak için adresin menüsünü açıp **Sil** düğmesine basın. Diğer uygulamaların ayarları değişmez.
+**Proxy Kullan** seçeneğini kapatın veya **Proxy’yi Devre Dışı Bırak** düğmesine basın. Kayıtlı bir adresi kaldırmak için adresin menüsünü açıp **Sil** düğmesine basın. Diğer uygulamaların ayarları değişmez.
 
 ## Listeyi nasıl kontrol ediyoruz?
 
@@ -44,7 +44,7 @@ Bilgisayarda trafiğinizi başkalarının sunucularından geçirmeden mesajlaşm
 1. Proxy Workbench’i açın ve **İnternet** bölümünü seçin.
 2. **Tüm yöntemler ve ayarlar → Ücretsiz yollar: sunucusuz, Telegram → Telegram** bölümünü açın.
 3. **Telegram için aç**, ardından **Telegram’da aç** düğmesine basın.
-4. Telegram’da **Proxy'ye Bağlan** (`127.0.0.1`) düğmesine basın. Sohbet ederken Proxy Workbench’i açık tutun.
+4. Telegram’da **Proxy’ye Bağlan** (`127.0.0.1`) düğmesine basın. Sohbet ederken Proxy Workbench’i açık tutun.
 
 Tüm adımlar ve köprüyü kapatma talimatları için [Telegram’ı yeniden kullanma](telegram.tr.md) kılavuzuna bakın.
 

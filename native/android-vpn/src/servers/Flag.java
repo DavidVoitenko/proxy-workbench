@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.proxyworkbench.vpn.search.Hosting;
 import org.proxyworkbench.vpn.search.Pairs;
 import org.proxyworkbench.vpn.state.Lang;
 
@@ -110,7 +111,7 @@ public final class Flag {
     /** The name without a flag of its own, for a place that shows the flag beside it. */
     public static String plain(String name) {
         if (Pairs.codes(name) != null) return Pairs.words(name);
-        String rest = DRAWN.matcher(name).replaceAll("").trim();
+        String rest = DRAWN.matcher(Hosting.shown(name)).replaceAll("").trim(); // nor the number of a network, which says nothing to a person
         return rest.isEmpty() ? name : rest;
     }
 

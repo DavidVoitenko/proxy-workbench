@@ -70,7 +70,7 @@ Bir addımla öz serverlərinizi və adlarını, seçdiyiniz ölkə və qorunma 
 2. Yeni telefonda ilk səhifədə **Bu tətbiq məndə var** düyməsinə toxunun (yaxud **Daha çox → Başqa telefona köçür → Bu telefona gətir** bölməsini açın), sonra kodu skan edin və ya faylı açıb ifadəni daxil edin.
 3. Nələrin köçəcəyini oxuyun, sonra **Bu telefondakı hər şeyi əvəz et** və ya **Buradakılara əlavə et** seçin. Köçürmədən sonra heç nə öz-özünə qoşulmur.
 
-Faylı heç vaxt onun ifadəsi ilə birlikdə göndərməyin. Tətbiqin köhnə versiyası yeni köçürmə kodlarını nəzakətlə rədd edir. Eyni `.pwopen` faylını kompüter proqramında da açmaq olar: proqram öz serverlərinizi əlavə edir, telefon ayarlarını isə xəta vermədən kənarda saxlayır.
+Faylı heç vaxt onun ifadəsi ilə birlikdə göndərməyin. Tətbiqin köhnə versiyası yeni köçürmə kodlarını qəbul etmir. Eyni `.pwopen` faylını kompüter proqramında da açmaq olar: proqram öz serverlərinizi əlavə edir, telefon ayarlarını isə xəta vermədən kənarda saxlayır.
 
 <a id="does-not-install"></a>
 
@@ -97,7 +97,7 @@ Google [Android Developer Verification](https://developer.android.com/developer-
 1. Android təsdiqlənməmiş tətbiqlər üçün genişləndirilmiş quraşdırma axını təklif edirsə, Developer options bölməsində birdəfəlik quraşdırmanı (gözləmə müddəti daxil olmaqla) tamamlayın və yükləmə səhifəmizdən `.apk` faylını quraşdırın. Orada həmişə SHA-256 dəyərini yoxlayın və zərərli proqram xəbərdarlıqlarını heç vaxt söndürməyin.
 2. Bu gözləmə müddəti olmadan kompüterdən USB kabel vasitəsilə quraşdırmaq üçün aşağıdakı addımları izləyin. Google `adb` USB quraşdırmasını əvvəlki kimi əlçatan saxlayır.
 
-Kompüterdəki Proxy Workbench-də **All ways and settings → Phone and other devices → Android phone** (Bütün yollar və ayarlar → Telefon və digər cihazlar → Android telefon) bölməsini açın, sonra **Install on the phone by cable** (Telefona kabellə quraşdır) düyməsinə basın. Kart telefonu izləyir və hansı addımda olduğunuzu göstərir.
+Kompüterdəki Proxy Workbench-də **Bütün üsullar və ayarlar → Telefon və digər cihazlar → Android telefon** bölməsini açın, sonra **Telefona kabellə quraşdır** düyməsinə basın. Kart telefonu izləyir və hansı addımda olduğunuzu göstərir.
 
 1. **Telefonu kabellə qoşun.** Yalnız enerji deyil, məlumat da ötürən USB kabeldən istifadə edin.
 2. **USB sazlamanı yandırın.**
@@ -105,9 +105,9 @@ Kompüterdəki Proxy Workbench-də **All ways and settings → Phone and other d
    - **Samsung:** **Ayarlar → Telefon haqqında → Proqram təminatı haqqında məlumat** → **Yığım nömrəsi** üzərinə 7 dəfə toxunun, sonra **Tərtibatçı seçimləri → USB sazlama** (Samsung quraşdırmanı bloklayarsa, **Təhlükəsizlik və məxfilik** bölməsində **Auto Blocker** seçimini söndürün).
    - **Xiaomi:** **Ayarlar → Telefon haqqında** → **OS versiyası** üzərinə 7 dəfə toxunun, sonra **Əlavə ayarlar → Tərtibatçı seçimləri** → **USB sazlama** və **USB ilə quraşdır** seçimlərini yandırın.
 3. **Telefonda bu kompüterə icazə verin.** Ekranın kilidini açın və telefon USB sazlama barədə soruşanda **İcazə ver** düyməsinə toxunun.
-4. **Install (Quraşdır) düyməsinə basın.** Proqram telefondan prosessor növünü soruşur, uyğun buraxılış APK faylını yalnız düyməyə basdıqdan sonra yükləyir və həm SHA-256, həm də layihənin imza sertifikatını yoxlayır.
+4. **Quraşdır** düyməsinə basın. Proqram telefondan prosessor növünü soruşur, uyğun buraxılış APK faylını yalnız düyməyə basdıqdan sonra yükləyir və həm SHA-256, həm də layihənin imza sertifikatını yoxlayır.
 
-Kompüterdə Android Platform Tools (`adb`) yoxdursa, kart rəsmi Google keçidini göstərir ([developer.android.com/tools/releases/platform-tools](https://developer.android.com/tools/releases/platform-tools)). ZIP faylını yükləyin, içində `platform-tools` qovluğu olacaq şəkildə **Yükləmələr** qovluğunda açın və **Check again** (Yenidən yoxla) düyməsinə basın (və ya `platform-tools` qovluğunu standart Android SDK qovluğuna qoyun: Windows-da `%USERPROFILE%\AppData\Local\Android\Sdk\`, macOS-da `~/Library/Android/sdk/`, Linux-da `~/Android/Sdk/`). Proqram `adb`-ni heç vaxt gizli yükləmir.
+Kompüterdə Android Platform Tools (`adb`) yoxdursa, kart rəsmi Google keçidini göstərir ([developer.android.com/tools/releases/platform-tools](https://developer.android.com/tools/releases/platform-tools)). ZIP faylını yükləyin, içində `platform-tools` qovluğu olacaq şəkildə **Yükləmələr** qovluğunda açın və **Yenidən yoxla** düyməsinə basın (və ya `platform-tools` qovluğunu standart Android SDK qovluğuna qoyun: Windows-da `%USERPROFILE%\AppData\Local\Android\Sdk\`, macOS-da `~/Library/Android/sdk/`, Linux-da `~/Android/Sdk/`). Proqram `adb`-ni heç vaxt gizli yükləmir.
 
 Telefonda Android 8 və ya daha yenisi olmalıdır. Eyni və ya daha yeni versiya artıq quraşdırılıbsa, kart bunu göstərir. Başqa biri tərəfindən imzalanmış nüsxə heç vaxt avtomatik silinmir. Tətbiq quraşdırılıb telefonda açıldıqdan sonra **Tərtibatçı seçimləri** bölməsində **USB sazlama** seçimini yenidən söndürün.
 
@@ -126,6 +126,6 @@ Telefonda Android 8 və ya daha yenisi olmalıdır. Eyni və ya daha yeni versiy
 
 - **Ünvanı avtomatik dəyişin.** **Daha çox → Təcrübəlilər üçün → Ünvanı avtomatik dəyiş** bölməsində hər 10, 30 və ya 60 dəqiqədən bir seçin. Tətbiq bağlantının yanında başqa server axtarır və yalnız işləyirsə ona keçir.
 - **Öz serveriniz.** **Daha çox → Öz serveriniz və ya proxy** bölməsindəki sahəyə `vless://…` kimi keçidləri də yapışdırmaq olar. [Öz serveriniz](i-have-a-key.az.md)
-- **Serverlərinizi kompüterdən gətirin.** Kompüterdə **All ways and settings** (Bütün yollar və ayarlar) düyməsinə, sonra **Connect a phone, a TV, a console or a router** (Telefon, televizor, konsol və ya yönləndirici qoş) düyməsinə basın, **Android** seçin və kameranı koda tutun: tətbiq telefona köçürülür. **The app is installed** (Tətbiq quraşdırılıb) düyməsinə basın. Serverlərinizin olduğu növbəti kodu tətbiqin özündə skan edin: **Daha çox → Öz serveriniz və ya proxy → QR kodu skan et**.
+- **Serverlərinizi kompüterdən gətirin.** Kompüterdə **Bütün üsullar və ayarlar** düyməsinə, sonra **Telefon, televizor, konsol və ya yönləndirici qoş** düyməsinə basın, **Android** seçin və kameranı koda tutun: tətbiq telefona köçürülür. **Tətbiq quraşdırılıb** düyməsinə basın. Serverlərinizin olduğu növbəti kodu tətbiqin özündə skan edin: **Daha çox → Öz serveriniz və ya proxy → QR kodu skan et**.
 
 Nəsə işləmir? Süni intellektdən soruşun və ya [Telegram](https://t.me/david1799) ya da [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzərindən layihəyə yazın.

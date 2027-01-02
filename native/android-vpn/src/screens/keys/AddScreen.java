@@ -49,7 +49,7 @@ public final class AddScreen extends Screen {
             phone.setFocusedByDefault(true);
         }
         p.section(page, t("own_line"));
-        Parts.Field line = p.new Field(page, "link", t("own_line"), "203.0.113.7:8000:user:pass", true);
+        Parts.Field line = p.new Field(page, "link", t("own_line"), "vless://\u2026  \u00B7  203.0.113.7:8000:user:pass", true);
         line.edit.setText(typed);
         line.edit.addTextChangedListener(new android.text.TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
@@ -66,6 +66,7 @@ public final class AddScreen extends Screen {
             }
         }, "scan", t("add_scan"), () -> app.open(new ScanScreen(null)));
         p.quiet(page, t("pool_open_file"), () -> app.pick("*/*"));
+        p.note(page, t("own_file_hint")).setGravity(android.view.Gravity.CENTER);
     }
 
     /** Whatever was copied. The next page says what it is before anything is saved. */

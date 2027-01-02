@@ -27,7 +27,7 @@ order: 34
 
 **什么时候更适合其他方法：**
 
-如果您没有长期开机且插着网线的 Linux 电脑，本指南不适合您。Xbox、Apple TV 以及大多数 Samsung 或 LG 电视没有代理设置项，使用网关后无需改动路由器即可让流量走 VPN。没有 Linux 服务器时，可以改用其他方法：
+如果您没有长期开机且插着网线的 Linux 电脑，Docker 网关不适合您。但您仍然可以在 [Mac 或 Windows 上运行网页网关](#没有-linux在-mac-或-windows-上使用)供指定设备使用（支持 HTTP 和带可见网站名称的 HTTPS）；如果电视只能修改 DNS，也可以使用[电视纯 DNS 模式](#如果您只能更改-dns)。此外还有其他方法：
 
 - [Xbox](xbox.zh-CN.md)：使用 Windows 移动热点、Windows 电脑网线共享，或路由器。
 - [PlayStation](playstation.zh-CN.md) 和 [Nintendo Switch](nintendo-switch.zh-CN.md)：使用 Android 手机或电脑提供的代理。
@@ -40,9 +40,26 @@ order: 34
 
 ### 如果您只能更改 DNS
 
-DNS 只负责告诉设备网站的地址，实际路线由网关决定。即使 DNS 返回了容器地址，连接开始时的网站名称（SNI）也可能被隐藏。浏览器还可能在同一条共享服务器连接上请求多个网站。网关无法读取加密请求内部的网站名称。自带 DNS 的应用也可能直接连接。
+在 Mac 或 Windows 电脑上，您可以为只能修改 DNS 的电视运行一个精简的纯 DNS 模式：
 
-这里没有纯 DNS 模式。如果您已经改过 DNS，请先恢复原值。您可以[在路由器上使用自己的服务器](home-router.zh-CN.md)。对于支持填写代理、用户名和密码的应用，请参阅 [Home Assistant](home-assistant-vpn.zh-CN.md)。
+```sh
+python -m proxy_workbench.vpn.home.desktop tv --host 192.168.1.10 --device 192.168.1.60 --port 19101 --site example.com --router-dns 192.168.1.1 --allow-direct
+```
+
+工作原理：
+
+- 只有通过 `--device` 指定的设备才会收到响应。它不是开放式解析器，且每个请求都有严格的大小和速率限制。
+- 对于通过 `--site` 列出的每个网站（及其子域名），DNS 会返回这台电脑的地址，并拒绝 IPv6 和 HTTPS/SVCB 快捷记录。
+- 带有可见网站名称（SNI）的 HTTPS 连接会原封不动地经由您固定的个人服务器端口（`--port`）转发。该端口必须指向您自己的 TLS、Reality 或 WireGuard 服务器，且须关闭隐藏地址并使用普通（单重）保护。
+- 其他网站及其 DNS 会经由 `--router-dns` 直接连接。您必须显式传入 `--allow-direct` 以确认这一点。
+
+坦诚说明限制：
+
+- 仅支持带有可见网站名称的 HTTPS。加密 ClientHello（ECH）和自带 DNS 的应用不会被接管。
+- 如果开启了更强的保护（断网保护、隐藏地址、双重保护或 Tor），程序会拒绝启动。
+- 要切回普通网络，请按 `Ctrl+C` 停止命令，并将电视的 DNS 改回 **自动**。
+
+Linux Docker 容器目前仍没有纯 DNS 模式。您也可以[在路由器上使用自己的服务器](home-router.zh-CN.md)。对于支持填写代理、用户名和密码的应用，请参阅 [Home Assistant](home-assistant-vpn.zh-CN.md)。
 
 ### 如果您使用 Starlink
 
@@ -160,6 +177,38 @@ PW_VPN_UDP='yes'
 
 - **如何发现：** 设备网络详情中出现了 IPv6 地址或 IPv6 DNS（带有冒号 `:` 的长地址），查 IP 网站显示的是您原来的地址或国家/地区而非 VPN 国家/地区，或者在没有 VPN 服务器响应时网站仍能打开。
 - **如何解决：** 请先在路由器设置中关闭 IPv6（大多数电视、游戏机和手机本身没有 IPv6 开关）。在 Windows 上，您也可以在网络适配器属性中取消勾选 **Internet 协议版本 6 (TCP/IPv6)**。
+
+## 没有 Linux：在 Mac 或 Windows 上使用
+
+如果您没有长期开机的 Linux 电脑，可以在普通的 Mac 或 Windows 电脑上前台运行一个 IPv4 网页网关，供指定设备使用：
+
+```sh
+python -m proxy_workbench.vpn.home.desktop gateway --host 192.168.1.10 --device 192.168.1.60 --port 19101 --ipv4-only
+```
+
+- `--host` 是这台电脑在私人家庭网络中的地址（不要用公共 Wi-Fi 或虚拟网卡地址）。
+- `--device` 是允许使用该网关的设备地址（可重复填写 `--device` 添加更多设备，最多 16 台）。
+- `--port` 是在 Proxy Workbench 中打开的固定个人服务器端口（仅限您自己的 TLS、Reality 或 WireGuard 服务器，切勿使用陌生人的服务器）。
+- `--ipv4-only` 用于确认设备上已关闭 IPv6。
+
+安全保证：
+
+- 该程序不会改动这台电脑的路由、防火墙规则、系统代理或 ARP，也不会开启数据包转发。“互联网共享”必须保持关闭。
+- 按 `Ctrl+C` 停止或程序意外崩溃时，这台电脑的网络设置仍与之前完全相同。
+- 如果 VPN 服务器端口停止、变更或不可用，网关会直接停止，不会让设备的网页流量改为直连。
+
+要求与坦诚说明的限制：
+
+- `--host` 上的 53、80 和 443 端口必须空闲（在 macOS 上，绑定 1024 以下的端口需要管理员权限，例如使用 `sudo`）。
+- 此模式仅处理 IPv4 HTTP 和带有可见网站名称（SNI）的 HTTPS，不支持 UDP、联机游戏和隐藏 SNI（ECH）。
+- 在每台设备上选择 **手动**（或 **静态**）IPv4，保留其原本的 IP 地址和子网掩码，只将 **网关** 和 **DNS** 设为这台电脑的地址（`--host`）。要恢复普通上网，将 IP 和 DNS 改回 **自动** 即可。
+
+## 家庭设备的夜间流量
+
+您可以查看哪台家庭设备在午夜 00:00 到 06:00 之间下载了多少数据以及连向哪里。数据仅在这台电脑的内存中统计，默认关闭，最多保留 24 小时（或到下一个自然日），最多记录 512 行，绝不会写入文件或对外发送。仅在全家网关模式下可用，不适用于电视纯 DNS 模式。
+
+- 在 Mac 或 Windows 上，给上面的 `gateway` 命令加上 `--night`。按 `Ctrl+C` 时会打印统计结果。
+- 在 Linux Docker 网关上，以 `python -m proxy_workbench.vpn.home.night --gateway` 启动容器命令，并用 `python -m proxy_workbench.vpn.home.night show` 查看当前统计。
 
 ## 服务器停止时及如何切回
 

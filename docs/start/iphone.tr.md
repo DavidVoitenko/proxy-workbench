@@ -15,11 +15,13 @@ scripts:
 
 [English](iphone.md)
 
-App Store’da kendi uygulamamız yok. Ücretsiz sing-box uygulamasına profilimizi ekleyin veya yerleşik VPN’i kullanın. Başkalarının sunucularından sorumlu değiliz.
+App Store’da kendi uygulamamız yok. Ücretsiz sing-box uygulamasını yükleyip profilimizi ekleyin veya yerleşik VPN’i kullanın. Herkese açık sunucuları başkaları işletir; onlardan biz sorumlu değiliz.
 
 [sing-box · Ek ayarlı profil](iphone-auto-switch.tr.md) · [Uygulama ve App Store olmadan](iphone-built-in-vpn.tr.md) · [Proxy Workbench’i Ana Ekran’a ekle](iphone-home-screen.tr.md)
 
-<div class="caution iphone-intro-caution" role="note"><p><strong>Ücretsiz sunucular hakkında:</strong> bunları yabancılar işletir ve hangi siteleri açtığınızı görürler. Ücretsiz sunucular üzerinden bankanızı açmayın ve parola girmeyin.</p></div>
+Masaüstü uygulamasında **Telefon ve diğer cihazlar → iPhone ve Apple TV** bölümünü açın. [QR koduyla profil aktarabilir](phone-iphone.tr.md), [Apple TV kurabilir](apple-tv.tr.md) ve [Kestirmeler ile VPN’i başlatabilirsiniz](iphone-auto-vpn.tr.md).
+
+<div class="caution iphone-intro-caution" role="note"><p><strong>Ücretsiz sunucular hakkında:</strong> bunları tanımadığınız kişiler işletir ve hangi siteleri açtığınızı görürler. Ücretsiz sunucular üzerinden bankanızı açmayın ve parola girmeyin.</p></div>
 
 <div class="iphone-stage" data-cable-home data-progress-tpl="Soru {done} / {total}" data-done-label="Yolunuz hazır" data-next-tpl="Deneyin: {way}" data-announce-tpl="Önerilen yol: {way}" data-reset-announce="Yanıtlar temizlendi. İlk sorudan başlayın." markdown="1">
 <section class="iphone-picker plate" aria-label="iPhone’unuz için bir yol seçin" hidden markdown="0">
@@ -90,7 +92,7 @@ Bir site hâlâ açılmıyorsa Hiddify kendi ülkenizdeki bir sunucuyu seçmiş 
 
 Tek dokunuş bağlantısı hiçbir şey yapmıyorsa [sunucular sayfasını](https://proxyworkbench.com/servers.tr.html) açın, **Bağlantıyı kopyalayın** düğmesine dokunun (veya yanındaki **ayna** bağlantısına basılı tutup kopyalayın), sonra Hiddify’da sağ üstteki **+** işaretine ve **Pano** (Clipboard) seçeneğine dokunun. Daha sonra güncel liste almak için profil kartındaki çift oklu düğmeye dokunun. Hiddify’ı başkaları geliştirir ve bu proje onu denetlemez.
 
-<div class="caution" role="note"><p>Bu ücretsiz sunucuları yabancılar işletir ve hangi siteleri açtığınızı görürler. Bunlar üzerinden parola girmeyin ve bankanızı açmayın.</p></div>
+<div class="caution" role="note"><p>Bu ücretsiz sunucuları tanımadığınız kişiler işletir ve hangi siteleri açtığınızı görürler. Bunlar üzerinden parola girmeyin ve bankanızı açmayın.</p></div>
 
 Daha fazla ayrıntı: [iPhone’da bilgisayarsız ücretsiz VPN](iphone-without-computer.tr.md).
 
@@ -122,7 +124,7 @@ Hiddify App Store’unuzda yoksa, bağlanmayı reddediyorsa veya aşağıdaki iP
 
 VPN’i kapatmak için aynı kalkana dokunun. Karing listeyi 12 saatte bir kendi günceller. Elle yenilemek için **Profillerim** (My Profiles) bölümünü açın ve oklu bulut simgesine dokunun. Ücretli benzer bir uygulama kurmamak için App Store’daki geliştirici adını (Supernova Nebula LLC) denetleyin.
 
-<div class="caution" role="note"><p>Bu ücretsiz sunucuları yabancılar işletir ve hangi siteleri açtığınızı görürler. Bunlar üzerinden parola girmeyin ve bankanızı açmayın.</p></div>
+<div class="caution" role="note"><p>Bu ücretsiz sunucuları tanımadığınız kişiler işletir ve hangi siteleri açtığınızı görürler. Bunlar üzerinden parola girmeyin ve bankanızı açmayın.</p></div>
 
 Daha fazla ayrıntı: [iPhone’da bilgisayarsız ücretsiz VPN](iphone-without-computer.tr.md#hiddify-app-storeunuzda-yoksa).
 
@@ -172,8 +174,12 @@ Bağlantınızı gizli tutun: elinde olan herkes sunucunuzu kullanabilir. Barın
 
 iPhone’da hiçbir uygulama gerekmez. Bilgisayarınız açık kalır ve ev Wi-Fi ağınız üzerinden VPN bağlantısını Safari ve çoğu uygulamayla paylaşır. Henüz Proxy Workbench yok mu? [Bilgisayarınız için indirin](https://proxyworkbench.com/download.tr.html).
 
+Tek bir dosya için **iPhone ve Apple TV → Evdeki Wi-Fi ağı** seçeneğini seçin ve [Wi-Fi profilini yükleyin](phone-iphone.tr.md#2-uygulamasız-bu-wi-fide). Bilgisayar kapalıysa Safari varsayılan olarak bekler veya hata gösterir.
+
+Aşağıdaki elle kurulum, sorun olduğunda doğrudan erişime izin verir.
+
 1. Bilgisayarda Proxy Workbench’i açın, **İnternet** bölümünü seçin, **Bağlan** düğmesine basın ve **Bağlandınız** yazısını bekleyin.
-2. **Tüm yöntemler ve ayarlar**, ardından **Telefon, TV, oyun konsolu veya yönlendirici bağlayın**, **iPhone ve Apple TV** ve **Uygulamasız, bu Wi-Fi üzerinden** seçeneklerine basın. Bir QR kod görürsünüz.
+2. **Tüm yöntemler ve ayarlar**, ardından **Telefon, TV, oyun konsolu veya yönlendirici bağlayın**, **iPhone ve Apple TV** ve **Uygulamasız, bu Wi‑Fi üzerinden** seçeneklerine basın. Bir QR kod görürsünüz.
 3. iPhone kamerasını koda tutun ve sayfayı açın. O sayfada **Adresi kopyala** düğmesine dokunun.
 4. iPhone’da **Ayarlar → Wi-Fi** bölümünü açın ve ağınızın yanındaki “i” işaretine dokunun.
 5. En alttaki **Proxy’yi Yapılandır** seçeneğini açın, **Otomatik** seçin, adresi **URL** alanına yapıştırın ve **Kaydet** düğmesine dokunun.
@@ -181,7 +187,7 @@ iPhone’da hiçbir uygulama gerekmez. Bilgisayarınız açık kalır ve ev Wi-F
 
 **Bilmekte fayda var:** aramalar, oyunlar, e-posta ve bazı mesajlaşma uygulamaları bilgisayarı atlar (Telegram’ın aynı sayfada kendi düğmesi vardır). Aynı anda en fazla 8 cihaz bağlanabilir. Bilgisayar kapanırsa veya yaklaşık bir buçuk dakika bağlantısını kaybederse iPhone sessizce doğrudan internete döner. **İşiniz bitince Proxy’yi Yapılandır ayarını yeniden Kapalı yapın**; yoksa bilgisayar kapalıyken siteler takılır.
 
-<div class="caution" role="note"><p>Bilgisayar ücretsiz sunucu kullanıyorsa bunları yabancılar işletir ve hangi siteleri açtığınızı görürler. Bunlar üzerinden parola girmeyin ve bankanızı açmayın.</p></div>
+<div class="caution" role="note"><p>Bilgisayar ücretsiz sunucu kullanıyorsa bunları tanımadığınız kişiler işletir ve hangi siteleri açtığınızı görürler. Bunlar üzerinden parola girmeyin ve bankanızı açmayın.</p></div>
 
 Daha fazla ayrıntı: [iPhone’u bağlayın: üç yol](phone-iphone.tr.md#2-uygulamasız-bu-wi-fide).
 
@@ -229,7 +235,7 @@ Bu yöntem evde açık kalan ve yönlendiriciye Ethernet kablosuyla bağlı bir 
 
 Evden çıktığınızda veya normal interneti geri istediğinizde **IP’yi Yapılandır** ve **DNS’yi Yapılandır** ayarlarını yeniden **Otomatik** konumuna alın. Hiçbir VPN sunucusu yanıt vermezse IPv4 trafiği doğrudan çıkmak yerine durur (yönlendiricide IPv6 kapalıysa hiçbir şey doğrudan çıkmaz).
 
-<div class="caution" role="note"><p><code>PW_VPN_STRANGERS='yes'</code> ayarında sunucuları yabancılar işletir ve hangi siteleri açtığınızı görürler (adres gizleme açık değilse listemizdeki bankalar, ödeme servisleri, satıcı hesapları ve devlet servisleri doğrudan gider). Ücretsiz sunucular üzerinden parola girmeyin ve bankanızı açmayın.</p></div>
+<div class="caution" role="note"><p><code>PW_VPN_STRANGERS='yes'</code> ayarında sunucuları tanımadığınız kişiler işletir ve hangi siteleri açtığınızı görürler (adres gizleme açık değilse listemizdeki bankalar, ödeme servisleri, satıcı hesapları ve devlet servisleri doğrudan gider). Ücretsiz sunucular üzerinden parola girmeyin ve bankanızı açmayın.</p></div>
 
 Daha fazla ayrıntı: [Tüm ev için VPN: konsol, TV, iPhone](home-gateway.tr.md).
 
@@ -249,17 +255,11 @@ Daha fazla ayrıntı: [Tüm ev için VPN: konsol, TV, iPhone](home-gateway.tr.md
 
 ## Kendiliğinden açılsın
 
-Apple’ın **Kestirmeler** (Shortcuts) uygulamasını ve **Karing**’i kullanarak, seçtiğiniz bir uygulamayı açtığınızda iPhone’unuzun VPN’i başlatmasını sağlayabilirsiniz. iOS’un VPN yapılandırmasını kaydetmesi için önce Karing içinde en az bir kez elle bağlanın.
+Tek dokunuşluk bir VPN düğmesi için sing-box’ta veya kendi IKEv2 profiliniz üzerinden bir kez bağlanın. **Kestirmeler** (Shortcuts) uygulamasını açın, **+** işaretine dokunun, VPN’i arayın ve kayıtlı VPN’inizle Bağlan eylemini seçin. Kestirmeyi Ana Ekranınıza ekleyin.
 
-1. iPhone’da **Kestirmeler** uygulamasını açın ve alttaki **Otomasyon** sekmesine gidin.
-2. Yeni bir otomasyon oluşturmak için **+** işaretine dokunun, ardından **Uygulama** seçin.
-3. İstediğiniz uygulamayı seçin, **Açıldığında** işaretli kalsın, **Hemen Çalıştır** seçin ve **Sonraki** düğmesine dokunun.
-4. **Yeni Boş Otomasyon** seçeneğine dokunun, **Karing** arayın, VPN anahtar eylemini ekleyin ve **AÇIK** anahtarını açık konuma getirin.
-5. **Bitti** düğmesine dokunun. Artık o uygulamayı açtığınızda Karing’den bağlanması istenir. Uygulamadan çıkarken VPN’i kapatmak için **Kapatıldığında** seçeneği ve aynı anahtarın kapalı konumuyla ikinci bir otomasyon oluşturun.
+Otomatik başlatma için **Otomasyon → + → Uygulama** yolunu açın, uygulamalarınızı seçin, **Açıldığında** ve **Hemen Çalıştır** seçeneklerini işaretleyin, ardından kestirmeyi seçin. [Tanımadığınız Wi-Fi ağları için de bir kural ekleyebilirsiniz](iphone-auto-vpn.tr.md). Bağlanması birkaç saniye sürebilir.
 
-**Her zaman bağlı kalsın (İsteğe Bağlı Bağlan):** Karing, iOS’un **İsteğe Bağlı Bağlan** (Connect On Demand) özelliğini de destekler. **Ayarlar → VPN** bölümünü açın, **Karing** yanındaki “i” işaretine dokunun ve **İsteğe Bağlı Bağlan** (veya Karing içinde **Always keep connected**) ayarını açın.
-
-**Hiddify hakkında:** Hiddify, bir uygulama açıldığında VPN’i başlatmak için bir iOS Kestirmeler eylemi sunmaz; çünkü iOS tüneli uygulama içinden başlar (ayarlarında yalnızca kopmadan sonra yeniden bağlanmak için **Always-on VPN** bulunur). Belirli bir uygulamayı açtığınızda VPN’in başlamasını istiyorsanız **Karing** kullanın. Bazı iOS sürümlerinde Karing’in Kestirmeler anahtarı durumu güncellemeyebilir: böyle olursa Karing içinde kalkanı açın.
+Otomatik başlatmayı durdurmak için Kestirmeler’de kuralı devre dışı bırakın. VPN yine de kendiliğinden yeniden bağlanıyorsa VPN ayarlarında **İsteğe Bağlı Bağlan** (Connect On Demand) ayarını kontrol edin.
 
 </section>
 

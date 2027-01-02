@@ -11,25 +11,25 @@ order: 3
 
 [English](allowed-sites-only.md)
 
-In manchen Netzen öffnen sich nur Websites aus einer genehmigten Liste, zum Beispiel von Banken, Behörden und einigen großen Firmen. Andere Seiten bleiben stumm. Auch gewöhnliche Server sind nicht erreichbar. Das kommt besonders häufig in Mobilfunknetzen vor.
+In manchen Netzen öffnen sich nur Websites aus einer erlaubten Liste, zum Beispiel von Banken, Behörden und einigen großen Firmen Ihres Landes. Alles andere bleibt unerreichbar, auch gewöhnliche Server. Das kommt besonders häufig in Mobilfunknetzen vor.
 
 **Niemand kann versprechen, dass Sie aus so einem Netz herauskommen. Auch diese App nicht.** Es hängt vom Anbieter und von der Region ab und kann sich innerhalb eines Tages ändern.
 
 Wenn bis auf wenige Seiten alles gesperrt ist, kommt niemand heraus.
 
-**Diesen Knopf brauchen Sie: Prüfen, ob hier nur erlaubte Webseiten laden**
+**Diesen Knopf brauchen Sie: Prüfen, ob hier nur erlaubte Websites laden**
 
 ## Auf einem Android-Handy
 
 Unsere App [Workbench VPN](phone-android.de.md) prüft das Netz direkt auf dem Handy. Sie brauchen keinen Computer.
 
 1. Schalten Sie das WLAN und jedes andere VPN aus. Das Handy nutzt jetzt das mobile Internet.
-2. Öffnen Sie die App und tippen Sie auf **Mehr**, dann auf **Gesperrte Netze**.
+2. Öffnen Sie die App und tippen Sie auf **Mehr**, dann auf **Eingeschränkte Netze**.
 3. Tippen Sie auf **Jetzt prüfen**.
 4. Lesen Sie die Antwort. Sie bleibt auch auf der Startseite sichtbar.
    - **„Gewöhnliches Netz.“** Tippen Sie auf **Start** und **Verbinden**. Das genügt.
    - **„Hier öffnen sich nur erlaubte Seiten.“** Weiter mit Schritt 5.
-   - **Keine eindeutige Antwort.** Prüfen Sie es selbst: Wenn Ihre Bankseite öffnet, `wikipedia.org` und `github.com` aber nicht, fahren Sie mit Schritt 5 fort.
+   - **Keine eindeutige Antwort.** Prüfen Sie es selbst: Wenn sich Ihre Bankseite öffnet, `wikipedia.org` und `github.com` aber nicht, fahren Sie mit Schritt 5 fort.
 5. Verbinden Sie sich mit einem anderen Netz, zum Beispiel mit dem WLAN zu Hause, und tippen Sie auf **Verbinden**.
 6. Sie haben kein anderes Netz? Tippen Sie hier auf **Verbinden**. Die App versucht es mit den Servern, die sie vorher gespeichert hat.
 
@@ -40,10 +40,10 @@ Unsere App [Workbench VPN](phone-android.de.md) prüft das Netz direkt auf dem H
 1. Schalten Sie am Handy das WLAN und jedes VPN aus. Schalten Sie dann den Hotspot ein (beim iPhone heißt er **Persönlicher Hotspot**). Verbinden Sie den Computer damit. Er nutzt jetzt das mobile Internet.
 2. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://proxyworkbench.com/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. Klicken Sie auf **Alle Wege und Einstellungen** und dann auf **Herausfinden, warum sich eine Seite nicht öffnet**.
-4. Klicken Sie auf **Prüfen, ob hier nur erlaubte Webseiten laden** und lesen Sie die Antwort.
+4. Klicken Sie auf **Prüfen, ob hier nur erlaubte Websites laden** und lesen Sie die Antwort.
    - **„Dieses Netz hat keine Liste erlaubter Seiten.“** Eine [Verbindung mit einem Knopf](connect.de.md) genügt.
-   - **„In diesem Netz öffnen sich derzeit nur Websites aus einer genehmigten Liste.“** Weiter mit Schritt 5.
-   - **Keine eindeutige Antwort.** Bisher kennt die App die zugelassenen Websites aus drei Ländern. In anderen Ländern prüfen Sie es selbst: Wenn Ihre Bankseite öffnet, `wikipedia.org` und `github.com` aber nicht, fahren Sie mit Schritt 5 fort.
+   - **„In diesem Netz laden gerade nur erlaubte Websites.“** Weiter mit Schritt 5.
+   - **Keine eindeutige Antwort.** Bisher kennt die App die erlaubten Seiten aus drei Ländern. In anderen Ländern prüfen Sie es selbst: Wenn sich Ihre Bankseite öffnet, `wikipedia.org` und `github.com` aber nicht, fahren Sie mit Schritt 5 fort.
 5. Verbinden Sie sich mit einem anderen Netz, zum Beispiel mit dem WLAN zu Hause, und klicken Sie auf **Verbinden**. Beim Internet zu Hause gibt es so eine Liste oft nicht.
 6. Sie haben kein anderes Netz? Klicken Sie hier auf **Verbinden**. Die App versucht es mit den Servern, die sie vorher gespeichert hat.
 

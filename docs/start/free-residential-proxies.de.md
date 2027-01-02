@@ -11,10 +11,10 @@ order: 20.5
 
 [English](free-residential-proxies.md)
 
-Listen, Chatkanäle und Apps versprechen manchmal „kostenlose Heim-Proxys“ oder bieten kostenlosen VPN-Zugang und kleine Auszahlungen an, wenn Sie Ihr Heim-Internet teilen. Solche Adressen stammen selten von Menschen, die bewusst zugestimmt haben, Fremde durchzuleiten.
+Listen, Chatkanäle und Apps versprechen manchmal „kostenlose Heim-Proxys“ oder bieten kostenlosen VPN-Zugang und kleine Auszahlungen an, wenn Sie Ihr Heim-Internet teilen. Solche Adressen stammen selten von Menschen, die bewusst zugestimmt haben, Fremde über ihren Anschluss ins Internet zu lassen.
 
-- **Woher sie kommen:** (1) Monetarisierungsmodule in kostenlosen VPNs, Browser-Erweiterungen, Spielen oder Hilfsprogrammen, die fremden Datenverkehr über den Heimanschluss der Nutzer leiten; (2) infizierte Heimrouter, Kameras und günstige TV-Boxen, die ohne Wissen der Besitzer zu Proxy-Knoten werden; (3) falsch eingerichtete Heimgeräte, die offen im Internet stehen.
-- **Warum sie riskant sind:** Wenn Sie so einen Proxy nutzen, sieht der Betreiber des Knotens, welche Seiten Sie öffnen, und kann unverschlüsselte Seiten (`http://`) lesen oder verändern. Wird Ihr eigenes Gerät zum Knoten, laufen fremder Spam, Scraping oder Missbrauch über Ihre private IP-Adresse und können zu Kontosperren oder Rückfragen Ihres Anbieters führen.
+- **Woher sie kommen:** (1) Zusatzmodule zum Geldverdienen in kostenlosen VPNs, Browser-Erweiterungen, Spielen oder Hilfsprogrammen, die fremden Datenverkehr über den Heimanschluss der Nutzer leiten; (2) infizierte Heimrouter, Kameras und günstige TV-Boxen, die ohne Wissen der Besitzer zu Proxy-Knoten werden; (3) falsch eingerichtete Heimgeräte, die offen im Internet stehen.
+- **Warum sie riskant sind:** Wenn Sie so einen Proxy nutzen, sieht der Betreiber des Knotens, welche Seiten Sie öffnen, und kann unverschlüsselte Seiten (`http://`) lesen oder verändern. Wird Ihr eigenes Gerät zum Knoten, können fremder Spam, massenhaftes Auslesen von Websites oder anderer Missbrauch über Ihre private IP-Adresse laufen und zu Kontosperren oder Rückfragen Ihres Anbieters führen.
 
 1. Geben Sie niemals Passwörter, Cookies, Zahlungskarten oder persönliche Zugangsdaten über kostenlose Proxys jeglicher Art ein ([Wie sicher ist das?](is-it-safe.de.md)).
 2. Zum Lesen öffentlicher Seiten ohne Anmeldung nutzen Sie [Funktionierende kostenlose Proxys finden](find-free-proxies.de.md): Proxy Workbench prüft Zertifikate und sortiert Proxys aus, die Seiten fälschen.

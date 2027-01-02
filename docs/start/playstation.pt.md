@@ -39,10 +39,12 @@ Não é possível instalar um app de VPN no PlayStation, mas você pode configur
 
 **Como confirmar que funciona:** o computador mostra **Está funcionando pelo computador.** ao lado do endereço do console, e o teste do PlayStation é concluído.
 
+No Windows 11 24H2 ou mais recente, você também pode compartilhar a própria VPN por uma rede Wi-Fi temporária, sem configuração de proxy: execute o Proxy Workbench como administrador, conecte-se por um servidor com **Todo o computador** e **Sempre ocultar meu endereço**, pressione **Compartilhar a VPN pelo Wi-Fi** em **TV e console**, conecte o PlayStation a essa rede e defina o DNS manualmente como `1.1.1.1` e `1.0.0.1`. Isso também transmite UDP (jogos online e bate-papo por voz) e bloqueia a internet direta se a VPN cair. Para parar, pressione **Desativar o compartilhamento de Wi-Fi e restaurar as configurações**.
+
 ## O que passa pela VPN e como voltar
 
 - A PlayStation Store, os apps de vídeo e os downloads de jogos passam pela VPN, somente por TCP.
-- Os jogos online usam principalmente UDP, que passa fora do proxy. Para jogar online, você precisa de [seu próprio servidor](i-have-a-key.pt.md) em um roteador, ou de uma [VPN para toda a casa](home-gateway.pt.md) em um computador Linux ligado por cabo com seu próprio servidor (servidores grátis servem para loja, vídeo e downloads, não para jogar online com amigos). Veja [TV, videogame ou roteador](tv-console-router.pt.md).
+- Os jogos online usam principalmente UDP, que passa fora do proxy. Para jogar online, você precisa de [seu próprio servidor](i-have-a-key.pt.md) em um roteador, da rede Wi-Fi temporária no Windows 11 24H2+ (descrita acima) ou de uma [VPN para toda a casa](home-gateway.pt.md) em um computador Linux ligado por cabo com seu próprio servidor (servidores grátis servem para loja, vídeo e downloads, não para jogar online com amigos). Veja [TV, videogame ou roteador](tv-console-router.pt.md).
 - No celular Android, a autorização vale só para a sessão atual. Se a VPN ou o Wi-Fi cair, o compartilhamento para automaticamente. Toque em **Desconectar** ao lado do dispositivo ou em **Desativar** para encerrar.
 - No computador, o acesso continua salvo na mesma rede doméstica após reiniciar, para até 8 dispositivos ao mesmo tempo. Use **Remover** ao lado do dispositivo ou **Desativar para todos** para encerrar.
 - Quando o compartilhamento parar ou o computador estiver desligado, o PlayStation ficará sem internet. Abra o mesmo menu Servidor proxy e selecione Não usar.

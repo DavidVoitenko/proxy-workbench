@@ -11,13 +11,13 @@ order: 14.4
 
 [English](iphone-exclude-app.md)
 
-iOS erlaubt einer normalen VPN-App normalerweise nicht, eine andere App namentlich auszuschließen. Apple beschränkt Per-App-VPN-Regeln auf Geräte, die von einer Organisation über MDM verwaltet werden ([Apple](https://support.apple.com/guide/deployment/depae3d361d0/web)). Deshalb haben weder [Hiddify](https://apps.apple.com/app/id6596777532) noch [Karing](https://apps.apple.com/app/id6472431552) eine App-Ausnahmeliste wie unter Android.
+iOS erlaubt es einer normalen VPN-App in der Regel nicht, eine andere App gezielt auszuschließen. Apple beschränkt Per-App-VPN-Regeln auf Geräte, die von einer Organisation über MDM verwaltet werden ([Apple](https://support.apple.com/guide/deployment/depae3d361d0/web)). Deshalb haben weder [Hiddify](https://apps.apple.com/app/id6596777532) noch [Karing](https://apps.apple.com/app/id6472431552) eine App-Ausnahmeliste wie unter Android.
 
 ## Was Sie stattdessen nutzen können
 
 ### 1. Regel nach Website-Namen (Domain)
 
-Wenn ein Dienst das VPN ablehnt, fügen Sie seine Domain (zum Beispiel die Domain Ihrer Bank) in [Karing](https://apps.apple.com/app/id6472431552) oder [Streisand](https://apps.apple.com/app/id6450534064) zu den direkten Routing-Regeln hinzu. Anfragen an diese Domain laufen direkt, während der übrige Verkehr im VPN bleibt.
+Wenn ein Dienst das VPN ablehnt, fügen Sie seine Domain (zum Beispiel die Domain Ihrer Bank) in [Karing](https://apps.apple.com/app/id6472431552) oder [Streisand](https://apps.apple.com/app/id6450534064) zu den Regeln für direkte Verbindungen hinzu. Anfragen an diese Domain laufen direkt, während der übrige Verkehr im VPN bleibt.
 
 ### 2. VPN ausschalten, solange diese App geöffnet ist
 
@@ -36,10 +36,10 @@ Wählen Sie bei der Einrichtung Ihr aktuelles Land: **Region** in [Hiddify](http
 
 Wenn sich Ihr iPhone über Proxy Workbench mit **Ohne App, über dieses WLAN** verbindet ([Anleitung](phone-iphone.de.md#2-ohne-apps-über-dieses-wlan)), öffnen Sie am Computer **Alle Wege und Einstellungen → Wählen, welche Seiten über die Verbindung gehen → Alle außer**, tragen Sie die Domains ein und drücken Sie **Speichern**.
 
-Auf Android und Desktop-Computern funktioniert das Ausschließen einer einzelnen App nach Namen direkt ([Ein Programm durch das VPN](one-program.de.md)).
+Auf Android und Desktop-Computern funktioniert das gezielte Ausschließen einer einzelnen App direkt ([Ein Programm durch das VPN](one-program.de.md)).
 
 ## Gut zu wissen
 
-Jede Website oder App, die direkt läuft, sieht Ihre echte IP-Adresse, und Ihr Internetanbieter sieht, dass Sie sie öffnen. Für Banking, Passwörter und Zahlungen ist der direkte Weg meist sicherer als kostenlose Server von Fremden.
+Jede Website oder App, die direkt läuft, sieht Ihre echte IP-Adresse, und Ihr Internetanbieter sieht, dass Sie sie öffnen. Für Onlinebanking, Passwörter und Zahlungen ist der direkte Weg meist sicherer als kostenlose Server von Fremden.
 
 Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie dem Projekt auf [Telegram](https://t.me/david1799) oder [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -208,18 +208,19 @@ public final class CountriesScreen extends Screen {
             android.widget.ImageView picture = Parts.picture(ui,"empty");
             rows.addView(picture,new LinearLayout.LayoutParams(-1,ui.dp(ui.compact() || ui.low() ? 160 : 216)));
             Parts.fit(page,picture,ui.dp(96)); // the button below it must be in sight
-            TextView info = ui.type(rows,Face.word("empty"),18,500);
+            boolean alone = Model.asked(app) && !Model.others(app); // nothing can appear here by itself
+            TextView info = ui.type(rows,alone ? t("countries_alone") : Face.word("empty"),18,500);
             info.setTextColor(ui.ink());
             info.setGravity(Gravity.CENTER);
             info.setPadding(0,0,0,ui.dp(16));
-            ui.button(rows,Face.word("discover"),Ui.PRIMARY,() -> {
+            ui.button(rows,alone ? t("add_key") : Face.word("discover"),Ui.PRIMARY,() -> {
                 if (!Model.asked(app)) app.open(new FirstScreen());
                 else if (Model.others(app)) {
                     Model.openCountries(app);
                     refresh();
                 } else app.open(new AddScreen());
             });
-            if (Model.asked(app) && !Model.others(app)) ui.button(rows,Trouble.Help.ALLOW_OTHERS.text(),Ui.SECONDARY,this::allow);
+            if (alone) ui.button(rows,Trouble.Help.ALLOW_OTHERS.text(),Ui.SECONDARY,this::allow);
             ui.space(rows, 16, 2f);
             return;
         }
@@ -295,7 +296,8 @@ public final class CountriesScreen extends Screen {
         int edge = ui.edge();
         android.widget.HorizontalScrollView line = new android.widget.HorizontalScrollView(app);
         line.setHorizontalScrollBarEnabled(false);
-        line.setHorizontalFadingEdgeEnabled(false);
+        line.setHorizontalFadingEdgeEnabled(true); // the last word fades out instead of ending in the middle: there is more
+        line.setFadingEdgeLength(ui.dp(28));
         line.setClipChildren(true);
         line.setClipToPadding(false);
         line.setPadding(edge,ui.dp(6),edge,ui.dp(6));

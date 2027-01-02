@@ -17,8 +17,8 @@ Spotify 在您的网络中打不开，或者您只想让 Spotify 电脑版走 Pr
 
 1. 打开 Proxy Workbench，在左侧选择 **互联网**。还没有应用？[下载应用](https://proxyworkbench.com/download.zh-CN.html)，并[安全地打开](../program/download-warnings.md#if-your-system-warns-about-a-download)。
 2. 点击 **所有方式与设置**，再点击 **选择哪些网站走连接**。
-3. 选择 **仅我自己设置的程序**，点击 **保存**（如果其他应用也需要 VPN，可保留普通 VPN 模式；见[只让一个程序走 VPN](one-program.zh-CN.md)）。
-4. 如有需要，请选择 **国家**。点击 **连接**。其他应用仍走原来的网络，网站可能会看到您的真实地址。
+3. 如果您同意让其他应用继续走原来的网络并暴露您的真实地址，请选择 **仅我自己设置的程序**，然后点击 **保存**。如果其他应用也需要 VPN，请保持普通模式（见[让一个程序通过 VPN 连接](one-program.zh-CN.md)）。
+4. 如有需要，请选择 **国家**。点击 **连接**。
 5. 打开 **详细信息**，复制 **本地地址**（`127.0.0.1` 和端口号）。
 6. 在电脑版 Spotify 中，打开个人资料菜单 → Settings，滚动到 Proxy settings，选择 HTTP 或 SOCKS5，填入 `127.0.0.1` 和该端口，然后重启 Spotify。
 
@@ -28,7 +28,7 @@ Android 版 Spotify 没有代理设置栏。请打开 [Workbench VPN](phone-andr
 
 ## Spotify 的规则说明
 
-[Spotify 滥用检测](https://support.spotify.com/us/article/abuse-detection/)页面指出，VPN 或代理可能会触发保护错误，并要求用户将其关闭。您的账号国家或地区取决于注册地和付款方式（[Spotify 国家或地区设置](https://support.spotify.com/us/article/country-region-settings/)）。请勿通过免费公共服务器输入 Spotify 密码或付款卡信息（[安全吗？](is-it-safe.zh-CN.md)）。
+[Spotify 滥用检测](https://support.spotify.com/us/article/abuse-detection/)页面指出，VPN 或代理可能会触发保护错误，并要求用户将其关闭。您的账号国家或地区取决于注册地和付款方式（[Spotify 国家或地区设置](https://support.spotify.com/us/article/country-region-settings/)）。请勿通过免费公共服务器输入 Spotify 密码或银行卡信息（[安全吗？](is-it-safe.zh-CN.md)）。
 
 ## 如果还是不行
 

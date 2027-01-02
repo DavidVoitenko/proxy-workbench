@@ -184,7 +184,7 @@ public final class MoreScreen extends Screen {
             case "WarpScreen": return new WarpScreen();
             case "PhoneScreen": return new PhoneScreen();
             case "QuietScreen": return new QuietScreen();
-            default: return null;
+            default: return HelpTreeScreen.restored(name);
         }
     }
 }

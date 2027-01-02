@@ -19,11 +19,11 @@ Non servono Linux né opzioni sviluppatore ([impostazioni Wi-Fi di ChromeOS](htt
 
 1. Avvia la condivisione da un [telefono Android](share-from-phone.it.md) o da un [computer](tv-console-router.it.md) sulla stessa rete Wi-Fi (non una rete ospiti).
 2. Sul Chromebook fai clic sull’orologio in basso a destra → Impostazioni → Rete → Wi-Fi → nome della tua rete.
-3. Espandi Proxy, scegli Configurazione proxy manuale e attiva Usa lo stesso proxy per tutti i protocolli (oppure incolla il link `/proxy.pac` se viene mostrato).
-4. Inserisci **Indirizzo** e **Porta** mostrati sul telefono Android o sul computer, lasciando vuoti nome utente e password.
+3. Espandi Proxy. Per la configurazione automatica, incolla il link completo `/proxy.pac` se la schermata di condivisione ne mostra uno, poi vai al passaggio 5.
+4. Per la configurazione manuale, seleziona Usa lo stesso proxy per tutti i protocolli. Inserisci **Indirizzo** e **Porta** mostrati sul telefono Android o sul computer, lasciando vuoti nome utente e password.
 5. Apri un sito e tocca **Sì** sul telefono Android oppure premi **Sì, consenti** sul computer.
 
-Quando finisci, riporta Proxy su Connessione Internet diretta, altrimenti il Chromebook resterà senza internet. Solo le app che usano il proxy inviano il traffico attraverso di esso.
+Le app che ignorano il proxy possono esporre il tuo indirizzo. Quando finisci, ripristina le impostazioni proxy precedenti.
 
 ## Installa l’app Android tramite Linux e ADB
 

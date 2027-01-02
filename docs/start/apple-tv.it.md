@@ -15,7 +15,19 @@ La nostra app non funziona su Apple TV. Hai due opzioni principali: installare u
 
 ## 1. App gratuita dell’App Store su Apple TV (tvOS 17 o successivo)
 
-Da [tvOS 17](https://developer.apple.com/documentation/tvos-release-notes/tvos-17-release-notes), Apple TV HD e Apple TV 4K supportano app VPN native. Queste app client sono gratuite sull’App Store e senza acquisti in-app (verificate nello store USA; sono realizzate fuori da questo progetto e la disponibilità dipende dal paese del tuo account Apple):
+### Lo stesso profilo sing-box che hai su iPhone o iPad
+
+1. Installa [sing-box](https://apps.apple.com/app/sing-box-mt/id6785326793) dall’App Store su entrambi i dispositivi. Servono tvOS 17 o successivo, iOS o iPadOS 15 o successivo e la stessa versione dell’app su entrambi i dispositivi. La disponibilità dipende dal tuo App Store.
+2. Sul telefono o sul tablet, [aggiungi il profilo con cambio automatico](iphone-auto-switch.it.md). Puoi inquadrare il codice in **Telefono e altri dispositivi → iPhone e Apple TV** sul computer. Salva il profilo e controlla che Aggiornamento automatico sia attivo.
+3. Collega entrambi i dispositivi alla stessa rete di casa. Per il trasferimento, sing-box chiede di disattivare la VPN su entrambi: durante quel momento il traffico può passare direttamente. Rimanda il trasferimento se ti serve una protezione continua. Tieni sing-box aperto sul telefono o tablet sbloccato.
+4. In sing-box su Apple TV scegli Nuovo profilo → Importa da iPhone o iPad → Seleziona dispositivo. Scegli il tuo dispositivo, conferma la richiesta sul telefono o tablet e seleziona il profilo sulla TV. Se il dispositivo non compare, controlla l’accesso alla rete locale per sing-box e verifica di non essere nella rete ospiti.
+5. Seleziona il profilo importato su Apple TV, avvia la VPN, accetta la richiesta di tvOS e apri l’app che ti serve. Se avevi messo in pausa la VPN sul telefono o sul tablet, riattivala. Da ora la TV si connette senza telefono né computer. Per disconnetterti, disattiva la VPN in sing-box sulla TV.
+
+[Pagina ufficiale di sing-box](https://sing-box.sagernet.org/en/docs/clients/apple/) · [Importazione su tvOS](https://sing-box.sagernet.org/en/docs/clients/apple/features/) · [Schermata di scelta del dispositivo](https://github.com/SagerNet/sing-box-for-apple/blob/dev/ApplicationLibrary/Views/Profile/ImportProfileView.swift)
+
+### Altre app gratuite
+
+Da [tvOS 17](https://developer.apple.com/documentation/tvos-release-notes/tvos-17-release-notes), Apple TV HD e Apple TV 4K supportano app VPN native. Puoi provare anche queste app gratuite (realizzate fuori da questo progetto). La disponibilità dipende dal tuo App Store:
 
 - **Karing** ([App Store](https://apps.apple.com/app/id6472431552), sviluppatore Supernova Nebula LLC, tvOS 17.0 o successivo).
 - **Happ - Proxy Utility for TV** ([App Store](https://apps.apple.com/app/id6748297274), sviluppatore Flyfrog LLC, tvOS 17.6 o successivo).

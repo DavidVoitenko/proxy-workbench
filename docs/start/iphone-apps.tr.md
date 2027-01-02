@@ -31,14 +31,14 @@ Fiyatlar ve minimum iOS sürümleri App Store üzerinden kontrol edildi (`itunes
 2. Yukarıdaki tabloya göre bağlantıyı seçtiğiniz uygulamaya ekleyin ve bağlan’a dokunun.
 3. iPhone bir VPN yapılandırması hakkında sorduğunda **İzin Ver**’e dokunun ve parolanızı girin ([Apple](https://support.apple.com/guide/platform-support/sup7e57396ba/web)).
 
-Ücretsiz sunucular yanıt vermeyi bırakırsa uygulama içinde aboneliği yenileyin veya başka bir ülke seçin. Hiddify ve Karing için ayrıntılı adımlar [iPhone’da bilgisayarsız ücretsiz VPN](iphone-without-computer.tr.md) rehberindedir.
+Ücretsiz sunucular yanıt vermeyi bırakırsa uygulama içinde aboneliği yenileyin veya başka bir ülke seçin. Sunucuyu kendiliğinden değiştiren resmi sing-box (SFI) ve Clash Mi profilleri için [iPhone’da sunucuyu otomatik değiştiren VPN](iphone-auto-switch.tr.md) rehberine bakın. Hiddify ve Karing için ayrıntılı adımlar [iPhone’da bilgisayarsız ücretsiz VPN](iphone-without-computer.tr.md) rehberindedir.
 
 ## Bilmeniz iyi olur
 
 - **App Store’da geliştirici adını kontrol edin.** Benzer adlı ücretli kopyalar var. Yukarıdaki beş uygulamanın tümü ücretsizdir.
 - **Bulunabilirlik Apple hesabınızın ülkesine bağlıdır.** Bir uygulama yoksa tablodaki diğerini yükleyin.
 - **Eski iPhone (iOS 12–14).** [Eski iOS sürümlerine hangi ücretsiz uygulamaların yüklendiğine](iphone-old.tr.md) bakın.
-- **Üçüncü taraf uygulamalar.** Bu uygulamaları başkaları yapar ve bu proje onları denetlemez.
+- **Üçüncü taraf uygulamalar.** Bu uygulamaları başka geliştiriciler hazırlar ve bu proje onları denetlemez.
 
 Bu ücretsiz sunucuları yabancılar işletir ve hangi siteleri açtığınızı görür. Bu sunucular üzerinden parola yazmayın veya bankanızı açmayın.
 

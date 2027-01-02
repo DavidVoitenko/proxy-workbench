@@ -2,7 +2,7 @@
 layout: guide
 lang: it
 title: "Signal: messaggi, chiamate e proxy TLS"
-description: "Collega messaggi e chiamate di Signal tramite VPN oppure inserisci un link di un proxy TLS di Signal."
+description: "Collega Signal tramite VPN, apri il link di un proxy o avvia un tuo proxy TLS di Signal su Linux."
 entrance: open
 order: 31
 ---
@@ -18,7 +18,18 @@ Signal non invia messaggi oppure non riesce a collegare chiamate vocali e video 
 1. Prova prima l’aggiramento della censura integrato in Signal (Impostazioni di Signal → Privacy → Avanzate → Aggiramento della censura), se disponibile sul tuo dispositivo.
 2. Sul computer apri Proxy Workbench, scegli **Internet**, premi **Connetti** e attiva **Tutto il computer** ([Scegliere cosa passa dalla VPN](whole-computer.it.md)) così Signal Desktop e le chiamate UDP passano dalla VPN.
 3. Sul telefono apri un link di un proxy Signal (`https://signal.tube/#...`) ricevuto da una persona di fiducia e conferma in Signal ([Supporto proxy Signal](https://support.signal.org/hc/articles/360056058012-Proxy-Support)).
-4. Per avviare un tuo proxy TLS su un server, segui la guida ufficiale [Signal-TLS-Proxy](https://github.com/signalapp/Signal-TLS-Proxy). Proxy Workbench non configura automaticamente un proxy TLS di Signal.
+
+## Avvia il tuo proxy Signal
+
+1. Servono Docker su Linux, un dominio che punti al server e un certificato già esistente per quel nome in `/etc/letsencrypt/live/`. Usa un indirizzo con la porta TCP 443 libera. Chiunque possa raggiungere quella porta può usare il proxy per Signal.
+2. Sostituisci entrambi gli esempi con l’indirizzo IPv4 e il dominio del tuo server. Esegui il comando nel terminale del server.
+
+   ```sh
+   proxy-workbench chat-proxy signal --host 192.168.40.3 --domain relay.example.org --confirm
+   ```
+
+3. Controlla il piano e scrivi `yes` per avviare. Senza `--confirm` vedi solo il piano. Inquadra il QR oppure apri sul telefono il link mostrato. Conferma in Signal. Condividi il link in privato.
+4. Per terminare, disattiva il proxy in Signal ed esegui il comando mostrato con `--stop`. Vedi la [guida per il server](../gateway/whatsapp-proxy.md) per il rinnovo del certificato e il [progetto ufficiale di Signal](https://github.com/signalapp/Signal-TLS-Proxy) per la sua procedura di installazione.
 
 ## Su un telefono Android
 

@@ -11,7 +11,7 @@ order: 33
 
 [English](help-relatives.md)
 
-Für erfahrene Nutzer. Bei Ihnen öffnen sich Websites frei, bei einer Person aus Ihrem Umfeld nicht. Sie kann über Ihren Computer ins Internet gehen, solange er eingeschaltet ist, die App läuft und die Freigabe eingeschaltet ist. Das ist kostenlos. Es funktioniert nur, wenn Ihr Anbieter Verbindungen zu Ihrem Computer zulässt. Die App prüft das beim Start.
+Für erfahrene Nutzer. Bei Ihnen öffnen sich Websites frei, bei einer Person aus Ihrem Umfeld nicht. Sie kann über Ihren Heimcomputer ins Internet gehen, solange er eingeschaltet ist, die App läuft und das Teilen aktiv ist. Das ist kostenlos. Es funktioniert nur, wenn Ihr Anbieter Verbindungen zu Ihrem Computer zulässt. Die App prüft das beim Start.
 
 > **Alles, was Ihr Gast online tut, sieht so aus, als hätten Sie es getan.** Ihr Anbieter sieht, welche Seiten der Gast öffnet. Teilen Sie Ihr Internet nur mit Menschen, denen Sie vertrauen, und prüfen Sie, ob Ihr Anbieter das erlaubt.
 
@@ -20,7 +20,7 @@ Für erfahrene Nutzer. Bei Ihnen öffnen sich Websites frei, bei einer Person au
 ## So geht es
 
 1. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://proxyworkbench.com/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. Klicken Sie auf **Alle Wege und Einstellungen**, dann auf **Für Fortgeschrittene** und **Eigenes Internet teilen**.
+2. Klicken Sie auf **Alle Wege und Einstellungen** und dann unter **Mit anderen** auf **Internet mit einer vertrauten Person teilen**. Den Knopf finden Sie auch unter **App teilen**.
 3. Sehen Sie sich die drei Werte an: 2000 MB pro Tag, 30 Tage, eine Person. Sie können sie so lassen.
 4. Klicken Sie auf **Anzeigen, was sich ändert**. Die App zeigt, welche Ports sie auf diesem Computer öffnet.
 5. Aktivieren Sie **Ich vertraue diesen Menschen und verstehe das Risiko** und klicken Sie auf **Teilen starten**.
@@ -29,7 +29,7 @@ Für erfahrene Nutzer. Bei Ihnen öffnen sich Websites frei, bei einer Person au
 
 <img src="../assets/screenshots/open/help-sharing.webp" alt="Die Freigabe ist aktiv. Die Knöpfe Einladung kopieren und Teilen beenden sind zu sehen" width="440">
 
-Stellen Sie die Einladung nicht in einen Gruppenchat. Jede Person mit der Einladung kann Ihr Internet nutzen. Lassen Sie den Computer nicht in den Ruhezustand wechseln. Zum Beenden klicken Sie auf **Teilen beenden**.
+Stellen Sie die Einladung niemals in einen Gruppenchat. Jede Person mit der Einladung kann Ihr Internet nutzen. Lassen Sie den Computer nicht in den Ruhezustand wechseln. Zum Beenden klicken Sie auf **Teilen beenden**.
 
 ## Was die andere Person tut
 
@@ -41,7 +41,7 @@ Tippen Sie auf einem Android-Handy auf **Mehr**, dann auf **Eigener Server oder 
 
 ## Wenn es nicht geklappt hat
 
-- **„Ihr Anbieter lässt keine Verbindungen zu diesem Computer zu.“** Viele Anbieter teilen eine Adresse auf mehrere Haushalte auf. Mieten Sie [einen eigenen Server](own-server.de.md) und schicken Sie der Person einen Link dazu.
+- **„Ihr Anbieter lässt keine Verbindungen von außen zu diesem Computer zu.“** Viele Anbieter teilen eine Adresse auf mehrere Haushalte auf. Mieten Sie [einen eigenen Server](own-server.de.md) und schicken Sie der Person einen Link dazu.
 - **Es ging erst und dann nicht mehr.** Hat sich Ihr Computer oder die App neu gestartet? Öffnen Sie dieselbe Stelle, klicken Sie auf **Anzeigen, was sich ändert**, aktivieren Sie das Kästchen und klicken Sie erneut auf **Teilen starten**. Die alte Einladung gilt meistens weiterhin. Hilft das nicht, hat sich wahrscheinlich die Internetadresse Ihres Zuhauses geändert: Klicken Sie auf **Einladung kopieren** und schicken Sie sie erneut.
 - **Es ist langsam.** Jede Seite läuft zweimal über Ihre Verbindung: hin und zurück.
 - **Bei Ihnen beiden sind Websites gesperrt.** Teilen hilft dann nicht. Wenn Sie einen funktionierenden Server haben, [geben Sie ihn weiter](without-internet.de.md).

@@ -22,7 +22,7 @@ order: 7
 
 ## Google Play (Android)
 
-1. اس اکاؤنٹ سے سائن ان ہو کر Google Play میں اپنی سبسکرپشنز کھولیں جس نے ادائیگی کی تھی۔
+1. جس اکاؤنٹ سے ادائیگی کی تھی، اس سے Google Play میں سائن ان ہو کر اپنی سبسکرپشنز کھولیں۔
 2. VPN منتخب کریں، **Cancel subscription** پر ٹیپ کریں اور مراحل پر عمل کریں ([Google](https://support.google.com/googleplay/answer/7018481))۔
 
 ## ویب سائٹ پر کارڈ سے
@@ -37,7 +37,7 @@ order: 7
 
 - **Apple:** [reportaproblem.apple.com](https://reportaproblem.apple.com/) پر سائن ان کریں، **Request a refund** چنیں، وجہ لکھیں، آئٹم منتخب کریں اور بھیج دیں۔ جواب میں عموماً 24 سے 48 گھنٹے لگتے ہیں۔ زیرِ التوا (pending) رقم ابھی واپس نہیں ہو سکتی ([Apple](https://support.apple.com/en-us/118223))۔
 - **Google Play، خریداری کے 48 گھنٹے کے اندر:** آپ کو Google سے ریفنڈ مل سکتا ہے۔ [play.google.com](https://play.google.com/) پر اپنی پروفائل تصویر دبائیں، **Payments & subscriptions**، **Budget & order history**، پھر آرڈر کے ساتھ **Report a problem** ([Google](https://support.google.com/googleplay/answer/15574897))۔ اس کے بعد ایپ بنانے والے کو لکھیں ([اصول](https://support.google.com/googleplay/answer/15574908))۔
-- **وہ رقم جو آپ نے ادا نہیں کی،** اس کی اطلاع آپ 120 دن کے اندر Google کو دے سکتے ہیں ([Google](https://support.google.com/googleplay/answer/2479637))۔
+- **ایسی کٹوتی جو آپ نے نہیں کی،** اس کی اطلاع آپ 120 دن کے اندر Google کو دے سکتے ہیں ([Google](https://support.google.com/googleplay/answer/2479637))۔
 
 ریفنڈ اور منسوخی دو الگ چیزیں ہیں: سبسکرپشن منسوخ بھی کریں۔
 

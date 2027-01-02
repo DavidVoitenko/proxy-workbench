@@ -39,9 +39,9 @@ Un serveur vous fournit un lien qui commence par `vless://`, `vmess://`, `ss://`
 ## Si ça n’a pas marché
 
 - **L’application ne reconnaît pas la ligne.** Il en manque une partie. Copiez-la de nouveau.
-- **Vous avez un fichier ou une image avec un code carré.** Sur Android, appuyez sur **Plus**, puis **Mon serveur ou proxy** et **Scanner un code QR**. Sur un ordinateur, collez le lien comme texte. Un fichier dont le nom se termine par `.pwopen` s’ouvre au même endroit : sur téléphone, appuyez sur **Ouvrir un fichier** ; sur ordinateur, appuyez sur **Quels autres liens ?**, puis **Ouvrir le fichier**.
+- **Vous avez un fichier ou une image avec un code carré.** Sur un téléphone Android, appuyez sur **Plus**, puis **Mon serveur ou proxy** et **Scanner un code QR**. Sur un ordinateur, ouvrez **Lire un code QR de serveur**. Choisissez une image PNG, JPEG ou WebP jusqu’à 8 Mo et 16 mégapixels, ou appuyez sur **Utiliser la caméra**. **Arrêter** ferme la caméra. Vérifiez le lien dans le champ avant de continuer. Un fichier dont le nom se termine par `.pwopen` s’ouvre au même endroit : sur téléphone, appuyez sur **Ouvrir un fichier** ; sur ordinateur, appuyez sur **Quels autres liens ?**, puis **Ouvrir le fichier**.
 - **Aucun serveur ne répond.** Il est éteint ou bloqué ici. Vérifiez-le dans le panneau de votre hébergeur, ou [configurez-le de nouveau](own-server.fr.md).
 - **Le serveur vous refuse l’accès.** Le lien n’est plus à jour. Récupérez-en un nouveau auprès du serveur.
 - **Vous avez un proxy avec identifiant et mot de passe.** Consultez [Me connecter avec mon proxy](own-proxy.fr.md).
 
-Cela n’a pas marché ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Quelque chose ne fonctionne pas ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -389,8 +389,8 @@
   "level": "simple",
   "ru": "Отменить добавление сервера",
   "en": "Undo an added server",
-  "what_ru": "Серверы, добавленные последними, или новый адрес общего сервера можно вернуть назад в течение десяти минут.",
-  "what_en": "The servers added last, or the new address of a shared server, can be taken back within ten minutes.",
+  "what_ru": "Серверы, добавленные последними, или новый адрес общего сервера можно вернуть назад в течение десяти минут, даже если приложение за это время закрылось.",
+  "what_en": "The servers added last, or the new address of a shared server, can be taken back within ten minutes, even if the app was closed meanwhile.",
   "where": "Ещё → Помощь → Близкие",
   "where_en": "More → Help → Family and friends",
   "guide": "docs/start/family.ru.md",
@@ -1948,6 +1948,19 @@
   "guide_ok": true
  },
  {
+  "id": "android-file-for-tv-box",
+  "group": "Передача и получение",
+  "level": "simple",
+  "ru": "Передать с телефона файл для телевизора или приставки",
+  "en": "Hand a TV or a TV box the right file from a phone",
+  "what_ru": "Один раз скачивает подходящий файл той же версии, проверяет сумму и подпись и раздаёт его по Wi-Fi даже без интернета на телевизоре.",
+  "what_en": "Fetches the right file of the same version once, checks its checksum and signature, and hands it over in your Wi-Fi even without internet on the TV.",
+  "where": "Ещё → Поделиться приложением → GitHub не открывается? → Для какого устройства?",
+  "where_en": "More → Share the app → GitHub does not open? → Which device is it for?",
+  "guide": "docs/start/android-tv.ru.md",
+  "guide_ok": true
+ },
+ {
   "id": "android-signed-lists",
   "group": "Страны и бесплатные серверы",
   "level": "expert",
@@ -2005,6 +2018,19 @@
   "what_en": "The app makes a plain report without addresses and keys. You read all of it and send it yourself.",
   "where": "Ещё → Написать нам",
   "guide": "docs/start/phone-android.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "android-help-three-questions",
+  "group": "Помощь",
+  "level": "simple",
+  "ru": "Найти следующий шаг за три вопроса без интернета",
+  "en": "Find the next step in three questions without internet",
+  "what_ru": "Спрашивает, что вы видите и какая это сеть, и ведёт кнопкой к одному шагу. Работает и с пульта телевизора.",
+  "what_en": "Asks what you see and which network it is, and leads to one step with a button. It works with a TV remote too.",
+  "where": "Ещё → Помощь → Помощь за три вопроса",
+  "where_en": "More → Help → Help in three questions",
+  "guide": "docs/start/it-does-not-work.ru.md",
   "guide_ok": true
  },
  {
@@ -2295,6 +2321,19 @@
   "where": "Ещё → Расход трафика → Предупреждать о лимите",
   "where_en": "More → Traffic → Tell me about my limit",
   "guide": "docs/start/phone-android.md#traffic",
+  "guide_ok": true
+ },
+ {
+  "id": "phone-48-iphone-singbox-first",
+  "group": "Подключение",
+  "level": "simple",
+  "ru": "Получить sing-box первым в подборе для iPhone",
+  "en": "Get sing-box first in the iPhone picker",
+  "what_ru": "Подборщик на сайте сначала предлагает профиль sing-box с автообновлением, на компьютере прежние способы свёрнуты, а в Telegram видны номер шага и задержка стран.",
+  "what_en": "The site picker offers the auto-updating sing-box profile first, desktop folds older methods under Other ways using this computer, and the Telegram mini-app shows step progress and country latency.",
+  "where": "Сайт → Ваш iPhone; Телефон и другие устройства → iPhone и Apple TV",
+  "where_en": "Site → Your iPhone; Phone and other devices → iPhone and Apple TV",
+  "guide": "docs/start/iphone.md",
   "guide_ok": true
  }
 ]

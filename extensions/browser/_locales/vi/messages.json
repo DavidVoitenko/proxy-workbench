@@ -49,7 +49,7 @@
     "message": "Không tìm thấy proxy hoạt động. Proxy đã tắt."
   },
   "err_list_unavailable": {
-    "message": "Không tải được danh sách proxy từ GitHub hoặc máy chủ dự phòng. Proxy đã tắt."
+    "message": "Không tải được danh sách proxy từ GitHub hoặc bản phản chiếu. Proxy đã tắt."
   },
   "err_no_candidates": {
     "message": "Danh sách proxy trống. Hãy thử lại sau."
@@ -61,7 +61,7 @@
     "message": "Nhập máy chủ proxy và cổng hợp lệ."
   },
   "err_invalid_gateway": {
-    "message": "Nhập địa chỉ máy chủ cổng nội bộ và số cổng hợp lệ."
+    "message": "Nhập máy chủ và cổng hợp lệ cho cổng kết nối cục bộ."
   },
   "err_proxy_stopped": {
     "message": "Proxy ngừng phản hồi và đã tắt."
@@ -79,7 +79,7 @@
     "message": "Nhanh nhất"
   },
   "country_unverified_note": {
-    "message": "Danh sách văn bản không ghi quốc gia ở từng dòng. Đang kiểm tra các mục nhanh nhất đã xác minh."
+    "message": "Danh sách văn bản không ghi quốc gia theo từng dòng. Đang thử các địa chỉ nhanh nhất đã kiểm tra."
   },
   "source_label": {
     "message": "Nguồn proxy"
@@ -91,7 +91,7 @@
     "message": "Proxy của tôi"
   },
   "source_gateway": {
-    "message": "Cổng"
+    "message": "Cổng kết nối"
   },
   "mode_label": {
     "message": "Trang web nào đi qua proxy"
@@ -174,7 +174,7 @@
     "message": "Người lạ vận hành các máy chủ này. Chủ máy chủ thấy bạn mở trang web nào và có thể đọc các trang không được bảo vệ. Đừng nhập mật khẩu hoặc mở trang ngân hàng qua proxy."
   },
   "consent_https_note": {
-    "message": "Tiện ích chỉ gửi HTTPS qua proxy miễn phí. Trang http:// thông thường sẽ bị chặn, không gửi dưới dạng không mã hóa."
+    "message": "Tiện ích chỉ gửi HTTPS qua proxy miễn phí. Trang http:// thường sẽ bị chặn thay vì gửi không mã hóa."
   },
   "consent_accept": {
     "message": "Đã hiểu, kết nối"
@@ -186,13 +186,13 @@
     "message": "Chỉ thay đổi trình duyệt này, không ảnh hưởng cả máy tính. Đây không phải VPN hệ thống."
   },
   "honest_webrtc_on": {
-    "message": "UDP của WebRTC không qua proxy bị hạn chế khi đang kết nối."
+    "message": "UDP của WebRTC đi ngoài proxy bị hạn chế khi đang kết nối."
   },
   "honest_webrtc_off": {
     "message": "WebRTC vẫn có thể để lộ địa chỉ thật nếu trình duyệt chặn cài đặt này."
   },
   "honest_nothing_sent": {
-    "message": "Cài đặt được giữ trong trình duyệt này."
+    "message": "Cài đặt chỉ lưu trong trình duyệt này."
   },
   "theme_toggle_label": {
     "message": "Giao diện"
@@ -257,7 +257,7 @@
     "message": "Kiểm tra tệp và giới hạn (1 MiB, 4096 quy tắc)."
   },
   "err_invalid_scope": {
-    "message": "Chọn trang công khai ngoài danh sách ngoại lệ."
+    "message": "Chọn trang web công khai ngoài danh sách không dùng proxy."
   },
   "err_auth_required": {
     "message": "Cho phép đăng nhập proxy và chọn HTTP."
@@ -275,7 +275,7 @@
     "message": "Kiểm tra IP và WebRTC"
   },
   "unavailable": {
-    "message": "Bị ẩn hoặc không khả dụng"
+    "message": "Không hiển thị hoặc không khả dụng"
   },
   "link_bot": { "message": "Cài đặt qua bot Telegram" },
   "link_channel": { "message": "Tin mới trên kênh Telegram" }

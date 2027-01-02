@@ -17,7 +17,7 @@ VPN chỉ đổi địa chỉ mạng của bạn. Theo [Chính sách quyền ri�
 
 ## Cần kiểm tra gì
 
-1. Kết nối qua một máy chủ ở quốc gia bạn muốn (**Country** (Quốc gia) trên máy tính, **Quốc gia** trên Android; xem [Chọn quốc gia](choose-country.vi.md)). Đảm bảo bạn không kết nối ở chế độ không dùng máy chủ (**On, without a server** (Đang bật, không có máy chủ) trên máy tính hoặc **Không dùng máy chủ** trên Android).
+1. Kết nối qua một máy chủ ở quốc gia bạn muốn (**Quốc gia** trên máy tính và Android; xem [Chọn quốc gia](choose-country.vi.md)). Đảm bảo bạn không kết nối ở chế độ không dùng máy chủ (**Đang bật, không dùng máy chủ** trên máy tính hoặc **Không dùng máy chủ** trên Android).
 2. Mở [trang kiểm tra kết nối](https://proxyworkbench.com/vpn-check.vi.html) để xác nhận các trang web đang thấy quốc gia nào.
 3. Trên điện thoại, kiểm tra cài đặt vị trí của hệ thống và tắt quyền GPS cho TikTok nếu bạn không cần.
 4. Kiểm tra vùng, ngôn ngữ và múi giờ của thiết bị. Trong TikTok, kiểm tra thêm Vùng tài khoản (Cài đặt và quyền riêng tư → Tài khoản → Thông tin tài khoản) nếu tài khoản có tùy chọn này.
@@ -29,7 +29,7 @@ Máy chủ miễn phí do người lạ vận hành: đừng nhập mật khẩu
 ## Nếu không hoạt động
 
 - Bảng tin vẫn y nguyên. Trang Dành cho bạn còn tự điều chỉnh theo nội dung bạn xem, thích và tìm kiếm, chứ không chỉ dựa vào quốc gia.
-- TikTok không tải được trên máy chủ này. Nhấn **Another server** (Máy chủ khác) hoặc chọn một quốc gia khác. Một số địa chỉ miễn phí dùng chung bị chặn.
+- TikTok không tải được trên máy chủ này. Nhấn **Máy chủ khác** hoặc chọn một quốc gia khác. Một số địa chỉ miễn phí dùng chung bị chặn.
 - Không có gì hiệu quả trong ứng dụng. Thử mở bản web trong thẻ ẩn danh mới khi đã bật VPN, hoặc xem điều kiện vùng tài khoản trên [Hỗ trợ TikTok](https://support.tiktok.com/).
 
 Có gì không hoạt động? Hãy hỏi AI hoặc viết cho dự án trên [Telegram](https://t.me/david1799) hoặc [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

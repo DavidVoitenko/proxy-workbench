@@ -491,6 +491,8 @@ html[data-theme="light"] #page-unblock .badge.fail { color: #be123c; }
 #page-unblock.ob-ready :focus-visible:not(.pw-lens, h2) {
   outline: 3px solid var(--pw-accent) !important; outline-offset: 3px;
 }
+/* The heading for readers takes the focus and is not drawn, so neither is an empty frame. */
+#page-unblock.ob-ready .ob-sr :focus-visible:not(.pw-lens) { outline: none !important; }
 #page-unblock:has(#ob-hero[data-phase="loading"]) > :is(.ob-group, .ob-section, #ob-main) { visibility: hidden; }
 /* The page opens before the connection is loaded. A wait that a person can notice is named, a short one shows nothing. */
 #page-unblock #ob-hero[data-phase="loading"] #ob-state { animation: ob-named 1ms .7s both; }
@@ -510,6 +512,11 @@ html[data-theme="light"] #page-unblock .badge.fail { color: #be123c; }
   position: relative; isolation: isolate; color: var(--ob-white);
 }
 .ob-ready .ob-light, #page-unblock.ob-ready #ob-better { display: none; }
+/* A small laptop has 650 pixels for the page: the button gives way, and the links below it stay in sight. */
+@media (max-height: 800px) and (min-width: 900px) {
+  #page-unblock.ob-ready .ob-hero { min-height: min(430px, 64svh) !important; padding-block: 8px 12px !important; }
+  #page-unblock.ob-ready #ob-hero #ob-connect { --pw-lens-size: clamp(300px, min(38cqw, 56svh), 430px); }
+}
 .ob-scene { pointer-events: none; }       /* A picture, never in the way of a press. */
 #page-unblock:not(.ob-ready) .ob-scene { display: none; }       /* It belongs to the new face. In the old one it made the page jump under the pointer. */
 .ob-scene {
@@ -1445,6 +1452,9 @@ html[data-theme="light"] #page-unblock.ob-ready .ob-hero-text > .ob-net-suggest 
 html[data-theme="light"] #page-unblock.ob-ready .ob-hero-text > .ob-net-suggest p { color: var(--ink-secondary); }
 html[data-theme="light"] #page-unblock.ob-ready .ob-hero-text > .ob-net-suggest b { color: var(--ink); }
 #page-unblock.ob-simple #ob-net-suggest { display: none !important; }
+/* The simple view is for old computers too: no blur that is calculated anew for every frame, and no moving sky. */
+html[data-theme] #page-unblock.ob-simple :is(*, *::before, *::after) { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+html[data-theme] #page-unblock.ob-simple #ob-scene-aurora { display: none !important; }
 #page-unblock .ob-net-checks {
   display: flex; flex-direction: column; gap: 12px;
   margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line);

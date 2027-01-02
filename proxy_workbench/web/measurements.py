@@ -322,7 +322,7 @@ class MeasurementsMixin:
                 rate.check_certificates_allowed = False
                 row = await asyncio.wait_for(core.check_proxy(proxy, config, rate), deadline_s)
             except asyncio.TimeoutError:
-                return dict(ok=False, latency_ms=None, status=None, error='E_LIMIT_BUDGET',
+                return dict(ok=False, latency_ms=None, status=None, error='TIMEOUT',
                             targets=target_names, profile=profile, timed_out=True,
                             elapsed_s=round(time.monotonic() - started, 3), requests_made=planned_requests)
             errors = [sample.get('error') for sample in row.get('samples', [])

@@ -7,7 +7,7 @@
 - Uzantıyı Chrome, Firefox ve Edge mağazalarında yayımlamak.
 - LuCI paketini OpenWrt’nin ana paket deposuna eklemek ve daha fazla yönlendiricide denemek.
 - iPhone ve Apple TV için kendi uygulamamızı geliştirmek.
-- Windows ve Mac yükleyicilerini imzalamak ve güncelleme sonrasında ayarların korunduğunu doğrulamak.
+- Windows ve Mac yükleyicilerini imzalamak ve güncelleme sonrasında ayarlarınızın korunduğunu doğrulamak.
 - Workbench VPN’i Google Play ve F-Droid’de yayımlamak.
 - Telefondan paylaşılan VPN bağlantısıyla oyun konsolunda çevrimiçi oyunları ve sesli sohbeti denemek.
 - VPN ve Android uygulaması için bağımsız bir güvenlik denetimi yaptırıp sonuçlarını yayımlamak.

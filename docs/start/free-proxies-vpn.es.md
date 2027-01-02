@@ -11,7 +11,7 @@ order: 11
 
 [English](free-proxies-vpn.md)
 
-El botón **Conectar** ya prueba proxies gratuitos si no encuentra una opción mejor. Use esta página si quiere usar precisamente esos, por ejemplo, para abrir un sitio.
+El botón **Conectar** ya prueba proxies gratuitos si no encuentra una opción mejor. Use esta página si quiere usar precisamente esos, por ejemplo, para abrir un solo sitio.
 
 **El botón que necesita: Buscar y conectar**
 
@@ -28,13 +28,13 @@ El botón **Conectar** ya prueba proxies gratuitos si no encuentra una opción m
 
 ## Qué comprueba la aplicación
 
-- Que el sitio que indicó se abre de verdad a través del proxy.
+- Que el sitio que indicó se abra de verdad a través del proxy.
 - Que nadie cambie el certificado de este sitio en ese momento. Si detecta que un proxy lo hace, la aplicación lo descarta.
 - Que el proxy siga funcionando. Si deja de funcionar, la aplicación prueba el siguiente y le avisa cuando quedan pocos.
 
 ## Qué puede ver el dueño del proxy
 
-Personas desconocidas administran estos proxies. Sus dueños pueden ver su dirección y qué sitios abre. No pueden leer lo que usted lee o escribe en un sitio con `https://`. Su proveedor de internet sigue viendo qué sitios abre.
+Personas desconocidas administran estos proxies. Sus dueños ven su dirección y qué sitios abre. No pueden ver lo que usted lee o escribe en un sitio con `https://`. Su proveedor de internet sigue viendo qué sitios abre.
 
 **No lo use** para el banco, el correo, el trabajo ni nada que requiera una contraseña. Para eso, use [su propio proxy](own-proxy.es.md).
 
@@ -43,6 +43,6 @@ Personas desconocidas administran estos proxies. Sus dueños pueden ver su direc
 - **No se encontraron proxies.** Deje vacío el campo del sitio y vuelva a pulsar el botón.
 - **Va lento.** Es normal en los proxies gratuitos. Pulse **Buscar más proxies gratuitos**.
 - **Funcionaba, pero ha dejado de funcionar.** Los proxies gratuitos duran horas, no meses. Vuelva a buscarlos.
-- **Necesita las direcciones.** Consulte [Buscar proxies gratuitos que funcionen](find-free-proxies.es.md).
+- **Necesita las direcciones.** Consulte [Encuentre proxies gratis que funcionen](find-free-proxies.es.md).
 
 ¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

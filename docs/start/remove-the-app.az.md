@@ -13,21 +13,21 @@ order: 5
 
 Proxy Workbench artıq lazım deyil? Əvvəlcə kompüterin öz ayarlarını geri qaytarmasına icazə verin, sonra onu silin.
 
-**Lazım olan düymə: Remove everything from this computer (Bu kompüterdən hər şeyi sil)**
+**Lazım olan düymə: Bu kompüterdən hər şeyi sil**
 
 ## Kompüterdə
 
-1. Tətbiqi açın və soldan **Internet** (İnternet) bölməsini seçin. **All ways and settings** (Bütün üsullar və ayarlar), sonra **Remove everything from this computer** (Bu kompüterdən hər şeyi sil) düyməsinə basın.
-2. **Put everything back** (Hər şeyi geri qaytar) düyməsinə basın. Tətbiq bağlantını kəsir, internet ayarlarını geri qaytarır, başqaları üçün girişi bağlayır və artıq kompüterlə birlikdə açılmır. Bunların hər birini yoxlayır.
-3. **The computer is set up as before.** (Kompüter əvvəlki kimi quraşdırılıb.) yazısını gözləyin. İşarəsiz sətir nəyin qaldığını göstərir.
-4. Serverləriniz, şifrələriniz və nəticələriniz də artıq lazım deyil? **I understand that nothing can be brought back** (Heç nəyi geri qaytarmağın mümkün olmadığını anlayıram) qutusunu işarələyin və **Delete everything and close the app** (Hər şeyi sil və tətbiqi bağla) düyməsinə basın. Onları bərpa etmək olmur.
+1. Tətbiqi açın və soldan **İnternet** bölməsini seçin. **Bütün üsullar və ayarlar**, sonra **Bu kompüterdən hər şeyi sil** düyməsinə basın.
+2. **Hər şeyi geri qaytar** düyməsinə basın. Tətbiq bağlantını kəsir, internet ayarlarını geri qaytarır, başqaları üçün girişi bağlayır və artıq kompüterlə birlikdə açılmır. Bunların hər birini yoxlayır.
+3. **Kompüter əvvəlki kimi ayarlanıb.** yazısını gözləyin. İşarəsiz sətir nəyin qaldığını göstərir.
+4. Serverləriniz, şifrələriniz və nəticələriniz də artıq lazım deyil? **Heç nəyi geri qaytarmağın mümkün olmadığını anlayıram** qutusunu işarələyin və **Hər şeyi sil və tətbiqi bağla** düyməsinə basın. Onları bərpa etmək olmur.
 5. Telegram-ı burada yandırmısınız? Telegram-da **Settings → Advanced → Connection type** və **Disable proxy** seçin.
 6. Tətbiqdən çıxın və proqramı silin.
    - **Windows:** **Ayarlar → Tətbiqlər → Quraşdırılmış tətbiqlər** bölməsini açın, **Proxy Workbench** tapın və **Sil** düyməsinə basın. Portativ versiyadan istifadə edirsiniz? Onun qovluğunu silin.
    - **Mac:** **Proqramlar** qovluğunda **Proxy Workbench** tətbiqini Səbətə sürükləyin.
    - **Linux:** AppImage faylını silin.
 
-Tətbiq sizin üçün server quraşdırıb? 1-ci addımdan əvvəl [burada təsvir olunduğu kimi](own-server.az.md#i̇şləmədisə) **Remove from the server** (Serverdən sil) düyməsinə basın. Sonra hostinq saytında icarəni dayandırın, yoxsa ödəniş etməyə davam edəcəksiniz.
+Tətbiq sizin üçün server quraşdırıb? 1-ci addımdan əvvəl [burada təsvir olunduğu kimi](own-server.az.md#i̇şləmədisə) **Serverdən sil** düyməsinə basın. Sonra hostinq saytında icarəni dayandırın, yoxsa ödəniş etməyə davam edəcəksiniz.
 
 ## Telefonda
 

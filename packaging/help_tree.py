@@ -2,7 +2,8 @@
 
 The tree lives in frontend/app/help-tree-data.js: which device, what do you see, which network, one step. The program
 draws it on "How it works". This tool writes the same tree into docs/start/it-does-not-work.*.md, as links and
-<details> that need no JavaScript, and every message into docs/start/messages.*.md.
+<details> that need no JavaScript, and every message into docs/start/messages.*.md. The app for Android shows it without
+internet from native/android-vpn/help_tree.json, which this tool writes too.
 
 The words of a message come from the program itself (frontend/app, proxy_workbench/ui/i18n, native/android-vpn/res), so a
 guide cannot name a button or a message differently. Without an option the tool only compares, --write brings the pages up to date.
@@ -19,7 +20,9 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / 'frontend' / 'app' / 'help-tree-data.js'
+#: Which messages of the phone belong to a step, and under "open" the screen of the phone app that the step leads to.
 ANDROID = ROOT / 'packaging' / 'help_tree_android.json'
+PHONE = ROOT / 'native' / 'android-vpn' / 'help_tree.json'
 IPHONE = ROOT / 'packaging' / 'help_tree_iphone.json'
 STARTUP = ROOT / 'proxy_workbench' / 'base' / 'startup_help.py'
 RES = ROOT / 'native' / 'android-vpn' / 'res'
@@ -186,8 +189,50 @@ def gaps(data, english, phone):
     android = json.loads(ANDROID.read_text(encoding='utf-8'))
     known = {full(key) for entry in data['messages'] for key in entry['keys'].split()} | {full(key) for key in data['fine'].split()}
     lost = [key for key in english if COMPUTER_MESSAGES.fullmatch(key) and key not in known]
-    kept = {key for group, keys in android.items() if group != 'note' for key in keys}
+    kept = {key for group, keys in android.items() if group != 'open' for key in keys}
     return lost + ['%' + key for key in phone if ANDROID_MESSAGES.fullmatch(key) and key not in kept]
+
+
+def phone_tree(data, catalogs):
+    """The tree for the phone app. Words of the phone stay names ("%"), because its own texts say them, all others come along."""
+    android = json.loads(ANDROID.read_text(encoding='utf-8'))
+    wanted = {'@' + key for key in ('see', 'net', 'device', 'all', 'find', 'guide')} | set(data['nets'].values())
+
+    def step(found, target=None):
+        wanted.add(found['do'])
+        return {'do': found['do'], 'guide': found['guide'], **({'open': target} if target else {})}
+
+    devices = []
+    for device in data['tree']:
+        wanted.add(device['name'])
+        rows = []
+        for seen in device.get('see', ()):
+            if seen.get('site'):
+                continue        # about a file that does not even open, and only the site can say it
+            wanted.update(filter(None, (seen['say'], seen.get('said'))))
+            row = {'id': seen['id'], 'say': seen['say'], **({'said': seen['said']} if 'said' in seen else {})}
+            target = android['open'].get(seen['id']) if device['id'] == 'android' else None     # the ids of a computer are also names of groups
+            if 'here' in seen:
+                row['open'] = target
+            elif 'net' in seen:
+                row['net'] = {net: step(found, (target or {}).get(net)) for net, found in seen['net'].items()}
+            else:
+                row['step'] = step(seen['step'], target)
+            rows.append(row)
+        devices.append({'id': device['id'], 'name': device['name'], 'guide': (device.get('guides') or ['it-does-not-work'])[0], 'see': rows})
+    groups = []
+    for entry in data['messages']:
+        if entry['id'] in android:
+            wanted.add(entry['name'])
+            groups.append({'id': entry['id'], 'name': entry['name'], 'guide': entry['guide'], 'open': android['open'][entry['id']],
+                           'keys': android[entry['id']]})
+    words = {}
+    for language in data['words']:
+        say = Words(language, catalogs, data).say
+        words[{'zh-CN': 'zh', 'id': 'in'}.get(language, language)] = {
+            key: data['words'][language][key[1:]] if key.startswith('@') else say(key) for key in sorted(wanted) if not key.startswith('%')}
+    tree = {'tree': devices, 'nets': data['nets'], 'groups': groups, 'words': words}
+    return json.dumps(tree, ensure_ascii=False, indent=0, separators=(',', ':')) + '\n'
 
 
 def pages():
@@ -198,11 +243,12 @@ def pages():
         words = Words(language, catalogs, data)
         yield page('it-does-not-work', language), tree_page(language, words, data)
         yield page('messages', language), messages_page(language, words, data)
+    yield PHONE, phone_tree(data, catalogs)
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument('--write', action='store_true', help='bring the guides up to date')
+    parser.add_argument('--write', action='store_true', help='bring the guides and the copy for the phone up to date')
     options = parser.parse_args(argv)
     stale = []
     for path, text in pages():

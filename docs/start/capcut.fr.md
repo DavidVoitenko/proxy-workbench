@@ -2,7 +2,7 @@
 layout: guide
 lang: fr
 title: "CapCut affiche une erreur de réseau ou de région"
-description: "Exigez que CapCut s’ouvre sur le serveur choisi, connectez l’application et vérifiez la vitesse pour les envois."
+description: "Indiquez que CapCut doit s’ouvrir sur le serveur choisi, connectez l’application et vérifiez la vitesse pour les envois."
 entrance: open
 order: 26
 ---

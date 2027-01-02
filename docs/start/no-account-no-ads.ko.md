@@ -11,9 +11,7 @@ order: 4.2
 
 [English](no-account-no-ads.md)
 
-Proxy Workbench와 **Workbench VPN**은 가입이 필요 없고 광고를 보여 주지 않으며 신분증, 이메일, 전화번호, 은행 카드, 연령 확인을 요구하지 않아요. 앱을 다운로드해 열고 **Connect** (연결)를 누르기만 하면 돼요.
-
-컴퓨터 프로그램은 아직 한국어로 제공되지 않으며 영어로 표시됩니다. 따라서 여기서는 프로그램 버튼 이름을 영어로 쓰고, 뜻을 괄호 안에 적었습니다.
+Proxy Workbench와 **Workbench VPN**은 가입이 필요 없고 광고를 보여 주지 않으며 신분증, 이메일, 전화번호, 은행 카드, 연령 확인을 요구하지 않아요. 앱을 다운로드해 열고 **연결**을 누르기만 하면 돼요.
 
 <p class="actions"><a class="button" href="https://proxyworkbench.com/download.ko.html">Proxy Workbench 다운로드</a></p>
 
@@ -21,8 +19,8 @@ Proxy Workbench와 **Workbench VPN**은 가입이 필요 없고 광고를 보여
 
 1. [다운로드 페이지](https://proxyworkbench.com/download.ko.html)에서 컴퓨터용 Proxy Workbench 또는 Android용 **Workbench VPN**을 내려받으세요. Windows와 Mac에서는 먼저 SHA-256 체크섬을 확인하세요([다운로드 경고](../program/download-warnings.md#if-your-system-warns-about-a-download)).
 2. 앱을 바로 여세요. 가입 화면, 이메일 입력란, 결제 단계가 없어요.
-3. **Connect** (연결, Android에서는 **연결**)를 누르세요. 무료 서버에 대한 첫 안내를 읽고 **Got it, connect** (알겠어요, 연결)를 누르거나 건너뛰려면 **Only without other people’s servers** (다른 사람의 서버 없이만)를 선택하세요.
-4. **You are connected** (연결됨, Android에서는 **연결됨**)가 나올 때까지 기다리세요. 다 쓰면 **Disconnect** (연결 끊기)를 누르세요.
+3. **연결**을 누르세요. 무료 서버에 대한 첫 안내를 읽고 **알겠어요, 연결**을 누르거나 건너뛰려면 **다른 사람의 서버 없이만**을 선택하세요.
+4. **연결됨**이 나올 때까지 기다리세요. 다 쓰면 **연결 끊기**를 누르세요.
 
 iPhone이나 iPad는 [컴퓨터 없이 iPhone에서 무료 VPN 사용하기](iphone-without-computer.ko.md)를 확인하세요. 데스크톱 프로그램을 설치하지 않고 브라우저에서만 쓰려면 [브라우저 확장 프로그램](extension.ko.md)을 보세요.
 
@@ -54,7 +52,7 @@ Proxy Workbench는 제3자 서버와 프록시의 공개 목록이나 내 키로
 ## 작동하지 않을 때
 
 - **시스템이 서명되지 않은 다운로드라고 경고해요.** 열기 전에 다운로드 페이지의 SHA-256을 비교하세요([자세히 보기](../program/download-warnings.md#if-your-system-warns-about-a-download)).
-- **응답하는 무료 서버가 없어요.** **Try again** (다시 시도)을 누르거나 다른 국가를 시도하거나 [작동하지 않을 때](it-does-not-work.ko.md)를 읽으세요.
+- **응답하는 무료 서버가 없어요.** **다시 시도**를 누르거나 다른 국가를 시도하거나 [작동하지 않을 때](it-does-not-work.ko.md)를 읽으세요.
 - **은행 업무나 계정 로그인이 필요해요.** 무료 서버는 낯선 사람 소유예요. 대신 [내 서버](own-server.ko.md)를 사용하세요.
 
 문제가 있나요? AI에 물어보거나 [Telegram](https://t.me/david1799) 또는 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions)에서 프로젝트에 문의하세요.

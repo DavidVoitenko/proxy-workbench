@@ -11,7 +11,7 @@ order: 14.6
 
 [English](iphone-dns-proxy.md)
 
-Obie opcje są już w Proxy Workbench i działają przez komputer w tej samej sieci Wi-Fi: profil szyfrowanego DNS uruchamia się z terminala, a proxy Wi-Fi w jednej linii jest dostępne wprost w aplikacji na komputerze. Poza domowym Wi-Fi żadna z nich nie zastępuje pełnego VPN.
+Obie opcje są już w Proxy Workbench i działają przez komputer w tej samej sieci Wi-Fi: profil szyfrowanego DNS uruchamia się z terminala, a proxy Wi-Fi w jednej linii jest dostępne wprost w aplikacji na komputerze. Poza domowym Wi-Fi żadna z nich nie zastępuje pełnego VPN-a.
 
 ## Szyfrowany DNS w jednym pliku (iOS 14 i nowszy)
 
@@ -40,8 +40,8 @@ Ten sposób kieruje Safari i większość aplikacji na iPhonie przez połączeni
 4. Otwórz **Ustawienia → Wi-Fi**, naciśnij „i” obok swojej sieci, na dole otwórz **Konfiguruj proxy**, wybierz **Automatycznie**, wklej adres w polu **URL** i naciśnij **Zapisz**.
 5. Wróć na stronę na telefonie i naciśnij **Sprawdź**.
 
-**Ograniczenia:** działa tylko wtedy, gdy komputer jest włączony w tej samej sieci Wi-Fi (nie ma zdalnego proxy w jednej linii bez komputera w pobliżu). Połączenia, gry, poczta i niektóre komunikatory omijają komputer. Gdy skończysz, ustaw **Konfiguruj proxy** z powrotem na **Wyłączona**, inaczej strony przestaną się ładować po wyłączeniu komputera. Więcej szczegółów: [Połącz iPhone’a: trzy sposoby](phone-iphone.pl.md#2-bez-aplikacji-przez-tę-sieć-wi-fi).
+**Ograniczenia:** działa tylko wtedy, gdy komputer jest włączony w tej samej sieci Wi-Fi (nie ma zdalnego proxy w jednej linii bez komputera w pobliżu). Rozmowy, gry, poczta i niektóre komunikatory omijają komputer. Gdy skończysz, ustaw **Konfiguruj proxy** z powrotem na **Wyłączona**, inaczej strony przestaną się otwierać, gdy komputer będzie wyłączony. Więcej szczegółów: [Połącz iPhone’a: trzy sposoby](phone-iphone.pl.md#2-bez-aplikacji-przez-tę-sieć-wi-fi).
 
-Jeśli komputer korzysta z darmowych serwerów, prowadzą je nieznajomi i widzą, jakie strony otwierasz. Nie wpisuj przez nie haseł ani nie otwieraj banku.
+Jeśli komputer korzysta z darmowych serwerów, prowadzą je nieznajomi i widzą, jakie strony otwierasz. Nie wpisuj przez nie haseł ani nie loguj się do banku.
 
 Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

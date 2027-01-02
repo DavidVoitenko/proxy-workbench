@@ -11,7 +11,7 @@ order: 14.5
 
 [English](iphone-apps.md)
 
-[sing-box · Perfil com opções](iphone-auto-switch.pt.md) · [Sem aplicações nem App Store](iphone-built-in-vpn.pt.md) · [Adicionar o Proxy Workbench à Tela de Início](iphone-home-screen.pt.md)
+[sing-box · Perfil com opções](iphone-auto-switch.pt.md) · [Sem apps nem App Store](iphone-built-in-vpn.pt.md) · [Adicionar o Proxy Workbench à Tela de Início](iphone-home-screen.pt.md)
 
 A mesma lista aberta da nossa [página de servidores](https://proxyworkbench.com/servers.pt.html) (verificada a cada 3 horas) funciona nos cinco apps grátis da App Store abaixo. Se um não aparecer na sua App Store ou parar de conectar, tente o próximo.
 
@@ -31,7 +31,7 @@ Preços e versões mínimas do iOS foram verificados pela App Store (`itunes.app
 2. Adicione o link ao app escolhido usando a tabela acima e toque em conectar.
 3. Quando o iPhone perguntar sobre uma configuração de VPN, toque em **Permitir** e digite seu código ([Apple](https://support.apple.com/guide/platform-support/sup7e57396ba/web)).
 
-Se os servidores grátis pararem de responder, atualize a assinatura no app ou escolha outro país. Passos detalhados para Hiddify e Karing estão em [VPN grátis no iPhone sem computador](iphone-without-computer.pt.md).
+Se os servidores grátis pararem de responder, atualize a assinatura no app ou escolha outro país. Para perfis oficiais do sing-box (SFI) e do Clash Mi que trocam de servidor sozinhos, veja [VPN para iPhone que troca de servidor automaticamente](iphone-auto-switch.pt.md). Passos detalhados para Hiddify e Karing estão em [VPN grátis no iPhone sem computador](iphone-without-computer.pt.md).
 
 ## Bom saber
 

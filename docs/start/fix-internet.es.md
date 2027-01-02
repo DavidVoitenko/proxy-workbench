@@ -11,7 +11,7 @@ order: 6.5
 
 [English](fix-internet.md)
 
-Desactivó o eliminó una VPN y los sitios dejaron de abrirse. Otro programa pudo dejar un proxy o una dirección DNS puesta. Para desactivar o borrar primero una aplicación de VPN, vea [Cómo desactivar o eliminar cualquier VPN](turn-off-vpn.es.md).
+Desactivó o eliminó una VPN y los sitios dejaron de abrirse. Otro programa puede haber dejado configurado un proxy o una dirección DNS. Para desactivar o borrar primero una aplicación de VPN, vea [Cómo desactivar o eliminar cualquier VPN](turn-off-vpn.es.md).
 
 **La tarjeta que necesita: Reparar internet después de una VPN**
 
@@ -21,7 +21,7 @@ Abra la tarjeta **Reparar internet después de una VPN** y pulse **Inspeccionar*
 
 Revisa lo siguiente:
 - Proxy del sistema y selección automática de proxy (PAC o WPAD) en Windows, macOS y Linux.
-- Direcciones DNS, incluidas las que apuntan a `127.0.0.1` o a una dirección que no sirve cuando no hay ningún servicio DNS escuchando.
+- Direcciones DNS, incluidas las que apuntan a `127.0.0.1` o a una dirección que no sirve cuando no hay ningún servicio DNS activo en esa dirección.
 - Rutas predeterminadas y adaptadores de red dejados por aplicaciones de VPN.
 - Servicios en segundo plano de herramientas conocidas de VPN y proxy.
 - Variables de entorno de proxy (`HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `FTP_PROXY`, `NO_PROXY`).
@@ -42,7 +42,7 @@ Volver a ejecutar la comprobación nunca daña las copias guardadas. Si una herr
 
 **Equipo del trabajo o administrado.** Si hay directivas de grupo, perfiles MDM o reglas NRPT, la tarjeta pasa a solo inspección. Pregunte a su administrador.
 
-**El propio Proxy Workbench.** Si su propia conexión, protección o recuperación está activa, la tarjeta solo inspecciona para no chocar con su propio flujo de restauración. Para quitar todo lo que cambió Proxy Workbench, vea [Eliminar la aplicación](remove-the-app.es.md).
+**El propio Proxy Workbench.** Si la conexión, protección o recuperación de la propia aplicación está activa, la tarjeta solo inspecciona para no interferir con su restauración. Para quitar todo lo que cambió Proxy Workbench, vea [Eliminar la aplicación](remove-the-app.es.md).
 
 ## 3. El proxy vuelve a activarse solo
 
@@ -51,7 +51,7 @@ Algunos programas vuelven a activar el proxy del sistema al iniciar sesión o co
 - **macOS:** archivos plist activados en `~/Library/LaunchAgents`.
 - **Linux:** archivos `.desktop` activados en `~/.config/autostart`.
 
-Las filas marcadas como que escriben un proxy significan que el comando parece cambiar los ajustes del proxy. Abra Inicio, Programador de tareas, Ítems de inicio o el inicio automático de su escritorio, busque ese nombre y desactive la configuración automática de proxy dentro del programa.
+Si una fila indica que modifica el proxy, significa que el comando parece cambiar los ajustes del proxy. Abra Inicio, Programador de tareas, Ítems de inicio o el inicio automático de su escritorio, busque ese nombre y desactive la configuración automática de proxy dentro del programa.
 
 ## 4. WSL 2 y Docker
 
@@ -70,7 +70,7 @@ proxy-workbench diagnose vpn-error 809
 
 Códigos admitidos:
 
-- **628:** El servidor terminó la conexión. Abra **Configuración → Red e internet → VPN**. Elija la conexión, compruebe la dirección y el tipo de VPN con su proveedor y vuelva a intentarlo.
+- **628:** El servidor cerró la conexión. Abra **Configuración → Red e internet → VPN**. Elija la conexión, compruebe la dirección y el tipo de VPN con su proveedor y vuelva a intentarlo.
 - **691:** Se rechazó el inicio de sesión. En VPN, elija la conexión → **Opciones avanzadas** → **Borrar información de inicio de sesión**. Escriba sus datos otra vez. Si sigue igual, consulte su acceso con el administrador.
 - **720:** Falló la negociación del protocolo de red. Pulse Win+R, escriba `ncpa.cpl` y abra las propiedades de la VPN → **Funciones de red**. Compruebe que el protocolo IPv4 o IPv6 que pide su proveedor esté activado.
 - **789:** Falló la negociación de seguridad L2TP/IPsec. Abra las propiedades de la VPN → **Seguridad** → **Configuración avanzada**. Verifique con su administrador el método de autenticación, certificado o clave compartida.

@@ -11,7 +11,7 @@
     <string name="family_left">Servers shared: %1$s. Seconds left: %2$s. Closing this panel ends the transfer.</string>
     <string name="family_undo">Undo addition</string>
     <string name="family_undone">Addition undone.</string>
-    <string name="family_none">No eligible public servers passed a check in the last day.</string>
+    <string name="family_none">There is nothing to share yet: no public server has passed a check in the last day. Connect first, then come back.</string>
     <string name="family_bad_code">Check your network and code. Get a fresh code if this one expired or was used.</string>
     <string name="family_wifi">Use the same home Wi-Fi on both devices.</string>
     <string name="family_protected">This transfer is unavailable with your current protection.</string>

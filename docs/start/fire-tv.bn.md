@@ -30,7 +30,7 @@ Settings → My Fire TV (অথবা Device & Software) → About খুলে 
 3. Developer Options-এ ওই অ্যাপটির জন্য [অজানা উৎসের অ্যাপ অনুমোদন করুন](https://developer.amazon.com/docs/fire-tv/connecting-adb-to-device.html) (Install unknown apps)।
 4. এটিতে [ডাউনলোড পাতা](https://proxyworkbench.com/download.bn.html) খুলুন এবং `android-armv7.apk` ফাইলটি নিন ([কোন ফাইলটি নেবেন](../phone/personal-vpn-android.md#which-file-to-take))। Fire TV এটি না নিলে `android-arm64.apk` নিন।
 5. এটি ইনস্টল করুন, **Workbench VPN** খুলুন এবং ৩ নম্বর ধাপের অনুমতিটি আবার বন্ধ করে দিন।
-6. **সংযোগ করুন** চাপুন, **বুঝেছি, সংযোগ করুন** (অপরিচিতদের সার্ভারও) অথবা **সবার জন্য উন্মুক্ত সার্ভার ছাড়া** বাছুন এবং VPN অনুরোধে সম্মতি দিন।
+6. **সংযোগ করুন** চাপুন, **বুঝেছি, সংযোগ করুন** (অপরিচিতদের সার্ভারও) অথবা **অন্যদের সার্ভার ছাড়া** বাছুন এবং VPN অনুরোধে সম্মতি দিন।
 
 অপরিচিতদের সার্ভারে পাসওয়ার্ড দেবেন না বা ব্যাংক খুলবেন না।
 

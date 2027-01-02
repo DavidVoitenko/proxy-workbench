@@ -34,7 +34,7 @@ A TV entra no Wi-Fi criado pelo próprio computador.
 2. No Windows, abra Configurações → Rede e internet → Ponto de acesso móvel e ative.
 3. Na TV, conecte-se a essa rede Wi-Fi.
 
-Algumas versões do Windows compartilham a conexão comum fora da VPN. Se a TV ainda mostrar seu país normal, use o gateway ou um [cabo saindo do computador](xbox.pt.md#cabo-ethernet-entre-o-computador-com-windows-e-o-xbox).
+Algumas versões do Windows compartilham a conexão comum fora da VPN. Se a TV ainda mostrar seu país de sempre, use o gateway ou um [cabo saindo do computador](xbox.pt.md#cabo-ethernet-entre-o-computador-com-windows-e-o-xbox).
 
 ## Espelhar a tela do computador ou celular
 

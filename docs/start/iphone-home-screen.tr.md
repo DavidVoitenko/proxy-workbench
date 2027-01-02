@@ -37,7 +37,7 @@ Belirli siteler için farklı ülkeler seçmek veya reklamları engellemek ister
 
 **VPN’i kontrol et** düğmesine dokunduğunuzda sayfa, Cloudflare’a IP adresinizin hangi ülkede göründüğünü sorar. Bu ülkeyi kendi ülkenizle karşılaştırın. Sayfayı kapatmadan tekrar kontrol ederseniz iki adres de karşılaştırılır. Sonuç yalnızca bir ipucudur. VPN kendi ülkenizdeki bir sunucuyu kullanabilir. Bir proxy de adresinizi değiştirebilir. VPN’in açık olup olmadığını yalnızca iOS ve sing-box doğrulayabilir. Ayrıntılar için [bağlantıyı kontrol edin](https://proxyworkbench.com/vpn-check.tr.html).
 
-Sayfayı eklediğiniz simgeden açın. **Ana Ekran’a Ekle** bölümünde **Çevrimdışı bir kopya sakla** seçeneğini açın ve **Çevrimdışı kullanıma hazır** yazısını bekleyin. Aygıt sayfayı, seçtiğiniz profilin adını, son kontrolde görünen ülkeyi, kontrol zamanını ve herkese açık sunucu sayılarını saklar. IP adresinizi kaydetmez. Kopyayı silmek için seçeneği kapatın. Safari ve web uygulaması farklı ayarları saklayabilir. Çevrimdışıyken yalnızca son kontrolün sonuçlarını görürsünüz.
+Sayfayı eklediğiniz simgeden açın. **Ana Ekran’a Ekle** bölümünde **Çevrimdışı bir kopya sakla** seçeneğini açın ve **Çevrimdışı kullanıma hazır** yazısını bekleyin. Aygıt sayfayı, seçtiğiniz profilin adını, son kontrolde görünen ülkeyi, kontrol zamanını ve herkese açık sunucu sayılarını saklar. IP adresinizi kaydetmez. Kopyayı silmek için seçeneği kapatın. Safari ve Ana Ekran simgesi ayrı ayarlar saklayabilir. Çevrimdışıyken yalnızca son kontrolün sonuçlarını görürsünüz.
 
 ## Çalışmıyor mu?
 

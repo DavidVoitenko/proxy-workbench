@@ -27,13 +27,13 @@ iOS အပ်ဒိတ်ပြီးနောက် VPN ရပ်သွား�
 
 ## ၃။ App Store တွင် အက်ပ်ကို အပ်ဒိတ်လုပ်ပါ
 
-App Store ကို ဖွင့်ပြီး [Hiddify](https://apps.apple.com/app/id6596777532), [Karing](https://apps.apple.com/app/id6472431552), [Happ - Proxy Utility](https://apps.apple.com/app/id6504287215), [Streisand](https://apps.apple.com/app/id6450534064) သို့မဟုတ် [V2Box - V2ray Client](https://apps.apple.com/app/id6446814690) အတွက် ရှိသမျှ အပ်ဒိတ်ကို ထည့်သွင်းပါ။ အဓိက iOS ဗားရှင်းအသစ် ထွက်ပြီးနောက် ဖန်တီးသူများက တန်နယ်ဆိုင်ရာ ပြင်ဆင်မှုများ ထုတ်ပေးလေ့ရှိသည်။
+App Store ကို ဖွင့်ပြီး [Hiddify](https://apps.apple.com/app/id6596777532)၊ [Karing](https://apps.apple.com/app/id6472431552)၊ [Happ - Proxy Utility](https://apps.apple.com/app/id6504287215)၊ [Streisand](https://apps.apple.com/app/id6450534064) သို့မဟုတ် [V2Box - V2ray Client](https://apps.apple.com/app/id6446814690) အတွက် ရှိသမျှ အပ်ဒိတ်ကို ထည့်သွင်းပါ။ အဓိက iOS ဗားရှင်းအသစ် ထွက်ပြီးနောက် ဖန်တီးသူများက တန်နယ်ဆိုင်ရာ ပြင်ဆင်မှုများ ထုတ်ပေးလေ့ရှိသည်။
 
 ## ၄။ ဒုတိယ VPN၊ Wi-Fi ပရောက်စီ၊ DNS နှင့် ရက်စွဲကို စစ်ပါ
 
 - **Settings → General → VPN & Device Management** ([Apple](https://support.apple.com/guide/platform-support/sup7e57396ba/web)) ကို ဖွင့်ပါ။ အခြား VPN များကို ပိတ်ပြီး **DNS** ကို စစ်ဆေးပါ၊ DNS ပရိုဖိုင်အဟောင်းက အနှောင့်အယှက် ပေးနိုင်သည်။
 - **Settings → Wi-Fi** ကို ဖွင့်ပါ၊ သင့်ကွန်ရက်ဘေးရှိ “i” ကို နှိပ်ပြီး **Configure Proxy** ကို စစ်ပါ။ ကွန်ပျူတာမှ မျှဝေသုံးနေခြင်း မဟုတ်လျှင် **Off** ထားပါ။
-- ရက်စွဲနှင့် အချိန်ကို အလိုအလျောက် သတ်မှတ်ထားကြောင်း စစ်ဆေးပါ၊ နာရီမှားနေလျှင် စာဝှက်ထားသော ချိတ်ဆက်မှုများ ပျက်နိုင်သည်။
+- ရက်စွဲနှင့် အချိန်ကို အလိုအလျောက် သတ်မှတ်ထားကြောင်း စစ်ဆေးပါ။ နာရီမှားနေလျှင် စာဝှက်ထားသော ချိတ်ဆက်မှုများ ပျက်နိုင်သည်။
 
 ## ၅။ VPN ဆက်တင်ကို ဖျက်ပြီး ပြန်ဖန်တီးပါ
 

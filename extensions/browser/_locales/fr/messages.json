@@ -3,7 +3,7 @@
     "message": "Proxy Workbench"
   },
   "ext_description": {
-    "message": "Un bouton pour connecter ce navigateur à des proxys gratuits vérifiés, à votre proxy ou à la passerelle locale Proxy Workbench."
+    "message": "Un bouton pour connecter ce navigateur via des proxys gratuits vérifiés, votre proxy ou la passerelle locale Proxy Workbench."
   },
   "connect": {
     "message": "Se connecter"
@@ -32,10 +32,10 @@
     }
   },
   "status_searching_list": {
-    "message": "Lecture de la liste des proxys..."
+    "message": "Lecture de la liste de proxys..."
   },
   "status_failover": {
-    "message": "Proxy arrêté, vérification du suivant ($1 sur $2)",
+    "message": "Proxy coupé, essai du suivant ($1 sur $2)",
     "placeholders": {
       "1": {
         "content": "$1"
@@ -55,13 +55,13 @@
     "message": "La liste de proxys est vide. Réessayez plus tard."
   },
   "err_no_country_candidates": {
-    "message": "Aucun proxy n’est indiqué pour ce pays. Choisissez Le plus rapide."
+    "message": "Aucun proxy dans la liste pour ce pays. Essayez « Le plus rapide »."
   },
   "err_invalid_own_proxy": {
-    "message": "Saisissez une adresse et un port de proxy valides."
+    "message": "Saisissez un hôte et un port de proxy valides."
   },
   "err_invalid_gateway": {
-    "message": "Saisissez une adresse et un port de passerelle locale valides."
+    "message": "Saisissez un hôte et un port de passerelle locale valides."
   },
   "err_proxy_stopped": {
     "message": "Le proxy ne répond plus et a été désactivé."
@@ -79,7 +79,7 @@
     "message": "Le plus rapide"
   },
   "country_unverified_note": {
-    "message": "La liste en texte brut n’indique pas le pays de chaque ligne. Vérification des adresses vérifiées les plus rapides."
+    "message": "La liste en texte brut n’indique pas le pays par ligne. Essai des adresses vérifiées les plus rapides."
   },
   "source_label": {
     "message": "Source du proxy"
@@ -91,7 +91,7 @@
     "message": "Mon proxy"
   },
   "source_gateway": {
-    "message": "Passerelle locale"
+    "message": "Passerelle"
   },
   "mode_label": {
     "message": "Quels sites passent par le proxy"
@@ -100,7 +100,7 @@
     "message": "Tous les sites"
   },
   "mode_sites": {
-    "message": "Sites indiqués uniquement"
+    "message": "Sites de la liste uniquement"
   },
   "sites_presets_label": {
     "message": "Boutons rapides"
@@ -218,7 +218,7 @@
     }
   },
   "details_toggle": {
-    "message": "Paramètres"
+    "message": "Réglages"
   },
   "popup_title": {
     "message": "Proxy Workbench"
@@ -260,7 +260,7 @@
     "message": "Choisissez un site public hors des exceptions."
   },
   "err_auth_required": {
-    "message": "Autorisez la connexion au proxy et choisissez HTTP."
+    "message": "Autorisez l’authentification du proxy et utilisez HTTP."
   },
   "rtc_limit": {
     "message": "Limiter WebRTC pendant la connexion"

@@ -45,6 +45,7 @@ ALLOWED = {
     ('AppLock.authenticate', 'android/hardware/biometrics/BiometricPrompt.authenticate'),
     ('AppLock.authenticate', 'org/proxyworkbench/vpn/MainActivity.getMainExecutor'),
     ('AutoNetWatch.callbackIntent', 'android/content/Intent.setIdentifier'),
+    ('HomeNetwork.closed', 'android/app/AppOpsManager.unsafeCheckOpNoThrow'),
     ('Look.resolve', 'android/net/DnsResolver.getInstance'),
     ('Look.resolve', 'android/net/DnsResolver.query'),
     ('QuickTile.draw', 'android/service/quicksettings/Tile.setSubtitle'),

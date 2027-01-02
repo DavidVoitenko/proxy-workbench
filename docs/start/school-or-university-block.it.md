@@ -2,7 +2,7 @@
 layout: guide
 lang: it
 title: "Un sito è bloccato nella rete scolastica o universitaria"
-description: "Chiedi gentilmente al reparto IT di sbloccare un sito di studio e usa l’accesso aperto legale per gli articoli scientifici."
+description: "Chiedi gentilmente al reparto IT di sbloccare un sito per studiare e usa l’accesso aperto legale per gli articoli scientifici."
 entrance: open
 order: 39
 ---
@@ -13,7 +13,7 @@ order: 39
 
 Un sito web, una pagina di documentazione o un articolo scientifico che ti serve per studiare o fare ricerca è bloccato nella rete della scuola o dell’università.
 
-1. Controlla che il sito sia bloccato dal filtro locale e non sia offline, poi verifica il regolamento d’uso della tua istituzione ([Nota per insegnanti e bibliotecari](teachers-and-libraries.it.md)).
+1. Controlla che il sito sia bloccato dal filtro locale e non sia offline, poi verifica il regolamento d’uso del tuo istituto ([Nota per insegnanti e bibliotecari](teachers-and-libraries.it.md)).
 2. Per articoli scientifici e riviste, prova prima l’accesso accademico ufficiale: il proxy della biblioteca o [OpenAthens](https://www.openathens.net/), il Wi-Fi universitario [eduroam](https://eduroam.org/), oppure le copie ad accesso aperto legali su [Unpaywall](https://unpaywall.org/).
 3. Su un computer della scuola o dell’università non cercare di aggirare il filtro di rete. Chiedi invece al reparto IT di verificare il sito.
 4. Invia il modello qui sotto al supporto IT o al bibliotecario indicando l’indirizzo esatto, il corso o l’argomento di ricerca e uno screenshot della pagina di blocco.

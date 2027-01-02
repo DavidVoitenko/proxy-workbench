@@ -11,7 +11,11 @@ order: 7
 
 [English](telegram.md)
 
-Sul computer non ti serve un server. L’app avvia un web-proxy locale su `127.0.0.1` (MTProto/SOCKS5) e trasporta Telegram in TLS WebSocket verso l’accesso web ufficiale (`web.telegram.org`, [trasporti MTProto di Telegram](https://core.telegram.org/mtproto/mtproto-transports)), senza server di altre persone. Quando è attivo un bypass senza server instrada l’accesso web tramite esso e, se gli indirizzi web non rispondono mentre la VPN è connessa, ripiega sulla VPN attiva. Il tuo provider può vedere quell’indirizzo. Telegram continua a cifrare i messaggi come sempre. Questo metodo serve per i messaggi. Per le chiamate, [connettiti con un pulsante](connect.it.md) e attiva [**Tutto il computer**](whole-computer.it.md). Cerchi invece un proxy SOCKS5 verificato? Vedi [proxy gratuiti funzionanti per Telegram](free-telegram-proxy.it.md).
+Proxy Workbench avvia un proxy web locale su `127.0.0.1` per MTProto e SOCKS5. Non ti serve un tuo server. Il proxy usa un TLS WebSocket verso l’accesso web ufficiale `web.telegram.org` ([trasporti MTProto di Telegram](https://core.telegram.org/mtproto/mtproto-transports)). Se è attivo un aggiramento senza server, la connessione web passa da lì.
+
+**Chi vede il tuo indirizzo?** Questa modalità può connettersi direttamente a Telegram. Se un indirizzo web non risponde, il proxy prova altri indirizzi di Telegram. Può tentare una connessione diretta a un data center di Telegram prima di usare una VPN connessa. Il tuo provider può vedere la destinazione e Telegram può vedere il tuo indirizzo IP. Se devi nascondere il tuo indirizzo o fare chiamate, lascia disattivato questo proxy, [connetti la VPN](connect.it.md) e attiva [**Tutto il computer**](whole-computer.it.md).
+
+Per un indirizzo SOCKS5 verificato, vedi [proxy gratuiti per Telegram](free-telegram-proxy.it.md). Per un proxy tramite server destinato a un’altra app, vedi [WhatsApp](whatsapp.it.md) o [Signal](signal.it.md).
 
 **Il pulsante che ti serve: Attiva per Telegram**
 
@@ -27,7 +31,7 @@ Sul computer non ti serve un server. L’app avvia un web-proxy locale su `127.0
 
 **Da sapere.** Proxy Workbench non ti chiederà mai un codice o la password del tuo account Telegram.
 
-Tieni l’app in funzione mentre usi Telegram. Puoi chiudere la pagina nel browser: funziona finché non esci dall’app (su Mac dal menu accanto all’orologio, su Windows con **Esci da Proxy Workbench** nel menu Start). Dopo ogni avvio dell’app, riattivala qui. Il collegamento vale solo per Telegram su questo computer.
+Tieni l’app in funzione mentre usi Telegram. Puoi chiudere la pagina nel browser: funziona finché non esci dall’app (su Mac dal menu accanto all’orologio, su Windows con **Esci da Proxy Workbench** nel menu Start). Dopo ogni avvio dell’app, riattivalo qui. Il collegamento vale solo per Telegram su questo computer.
 
 ## Su un telefono Android
 
@@ -43,6 +47,7 @@ In Telegram apri **Impostazioni → Avanzate → Tipo di connessione** e scegli 
 
 ## Se non ha funzionato
 
+- **Una chat si apre mentre un’altra resta in connessione.** Telegram usa diversi indirizzi. Aspetta il tentativo successivo e controlla se arrivano nuovi messaggi. Se non arrivano, disattiva il proxy in Telegram e prova la VPN.
 - **Telegram continua a connettersi.** Nell’app premi **Disattiva**, poi di nuovo **Attiva per Telegram** e **Apri in Telegram**.
 - **Telegram si è fermato dopo aver chiuso l’app o riavviato il computer.** Avvia l’app, torna nello stesso punto e premi di nuovo **Attiva per Telegram**. Telegram si riconnette da solo. Oppure disattiva il proxy come descritto sopra.
 - **Non funziona comunque.** La rete potrebbe bloccare anche il sito di Telegram. In quel caso [connettiti con un pulsante](connect.it.md).

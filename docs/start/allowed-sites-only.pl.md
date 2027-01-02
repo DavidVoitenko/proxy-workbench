@@ -2,7 +2,7 @@
 layout: guide
 lang: pl
 title: "Otwierają się tylko dozwolone strony"
-description: "Sprawdź, czy Twoja sieć wpuszcza tylko na niektóre strony i co możesz jeszcze zrobić."
+description: "Sprawdź, czy Twoja sieć przepuszcza tylko niektóre strony i co możesz jeszcze zrobić."
 entrance: both
 order: 3
 ---
@@ -33,7 +33,7 @@ Nasza aplikacja [Workbench VPN](phone-android.pl.md) sprawdza sieć bezpośredni
 5. Połącz się z inną siecią, na przykład z domowym Wi-Fi, i naciśnij **Połącz**.
 6. Nie masz innej sieci? Naciśnij tutaj **Połącz**. Aplikacja spróbuje użyć wcześniej zapisanych serwerów.
 
-**Przygotuj zawczasu.** Na tej samej stronie widać, ile serwerów jest w zapasie i kiedy go odświeżono. Przycisk **Przygotuj** pobiera go od razu. Zrób to w zwykłej sieci. Aplikacja odświeża zapas także sama: raz zezwól na darmowe serwery przyciskiem **Rozumiem, połącz**, a potem od czasu do czasu otwieraj aplikację przez Wi-Fi. Raz dziennie odświeża zapas do 100 działających serwerów, jeśli są listy dla takiej sieci.
+**Przygotuj wcześniej.** Na tej samej stronie widać, ile serwerów jest w zapasie i kiedy go odświeżono. Przycisk **Przygotuj** pobiera go od razu. Zrób to w zwykłej sieci. Aplikacja odświeża zapas także sama: raz zezwól na darmowe serwery przyciskiem **Rozumiem, połącz**, a potem od czasu do czasu otwieraj aplikację przez Wi-Fi. Raz dziennie odświeża zapas do 100 działających serwerów, jeśli są listy dla takiej sieci.
 
 ## Na komputerze
 
@@ -42,10 +42,10 @@ Nasza aplikacja [Workbench VPN](phone-android.pl.md) sprawdza sieć bezpośredni
 3. Naciśnij **Wszystkie sposoby i ustawienia**, potem **Sprawdź, dlaczego strona się nie otwiera**.
 4. Naciśnij **Sprawdź, czy otwierają się tu tylko dozwolone strony** i przeczytaj odpowiedź.
    - **„Ta sieć nie ma listy dozwolonych stron”.** Wystarczy [jedno naciśnięcie](connect.pl.md).
-   - **„W tej sieci otwierają się teraz tylko strony z listy dozwolonych”.** Przejdź do kroku 5.
-   - **Brak jasnej odpowiedzi.** Na razie aplikacja zna listę dozwolonych stron dla trzech krajów. W pozostałych krajach sprawdź to samodzielnie: jeśli otwiera się strona banku, ale `wikipedia.org` i `github.com` nie, przejdź do kroku 5.
+   - **„W tej sieci otwierają się teraz tylko dozwolone strony”.** Przejdź do kroku 5.
+   - **Brak jasnej odpowiedzi.** Na razie aplikacja zna listy dozwolonych stron trzech krajów. W pozostałych krajach sprawdź to samodzielnie: jeśli otwiera się strona banku, ale `wikipedia.org` i `github.com` nie, przejdź do kroku 5.
 5. Połącz się z inną siecią, na przykład z domowym Wi-Fi, i naciśnij **Połącz**. W domowym internecie często nie ma takiej listy.
-6. Nie masz innej sieci? Naciśnij **Połącz** tutaj. Aplikacja spróbuje użyć serwerów zapisanych wcześniej.
+6. Nie masz innej sieci? Naciśnij tutaj **Połącz**. Aplikacja spróbuje użyć serwerów zapisanych wcześniej.
 
 <img src="../assets/screenshots/open/allowed-check.webp" alt="Wynik sprawdzania, czy sieć ma listę dozwolonych stron" width="440">
 

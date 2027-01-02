@@ -29,7 +29,7 @@ The bot shows how many servers responded and how long ago they were checked. It 
 
 **Setting up another phone?** Tap QR on the iPhone card. On the second phone, scan the code with the Camera app, or in sing-box choose **New Profile** → **Scan QR Code**. You can also add the address in the caption as a remote profile. The file is `iphone.json` for all countries or `servers/CC.json` for one country.
 
-**Can’t connect?** Tap **Can’t connect?** or send `/help` and try one step at a time. See the [guide](it-does-not-work.md) or try [other iPhone apps](iphone-without-computer.md).
+**Can’t connect?** Tap **Can’t connect?** or send `/help` and try one step at a time. See the [guide](it-does-not-work.md) or try [other iPhone apps](iphone-without-computer.md). You can also type your question in plain words in a private chat (or search on the [guides page](https://proxyworkbench.com/guides.html)): the bot replies with up to three matching guides, or opens `/help` if nothing fits. A greeting opens the first card. A private photo or voice message gets a single line saying it only reads text for now.
 
 Use `/check` to open the **Check VPN** button for the Mini App and compare addresses. Tap **Before VPN** before connecting, turn on VPN in sing-box and tap **With VPN** after. A change of address alone does not prove a VPN is on. The command `/proxy` offers a proxy for Telegram only. Confirm in Telegram. To turn it off, open Telegram’s proxy settings.
 

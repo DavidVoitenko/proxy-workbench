@@ -37,7 +37,7 @@ Server ini dijalankan oleh orang yang tidak Anda kenal, dan mereka dapat melihat
 4. Hiddify akan menanyakan **Tambah profil?** (Add profile?) Ketuk **Oke** (OK) lalu tunggu sampai daftar ditambahkan.
 5. Ketuk tombol bulat besar **Ketuk untuk menyambungkan** (Tap to connect). Hiddify otomatis memilih server tercepat.
 6. iPhone akan meminta izin konfigurasi VPN: ketuk **Izinkan**, lalu masukkan kode sandi iPhone Anda. Anda hanya perlu melakukan ini satu kali.
-7. Tunggu sampai tertulis **Tersambung** (Connected), lalu buka situs yang sebelumnya tidak bisa dibuka.
+7. Tunggu sampai tertulis **Terhubung** (Connected), lalu buka situs yang sebelumnya tidak bisa dibuka.
 
 Untuk mematikan VPN, ketuk tombol besar yang sama. Server gratis tidak bertahan lama. Jika situs berhenti terbuka, ketuk tombol dengan dua panah di kartu profil agar Hiddify mengambil daftar terbaru.
 
@@ -65,4 +65,4 @@ Untuk mematikan VPN, ketuk perisai yang sama. Karing memperbarui daftar sendiri 
 
 Lihat juga: [tabel lima aplikasi gratis](iphone-apps.id.md) · [panduan iPhone lama](iphone-old.id.md) · [bantuan setelah pembaruan iOS](iphone-after-update.id.md).
 
-Ada yang tidak berfungsi? Tanyakan kepada AI atau tulis ke proyek di [Telegram](https://t.me/david1799) atau [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Ada yang tidak berfungsi? Tanyakan kepada AI atau hubungi proyek melalui [Telegram](https://t.me/david1799) atau [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

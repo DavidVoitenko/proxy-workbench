@@ -28,6 +28,11 @@ function renderKeys(view) {
     apiUrl.textContent = view.api_url
       ? t('keys.apiEndpoint', {url: view.api_url})
       : (state && state.api ? t('keys.apiEndpoint', {url: state.api}) : '');
+    const url = view.api_url || (state && state.api), example = $('keys-api-example');
+    example.hidden = !url;
+    if (url) {
+      example.querySelector('code').textContent = `curl -H "Authorization: Bearer <key>" "${url}/v1/results?country=<code>&limit=50"`;
+    }
   }
   const list = $('keys-list');
   if (list) {
@@ -130,8 +135,9 @@ const bootstrapApiKey = async () => {
       ttl_days: Number(($('keys-bootstrap-ttl') || {}).value || 0)
     });
     showKeySecret(issued, t('keys.bootstrapDone', {id: issued.id}));
-    setPermissions(issued.permissions);
     await loadKeys();
+    // The next key is for a script, and a script reads. Whoever wants more for it ticks it.
+    setPermissions((keysState.view && keysState.view.read_permissions) || ['read.results']);
   } catch (error) {
     toast(error.message, true);
   } finally {

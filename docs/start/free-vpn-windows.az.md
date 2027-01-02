@@ -11,9 +11,7 @@ order: 61
 
 [English](free-vpn-windows.md)
 
-Proxy Workbench Windows 10 və 11 (64-bit) üçün hesabsız, reklamsız və sənədsiz, pulsuz, açıq mənbəli VPN-dir. **Connect** (Qoşul) düyməsinə basın və tətbiq brauzer ayarlarınızı asan bərpa olunan halda saxlayaraq işləyən server və ya proksi axtarır.
-
-Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə göstərilir. Buna görə onun düymələrinin adları burada mötərizədə mənası ilə birlikdə ingiliscə verilir.
+Proxy Workbench Windows 10 və 11 (64-bit) üçün hesabsız, reklamsız və sənədsiz, pulsuz, açıq mənbəli VPN-dir. **Qoşul** düyməsinə basın və tətbiq brauzer ayarlarınızı asanlıqla bərpa olunan halda saxlayaraq işləyən server və ya proksi axtarır.
 
 <p class="actions"><a class="button" href="https://proxyworkbench.com/download.az.html">Proxy Workbench-i yükləyin</a></p>
 
@@ -21,9 +19,9 @@ Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə 
 
 1. [Yükləmə səhifəsindən](https://proxyworkbench.com/download.az.html) Windows quraşdırıcısını (və ya portativ arxivi) endirin və açmazdan əvvəl SHA-256 yoxlama cəmini tutuşdurun. PowerShell-dən də istifadə edə bilərsiniz: `irm https://proxyworkbench.com/install.ps1 | iex` ([bir əmrlə quraşdırma](connect.az.md#one-command)).
 2. Faylı işə salın. Windows “Windows protected your PC” göstərsə, **More info** və **Run anyway** seçin ([niyə xəbərdarlıq edir](../program/download-warnings.md#if-your-system-warns-about-a-download)).
-3. Proxy Workbench-i açın, soldan **Internet** (İnternet) seçin və **Connect** (Qoşul) düyməsinə basın.
-4. Pulsuz serverlər barədə ilk qeydi oxuyun: onları tanımadığınız şəxslər işlədir və açdığınız saytları görürlər. **Got it, connect** (Aydındır, qoşul) basın ya da onlardan yan keçmək üçün **Only without other people’s servers** (Yalnız başqalarının serverləri olmadan) seçin.
-5. **You are connected** (Qoşulmusunuz) və ya **On, without a server** (Serversiz aktivdir) yazısını gözləyin. Brauzerdən kənar tətbiqlər üçün [**Entire computer** (Bütün kompüter)](whole-computer.az.md) seçimini yandırın. Bitirdikdə **Disconnect** (Bağlantını kəsin) düyməsinə basın.
+3. Proxy Workbench-i açın, soldan **İnternet** seçin və **Qoşul** düyməsinə basın.
+4. Pulsuz serverlər barədə ilk qeydi oxuyun: onları tanımadığınız şəxslər işlədir və açdığınız saytları görürlər. **Aydındır, qoşul** düyməsinə basın ya da onlardan yan keçmək üçün **Yalnız başqalarının serverləri olmadan** seçin.
+5. **Qoşuldunuz** və ya **Aktivdir, serversiz** yazısını gözləyin. Brauzerdən kənar tətbiqlər üçün [**Bütün kompüter**](whole-computer.az.md) seçimini yandırın. Bitirdikdə **Bağlantını kəsin** düyməsinə basın.
 
 Pulsuz serverlər tanımadığınız şəxslərə məxsusdur: açıq səhifələr və video üçün uyğundur, parollar, bank əməliyyatları və iş sənədləri üçün yox ([Bu nə qədər təhlükəsizdir?](is-it-safe.az.md)). Mənbə kodu AGPL-3.0-only lisenziyası ilə açıqdır.
 
@@ -37,12 +35,12 @@ Proxy Workbench Windows 7-də işləmir; köhnə kompüter əvəzinə eyni ev ş
 
 ## Yalnız bir Windows proqramını VPN-dən keçirə bilərəmmi?
 
-Bəli. **All ways and settings → Choose which sites go through the connection → Programs** (Bütün üsullar və ayarlar → Bağlantıdan hansı saytların keçdiyini seçin → Proqramlar) bölməsində **Only these programs through the VPN** (Yalnız bu proqramlar VPN-dən) seçin, proqramı əlavə edin və **Whole computer, every program (VPN)** (Bütün kompüter, bütün proqramlar (VPN)) seçimini yandırın ([ətraflı](one-program.az.md)).
+Bəli. **Bütün üsullar və ayarlar → Bağlantıdan hansı saytların keçdiyini seç → Proqramlar** bölməsində **Yalnız bu proqramlar VPN ilə** seçin, proqramı əlavə edin və **Bütün kompüter, bütün proqramlar (VPN)** seçimini yandırın ([ətraflı](one-program.az.md)).
 
 ## İşləmirsə
 
 - **Antivirus `mihomo-` faylını silir.** Bu, tətbiqlə birlikdə gələn açıq mənbəli şəbəkə köməkçisidir. Antivirusu söndürmək əvəzinə [dəqiq addımlara](../program/download-warnings.md#the-antivirus-removes-only-the-network-component) əməl edin.
-- **Yalnız brauzer VPN-dən istifadə edir.** [**Entire computer** (Bütün kompüter)](whole-computer.az.md) seçimini yandırın və Windows icazə pəncərəsini təsdiqləyin.
+- **Yalnız brauzer VPN-dən istifadə edir.** [**Bütün kompüter**](whole-computer.az.md) seçimini yandırın və Windows icazə pəncərəsini təsdiqləyin.
 - **Çökmədən sonra internet yoxdur.** Proxy Workbench proksi ayarlarınızı bərpa etsin deyə onu yenidən açın və ya [VPN-dən sonra interneti düzəldin](fix-internet.az.md) təlimatını oxuyun.
 
 Nəsə işləmir? Süni intellektdən soruşun və ya layihəyə [Telegram](https://t.me/david1799) ya da [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzərindən yazın.

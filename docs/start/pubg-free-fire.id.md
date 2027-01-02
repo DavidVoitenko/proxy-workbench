@@ -15,10 +15,10 @@ PUBG Mobile atau Free Fire tidak terhubung ke server pertandingan atau terputus 
 
 ## Di ponsel Android
 
-1. Buka [Workbench VPN](phone-android.id.md), ketuk **Untuk apa: semua**, lalu pilih **Permainan** untuk mencari server dengan UDP dan jeda rendah.
+1. Buka [Workbench VPN](phone-android.id.md), ketuk **Untuk apa: semua**, lalu pilih **Gim** untuk mencari server dengan UDP dan jeda rendah.
 2. Ketuk **Hubungkan**. Pastikan aplikasi sudah menemukan server.
-3. Buka **Lainnya**, lalu **Permainan dan panggilan**, untuk melihat waktu respons UDP server.
-4. Ketuk **Cari server permainan** untuk membandingkan server dan beralih ke yang lebih cepat jika tersedia.
+3. Buka **Lainnya**, lalu **Game dan panggilan**, untuk melihat waktu respons UDP server.
+4. Ketuk **Cari server untuk game** untuk membandingkan server dan beralih ke yang lebih cepat jika tersedia.
 5. Agar hanya permainan yang memakai VPN, centang PUBG Mobile atau Free Fire di bawah **Hanya permainan yang menggunakan VPN**. Aplikasi lain terhubung langsung dan menampilkan alamat asli Anda.
 6. Buka permainan dan periksa koneksi pertandingan. Untuk iPhone, lihat [iPhone Anda: satu cara yang cocok](iphone.id.md).
 
@@ -28,7 +28,7 @@ VPN jarang menurunkan ping; VPN membantu saat permainan atau servernya diblokir.
 
 ## Jika tidak berhasil
 
-- **Panggilan dan permainan mungkin tidak berfungsi di sini.** Server tersebut tidak meneruskan UDP dengan baik. Di Android, ketuk **Cari server permainan** atau pilih negara terdekat di bawah **Negara**.
+- **Panggilan dan permainan mungkin tidak berfungsi di sini.** Server tersebut tidak meneruskan UDP dengan baik. Di Android, ketuk **Cari server untuk game** atau pilih negara terdekat di bawah **Negara**.
 - Pencarian tidak tersedia. Pencarian permainan memerlukan satu server. Tetap aktifkan perlindungan ganda jika Anda membutuhkannya.
 - Jeda tinggi. Tutup unduhan latar belakang dan pastikan sinyal seluler atau Wi-Fi Anda stabil. Jika permainan tidak diblokir, memutuskan VPN biasanya memberikan ping lebih rendah.
 

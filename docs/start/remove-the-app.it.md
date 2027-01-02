@@ -19,12 +19,12 @@ Non ti serve più Proxy Workbench? Prima ripristina le impostazioni originali de
 
 1. Apri l’app e scegli **Internet** a sinistra. Premi **Tutti i metodi e le impostazioni**, poi **Rimuovi tutto da questo computer**.
 2. Premi **Ripristina tutto**. L’app si disconnette, ripristina le impostazioni internet, chiude l’accesso agli altri e non si avvia più con il computer. Controlla ogni passaggio.
-3. Aspetta **Il computer è configurato come prima**. Una riga senza spunta indica cosa resta da fare.
+3. Aspetta **Il computer è configurato come prima.** Una riga senza spunta indica cosa resta da fare.
 4. Non ti servono più neanche server, password e risultati? Seleziona **Ho capito che non si può tornare indietro** e premi **Elimina tutto e chiudi l'app**. Non potrai recuperarli.
 5. Hai attivato Telegram qui? In Telegram scegli **Impostazioni → Avanzate → Tipo di connessione** e **Disattiva proxy**.
 6. Chiudi l’app ed elimina il programma.
    - **Windows:** apri **Impostazioni → App → App installate**, cerca **Proxy Workbench** e premi **Disinstalla**. Usi la versione portatile? Elimina la sua cartella.
-   - **Mac:** in **Applicazioni**, trascina **Proxy Workbench** nel Cestino.
+   - **Mac:** in **Applicazioni**, trascina **Proxy Workbench** nel Cestino. Non la trovi? L’hai installata con un comando: nel Finder premi `Shift + Command + G` e inserisci `~/Applications`.
    - **Linux:** elimina il file AppImage.
 
 L’app ha configurato un server per te? Prima del passaggio 1, premi **Rimuovi dal server** come [descritto qui](own-server.it.md#se-non-ha-funzionato). Poi termina il noleggio sul sito del servizio di hosting, altrimenti continuerai a pagare.
@@ -32,7 +32,7 @@ L’app ha configurato un server per te? Prima del passaggio 1, premi **Rimuovi 
 ## Su un telefono
 
 - **Android:** apri Workbench VPN e tocca **Disconnetti**. Poi elimina l’app come qualsiasi altra.
-- **iPhone:** elimina l’app dall’App Store. Hai usato il metodo senza app? Apri **Impostazioni → Wi-Fi**, tocca la «i» accanto alla tua rete, poi **Configura proxy** e **Spento**.
+- **iPhone:** elimina l’app scaricata dall’App Store. Hai usato il metodo senza app? Apri **Impostazioni → Wi-Fi**, tocca la «i» accanto alla tua rete, poi **Configura proxy** e **No**.
 
 ## Se non ha funzionato
 

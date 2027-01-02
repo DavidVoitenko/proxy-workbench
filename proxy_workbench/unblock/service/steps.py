@@ -34,6 +34,8 @@ COLD_LISTS = .15
 LISTS_LATER = 3.0
 #: With fewer saved servers than this some of the fresh selection are asked beside them. A quick start leaves only one.
 LONELY = 3
+#: Errors from one packed wave that only mean those servers did not open a site.
+_PACKED_MISS = ('sites_not_open', 'no_nodes', 'address_visible', 'address_unknown', 'whitelist_only')
 #: Public servers that are taken from the lists. With a choice of a country `Lists.portion` picks them.
 LISTED = 600
 #: For pairs: each server has one of two roles, and not every one can be the second.
@@ -212,11 +214,15 @@ class Steps:
     async def _step_public(self):
         """Public servers that are saved already, then those that are downloaded meanwhile, the first lists first.
 
-        Where no list arrives, the servers that came with the application are left. Nothing fresher is there then.
+        Where no list arrives, the servers that came with the application are left. Nothing fresher is there then. And
+        fresh is not alive: most of a public list is dead, and a network can close whole lists by address. So the servers of
+        the package, tested before the release, get their turn after half of the time.
         """
         self._agreed()
         self._prepare(['public'])
         budget = self._budget('public')
+        cold = self._plain_search() and self._service.connection.session is None
+        package = cold                          # Whether the servers of the package still wait for their turn.
         lists, ready = self._ready.get('public'), bool(self._usable(True, only='public'))
         if self._anew and lists is not None:
             ready = False                       # Those of one country alone cannot show which is the fastest of all.
@@ -225,10 +231,6 @@ class Steps:
             ready = False
         if not ready and lists is not None:
             from ..nodes import reliable, seed
-            cold = (not self.limits and not self.shielded and not self._settings['country'] and not self._anew
-                    and not self._settings.get('weak_link') and not self._settings.get('two_paths')
-                    and self._settings['strategy'] == 'auto' and self._service.connection.session is None
-                    and not self._service.private.get('selected'))
             snapshot = await blocking(reliable.current, self._service.folder) if cold else None
             if not snapshot:
                 await self._first(lists, cold=cold)
@@ -239,6 +241,7 @@ class Steps:
                         return await self._starters(starters, snapshot.alternates if snapshot else ())
             # Under limits the reserve has just tried them.
             ready = not lists.done() if self._arrived(lists) else not self.limits and await self._packed()
+            package = package and self._arrived(lists)
         if ready:
             await self._company(lists)
             with suppress(UnblockError):
@@ -253,7 +256,45 @@ class Steps:
                     with suppress(UnblockError):
                         return await self._test('public', budget / 2, allow_public=True)
                 raise                           # The reason stays: after a timeout the lists get a second turn.
-        return await self._test('public', budget, allow_public=True, nameless=True)
+        if not package:
+            return await self._test('public', budget, allow_public=True, nameless=True)
+        begun = time.monotonic()
+        try:
+            return await self._test('public', budget / 2, allow_public=True, nameless=True)
+        except UnblockError as exc:
+            if exc.code not in ('sites_not_open', 'no_nodes'):
+                raise
+            failure, over = exc, time.monotonic() - begun < budget / 2      # Each of them had its turn.
+        try:
+            return await self._package(budget / 2)
+        except UnblockError as exc:
+            if exc.code not in _PACKED_MISS:
+                raise
+        if over:
+            raise failure
+        return await self._test('public', budget / 2, allow_public=True, nameless=True)
+
+    async def _package(self, seconds):
+        """The servers of the package, a small wave after the other. Only those that open the sites are saved.
+
+        Where encrypted DNS is closed a single name holds up the whole wave, so those with an address of their own go first.
+        """
+        from ..connection.pins import dial_hosts
+        from ..nodes import reliable, seed
+        from ..nodes.options import literal
+        parts, end = ([], []), time.monotonic() + seconds
+        for node in await blocking(seed.general):
+            parts[not all(map(literal, dial_hosts(node)))].append(node)
+        for left in parts:
+            while left and time.monotonic() < end:
+                wave = reliable.first(left, self.home, self._service.spread_seed())
+                left = [node for node in left if node not in wave]
+                try:
+                    return await self._starters(wave)
+                except UnblockError as exc:
+                    if exc.code not in _PACKED_MISS:
+                        raise
+        raise UnblockError('sites_not_open')
 
     def _budget(self, way):
         return COUNTRY if way == 'public' and self._settings['country'] else BUDGET[way]

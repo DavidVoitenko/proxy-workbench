@@ -18,6 +18,7 @@ import threading
 
 # noqa: F401  (they register more)
 from . import (
+    asked_page as service_asked_page,
     auto as service_auto, check as service_check, countries as service_countries, desktop_way as service_desktop_way, devices as service_devices,
     files as service_files,
     game as service_game,

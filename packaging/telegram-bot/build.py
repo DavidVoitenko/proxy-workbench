@@ -74,11 +74,13 @@ def build():
     if f'href="{store}"' not in read(ROOT / 'docs/_layouts/iphone.html'):
         raise ValueError('unexpected App Store URL')
     entries = ['  ' + lang + ': ' + json.dumps(ui, ensure_ascii=False) for lang, ui in dialogs()]
+    guide_index = runpy.run_path(str(ROOT / 'packaging/guide_index.py'))['build_bot_index']()
     return (source + MARK + 'const LIST_BASE = ' + json.dumps(base) + ';\n'
             + 'const APP_STORE = ' + json.dumps(store) + ';\n'
-            + 'const ACTIONS = ' + json.dumps(bot.ACTIONS) + ';\n'
+            + 'const ACTIONS = ' + json.dumps({**bot.ACTIONS, 'status': 'status'}) + ';\n'
             + f'const LIMIT = {bot.LIMIT}, MAX_PEOPLE = {bot.MAX_PEOPLE};\n'
-            + 'const DIALOG = {\n' + ',\n'.join(entries) + '\n};\n\n' + grid)
+            + 'const DIALOG = {\n' + ',\n'.join(entries) + '\n};\n'
+            + 'const GUIDE_INDEX = ' + json.dumps(guide_index, ensure_ascii=False, separators=(',', ':')) + ';\n\n' + grid)
 
 
 if __name__ == '__main__':

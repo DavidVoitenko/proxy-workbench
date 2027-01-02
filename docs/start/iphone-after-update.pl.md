@@ -41,11 +41,11 @@ Otwórz App Store i zainstaluj dostępne aktualizacje dla [Hiddify](https://apps
 2. Naciśnij „i” obok aplikacji, naciśnij **Usuń VPN** i potwierdź.
 3. Otwórz aplikację ponownie, naciśnij przycisk połączenia, naciśnij **Zezwól** i wpisz kod iPhone’a.
 
-Jeśli używasz profilu IKEv2, pamiętaj, że od iOS 26 Apple wyłączyło starsze szyfry (DES, 3DES, SHA-1 i słabe grupy kluczy). Potrzebujesz nowszego profilu z AES-256-GCM i SHA2-256.
+Jeśli używasz profilu IKEv2, pamiętaj, że od iOS 26 firma Apple wycofała starsze szyfry (DES, 3DES, SHA-1 i słabe grupy kluczy). Potrzebujesz nowszego profilu z AES-256-GCM i SHA2-256.
 
 ## 6. Wypróbuj drugą aplikację albo wyzeruj ustawienia sieciowe
 
-Jeśli jedna aplikacja nadal nie działa, dodaj tę samą listę do drugiej z [tabeli pięciu aplikacji](iphone-apps.pl.md). W ostateczności otwórz **Ustawienia → Ogólne → Przenieś lub wyzeruj iPhone’a → Wyzeruj → Wyzeruj ustawienia sieciowe** ([Apple](https://support.apple.com/guide/iphone/iphea1c2fe48/ios)). To usunie zapisane hasła Wi-Fi i ręcznie dodane VPN, ale zachowa Twoje zdjęcia, aplikacje i pliki.
+Jeśli jedna aplikacja nadal nie działa, dodaj tę samą listę do drugiej z [tabeli pięciu aplikacji](iphone-apps.pl.md). W ostateczności otwórz **Ustawienia → Ogólne → Przenieś lub wyzeruj iPhone’a → Wyzeruj → Wyzeruj ustawienia sieciowe** ([Apple](https://support.apple.com/guide/iphone/iphea1c2fe48/ios)). To usunie zapisane hasła Wi-Fi i ręcznie dodane połączenia VPN, ale zachowa Twoje zdjęcia, aplikacje i pliki.
 
 Powiązane instrukcje: [Jak wyłączyć lub usunąć dowolny VPN](turn-off-vpn.pl.md) · [Połączono, ale nic się nie otwiera](connected-but-nothing-opens.pl.md).
 

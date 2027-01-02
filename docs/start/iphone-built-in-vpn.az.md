@@ -42,8 +42,8 @@ Tarixi yoxlayın. Siyahı özü yenilənmir. Safari-də profili endirin, açın 
 
 1. Artıq öz IKEv2 serveriniz varsa, **Settings → General → VPN & Device Management → VPN → Add VPN Configuration** bölməsini açın, **IKEv2** seçin, Server, Remote ID, Local ID və giriş məlumatlarınızı və ya sertifikatınızı daxil edin, sonra onu yandırın.
 2. IKEv2 serveriniz sizə `.mobileconfig` faylı verirsə, onu **Safari**-də açın (digər brauzerlər faylı yalnız saxlayır), **Allow** düyməsinə toxunun və 8 dəqiqə ərzində **Settings → Profile Downloaded → Install** bölməsini açın ([Apple](https://support.apple.com/102400)).
-3. Açıq server siyahımızdan və ya VLESS, Trojan, Shadowsocks yaxud WireGuard açarından kompütersiz iPhone-da istifadə etmək üçün əvəzində App Store-dan bir pulsuz tətbiq quraşdırın: baxın [iPhone-unuz: uyğun bir üsul](iphone.az.md) və [iPhone üçün beş pulsuz tətbiq](iphone-apps.az.md).
-4. Tətbiq quraşdıra bilmirsinizsə və eyni Wi-Fi-də kompüteriniz varsa, bir sətirlik Wi-Fi proksisindən və ya şifrələnmiş DNS profilindən istifadə edin: baxın [Şifrələnmiş DNS və Wi-Fi proksi](iphone-dns-proxy.az.md).
+3. Açıq server siyahımızdan və ya VLESS, Trojan, Shadowsocks yaxud WireGuard açarından kompütersiz iPhone-da istifadə etmək üçün əvəzində App Store-dan bir pulsuz tətbiq quraşdırın. Baxın: [iPhone-unuz: uyğun bir üsul](iphone.az.md) və [iPhone üçün beş pulsuz tətbiq](iphone-apps.az.md).
+4. Tətbiq quraşdıra bilmirsinizsə və eyni Wi-Fi-də kompüteriniz varsa, bir sətirlik Wi-Fi proksisindən və ya şifrələnmiş DNS profilindən istifadə edin. Baxın: [Şifrələnmiş DNS və Wi-Fi proksi](iphone-dns-proxy.az.md).
 
 ## Alınmadısa
 

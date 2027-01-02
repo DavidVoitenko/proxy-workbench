@@ -272,16 +272,16 @@ Lorsque vous masquez votre adresse ou utilisez la protection double, la vérific
 ## Demander de l’aide
 
 1. Sur un ordinateur, appuyez sur **Ça ne marche pas ? Écrivez-nous** sur la carte d’erreur, dans la vérification de connexion ou dans **Fonctionnement**. Sur un téléphone Android, touchez **Ça ne marche pas ? Écrivez-nous** sur la carte **Échec de la connexion** ou dans **Plus**.
-2. Écrivez ce que vous vouliez ouvrir et ce qui s’est passé. N’indiquez ni mots de passe, ni clés, ni adresses privées. Relisez le texte prêt sous votre message.
-3. Choisissez **Copier et ouvrir Telegram** (aucun compte GitHub n’est nécessaire) ou **Copier et ouvrir GitHub**, puis collez le texte dans la discussion ou dans une nouvelle discussion. Si les deux sont bloqués pour le moment, choisissez **Juste copier** et envoyez-le plus tard. L’application n’envoie rien d’elle-même.
+2. Écrivez ce que vous vouliez ouvrir et ce qui s’est passé. N’indiquez ni mots de passe, ni clés, ni adresses privées. Relisez le texte préparé sous votre message.
+3. Choisissez **Copier et ouvrir Telegram** (aucun compte GitHub n’est nécessaire) ou **Copier et ouvrir GitHub**, puis collez le texte dans la discussion Telegram ou dans une nouvelle discussion GitHub. Si les deux sont bloqués pour le moment, choisissez **Juste copier** et envoyez-le plus tard. L’application n’envoie rien d’elle-même.
 
 ## Si ça n’a pas marché
 
 - **Le système ne vous laisse pas ouvrir l’application.** Consultez [comment l’ouvrir en toute sécurité](../program/download-warnings.md#if-your-system-warns-about-a-download).
 - **Connecté, mais rien ne s’ouvre.** [Cinq raisons dans l’ordre](connected-but-nothing-opens.fr.md).
-- **Un autre VPN gêne.** [Désactivez-le ou supprimez-le](turn-off-vpn.fr.md).
+- **Un autre VPN bloque la connexion.** [Désactivez-le ou supprimez-le](turn-off-vpn.fr.md).
 - **On vous a facturé un VPN ?** [Comment annuler](cancel-vpn-subscription.fr.md).
 - **Il y a trop peu de proxys.** Consultez [Trouver des proxys gratuits qui fonctionnent](find-free-proxies.fr.md).
 - **L’application du téléphone ne fonctionne pas.** Consultez le guide [Android](phone-android.fr.md#si-ça-na-pas-marché) ou [iPhone](phone-iphone.fr.md#si-ça-na-pas-marché).
 
-Cela n’a pas marché ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Quelque chose ne fonctionne pas ? Demandez à une IA ou écrivez au projet sur [Telegram](https://t.me/david1799) ou [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

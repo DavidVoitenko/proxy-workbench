@@ -23,7 +23,7 @@ Um arquivo com senha leva seus servidores, proxies, ajustes e listas de sites pa
 4. Lá, abra a mesma página e pressione **Abrir arquivo do computador antigo**. Escolha o arquivo e digite a senha. Ainda não tem o aplicativo? [Baixe-o](https://proxyworkbench.com/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download).
 5. Pressione **Sim, transferir tudo** e depois **Conectar**. Apague o arquivo do pendrive.
 
-**O que fica para trás.** Resultados das verificações, chaves de acesso a empresas de hospedagem, convites para pessoas próximas, Tor e o arquivo com uma chave SSH. A página informa quais desses itens você tem.
+**O que não é transferido.** Resultados das verificações, chaves de acesso a empresas de hospedagem, convites para pessoas próximas, Tor e o arquivo de chave SSH. A página informa quais desses itens você tem.
 
 **Uma coisa importante.** O arquivo dá acesso aos seus servidores. Nunca o envie junto com a senha.
 
@@ -31,7 +31,7 @@ Um arquivo com senha leva seus servidores, proxies, ajustes e listas de sites pa
 
 - **Esse botão não aparece.** O aplicativo no computador antigo está desatualizado. [Atualize-o](../program/auto-update.md) e procure de novo.
 - **Você perdeu a senha.** Crie um novo arquivo no computador antigo. Ele terá outra senha.
-- **O computador antigo não inicia mais.** Ainda consegue acessar o disco? Então copie [a pasta com os dados](../program/storage.md#move-to-another-computer).
+- **O computador antigo não liga mais.** Ainda consegue acessar o disco? Então copie [a pasta com os dados](../program/storage.md#move-to-another-computer).
 - **Você também quer levar os resultados das verificações.** Copie a pasta inteira: [veja como](../program/storage.md#move-to-another-computer).
 
 Não deu certo? Pergunte a uma IA ou escreva para o projeto no [Telegram](https://t.me/david1799) ou no [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

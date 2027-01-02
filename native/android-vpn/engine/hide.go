@@ -409,6 +409,10 @@ func (p *pilot) proven() bool {
 	return true
 }
 
+// opened: everything waits for the verdict about this node, and it has just come and was good. Without this the phone of somebody
+// whose apps are quiet stayed closed until the next look at the counters, 15 seconds later.
+func (p *pilot) opened() bool { return p.now.Proving && p.chosen >= 0 && veiled.Load().lifted(p.chosen) }
+
 // harmless is the same rule for a check, which visits sites that the person has named: they must not see the phone either.
 func (r openRequest) harmless(at int, found *exit, here []*exit) bool {
 	if own := ownAddress(found, here...); own != nil {

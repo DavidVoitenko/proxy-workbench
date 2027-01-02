@@ -11,12 +11,12 @@ order: 4.7
 
 [English](is-vpn-legal.md)
 
-VPN ve proxy yasaları ülkeden ülkeye değişir ve zamanla güncellenir. Birçok yerde VPN kullanmak serbesttir, bazı yerlerde kısıtlıdır veya lisanslı sağlayıcılarla sınırlıdır; VPN olmadan yasa dışı olan eylemler VPN ile de yasa dışıdır. Bu sayfa genel bilgidir, hukuki tavsiye değildir.
+VPN ve proxy yasaları ülkeden ülkeye ve zamanla değişir. Birçok yerde VPN kullanmak serbesttir, bazı yerlerde kısıtlıdır veya lisanslı sağlayıcılarla sınırlıdır; VPN olmadan yasa dışı olan eylemler VPN ile de yasa dışıdır. Bu sayfa genel bilgidir, hukuki tavsiye değildir.
 
 ## Sizin için geçerli kuralları nerede kontrol edebilirsiniz
 
-1. **Ülkenizin (veya seyahat ettiğiniz yerin) yasaları.** Ulusal telekomünikasyon düzenleyicisinin, iletişim bakanlığının veya resmi hükümet mevzuat veritabanının resmi web sitesini kontrol edin.
-2. **İş yerinizin veya okulunuzun kuralları.** VPN’lerin yasal olduğu yerlerde bile bir işveren veya üniversite, yönetilen cihazlarda veya şirket ağlarında onaylanmamış VPN uygulamalarını yasaklayabilir. Önce yöneticinize sorun ([İş yerinde kullanabilir miyim?](use-at-work.tr.md)).
+1. **Ülkenizin (veya seyahat ettiğiniz yerin) yasaları.** Ülkenizdeki telekomünikasyon kurumunun, iletişim bakanlığının veya resmî mevzuat veritabanının web sitesine bakın.
+2. **İş yerinizin veya okulunuzun kuralları.** VPN’lerin yasal olduğu yerlerde bile bir işveren veya üniversite, kurumca yönetilen cihazlarda veya şirket ağlarında onaylanmamış VPN uygulamalarını yasaklayabilir. Önce yöneticinize sorun ([İş yerinde kullanabilir miyim?](use-at-work.tr.md)).
 3. **Açtığınız hizmetin koşulları.** Bankalar, çevrimiçi mağazalar, oyunlar ve yayın hizmetleri kendi kurallarını belirler. Birçoğu, başka bir ülkeden veya paylaşılan bir sunucu adresinden giriş yapıldığında hesapları kısıtlar ya da kilitler.
 
 ## Bu uygulama ne yapar, ne yapmaz
@@ -32,6 +32,6 @@ VPN ve proxy yasaları ülkeden ülkeye değişir ve zamanla güncellenir. Birç
 - Bu cihaz size mi ait, yoksa bir işveren veya okul tarafından mı yönetiliyor?
 - Paylaşılan adresleri yasaklayan bir bankaya, ödeme hizmetine veya iş hesabına giriş yapmayı planlıyor musunuz?
 
-Yerel yasadan emin değilseniz herhangi bir VPN veya proxy kullanmadan önce ülkenizde yetkili bir avukata danışın.
+Yerel yasadan emin değilseniz herhangi bir VPN veya proxy kullanmadan önce ülkenizdeki yetkin bir avukata danışın.
 
 Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [Telegram](https://t.me/david1799) veya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzerinden projeye yazın.

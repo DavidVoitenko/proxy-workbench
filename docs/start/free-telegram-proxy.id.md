@@ -42,8 +42,8 @@ Daftar publik berasal dari [monosans/proxy-list](https://github.com/monosans/pro
 Cara ini paling cocok untuk berkirim pesan di komputer tanpa meneruskan lalu lintas melalui server orang yang tidak Anda kenal.
 
 1. Buka Proxy Workbench dan pilih **Internet**.
-2. Buka **All ways and settings → Free ways: without a server, Telegram → Telegram**.
-3. Tekan **Turn on for Telegram**, lalu **Open in Telegram**.
+2. Buka **Semua cara dan setelan → Cara gratis: tanpa server, Telegram → Telegram**.
+3. Tekan **Aktifkan untuk Telegram**, lalu **Buka di Telegram**.
 4. Di Telegram tekan **Hubungkan Proxy** (`127.0.0.1`). Biarkan Proxy Workbench tetap berjalan selama mengobrol.
 
 Langkah lengkap dan cara mematikannya ada di [Pulihkan Telegram](telegram.id.md).
@@ -53,12 +53,12 @@ Langkah lengkap dan cara mematikannya ada di [Pulihkan Telegram](telegram.id.md)
 Daftar ini berdasarkan pemeriksaan web. Proxy harus dicoba lagi di Telegram.
 
 - **Dari halaman terkini:** buka [servers.html](https://proxyworkbench.com/servers.id.html#links-proxies) dan salin `proxies/socks5.txt`. Pemeriksaan GitHub memperbarui daftar setiap 3 jam. Gunakan tautan **cermin** jika GitHub tidak terbuka. Tempel alamat di pengaturan proxy Telegram.
-- **Di aplikasi komputer:** pilih **Check → More settings**, pilih **Telegram web page** di **What do you need?** dan tekan **Find**. Tekan **Copy** untuk daftar alamat aktif, atau nyalakan **Gateway** (`127.0.0.1:8899`) dan tekan **Open in Telegram Desktop**. Lihat [Cari proxy gratis](find-free-proxies.id.md) dan [Satu alamat untuk program saya](one-address.id.md).
+- **Di aplikasi komputer:** pilih **Periksa → Setelan lainnya**, pilih **Halaman web Telegram** di **Apa yang Anda perlukan?** lalu tekan **Cari**. Tekan **Salin** untuk mendapatkan daftar alamat aktif, atau aktifkan **Gateway** (`127.0.0.1:8899`) lalu tekan **Buka di Telegram Desktop**. Lihat [Cari proxy gratis](find-free-proxies.id.md) dan [Satu alamat untuk program saya](one-address.id.md).
 - **Di Android:** dalam **Workbench VPN**, buka **Lainnya → Proxy gratis → Cari proxy**, filter **SOCKS5**, salin alamat dan tempel di pengaturan proxy Telegram.
 
 ## Tentang keterbatasan proxy gratis untuk Telegram
 
-- **Panggilan suara dan video:** **Telegram web page** hanya menguji halaman web publik, bukan panggilan. Sebagian besar proxy SOCKS5 gratis dan gateway lokal tidak meneruskan UDP. Untuk panggilan, sambungkan dengan satu tombol dan nyalakan [**Entire computer**](whole-computer.id.md) atau gunakan **Workbench VPN** di Android dengan server yang meneruskan UDP.
+- **Panggilan suara dan video:** **Halaman web Telegram** hanya menguji halaman web publik, bukan panggilan. Sebagian besar proxy SOCKS5 gratis dan gateway lokal tidak meneruskan UDP. Untuk panggilan, hubungkan dengan satu tombol dan aktifkan [**Seluruh komputer**](whole-computer.id.md) atau gunakan **Workbench VPN** di Android dengan server yang meneruskan UDP.
 - **Masa aktif singkat:** proxy gratis cepat berhenti bekerja. Periksa ulang sebelum dipakai.
 - **Keamanan:** orang tak dikenal menjalankan proxy gratis. Proxy Workbench tidak pernah meminta kode masuk atau kata sandi Telegram ([FAQ Telegram](https://telegram.org/faq)). Telegram mengenkripsi pesan seperti biasa.
 - **Proxy sendiri:** jika punya daftar SOCKS5 atau MTProto sendiri, lihat [Pindahkan setelan SOCKS5 dan MTProto pribadi](../gateway/telegram-profile.md).

@@ -22,15 +22,15 @@ Laut den [Hinweisen zu Discord-Sprachverbindungsfehlern](https://support.discord
 3. Schalten Sie **Ganzer Computer, alle Programme (VPN)** ein, damit die App pro Programm leiten und UDP übertragen kann.
 4. Klicken Sie auf **Speichern** und dann auf **Verbinden** ([Festlegen, was durch das VPN läuft](whole-computer.de.md)).
 
-Wenn Ihr Mac keine Programmauswahl hat, schalten Sie für Sprachanrufe **Ganzer Computer** ein oder nutzen Sie **Nur Webseiten aus meiner Liste** für den Web-Chat.
+Wenn Ihr Mac keine Programmauswahl hat, schalten Sie für Sprachanrufe **Ganzer Computer** ein oder nutzen Sie **Nur Websites aus meiner Liste** für den Web-Chat.
 
 ## Auf einem Android-Handy
 
 1. Öffnen Sie [Workbench VPN](phone-android.de.md), tippen Sie auf **Wofür: alles** und wählen Sie **Anrufe** (oder öffnen Sie **Mehr** → **Spiele und Anrufe**).
-2. Tippen Sie auf **Verbinden**. Wenn Sie damit einverstanden sind, dass andere Apps Ihre Adresse sehen, schalten Sie andere Apps unter **Mehr** → **Apps über VPN** aus.
+2. Tippen Sie auf **Verbinden**. Wenn Sie damit einverstanden sind, dass andere Apps direkt ins Internet gehen und Websites Ihre echte Adresse sehen, öffnen Sie **Mehr → Apps über VPN → Nur die ausgewählten Apps** und lassen Sie nur Discord ausgewählt.
 3. Gehen Sie zurück und tippen Sie auf **Jetzt neu verbinden**, falls Sie dazu aufgefordert werden. Wenn Android Verbindungen ohne VPN blockiert, haben andere Apps keinen Internetzugang.
 
-Kostenlose Server lassen UDP oft fallen oder brechen mitten im Gespräch ab. Für lange Sprachchats und Bildschirmfreigaben ist [Ihr eigener Server](own-server.de.md) stabiler. Geben Sie Ihr Discord-Passwort nicht auf kostenlosen öffentlichen Servern ein ([Wie sicher ist das?](is-it-safe.de.md)).
+Manche kostenlosen Server blockieren UDP. Für lange Sprachchats und Bildschirmfreigaben ist [Ihr eigener Server](own-server.de.md) die bessere Wahl. Geben Sie Ihr Discord-Passwort nicht auf kostenlosen öffentlichen Servern ein ([Wie sicher ist das?](is-it-safe.de.md)).
 
 ## Wenn es nicht geklappt hat
 

@@ -33,7 +33,7 @@ W pakiecie Python polecenie brzmi `proxy-workbench`. Po instalacji z instalatora
 
    Bez nazwy strony `check` testuje usługi AI.
 5. Rozłącz się, naciskając `Ctrl+C` w pierwszym terminalu albo uruchamiając `proxy-workbench unblock down` w innym terminalu.
-6. Dla skryptów dodaj `--json` do `up`, `status`, `check` lub `down`.
+6. W skryptach dodaj `--json` do `up`, `status`, `check` lub `down`.
 
 ## Jeśli się nie udało
 

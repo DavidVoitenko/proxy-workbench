@@ -15,7 +15,7 @@ As leis sobre VPNs e proxies variam entre países e mudam com o tempo. Em muitos
 
 ## Onde conferir as regras que valem para você
 
-1. **Leis do seu país (ou de onde você viaja).** Confira o site oficial do órgão regulador de telecomunicações, do ministério das comunicações ou da base legal oficial do governo.
+1. **Leis do seu país (ou do país para onde você viaja).** Confira o site oficial do órgão regulador de telecomunicações, do ministério das comunicações ou da base legal oficial do governo.
 2. **Regras do trabalho ou da escola.** Mesmo onde VPNs são legais, uma empresa ou universidade pode proibir apps de VPN não aprovados em aparelhos gerenciados ou na rede corporativa. Pergunte antes ao administrador ([Posso usar no trabalho?](use-at-work.pt.md)).
 3. **Termos do serviço que você abre.** Bancos, lojas online, jogos e serviços de streaming têm regras próprias. Muitos restringem ou bloqueiam contas quando o acesso vem de outro país ou de um endereço de servidor compartilhado.
 

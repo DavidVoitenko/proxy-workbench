@@ -17,17 +17,17 @@ order: 14.5
 
 | Tətbiq (tərtibatçı) | Qiymət | iOS versiyası | Serverlər səhifəsindən siyahımızı necə əlavə etməli |
 | --- | --- | --- | --- |
-| [Hiddify Proxy & VPN](https://apps.apple.com/app/id6596777532) (Holistic Resilience) | Pulsuz | iOS 15.5+ | Ölkə sətrində **Hiddify** üzərinə toxunun (bir toxunuş) və ya **Copy link**, sonra **+ → Clipboard** |
-| [Karing](https://apps.apple.com/app/id6472431552) (SUPERNOVA NEBULA LLC) | Pulsuz | iOS 15.0+ | **Copy link**, sonra **My Profiles → Import From Clipboard**, **Remark** yazın və təsdiq işarəsinə toxunun |
-| [Happ - Proxy Utility](https://apps.apple.com/app/id6504287215) (Flyfrog LLC) | Pulsuz | iOS 15.0+ | **Copy link**, sonra tətbiqdə **+** işarəsinə toxunun və abunə linkini mübadilə buferindən yapışdırın |
-| [Streisand](https://apps.apple.com/app/id6450534064) (ARCADIA ODYSSEY INC.) | Pulsuz | iOS 15.0+ | **Copy link**, sonra tətbiqdə **+** işarəsinə toxunun və abunə linkini mübadilə buferindən idxal edin |
-| [V2Box - V2ray Client](https://apps.apple.com/app/id6446814690) (techlaim) | Pulsuz | iOS 15.0+ | **Copy link**, sonra konfiqurasiyalar vərəqində **+** işarəsinə toxunun, abunə əlavə edin və linki yapışdırın |
+| [Hiddify Proxy & VPN](https://apps.apple.com/app/id6596777532) (Holistic Resilience) | Pulsuz | iOS 15.5+ | Ölkə sətrində **Hiddify** üzərinə toxunun (bir toxunuş) və ya **Kopyalayın**, sonra **+ → Clipboard** |
+| [Karing](https://apps.apple.com/app/id6472431552) (SUPERNOVA NEBULA LLC) | Pulsuz | iOS 15.0+ | **Kopyalayın**, sonra **My Profiles → Import From Clipboard**, **Remark** yazın və təsdiq işarəsinə toxunun |
+| [Happ - Proxy Utility](https://apps.apple.com/app/id6504287215) (Flyfrog LLC) | Pulsuz | iOS 15.0+ | **Kopyalayın**, sonra tətbiqdə **+** işarəsinə toxunun və abunə linkini mübadilə buferindən yapışdırın |
+| [Streisand](https://apps.apple.com/app/id6450534064) (ARCADIA ODYSSEY INC.) | Pulsuz | iOS 15.0+ | **Kopyalayın**, sonra tətbiqdə **+** işarəsinə toxunun və abunə linkini mübadilə buferindən idxal edin |
+| [V2Box - V2ray Client](https://apps.apple.com/app/id6446814690) (techlaim) | Pulsuz | iOS 15.0+ | **Kopyalayın**, sonra konfiqurasiyalar vərəqində **+** işarəsinə toxunun, abunə əlavə edin və linki yapışdırın |
 
 Qiymətlər və minimum iOS versiyaları App Store (`itunes.apple.com/lookup`) vasitəsilə yoxlanılıb.
 
 ## Necə qoşulmalı
 
-1. [Serverlər səhifəsini](https://proxyworkbench.com/servers.az.html) açın və **Ölkələr** bölməsinə sürüşdürün. Öz ölkənizdən başqa istənilən ölkəni seçin. GitHub açılmırsa, **Copy link** düyməsinin yanındakı **mirror** linkinə basılı saxlayıb kopyalayın.
+1. [Serverlər səhifəsini](https://proxyworkbench.com/servers.az.html) açın və **Ölkələr** bölməsinə sürüşdürün. Öz ölkənizdən başqa istənilən ölkəni seçin. GitHub açılmırsa, **Kopyalayın** düyməsinin yanındakı **güzgü** linkinə basılı saxlayıb kopyalayın.
 2. Yuxarıdakı cədvələ əsasən linki seçdiyiniz tətbiqə əlavə edin və qoşulma düyməsinə toxunun.
 3. iPhone VPN konfiqurasiyası barədə soruşanda **Allow** düyməsinə toxunun və parol kodunuzu daxil edin ([Apple](https://support.apple.com/guide/platform-support/sup7e57396ba/web)).
 

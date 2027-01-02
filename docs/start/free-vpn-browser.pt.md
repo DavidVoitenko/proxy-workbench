@@ -11,7 +11,7 @@ order: 66
 
 [English](free-vpn-browser.md)
 
-A extensão de navegador do Proxy Workbench direciona apenas este navegador por proxies grátis verificados, pelo seu próprio proxy ou pelo gateway local. É grátis, de código aberto, não exige conta e funciona sem instalar programa no computador nem ter direitos de administrador.
+A extensão de navegador do Proxy Workbench direciona apenas este navegador por proxies grátis verificados, pelo seu próprio proxy ou pelo gateway local. É grátis, de código aberto, não exige conta e funciona sem instalar programa no computador nem ter permissão de administrador.
 
 <p class="actions"><a class="button" href="https://proxyworkbench.com/download.pt.html">Baixar o Proxy Workbench</a></p>
 
@@ -19,11 +19,11 @@ A extensão de navegador do Proxy Workbench direciona apenas este navegador por 
 
 1. Baixe o arquivo ZIP para o seu navegador no [guia da extensão](extension.pt.md#baixe-o-arquivo-compactado) (Chrome/Edge/Brave/Opera/Vivaldi/Yandex ou Firefox 109+) e descompacte em uma pasta que você vai manter.
 2. **Chrome, Edge, Brave, Opera:** abra `chrome://extensions` (ou `edge://extensions`, `brave://extensions`, `opera://extensions`), ative o **Modo do desenvolvedor**, clique em **Carregar sem compactação** e escolha a pasta com `manifest.json`.
-3. **Firefox:** abra `about:debugging#/runtime/this-firefox`, clique em **Carregar extensão temporária** e escolha `manifest.json` (o Firefox remove complementos temporários ao fechar, então carregue de novo ao reiniciar).
+3. **Firefox:** abra `about:debugging#/runtime/this-firefox`, clique em **Carregar extensão temporária** e escolha `manifest.json` (o Firefox remove extensões temporárias ao fechar, então carregue de novo ao reiniciar).
 4. Clique no ícone da extensão, escolha **Grátis verificados** (ou **Meu proxy** / **Gateway local**), selecione o **País** e pressione **Conectar**.
 5. Leia o aviso sobre proxies grátis uma vez, espere o selo mostrar **ON** e pressione **Desconectar** ao terminar.
 
-Proxies grátis pertencem a desconhecidos e levam apenas `https://` e `wss://` (`http://` simples é bloqueado nos sites selecionados). Nunca digite senhas nem abra o banco por eles ([É seguro?](is-it-safe.pt.md)). Você também pode escolher **Só este site**, **Só esta guia** (Firefox), **Só sites da lista**, **Ignorar proxy** e **Limitar WebRTC durante a conexão** ([guia completo](extension.pt.md)).
+Proxies grátis pertencem a desconhecidos e passam apenas `https://` e `wss://` (`http://` simples é bloqueado nos sites selecionados). Nunca digite senhas nem abra o banco por eles ([É seguro?](is-it-safe.pt.md)). Você também pode escolher **Só este site**, **Só esta guia** (Firefox), **Só sites da lista**, **Ignorar proxy** e **Limitar WebRTC durante a conexão** ([guia completo](extension.pt.md)).
 
 ## A extensão do navegador protege outros programas do meu computador?
 

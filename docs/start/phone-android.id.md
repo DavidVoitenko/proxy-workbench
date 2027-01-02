@@ -49,7 +49,7 @@ Ponsel memiliki aplikasi gratisnya sendiri, Workbench VPN. Anda tidak perlu komp
 - **Tombol di notifikasi.** Saat terhubung, notifikasi memiliki tombol **Putuskan**, **Server lain**, dan **Jeda** (15 menit). Di ponsel yang terkunci, **Putuskan** dan **Jeda** memerlukan PIN atau sidik jari (Android 12 dan yang lebih baru).
 - **Tombol di layar utama.** Tambahkan tombol 2x1 melalui **Lainnya → Aktifkan otomatis → Tambahkan tombol ke layar utama** untuk melihat status dan mengaktifkan atau mematikan VPN.
 - **Negara terbaru.** Di halaman utama, ketuk salah satu dari tiga bendera negara terakhir untuk terhubung ke sana. Tekan lama untuk menghapusnya.
-- **Bagikan aplikasi kepada orang di dekat Anda.** Ketuk **Lainnya**, lalu **Bagikan aplikasi**. Ponsel penerima perlu internet untuk membuka kode. Tanpa internet, ketuk **GitHub tidak bisa dibuka?** di halaman yang sama, lalu ketuk **Bagikan melalui Wi-Fi** atau **Kirim sebagai file**.
+- **Bagikan aplikasi kepada orang di dekat Anda.** Ketuk **Lainnya**, lalu **Bagikan aplikasi**. Ponsel penerima memerlukan internet untuk membuka kode. Tanpa internet, ketuk **GitHub tidak bisa dibuka?** di halaman yang sama, lalu ketuk **Bagikan melalui Wi-Fi** atau **Kirim sebagai file**.
 - **Pindah ke ponsel lain.** Ketuk **Lainnya**, lalu **Pindah ke ponsel lain** (atau **Aplikasi ini sudah ada** di halaman pertama setelah memasang aplikasi di ponsel baru). Lihat di bawah.
 - **Selalu sembunyikan alamat.** Ketuk **Lainnya → Untuk pengguna berpengalaman → Situs mana yang menggunakan VPN**, lalu aktifkan **Selalu sembunyikan alamat saya**. Setelah itu, situs hanya terbuka melalui server. Jika Android menutup aplikasi sendiri, situs dapat melihat alamat Anda lagi. **Blokir koneksi tanpa VPN** di setelan VPN Android mencegahnya.
 - **Apakah semuanya baik-baik saja.** Ketuk **Lainnya → Bantuan → Apakah semuanya baik-baik saja** untuk memeriksa ponsel, jaringan, dan aplikasi dengan sekali ketuk, lalu menyalin laporan tanpa data pribadi. [Info selengkapnya](it-does-not-work.id.md#apakah-semuanya-baik-baik-saja)
@@ -78,7 +78,7 @@ Jangan pernah mengirim file bersama frasanya. Aplikasi ponsel versi lama akan me
 
 Lihat pesan yang muncul di ponsel.
 
-- **“Ada masalah saat mengurai paket”.** Paling sering karena ponsel terlalu lama. Buka **Setelan**, lalu **Tentang ponsel**: diperlukan Android 8 atau yang lebih baru. Aplikasi tidak bisa berjalan di versi lebih lama, tetapi ponsel dapat [lewat komputer](tv-console-router.id.md). Jika versi Android sudah sesuai, unduhan belum lengkap: hapus file lalu unduh lagi.
+- **“Ada masalah saat mengurai paket”.** Paling sering karena ponsel terlalu lama. Buka **Setelan**, lalu **Tentang ponsel**: diperlukan Android 8 atau yang lebih baru. Aplikasi tidak bisa berjalan di versi lebih lama, tetapi ponsel dapat terhubung [lewat komputer](tv-console-router.id.md). Jika versi Android sudah sesuai, unduhan belum lengkap: hapus file lalu unduh lagi.
 - **“Aplikasi tidak diinstal karena aplikasi tidak kompatibel dengan ponsel Anda”.** File yang diambil salah. Di [halaman unduhan](https://proxyworkbench.com/download.id.html#android) ketuk tombol besar: file itu cocok untuk hampir semua ponsel. Jika tetap tidak bisa diinstal dan ponsel Anda model lama atau berupa TV box, buka file lain di bawah tombol lalu pilih `ARMv7`. Chromebook atau emulator memerlukan `x86-64`.
 - **“Aplikasi tidak diinstal karena paket ini bentrok dengan paket yang sudah ada”.** Di ponsel sudah ada Workbench VPN dari tempat lain. Hapus aplikasi itu lalu instal file dari halaman kami.
 - **Ponsel Samsung tidak mengizinkan instalasi atau pembaruan.** Perlindungan Auto Blocker menghalanginya. Buka **Setelan**, lalu **Keamanan dan privasi**, lalu **Auto Blocker**. Matikan, instal aplikasi, lalu nyalakan lagi.
@@ -97,7 +97,7 @@ Google memperkenalkan [Verifikasi Pengembang Android](https://developer.android.
 1. Jika Android menawarkan alur pemasangan lanjutan untuk aplikasi yang belum terverifikasi, selesaikan penyiapan satu kali di Opsi pengembang (termasuk masa tunggunya) lalu pasang `.apk` dari halaman unduhan kami. Selalu periksa SHA-256 di sana, dan jangan pernah mematikan peringatan malware.
 2. Untuk memasang lewat kabel USB dari komputer tanpa masa tunggu tersebut, ikuti langkah di bawah ini. Google tetap menyediakan pemasangan USB `adb` seperti sebelumnya.
 
-Di Proxy Workbench pada komputer Anda, buka **All ways and settings → Phone and other devices → Android phone** (Semua cara dan setelan → Ponsel dan perangkat lain → Ponsel Android), lalu tekan **Install on the phone by cable** (Pasang di ponsel lewat kabel). Kartu itu memantau ponsel dan menampilkan langkah tempat Anda berada.
+Di Proxy Workbench pada komputer Anda, buka **Semua cara dan setelan → Ponsel dan perangkat lain → Ponsel Android**, lalu tekan **Instal ke ponsel lewat kabel**. Kartu itu memantau ponsel dan menampilkan langkah tempat Anda berada.
 
 1. **Hubungkan ponsel dengan kabel.** Gunakan kabel USB yang mendukung transfer data, bukan hanya pengisian daya.
 2. **Aktifkan USB debugging.**
@@ -105,9 +105,9 @@ Di Proxy Workbench pada komputer Anda, buka **All ways and settings → Phone an
    - **Samsung:** **Setelan → Tentang ponsel → Informasi perangkat lunak** → ketuk **Nomor versi** 7 kali, lalu **Opsi pengembang → Debugging USB** (matikan **Auto Blocker** di **Keamanan dan privasi** jika Samsung memblokir pemasangan).
    - **Xiaomi:** **Setelan → Tentang ponsel** → ketuk **Versi OS** 7 kali, lalu **Setelan tambahan → Opsi pengembang** → aktifkan **Debugging USB** dan **Instal melalui USB**.
 3. **Izinkan komputer ini di ponsel.** Buka kunci layar, lalu ketuk **Izinkan** saat ponsel menanyakan debugging USB.
-4. **Tekan Install** (Pasang). Program menanyakan jenis prosesor ponsel, mengunduh APK rilis yang sesuai hanya setelah Anda menekan tombol tersebut, lalu memeriksa SHA-256 dan sertifikat penandatanganan proyek.
+4. **Tekan Instal.** Program menanyakan jenis prosesor ponsel, mengunduh APK rilis yang sesuai hanya setelah Anda menekan tombol tersebut, lalu memeriksa SHA-256 dan sertifikat penandatanganan proyek.
 
-Jika komputer belum memiliki Android Platform Tools (`adb`), kartu menampilkan tautan resmi Google ([developer.android.com/tools/releases/platform-tools](https://developer.android.com/tools/releases/platform-tools)). Unduh ZIP-nya, ekstrak di folder **Downloads** sehingga folder `platform-tools` berada di dalamnya, lalu tekan **Check again** (Periksa lagi) — atau letakkan `platform-tools` di folder Android SDK standar (`%USERPROFILE%\AppData\Local\Android\Sdk\` di Windows, `~/Library/Android/sdk/` di macOS, `~/Android/Sdk/` di Linux). Program tidak pernah mengunduh `adb` secara diam-diam.
+Jika komputer belum memiliki Android Platform Tools (`adb`), kartu menampilkan tautan resmi Google ([developer.android.com/tools/releases/platform-tools](https://developer.android.com/tools/releases/platform-tools)). Unduh ZIP-nya, ekstrak di folder **Downloads** sehingga folder `platform-tools` berada di dalamnya, lalu tekan **Periksa lagi** — atau letakkan `platform-tools` di folder Android SDK standar (`%USERPROFILE%\AppData\Local\Android\Sdk\` di Windows, `~/Library/Android/sdk/` di macOS, `~/Android/Sdk/` di Linux). Program tidak pernah mengunduh `adb` secara diam-diam.
 
 Ponsel memerlukan Android 8 atau yang lebih baru. Jika versi yang sama atau lebih baru sudah terpasang, kartu akan memberi tahu. Salinan yang ditandatangani pihak lain tidak pernah dihapus otomatis. Setelah aplikasi terpasang dan terbuka di ponsel, matikan kembali **Debugging USB** di **Opsi pengembang**.
 
@@ -126,6 +126,6 @@ Ponsel memerlukan Android 8 atau yang lebih baru. Jika versi yang sama atau lebi
 
 - **Ganti alamat otomatis.** Di **Lainnya → Untuk pengguna berpengalaman → Ganti alamat otomatis**, pilih setiap 10, 30, atau 60 menit. Aplikasi mencari server lain sambil tetap terhubung dan hanya berpindah jika server itu berfungsi.
 - **Server sendiri.** Kolom di **Lainnya → Server atau proxy saya** juga menerima tautannya, misalnya `vless://…`. [Server sendiri](i-have-a-key.id.md)
-- **Server Anda dari komputer.** Di komputer, tekan **All ways and settings** (Semua cara dan setelan), lalu **Connect a phone, a TV, a console or a router** (Hubungkan ponsel, TV, konsol, atau router), pilih **Android**, dan arahkan kamera ke kode agar aplikasi dikirimkan. Tekan **The app is installed** (Aplikasi sudah terinstal). Pindai kode berikutnya, yang berisi server Anda, langsung di aplikasi: **Lainnya → Server atau proxy saya → Pindai kode QR**.
+- **Server Anda dari komputer.** Di komputer, tekan **Semua cara dan setelan**, lalu **Hubungkan ponsel, TV, konsol, atau router**, pilih **Android**, dan arahkan kamera ke kode agar aplikasi dikirimkan. Tekan **Aplikasi sudah terinstal**. Pindai kode berikutnya, yang berisi server Anda, langsung di aplikasi: **Lainnya → Server atau proxy saya → Pindai kode QR**.
 
 Ada yang tidak berfungsi? Tanyakan kepada AI atau tulis ke proyek di [Telegram](https://t.me/david1799) atau [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

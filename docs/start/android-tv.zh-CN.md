@@ -9,7 +9,7 @@ order: 20
 
 # Android TV、Google TV、电视盒子、Apple TV、Samsung 和 LG
 
-[Русский](android-tv.zh-CN.md)
+[English](android-tv.md)
 
 在 Android TV、Google TV、电视盒子和 Fire TV（支持安装 APK 的设备）上，可以直接在电视上安装应用。对于没有 Android 系统的电视和 Apple TV，可以使用路由器、全屏镜像、HDMI 线，或电视提供的代理设置。
 
@@ -19,10 +19,11 @@ order: 20
 
 ## 在 Android TV、Google TV、电视盒子或 Fire TV 上
 
-需要 Android 8 或更新版本。请下载 `android-arm64.apk`。如果电视无法安装，再试试 `android-armv7.apk`。请参阅[如何选择文件](../phone/personal-vpn-android.md#which-file-to-take)。
+需要 Android 8 或更新版本（[Android 8 和 9 有哪些不同](../phone/old-android.md)）。请下载 `android-arm64.apk`。如果电视无法安装，再试试 `android-armv7.apk`。请参阅[如何选择文件](../phone/personal-vpn-android.md#which-file-to-take)。
 
 ### 如何将 APK 传到电视
 
+- **通过家庭网络中的电脑。** 将两台设备连接到同一个受信任的家庭网络。在电视的开发者选项中开启网络调试（较新的 Android TV 和 Google TV 可开启无线调试，Fire OS 7 或更新版本的 Fire TV 可开启 ADB Debugging）。在电脑上打开 Proxy Workbench，进入 **所有方式与设置 → 连接手机、电视、游戏机或路由器 → 电视和游戏机 → Android TV、Google TV 或 Fire TV → 搜索电视**。搜索和传输文件都通过本地网络直接进行，不经过 VPN。使用配对码的无线调试需要电脑上已安装 Android Platform Tools（`adb`）。核对电视地址，点击 **在电视上安装**，并在电视上批准调试（仅允许本次，不要勾选“始终允许”）。电脑会在发送前校验 APK 的 SHA-256 和签名。安装完成后，请关闭调试，并在电视的已配对设备列表中移除这台电脑。
 - **通过电视上的浏览器或 Downloader。** 在电视上打开浏览器或 Downloader 应用，进入[下载页面](https://proxyworkbench.com/download.zh-CN.html)，下载 Android APK。
 - **使用 U 盘。** 在电脑上下载 APK，复制到 U 盘，将 U 盘插入电视，再用文件管理器打开文件。
 - **通过 Android 手机的 Wi-Fi 分享功能。** 在手机上打开 **Workbench VPN**，点按 **更多 → 分享应用 → 无法打开 GitHub？ → 通过 Wi-Fi 分享**。在连接同一 Wi-Fi 的电视浏览器或 Downloader 中打开手机显示的地址，输入数字代码，即使没有互联网也能下载 APK。
@@ -39,6 +40,14 @@ order: 20
 3. 使用方向键选择 **了解并连接** 或 **不使用他人的服务器**，然后确认 Android VPN 权限提示。按返回键回到上一屏；在最后一行下方按向下键可移到屏幕底部的标签页。
 4. 安装完成后，关闭浏览器或 Downloader 的安装未知应用权限。
 5. 如需电视重启后自动启动 VPN，打开 **更多 → 自动开启**，并在 Android 设置中开启始终开启的 VPN。
+
+使用遥控器：
+
+- 某一行内的星标、三个点等小按钮：在该行上按向右方向键，按向左方向键返回。
+- 较长的页面（如 **国家** 和 **更多**）：在任意一行按向左方向键，可直接跳到底部的标签页。
+- 即使没有可按的按钮，长文本也可以用向下方向键滚动。
+- **链接。** 如果电视没有浏览器，屏幕上会显示地址和代码，供您在手机上打开。
+- **不用手动输入自己的服务器。** 打开 **更多 → 自己的服务器或代理 → 用手机输入**。让手机连接同一个 Wi-Fi，扫描二维码，粘贴链接或配置行，然后点按 **发送到电视**。电视会先显示收到的内容，并在保存前向您确认。这些文字通过 Wi-Fi 以未加密方式传输，请仅在家庭网络中使用。只要二维码还显示在屏幕上，手机上的输入页面就有效，最长 15 分钟。
 
 应用直接在电视上运行时，应用商店、视频、下载和应用都会通过 VPN。**更多 → 使用 VPN 的应用**中关闭的应用会直接连接。所选服务器支持 UDP 时，在线游戏也可以通过 UDP 连接。
 

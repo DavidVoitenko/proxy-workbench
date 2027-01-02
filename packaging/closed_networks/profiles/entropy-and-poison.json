@@ -1,0 +1,72 @@
+{
+  "id": "entropy-and-poison",
+  "title": "Wrong DNS answers, resets by name with a penalty, bytes without any form are suspicious, and suspicious servers are examined.",
+  "settings": {
+    "blocked_names": [
+      "youtube.com",
+      "googlevideo.com",
+      "ytimg.com",
+      "telegram.org",
+      "t.me",
+      "bbc.com",
+      "bbci.co.uk",
+      "instagram.com",
+      "facebook.com",
+      "x.com",
+      "twitter.com",
+      "discord.com",
+      "torproject.org",
+      "cloudflare-dns.com",
+      "one.one.one.one",
+      "dns.google",
+      "dns.quad9.net",
+      "dns.adguard-dns.com",
+      "google.com",
+      "gstatic.com",
+      "googleapis.com",
+      "wikipedia.org",
+      "githubusercontent.com",
+      "jsdelivr.net",
+      "ipify.org"
+    ],
+    "blocked_nets": [
+      "1.1.1.1/32",
+      "8.8.8.8/32",
+      "8.8.4.4/32"
+    ],
+    "hosting_nets": [
+      "HOSTING"
+    ],
+    "encrypted_nets": [
+      "HOSTING",
+      "193.233.200.0/24"
+    ],
+    "reassembly": "tcp",
+    "name_action": "reset",
+    "penalty_seconds": 180,
+    "hops_behind": 8,
+    "quic": "name",
+    "poison": true,
+    "openvpn": true,
+    "wireguard": true,
+    "inside_proxies": true,
+    "encrypted_share": 0.263,
+    "encrypted_ban_seconds": 180,
+    "probe_after": 3
+  },
+  "sources": {
+    "poison": "Wrong answers injected for blocked names at every DNS server: https://geneva.cs.umd.edu/papers/foci_2021_dns.pdf and older work.",
+    "blocked_names": "raw.githubusercontent.com: interference in 8 of 8 tests, https://en.greatfire.org/https/raw.githubusercontent.com (2026-11-27). cdn.jsdelivr.net: blocked on 2026-03-17 (GreatFire).",
+    "blocked_nets": "1.1.1.1 reported blocked since 2023-10-01 (corpus.lantern.io).",
+    "reassembly": "https://censorbib.nymity.ch/pdf/Niere2023a.pdf: a ClientHello in several TLS records passed in every case in 2023, divided TCP segments did not.",
+    "penalty_seconds": "Residual blocking of address, address and port for 180 seconds: https://geneva.cs.umd.edu/papers/woot21-residual-censorship.pdf",
+    "encrypted_share": "https://gfw.report/publications/usenixsecurity23/en/: five exceptions, 26.3% of the connections, then 180 seconds for the address and the port.",
+    "encrypted_nets": "The same paper: only addresses of popular hosting networks. Here the small network is included too, which is harder than the paper.",
+    "quic": "https://www.usenix.org/conference/usenixsecurity25/presentation/zohaib: the first QUIC packet is decrypted and judged by its name.",
+    "probe_after": "https://gfw.report/publications/imc20/en/: active probes after suspicious connections. The number of connections is a guess."
+  },
+  "simplified": [
+    "The probe sends three random messages and blocks a port that never says a word. The real probes and their judgement are richer.",
+    "No published rule of 2026 against REALITY, Hysteria2 or AnyTLS was found, so there is none here."
+  ]
+}

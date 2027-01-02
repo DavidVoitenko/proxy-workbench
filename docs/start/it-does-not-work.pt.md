@@ -2,7 +2,7 @@
 layout: guide
 lang: pt
 title: "Não funciona: e agora?"
-description: "Encontre a mensagem que o aplicativo mostra e saiba o que tocar."
+description: "Encontre a mensagem que o aplicativo mostra e saiba no que tocar."
 entrance: both
 order: 1
 ---
@@ -240,7 +240,7 @@ A conexão já está ativa. Recarregue a página do site.<br>[Um site ou mensage
 ## Seu próprio proxy não responde
 
 1. Pressione **Todos os métodos e ajustes**, depois **Para quem entende do assunto** e **Meus servidores**.
-2. Pressione **Verificar todas**. Um proxy ou servidor que funciona mostra um número, por exemplo **84 ms**.
+2. Pressione **Verificar todos**. Um proxy ou servidor que funciona mostra um número, por exemplo **84 ms**.
 3. Todos mostram **Não funciona**? Peça outro proxy ao vendedor. Ou remova-os, volte para **Internet** e pressione **Conectar**: o aplicativo procura servidores gratuitos.
 
 <!-- screenshot: ../assets/screenshots/open/keys-checked.png | alt: Lista de servidores após a verificação, com os tempos e a indicação Não funciona -->
@@ -260,7 +260,7 @@ Tire uma foto desta parte agora: sem internet, você não vai conseguir abri-la.
 
 ## Está tudo certo
 
-No aplicativo Android, abra **Mais**, depois **Ajuda** e toque na primeira linha, **Está tudo certo**. A mesma linha também aparece após uma conexão malsucedida, em **Outras opções**.
+No aplicativo Android, abra **Mais**, depois **Ajuda** e toque na primeira linha, **Está tudo certo?**. A mesma linha também aparece após uma conexão malsucedida, em **Outras opções**.
 
 1. Toque em **Verificar**.
 2. Espere alguns segundos. O aplicativo verifica a internet, as configurações do celular, as listas de servidores e a VPN, e informa o que corrigir primeiro.
@@ -269,7 +269,7 @@ No aplicativo Android, abra **Mais**, depois **Ajuda** e toque na primeira linha
 
 Quando você mantém seu endereço oculto ou usa proteção dupla, a verificação direta da rede é ignorada, a menos que você concorde em fazê-la.
 
-## Converse com outras pessoas
+## Peça ajuda a outras pessoas
 
 1. No computador, pressione **Não funcionou? Fale conosco** no cartão de erro, na verificação da conexão ou em **Como funciona**. Em um celular Android, toque em **Não funcionou? Fale conosco** no cartão **Ainda sem conexão** ou em **Mais**.
 2. Escreva o que você queria abrir e o que aconteceu. Não inclua senhas, chaves nem endereços privados. Leia o texto pronto logo abaixo da sua mensagem.

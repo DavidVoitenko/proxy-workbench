@@ -27,7 +27,7 @@ order: 34
 
 **Quand une autre méthode vaut mieux :**
 
-Si vous n’avez pas d’ordinateur Linux filaire allumé en permanence, ce guide n’est pas fait pour vous. La Xbox, l’Apple TV et la plupart des téléviseurs Samsung ou LG n’ont pas de champ proxy : avec une passerelle, leur trafic passe par un VPN sans toucher au routeur. Sans serveur Linux, il existe d’autres solutions :
+Si vous n’avez pas d’ordinateur Linux filaire allumé en permanence, la passerelle Docker ne vous conviendra pas. Vous pouvez quand même lancer la [passerelle web sur Mac ou Windows](#sans-linux--sur-mac-ou-windows) pour des appareils choisis (HTTP et HTTPS avec nom de site visible), ou utiliser le [mode DNS seul pour un téléviseur](#si-vous-ne-pouvez-changer-que-le-dns) si le téléviseur ne permet de modifier que le DNS. D’autres solutions existent également :
 
 - [Xbox](xbox.fr.md) : un point d’accès mobile Windows, un câble Ethernet depuis un ordinateur Windows ou un routeur.
 - [PlayStation](playstation.fr.md) et [Nintendo Switch](nintendo-switch.fr.md) : un proxy depuis un téléphone Android ou un ordinateur.
@@ -40,9 +40,26 @@ Vous lancez un seul conteneur sur cet ordinateur Linux et vous ne modifiez que l
 
 ### Si vous ne pouvez changer que le DNS
 
-Le DNS indique à un appareil l’adresse d’un site. La passerelle décide du trajet. Même si le DNS renvoie l’adresse du conteneur, le nom du site au début de la connexion (SNI) peut être masqué. Un navigateur peut demander plusieurs sites sur une même connexion vers un serveur partagé. La passerelle ne peut pas lire les noms à l’intérieur des requêtes chiffrées. Une application qui utilise son propre DNS peut passer en direct.
+Sur un ordinateur Mac ou Windows, vous pouvez lancer un petit mode DNS seul pour un téléviseur qui ne permet de modifier que le DNS :
 
-Il n’existe pas de mode DNS uniquement ici. Si vous avez déjà modifié le DNS, remettez l’ancienne valeur. Vous pouvez [utiliser un routeur avec votre propre serveur](home-router.fr.md). Pour les applications disposant de champs proxy, utilisateur et mot de passe, voyez [Home Assistant](home-assistant-vpn.fr.md).
+```sh
+python -m proxy_workbench.vpn.home.desktop tv --host 192.168.1.10 --device 192.168.1.60 --port 19101 --site example.com --router-dns 192.168.1.1 --allow-direct
+```
+
+Comment ça fonctionne :
+
+- Seuls les appareils indiqués avec `--device` reçoivent des réponses. Ce n’est pas un résolveur ouvert, et chaque requête respecte des limites strictes de taille et de fréquence.
+- Pour chaque site listé avec `--site` (et ses sous-domaines), le DNS répond avec l’adresse de cet ordinateur et refuse l’IPv6 ainsi que les raccourcis HTTPS/SVCB.
+- Les connexions HTTPS avec un nom de site visible (SNI) sont envoyées telles quelles via le port fixe de votre serveur personnel (`--port`). Ce port doit pointer vers votre propre serveur TLS, Reality ou WireGuard, avec le masquage d’adresse désactivé et la protection simple activée.
+- Les autres sites et leur DNS passent directement par `--router-dns`. Vous devez ajouter `--allow-direct` pour confirmer ce choix explicitement.
+
+Limites honnêtes :
+
+- Seul HTTPS avec un nom de site visible est pris en charge. Encrypted ClientHello (ECH) et les applications qui utilisent leur propre DNS ne sont pas interceptés.
+- Si une protection plus forte est activée (coupe-circuit, masquage d’adresse, double protection ou Tor), le programme refuse de démarrer.
+- Pour revenir en arrière, arrêtez la commande avec `Ctrl+C` et remettez le DNS du téléviseur sur **Automatique**.
+
+Dans le conteneur Docker Linux, il n’existe toujours pas de mode DNS seul. Vous pouvez aussi [utiliser un routeur avec votre propre serveur](home-router.fr.md). Pour les applications disposant de champs proxy, utilisateur et mot de passe, voyez [Home Assistant](home-assistant-vpn.fr.md).
 
 ### Si vous utilisez Starlink
 
@@ -160,6 +177,38 @@ Le conteneur ne gère que l’IPv4. Si votre routeur distribue de l’IPv6, les 
 
 - **Comment le repérer :** les détails réseau de l’appareil affichent une adresse IPv6 ou un DNS IPv6 (longues adresses avec deux-points `:`), un site de vérification d’IP montre votre adresse ou pays habituel au lieu du pays du VPN, ou des sites s’ouvrent encore alors qu’aucun serveur VPN ne répond.
 - **Comment corriger :** désactivez d’abord l’IPv6 dans les réglages du routeur (la plupart des téléviseurs, consoles et téléphones n’ont pas d’interrupteur IPv6 dédié). Sur Windows, vous pouvez aussi décocher **Protocole Internet version 6 (TCP/IPv6)** dans les propriétés de la carte réseau.
+
+## Sans Linux : sur Mac ou Windows
+
+Si vous n’avez pas d’ordinateur Linux allumé en permanence, vous pouvez lancer une passerelle web IPv4 au premier plan sur un ordinateur Mac ou Windows ordinaire pour des appareils choisis :
+
+```sh
+python -m proxy_workbench.vpn.home.desktop gateway --host 192.168.1.10 --device 192.168.1.60 --port 19101 --ipv4-only
+```
+
+- `--host` est l’adresse de cet ordinateur sur un réseau domestique privé (pas un Wi-Fi public ni une carte virtuelle).
+- `--device` est l’adresse de chaque appareil autorisé à utiliser la passerelle (répétez `--device` pour en ajouter, jusqu’à 16).
+- `--port` est un port de serveur personnel fixe ouvert dans Proxy Workbench (votre propre serveur TLS, Reality ou WireGuard, jamais un serveur d’inconnu).
+- `--ipv4-only` confirme que l’IPv6 est désactivé sur l’appareil.
+
+Ce qui reste sans risque :
+
+- Le programme ne modifie ni les routes, ni les règles de pare-feu, ni le proxy système, ni l’ARP sur cet ordinateur, et n’active pas le transfert des paquets. Le partage de connexion Internet doit être désactivé.
+- Quand vous l’arrêtez avec `Ctrl+C`, ou si le programme plante, le réseau de cet ordinateur reste exactement tel qu’il était avant.
+- Si le port du serveur VPN s’arrête, change ou devient indisponible, la passerelle s’arrête et n’envoie pas le trafic web de l’appareil en direct.
+
+Ce qu’il vous faut et limites honnêtes :
+
+- Les ports 53, 80 et 443 doivent être libres sur `--host` (sur macOS, utiliser des ports inférieurs à 1024 demande des droits d’administrateur, par exemple `sudo`).
+- Ce mode ne gère que HTTP et HTTPS en IPv4 avec un nom de site visible (SNI). L’UDP, les jeux en ligne et le SNI masqué (ECH) ne sont pas pris en charge.
+- Sur chaque appareil, choisissez IPv4 en mode **Manuel** (ou **Statique**). Gardez sa propre adresse IP et son masque de sous-réseau. Réglez uniquement **Passerelle** et **DNS** sur l’adresse de l’ordinateur (`--host`). Pour rendre Internet normal à un appareil, remettez son IP et son DNS sur **Automatique**.
+
+## Trafic nocturne des appareils de la maison
+
+Vous pouvez voir quel appareil de la maison télécharge quel volume entre minuit et 06:00 et vers où, comptabilisé uniquement en mémoire sur cet ordinateur. Cette fonction est désactivée par défaut, conservée au maximum 24 heures (ou jusqu’au jour calendaire suivant), limitée à 512 lignes, jamais enregistrée dans un fichier ni envoyée à l’extérieur. Elle fonctionne uniquement en mode passerelle pour toute la maison, pas en mode DNS seul pour téléviseur.
+
+- Sur Mac ou Windows, ajoutez `--night` à la commande `gateway` ci-dessus. Les totaux s’affichent lorsque vous appuyez sur `Ctrl+C`.
+- Sur la passerelle Docker Linux, lancez la commande du conteneur avec `python -m proxy_workbench.vpn.home.night --gateway` et consultez les totaux actuels avec `python -m proxy_workbench.vpn.home.night show`.
 
 ## Quand un serveur s’arrête et comment revenir en arrière
 

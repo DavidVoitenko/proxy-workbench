@@ -26,6 +26,6 @@ Tanto os servidores voluntários do VPN Gate quanto os nossos servidores públic
 
 - **Um arquivo `.ovpn` é recusado.** O Proxy Workbench não aceita OpenVPN nem SoftEther. Use os nossos servidores gratuitos integrados ou abra os arquivos do VPN Gate no cliente recomendado.
 - **Nenhum servidor funcionando no país desejado.** Pressione **Buscar mais** (no Android: **Continuar procurando**) ou escolha um país próximo que esteja respondendo agora.
-- **Você precisa de um servidor estável todos os dias.** Servidores públicos gratuitos vão e voltam; considere [seu próprio servidor](own-server.pt.md).
+- **Você precisa de um servidor estável todos os dias.** Servidores públicos gratuitos vão e voltam; considere usar [seu próprio servidor](own-server.pt.md).
 
 Algo não funcionou? Pergunte a uma IA ou escreva para o projeto no [Telegram](https://t.me/david1799) ou no [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

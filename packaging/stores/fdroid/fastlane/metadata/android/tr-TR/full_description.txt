@@ -3,7 +3,7 @@ Kendi sunucunuz üzerinden bağlanın veya uygulamanın herkese açık listelerd
 İlk bağlantıda Android, VpnService ile VPN kurmak için izin ister. VPN’i hangi uygulamaların kullanacağını siz seçersiniz.
 
 - Kendi proxy’niz üzerinden bağlanın
-- Ücretsiz proxy bulun ve kendi sitelerinizde kontrol edin
+- Ülkeye göre ücretsiz proxy bulun ve biriyle bağlanın
 - Android TV, Google TV ve Fire TV. Kumandayla aynı uygulama. Bilgisayar, televizyonu Wi-Fi ağınızda bulup uygulamayı ona gönderebilir.
 
 Açık listelerdeki sunucuları ve proxy’leri başkaları yönetir. Bunlardan biz sorumlu değiliz. İşletmeciler ziyaret ettiğiniz siteleri görebilir ve şifrelenmemiş verileri okuyabilir.

@@ -11,17 +11,15 @@ order: 7
 
 [English](telegram.md)
 
-Kompüterdə sizə server lazım deyil. Tətbiq `127.0.0.1` ünvanında yerli veb-proksi (MTProto/SOCKS5) başladır və Telegram-ı TLS WebSocket daxilində rəsmi veb girişə (`web.telegram.org`, [Telegram MTProto nəqliyyatları](https://core.telegram.org/mtproto/mtproto-transports)) ötürür, başqalarının serveri olmadan. Serversiz keçid aktiv olduqda veb girişi onunla yönləndirir, VPN qoşulu ikən veb ünvanlar işləməsə isə çalışan VPN-ə keçir. Provayderiniz həmin ünvanı görə bilər. Telegram mesajlarınızı həmişəki kimi özü şifrələyir. Bu üsul mesajlar üçündür. Zənglər üçün [bir düymə ilə qoşulun](connect.az.md) və [**Entire computer** (Bütün kompüter)](whole-computer.az.md) seçimini yandırın. Bunun əvəzinə yoxlanmış SOCKS5 proksi lazımdır? Bax: [Telegram üçün işləyən pulsuz proksilər](free-telegram-proxy.az.md).
+Kompüterdə sizə server lazım deyil. Tətbiq `127.0.0.1` ünvanında yerli veb-proksi (MTProto/SOCKS5) başladır və Telegram-ı TLS WebSocket daxilində rəsmi veb girişə (`web.telegram.org`, [Telegram MTProto nəqliyyatları](https://core.telegram.org/mtproto/mtproto-transports)) ötürür, başqalarının serveri olmadan. Serversiz keçid aktiv olduqda veb girişi onunla yönləndirir, VPN qoşulu ikən veb ünvanlar işləməsə isə çalışan VPN-ə keçir. Provayderiniz həmin ünvanı görə bilər. Telegram mesajlarınızı həmişəki kimi özü şifrələyir. Bu üsul mesajlar üçündür. Zənglər üçün [bir düymə ilə qoşulun](connect.az.md) və [**Bütün kompüter**](whole-computer.az.md) seçimini yandırın. Bunun əvəzinə yoxlanmış SOCKS5 proksi lazımdır? Bax: [Telegram üçün işləyən pulsuz proksilər](free-telegram-proxy.az.md).
 
-**Lazım olan düymə: Turn on for Telegram (Telegram üçün yandır)**
-
-Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə göstərilir. Buna görə onun düymələrinin adları burada mötərizədə mənası ilə birlikdə ingiliscə verilir.
+**Lazım olan düymə: Telegram üçün yandır**
 
 ## Kompüterdə
 
-1. Proxy Workbench-i açın və solda **Internet** (İnternet) bölməsini seçin. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz şəkildə açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. **All ways and settings** (Bütün üsullar və ayarlar), sonra **Free ways: without a server, Telegram** (Pulsuz üsullar: serversiz, Telegram) və **Telegram** düyməsinə basın.
-3. **Turn on for Telegram** (Telegram üçün yandır) düyməsinə basın. Düymə **Open in Telegram** (Telegram-da aç) olaraq dəyişəndə yenidən basın.
+1. Proxy Workbench-i açın və solda **İnternet** bölməsini seçin. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz şəkildə açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
+2. **Bütün üsullar və ayarlar**, sonra **Pulsuz üsullar: serversiz, Telegram** və **Telegram** düyməsinə basın.
+3. **Telegram üçün yandır** düyməsinə basın. Düymə **Telegram-da aç** olaraq dəyişəndə yenidən basın.
 4. Telegram `127.0.0.1` ünvanlı proksi server barədə kiçik bir pəncərə göstərir. Bu, sizin öz kompüterinizdir. **Connect Proxy** düyməsinə basın.
 5. Bir neçə saniyədən sonra söhbətləriniz yenilənməyə başlayır.
 
@@ -45,8 +43,8 @@ Telegram-da **Settings → Advanced → Connection type** bölməsini açın və
 
 ## Alınmadısa
 
-- **Telegram daim qoşulmağa çalışır.** Tətbiqdə **Turn off** (Söndür), sonra yenidən **Turn on for Telegram** (Telegram üçün yandır) və **Open in Telegram** (Telegram-da aç) düyməsinə basın.
-- **Tətbiqi bağladıqdan və ya kompüteri yenidən başlatdıqdan sonra Telegram dayandı.** Tətbiqi açın, eyni yerə keçin və **Turn on for Telegram** (Telegram üçün yandır) düyməsinə yenidən basın. Telegram özü yenidən qoşulur. Yaxud yuxarıda göstərildiyi kimi proksini söndürün.
+- **Telegram daim qoşulmağa çalışır.** Tətbiqdə **Söndürün**, sonra yenidən **Telegram üçün yandır** və **Telegram-da aç** düyməsinə basın.
+- **Tətbiqi bağladıqdan və ya kompüteri yenidən başlatdıqdan sonra Telegram dayandı.** Tətbiqi açın, eyni yerə keçin və **Telegram üçün yandır** düyməsinə yenidən basın. Telegram özü yenidən qoşulur. Yaxud yuxarıda göstərildiyi kimi proksini söndürün.
 - **Heç nə kömək etmir.** Şəbəkəniz Telegram veb saytını da bloklaya bilər. Onda [bir düymə ilə qoşulun](connect.az.md).
 
 Nəsə işləmir? Süni intellektdən soruşun və ya layihəyə [Telegram](https://t.me/david1799) və ya [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) vasitəsilə yazın.

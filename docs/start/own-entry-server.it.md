@@ -15,7 +15,7 @@ Leggi prima [Si aprono solo i siti consentiti](allowed-sites-only.it.md): spiega
 
 Per ora l’app conosce i siti consentiti di un solo paese e questo metodo ne ha bisogno. Negli altri paesi il primo controllo non dà una risposta chiara.
 
-Ti serve [un tuo server all’estero](own-server.it.md) e il denaro per un secondo server nel tuo paese, il server d’ingresso. Prima di procedere, l’app verifica se la rete lascia passare il suo indirizzo.
+Ti servono [un tuo server all’estero](own-server.it.md) e il denaro per un secondo server nel tuo paese, il server d’ingresso. Prima di procedere, l’app verifica se la rete lascia passare il suo indirizzo.
 
 **Il pulsante che ti serve: Verifica da questo computer**
 
@@ -35,7 +35,7 @@ Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [
 
 <!-- screenshot: ../assets/screenshots/open/entry-check.png | alt: L’app indica se la rete lascia passare l’indirizzo del server d’ingresso -->
 
-**Da sapere.** Decidi prima quanto sei disposto a spendere. L’app somma i pagamenti e mostra quanto hai speso.
+**Da sapere.** Decidi prima quanto sei disposto a perdere. L’app somma i pagamenti e mostra quanto hai speso.
 
 ## Se non ha funzionato
 

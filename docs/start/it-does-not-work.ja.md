@@ -260,7 +260,7 @@ VPN が許可されませんでした。もう一度ボタンをタップし、A
 
 ## 問題はありませんか
 
-Androidアプリで<b>その他</b>を開き、次に<b>ヘルプ</b>を開いて、最初の行にある<b>問題はありませんか</b>をタップします。接続に失敗した後は、同じ行が<b>ほかの方法</b>にも表示されます。
+Androidアプリで<b>その他</b>を開き、次に<b>ヘルプ</b>を開いて、最初の行にある<b>すべて正常か確認</b>をタップします。接続に失敗した後は、同じ行が<b>ほかの方法</b>にも表示されます。
 
 1. <b>確認</b>をタップします。
 2. 数秒待ちます。アプリがインターネット、スマホの設定、サーバーリスト、VPNを確認し、最初に直すべきことを示します。
@@ -284,4 +284,4 @@ Androidアプリで<b>その他</b>を開き、次に<b>ヘルプ</b>を開い�
 - **プロキシが少なすぎる。** [使える無料プロキシを探す](find-free-proxies.ja.md)を見てください。
 - **スマホのアプリが動かない。** [Android](phone-android.ja.md#うまくいかないとき)または[iPhone](phone-iphone.ja.md#うまくいかないとき)を見てください。
 
-うまくいきませんでしたか。AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに連絡してください。
+うまくいきませんでしたか？AI に尋ねるか、[Telegram](https://t.me/david1799) または [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) でプロジェクトに連絡してください。

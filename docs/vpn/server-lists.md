@@ -42,6 +42,16 @@ The branch keeps `life.json` with hashed server keys (the first 16 hex character
 
 Within each country, stability over the last 24 hours comes first, then lifetime, speed class and response time. See `median_ms`, `median_life_h` and `median_kbps` in `fresh.json` for the medians.
 
+<a id="hosting"></a>
+
+### Which hosting companies pass in your network
+
+A network often closes a whole hosting company at once, or stops every connection to it after the first kilobytes. Then many servers are silent for one reason. From version 4.8.0 each title in our list may end with the number of the network in which the server stands, for example `AS24940`. The number comes from the free database of [DB-IP](https://db-ip.com) (CC BY 4.0) and is missing where the address is a name. Older versions read the list as before.
+
+When the app looks for a server, it counts for each company how many of its servers opened a page, how many were silent and how many stopped halfway. It compares a company only with the other servers of the same search, because on a bad evening all of them are silent. In the next search servers of companies that pass here come earlier and those of closed ones later. No server is left out.
+
+The counts stay on your device, apart for every network, under a hash and not under its name. After four days an old count is worth half, and after two weeks nothing. Your own servers are not counted.
+
 ### Signature rule for mirrors
 
 After writing all list files, the workflow writes `manifest.txt` (`version 1`, UTC `time`, then sorted lines of SHA-256, byte size, and relative path for `fresh.txt`, `proxies.txt`, `opens.json`, `report.json`, every `servers/XX.txt`, and every `proxies/*.txt`). When the repository secret `LIST_SIGNING_KEY` is set, the workflow also writes `manifest.sig`: the base64 Ed25519 signature over the exact bytes of `manifest.txt`. Without that secret, the workflow still publishes the list without `manifest.sig` and prints one notice line.

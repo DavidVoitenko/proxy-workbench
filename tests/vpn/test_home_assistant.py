@@ -146,8 +146,8 @@ class LocalApp(unittest.TestCase):
                 raw = json.dumps(dict(enabled=True, server=server, password=password)).encode()
                 with self.assertRaises(ValueError):
                     app.settings(raw)
-        # Also verify a valid link adds exactly that single VLESS node through Service.
-        env = app.settings(json.dumps(dict(enabled=True, server=base, password=password)).encode())
+        # Also verify a valid link adds exactly that single VLESS node through Service. A copied line break around it does no harm.
+        env = app.settings(json.dumps(dict(enabled=True, server=f' {base}\n', password=password)).encode())
         with tempfile.TemporaryDirectory() as data:
             svc = Service(data)
             try:

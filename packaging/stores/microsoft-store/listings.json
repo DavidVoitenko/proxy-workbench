@@ -78,8 +78,8 @@
       "Dowiedz się, dlaczego strona się nie otwiera",
       "Pomiń niechciane kraje",
       "Znajdź darmowe proxy według kraju i połącz się przez jedno z nich",
-      "Sprawdzić, czy proxy otwierają potrzebną Ci stronę",
-      "Sprawdzić szybkość proxy i czarne listy"
+      "Sprawdź, czy proxy otwierają potrzebną Ci stronę",
+      "Sprawdź szybkość proxy i czarne listy"
     ],
     "keywords": [
       "VPN",
@@ -102,7 +102,7 @@
       "Länder ausschließen, die Sie nicht möchten",
       "Kostenlose Proxys nach Land finden und sich über einen davon verbinden",
       "Prüfen, ob Proxys die gewünschte Website öffnen",
-      "Tempo der Proxys und schwarze Listen ansehen"
+      "Tempo der Proxys und Sperrlisten ansehen"
     ],
     "keywords": [
       "VPN",
@@ -123,9 +123,9 @@
       "Se connecter avec votre propre proxy",
       "Comprendre pourquoi un site ne s’ouvre pas",
       "Éviter les pays par lesquels vous ne souhaitez pas passer",
-      "Trouver des proxys gratuits et les vérifier sur vos sites",
+      "Trouver des proxys gratuits, par pays, et s’y connecter",
       "Vérifier si les proxys ouvrent le site dont vous avez besoin",
-      "Voir la vitesse des proxys et les listes noires"
+      "Voir la vitesse des proxys et les listes de blocage"
     ],
     "keywords": [
       "VPN",
@@ -145,10 +145,10 @@
     "features": [
       "Conectarse mediante su propio proxy",
       "Averiguar por qué no se abre un sitio",
-      "Excluya los países que prefiera",
+      "Excluir los países que no quiera",
       "Buscar proxies gratis por país y conectarse a través de uno",
       "Comprobar si los proxies abren el sitio que necesita",
-      "Ver la velocidad de los proxies y las listas negras"
+      "Ver la velocidad de los proxies y las listas de bloqueo"
     ],
     "keywords": [
       "VPN",
@@ -168,7 +168,7 @@
     "features": [
       "Conectar usando seu próprio proxy",
       "Descobrir por que um site não abre",
-      "Excluir países em que você não quer estar",
+      "Deixar de fora países que você não quer",
       "Encontrar proxies grátis por país e conectar por um deles",
       "Verificar se os proxies abrem o site de que você precisa",
       "Ver a velocidade dos proxies e as listas de bloqueio"
@@ -191,10 +191,10 @@
     "features": [
       "Connettersi con un proxy tuo",
       "Scoprire perché un sito non si apre",
-      "Escludi i paesi in cui non vuoi risultare",
-      "Trova proxy gratuiti per paese e connettiti tramite uno",
+      "Escludere i paesi in cui non vuoi risultare",
+      "Trovare proxy gratuiti per paese e connettersi con uno",
       "Controllare se i proxy aprono il sito che ti serve",
-      "Vedere la velocità dei proxy e le liste nere"
+      "Vedere la velocità dei proxy e le liste di blocco"
     ],
     "keywords": [
       "VPN",
@@ -210,14 +210,14 @@
     "bcp47": "tr-TR",
     "title": "Proxy Workbench",
     "short_description": "Ücretsiz VPN ve proxy testi. Kendi sunucunuzu veya açık listeleri kullanın.",
-    "description": "Kendi sunucunuz üzerinden bağlanın veya uygulamanın herkese açık listelerdeki sunucuları ağınızdan sınamasına izin verin.\n\nBir siteyi hangi proxy’lerle açabildiğinizi kontrol edin. Oyunlar için VPN üzerinden gecikmeyi ve paket kaybını ölçün. VPN dışındaki doğrudan bağlantıyla karşılaştırma için onayınız gerekir.\n\nAçık listelerdeki sunucuları ve proxy’leri başkaları yönetir. Bunlardan biz sorumlu değiliz. İşletmeciler ziyaret ettiğiniz siteleri görebilir ve şifrelenmemiş verileri okuyabilir.\n\nhttps://proxyworkbench.com\nTelegram botuyla kur: https://t.me/ProxyWorkbenchBot\nTelegram kanalında haberler: https://t.me/ProxyWorkbench",
+    "description": "Kendi sunucunuz üzerinden bağlanın veya uygulamanın herkese açık listelerdeki sunucuları ağınızdan sınamasına izin verin.\n\nBir siteyi hangi proxy’lerle açabildiğinizi kontrol edin. Oyunlar için VPN üzerinden gecikmeyi ve paket kaybını ölçün. VPN dışındaki doğrudan bağlantıyla karşılaştırma için onayınız gerekir.\n\nAçık listelerdeki sunucuları ve proxy’leri başkaları yönetir. Bunlardan biz sorumlu değiliz. İşletmeciler ziyaret ettiğiniz siteleri görebilir ve şifrelenmemiş verileri okuyabilir.\n\nhttps://proxyworkbench.com\nTelegram botuyla kurun: https://t.me/ProxyWorkbenchBot\nTelegram kanalında haberler: https://t.me/ProxyWorkbench",
     "features": [
       "Kendi proxy’niz üzerinden bağlanın",
       "Bir sitenin neden açılmadığını öğrenin",
-      "Bulunmak istemediğiniz ülkeleri devre dışı bırakın",
-      "Ücretsiz proxy bulun ve kendi sitelerinizde kontrol edin",
+      "Görünmek istemediğiniz ülkeleri hariç tutun",
+      "Ülkeye göre ücretsiz proxy bulun ve biriyle bağlanın",
       "Proxy’lerin ihtiyacınız olan siteyi açıp açmadığını kontrol edin",
-      "Proxy hızını ve kara listeleri görün"
+      "Proxy hızını ve engelleme listelerini görün"
     ],
     "keywords": [
       "VPN",
@@ -240,7 +240,7 @@
       "使いたくない国を除外",
       "国別に無料プロキシを探し、接続",
       "必要なサイトがプロキシで開けるか確認",
-      "プロキシの速度とブラックリストを見る"
+      "プロキシの速度とブロックリストを見る"
     ],
     "keywords": [
       "VPN",
@@ -285,7 +285,7 @@
       "فهمیدن اینکه چرا سایتی باز نمی‌شود",
       "کنار گذاشتن کشورهایی که نمی‌خواهید",
       "پیدا کردن پروکسی‌های رایگان بر اساس کشور و اتصال از راه یکی از آن‌ها",
-      "بررسی کنید آیا پروکسی‌ها سایت موردنیازتان را باز می‌کنند",
+      "بررسی باز شدن سایت موردنیازتان با پروکسی‌ها",
       "دیدن سرعت پروکسی‌ها و فهرست‌های سیاه"
     ],
     "keywords": [
@@ -332,7 +332,7 @@
       "जो देश नहीं चाहिए उन्हें सूची से हटाएँ",
       "देश के हिसाब से मुफ़्त प्रॉक्सी खोजें और किसी एक से कनेक्ट करें",
       "जाँचें कि प्रॉक्सी आपकी ज़रूरत की साइट खोलती हैं या नहीं",
-      "प्रॉक्सी की रफ़्तार और काली सूचियाँ देखें"
+      "प्रॉक्सी की रफ़्तार और ब्लॉकलिस्ट देखें"
     ],
     "keywords": [
       "VPN",
@@ -355,7 +355,7 @@
       "Kecualikan negara yang tidak Anda inginkan",
       "Cari proxy gratis berdasarkan negara, lalu hubungkan lewat salah satunya",
       "Periksa apakah proxy bisa membuka situs yang Anda perlukan",
-      "Melihat kecepatan proxy dan daftar hitamnya"
+      "Lihat kecepatan proxy dan daftar hitamnya"
     ],
     "keywords": [
       "VPN",
@@ -400,7 +400,7 @@
       "사이트가 열리지 않는 이유 확인",
       "원하지 않는 국가 제외",
       "국가별 무료 프록시를 찾아 연결",
-      "프록시로 필요한 사이트가 열리는지 확인해요",
+      "프록시로 원하는 사이트가 열리는지 확인",
       "프록시 속도와 차단 목록 확인"
     ],
     "keywords": [
@@ -447,7 +447,7 @@
       "যে দেশগুলো চান না, সেগুলো বাদ দিন",
       "দেশ অনুযায়ী বিনামূল্যের প্রক্সি খুঁজে, একটি দিয়ে সংযোগ করুন",
       "আপনার দরকারি সাইট প্রক্সি দিয়ে খোলে কি না পরীক্ষা করুন",
-      "প্রক্সির গতি ও কালো তালিকা দেখুন"
+      "প্রক্সির গতি ও ব্লকলিস্ট দেখুন"
     ],
     "keywords": [
       "VPN",
@@ -486,7 +486,7 @@
     "bcp47": "kk",
     "title": "Proxy Workbench",
     "short_description": "Тегін VPN және прокси тексеру. Өз серверіңізді не ашық тізімнен бірін таңдаңыз.",
-    "description": "Өз серверіңіз арқылы қосылыңыз немесе қолданбаға ашық тізімдердегі серверлерді желіңізден тексеруге рұқсат беріңіз.\n\nҚажетті сайт қай прокси арқылы ашылатынын тексеріңіз. Ойын үшін VPN арқылы кідіріс пен пакет жоғалуын өлшеңіз. VPN-сыз тікелей қосылыммен салыстыру үшін келісіміңіз қажет.\n\nАшық тізімдердегі серверлер мен проксилерді басқа адамдар басқарады. Біз оларға жауап бермейміз. Иелері сіз кірген сайттардың мекенжайларын көріп, шифрланбаған деректерді оқи алады.\n\nhttps://proxyworkbench.com\nTelegram боты арқылы реттеу: https://t.me/ProxyWorkbenchBot\nTelegram арнасындағы жаңалықтар: https://t.me/ProxyWorkbench",
+    "description": "Өз серверіңіз арқылы қосылыңыз немесе қолданбаға ашық тізімдердегі серверлерді желіңізден тексеруге рұқсат беріңіз.\n\nҚажетті сайт қай прокси арқылы ашылатынын тексеріңіз. Ойын үшін VPN арқылы кідіріс пен пакет жоғалуын өлшеңіз. VPN-сыз тікелей қосылыммен салыстыру үшін келісіміңіз қажет.\n\nАшық тізімдердегі серверлер мен проксилерді басқа адамдар басқарады. Біз оларға жауап бермейміз. Иелері сіз кірген сайттардың мекенжайларын көріп, шифрланбаған деректерді оқи алады.\n\nhttps://proxyworkbench.com\nTelegram боты арқылы баптау: https://t.me/ProxyWorkbenchBot\nTelegram арнасындағы жаңалықтар: https://t.me/ProxyWorkbench",
     "features": [
       "Өз проксиіңіз арқылы қосылу",
       "Сайт неге ашылмайтынын білу",
@@ -516,7 +516,7 @@
       "İstəmədiyiniz ölkələri çıxarın",
       "Ölkələr üzrə pulsuz proxy-lər tapın və biri ilə qoşulun",
       "Proxy-lərin sizə lazım olan saytı açıb-açmadığını yoxlayın",
-      "Proxy-lərin sürətinə və qara siyahılara baxmaq"
+      "Proxy-lərin sürətinə və qara siyahılara baxın"
     ],
     "keywords": [
       "VPN",

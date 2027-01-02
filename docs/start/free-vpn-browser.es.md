@@ -2,7 +2,7 @@
 layout: guide
 lang: es
 title: "Extensión VPN gratis para Chrome, Edge y Firefox"
-description: "Cargue la extensión de código abierto sin instalar programas de escritorio ni permisos de administrador en Chrome, Edge, Brave, Opera o Firefox."
+description: "Cargue la extensión de código abierto en Chrome, Edge, Brave, Opera o Firefox sin instalar programas de escritorio ni necesitar permisos de administrador."
 entrance: open
 order: 66
 ---
@@ -11,7 +11,7 @@ order: 66
 
 [English](free-vpn-browser.md)
 
-La extensión de navegador de Proxy Workbench envía únicamente este navegador a través de proxies gratuitos comprobados, su propio proxy o la pasarela local. Es gratuita, de código abierto, no requiere cuenta y funciona sin instalar programas de escritorio ni permisos de administrador.
+La extensión de navegador de Proxy Workbench envía solo el tráfico de este navegador a través de proxies gratuitos comprobados, su propio proxy o la pasarela local. Es gratuita, de código abierto, no requiere cuenta y funciona sin instalar programas de escritorio ni necesitar permisos de administrador.
 
 <p class="actions"><a class="button" href="https://proxyworkbench.com/download.es.html">Descargar Proxy Workbench</a></p>
 
@@ -21,9 +21,9 @@ La extensión de navegador de Proxy Workbench envía únicamente este navegador 
 2. **Chrome, Edge, Brave, Opera:** abra `chrome://extensions` (o `edge://extensions`, `brave://extensions`, `opera://extensions`), active **Modo de desarrollador**, pulse **Cargar extensión sin empaquetar** y elija la carpeta con `manifest.json`.
 3. **Firefox:** abra `about:debugging#/runtime/this-firefox`, pulse **Cargar complemento temporal** y elija `manifest.json` (Firefox elimina los complementos temporales al cerrarse, así que vuelva a cargarlo al reiniciar).
 4. Pulse el icono de la extensión, elija **Gratuitos comprobados** (o **Mi proxy** / **Pasarela local**), seleccione **País** y pulse **Conectar**.
-5. Lea una vez el aviso sobre proxies gratuitos, espere a que el indicador muestre **ON** y pulse **Desconectar** cuando termine.
+5. Lea el aviso sobre proxies gratuitos la primera vez, espere a que el indicador muestre **ON** y pulse **Desconectar** cuando termine.
 
-Los proxies gratuitos pertenecen a desconocidos y solo transportan `https://` y `wss://` (el tráfico `http://` sin cifrar está bloqueado en los sitios seleccionados). Nunca introduzca contraseñas ni abra su banco a través de ellos ([¿Es seguro?](is-it-safe.es.md)). También puede elegir **Solo este sitio**, **Solo esta pestaña** (Firefox), **Solo los sitios de la lista**, **Omitir proxy** y **Limitar WebRTC al conectar** ([guía completa](extension.es.md)).
+Los proxies gratuitos pertenecen a desconocidos y solo admiten `https://` y `wss://` (el tráfico `http://` sin cifrar está bloqueado en los sitios seleccionados). Nunca introduzca contraseñas ni abra su banco a través de ellos ([¿Es seguro?](is-it-safe.es.md)). También puede elegir **Solo este sitio**, **Solo esta pestaña** (Firefox), **Solo los sitios de la lista**, **Omitir proxy** y **Limitar WebRTC al conectar** ([guía completa](extension.es.md)).
 
 ## ¿La extensión del navegador protege otros programas de mi ordenador?
 
@@ -31,11 +31,11 @@ No. Una extensión de navegador es un proxy solo para ese navegador, no una VPN 
 
 ## ¿Por qué todavía no está en Chrome Web Store ni en complementos de Firefox?
 
-La extensión aún no está publicada en las tiendas de los navegadores, por lo que debe cargarla manualmente desde el archivo ZIP oficial. Las actualizaciones no llegan automáticamente: descargue el archivo nuevo, sustituya los archivos en la misma carpeta y vuelva a cargar la tarjeta de la extensión.
+La extensión aún no está publicada en las tiendas de los navegadores, por lo que debe cargarla manualmente desde el archivo ZIP oficial. Las actualizaciones no llegan automáticamente: descargue el nuevo ZIP, sustituya los archivos en la misma carpeta y recargue la extensión en la página de extensiones.
 
 ## ¿Qué pasa con Safari en Mac?
 
-Ninguno de los dos archivos funciona en Safari porque Safari exige una extensión nativa independiente y firma de Apple. En su lugar, instale la aplicación de escritorio para Mac; Safari utiliza su proxy del sistema automáticamente ([guía de Safari en Mac](safari-mac.es.md)).
+Ninguno de los dos archivos ZIP funciona en Safari porque Safari exige una extensión nativa independiente y una firma de Apple. En su lugar, instale la aplicación de escritorio para Mac; Safari utiliza su proxy del sistema automáticamente ([guía de Safari en Mac](safari-mac.es.md)).
 
 ## Si no ha funcionado
 

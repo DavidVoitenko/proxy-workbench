@@ -11,7 +11,7 @@ order: 14
 
 [English](iphone-without-computer.md)
 
-App Store に当プロジェクト独自のアプリはありません。無料の sing-box に当プロジェクトのプロファイルを追加するか、端末内蔵の VPN を使います。第三者が運営するサーバーについては責任を負いかねます。
+App Storeに当プロジェクト独自のアプリはありません。無料のsing-boxアプリをインストールして当プロジェクトのプロファイルを追加するか、端末内蔵のVPNを使います。公開サーバーはほかの人が運営しています。当プロジェクトでは責任を負いません。
 
 [sing-box · 設定を切り替えられるプロファイル](iphone-auto-switch.ja.md) · [アプリもApp Storeも使わない方法](iphone-built-in-vpn.ja.md) · [Proxy Workbenchをホーム画面に追加](iphone-home-screen.ja.md)
 
@@ -23,7 +23,7 @@ Safariで[iPhone用VPNのページ](https://proxyworkbench.com/iphone.ja.html)�
 2. 「**すべての国**」のままにするか、「**国を選ぶ**」をタップします。「**sing-boxに追加**」→「**開く**」の順にタップし、プロファイルの追加を承認します。sing-boxで「**Import**」、続けて「**Create**」をタップします。
 3. 初回はsing-boxで「**Install Network Extension**」→「**許可**」の順にタップし、iPhoneのパスコードを入力します。新しいプロファイルを選び、▶︎をタップします。設定ページで「**VPNを確認**」をタップします。
 
-切断するには sing-box で VPN をオフにします。再接続される場合は、VPN 設定でオンデマンド接続もオフにします。
+切断するにはsing-boxでVPNをオフにします。再接続される場合は、VPN設定で「オンデマンド接続」もオフにします。
 
 [iPhone に合った 1 つの方法を選ぶ](iphone.ja.md) · [タブレット用 VPN：Android と iPad](tablet.ja.md)
 
@@ -37,7 +37,7 @@ Safariで[iPhone用VPNのページ](https://proxyworkbench.com/iphone.ja.html)�
 4. Hiddifyに **Add profile?** と表示されます。**OK**をタップし、一覧が追加されるまで待ちます。
 5. 大きな丸い**Tap to connect**ボタンをタップします。Hiddifyが自動でいちばん速いサーバーを選びます。
 6. iPhoneからVPN構成の追加について確認が出たら、**許可**をタップし、iPhoneのパスコードを入力します。この操作は最初の1回だけです。
-7. **Connected**と表示されるのを待ち、さっきまで開かなかったサイトを開きます。
+7. **Connected**と表示されるのを待ち、さっきまで開けなかったサイトを開きます。
 
 VPNをオフにするには、同じ大きなボタンをタップします。無料サーバーは長くは持ちません。サイトが開かなくなったら、プロファイルカードの2本の矢印のボタンをタップすると、Hiddifyが最新の一覧を取得します。
 
@@ -50,7 +50,7 @@ VPNをオフにするには、同じ大きなボタンをタップします。�
 3. **クリップボードからインポート**（Import From Clipboard）をタップし、iPhoneから確認が出たらペーストを許可します。
 4. **プロファイルリンクを追加**（Add Profile Link）の画面には、すでにアドレスが入力されています。**備考**（Remark）が空欄の場合は、好きな名前を入力します。右上のチェックマークをタップし、**追加に成功しました**（Added successfully）と表示されたら**OK**をタップします。
 5. 左上の矢印をタップしてメイン画面に戻り、下にある赤い盾の丸いボタンをタップします。iPhoneからVPN構成の追加について確認が出たら、**許可**をタップし、iPhoneのパスコードを入力します。
-6. 盾が緑色になったら、さっきまで開かなかったサイトを開きます。
+6. 盾が緑色になったら、さっきまで開けなかったサイトを開きます。
 
 VPNをオフにするには、同じ盾をタップします。Karingは12時間ごとに自動で一覧を更新します。
 
@@ -58,11 +58,11 @@ VPNをオフにするには、同じ盾をタップします。Karingは12時間
 
 - **サーバーページのHiddifyリンクを押しても何も開かない。** 同じ行の**リンクをコピー**をタップします。次にHiddifyの右上にある **+** をタップし、**Clipboard**をタップします。iPhoneからペーストを許可するか聞かれたら、許可します。
 - **プロファイルの追加に失敗したと表示される。** サーバーページの**リンクをコピー**の隣に、別アドレスで同じ一覧を開ける**ミラー**のリンクがあります。そのリンクを長押ししてコピーし、代わりにアプリへ追加します。
-- **接続中のまま終わらない、または以前は使えたのに止まった。** 一覧にある無料サーバーが使えなくなっている可能性があるため、最新の一覧を取得します。Hiddifyではプロファイルカードの2本の矢印のボタンをタップします。Karingでは**マイプロファイル**（My Profiles）を開き、矢印付きの雲のアイコンをタップします。改善しませんか？ 別の国のリンクをコピーし、同じように追加してください。Karingでは、**備考**に別の名前を入力します。
+- **接続中のまま終わらない、または以前は使えたのに止まった。** 一覧にある無料サーバーが使えなくなっている可能性があるため、最新の一覧を取得します。Hiddifyではプロファイルカードの2本の矢印のボタンをタップします。Karingでは**マイプロファイル**（My Profiles）を開き、矢印付きの雲のアイコンをタップします。変わらない場合は、別の国のリンクをコピーし、同じように追加してください。Karingでは、**備考**に別の名前を入力します。
 - **接続済みなのにサイトが開かない。** 自分で別のサーバーを選んでみます。Hiddifyでは大きなボタンの下にあるサーバーカードをタップします。Karingではいちばん下にあるサーバーの行をタップします。
 - **App StoreにHiddifyもKaringもない。** 利用できるかどうかはAppleアカウントの国によって異なります。パソコンが使える場合は、アプリを一切使わない方法も含めた[パソコンを使う3つの方法](phone-iphone.ja.md)を試してください。
-- **アプリが料金を求める。** Hiddify Proxy & VPNもKaringも無料です。偽物があるため、App Storeの開発元名（HiddifyはHolistic Resilience、KaringはSupernova Nebula LLC）を確認してください。
+- **アプリに料金を求められる。** Hiddify Proxy & VPNもKaringも無料です。偽物があるため、App Storeの開発元名（HiddifyはHolistic Resilience、KaringはSupernova Nebula LLC）を確認してください。
 
-関連ガイド：[5 つの無料アプリの表](iphone-apps.ja.md) · [古い iPhone のガイド](iphone-old.ja.md) · [iOS アップデート後の対処](iphone-after-update.ja.md)。
+関連ガイド：[設定を切り替えられるプロファイル](iphone-auto-switch.ja.md) · [5 つの無料アプリの表](iphone-apps.ja.md) · [古い iPhone のガイド](iphone-old.ja.md) · [iOS アップデート後の対処](iphone-after-update.ja.md)。
 
-うまくいきませんでしたか。AIに尋ねるか、[Telegram](https://t.me/david1799)または[GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions)でプロジェクトに連絡してください。
+うまくいきませんでしたか？AIに尋ねるか、[Telegram](https://t.me/david1799)または[GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions)でプロジェクトに連絡してください。

@@ -17,7 +17,7 @@ CapCut 显示网络错误、提示当前地区不可用，或无法加载模板�
 
 1. 打开 Proxy Workbench，在左侧选择 **互联网**。还没有应用？[下载应用](https://proxyworkbench.com/download.zh-CN.html)，并[安全地打开](../program/download-warnings.md#if-your-system-warns-about-a-download)。
 2. 点击 **所有方式与设置**，再点击 **设置必须能打开的网站** 和 **哪些网站必须能打开？**。输入 `capcut.com` 并点击 **保存**，以便在搜索时检查该网站是否响应。此检查不包含模板或上传功能。
-3. 点击 **国家**，选择一个可用 CapCut 的国家，然后点击 **连接**。
+3. 点击 **国家**，选择一个支持 CapCut 的国家，然后点击 **连接**。
 4. 如果您使用的是 CapCut 桌面应用（不只是浏览器），请开启 **整台电脑**（[选择哪些流量走 VPN](whole-computer.zh-CN.md)）。
 5. 清除 CapCut 缓存或浏览器 Cookie，然后重启 CapCut。
 
@@ -32,7 +32,7 @@ CapCut 显示网络错误、提示当前地区不可用，或无法加载模板�
 ## 如果还是不行
 
 - 仍然显示网络错误。点击 **更换服务器** 或尝试其他国家。CapCut 屏蔽了许多共享免费地址。
-- 视频上传或导出非常慢。对于经常剪辑和处理大文件的情况，[您自己的服务器](own-server.zh-CN.md)或[您自己的代理](own-proxy.zh-CN.md)更稳定。
-- 网站检查显示 CapCut 可以直接打开。那限制可能来自您的账户或应用商店地区，而不是网络。请参阅[网站或通讯应用打不开](site-does-not-open.zh-CN.md)。
+- 视频上传或导出非常慢。如果经常剪辑或处理大文件，使用[您自己的服务器](own-server.zh-CN.md)或[您自己的代理](own-proxy.zh-CN.md)会更稳定。
+- 网站检查显示 CapCut 可以直接打开。那么限制可能来自您的账户或应用商店地区，而不是网络。请参阅[网站或通讯应用打不开](site-does-not-open.zh-CN.md)。
 
 没有成功？请询问 AI，或在 [Telegram](https://t.me/david1799) 或 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) 上联系项目。

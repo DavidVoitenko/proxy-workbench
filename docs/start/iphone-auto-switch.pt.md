@@ -13,11 +13,9 @@ order: 14.05
 
 Um servidor grátis pode parar de responder a qualquer momento. Nosso perfil oferece até 48 servidores verificados. O app testa os servidores e muda para um que esteja funcionando. O perfil é atualizado automaticamente.
 
-## [QR · Celular e outros dispositivos](phone-iphone.pt.md)
+## A partir de um computador
 
-**Celular e outros dispositivos → iPhone e Apple TV → VPN com troca automática de servidor**
-
-Instale o aplicativo gratuito sing-box no iPhone ou iPad. Escolha “Novo perfil” → “Escanear código QR”. Salve o perfil e permita a conexão VPN. No Mac, crie um perfil do tipo “Remote” no sing-box e cole o link nele.
+Abra **Celular e outros dispositivos → iPhone e Apple TV → VPN com troca automática de servidor**. Instale o app grátis sing-box no iPhone ou iPad. Abra o app e toque em **Install Network Extension** na primeira vez. Depois, escolha **New Profile → Scan QR Code**. [Escaneie o código no iPhone ou iPad](phone-iphone.pt.md), salve o perfil e, se quiser, [passe o perfil para a Apple TV](apple-tv.pt.md). No Mac, pressione **Copiar link** e cole em um perfil do tipo Remote. Depois da configuração, o computador pode ficar desligado.
 
 ## Como configurar
 
@@ -62,14 +60,14 @@ No sing-box, abra **Settings** → **On Demand Rules** e escolha **Always On**. 
 - **A página não carrega a lista.** No fim da página, abra a seção **O botão não funcionou?** e copie o endereço do perfil para o app.
 - **Os servidores antigos continuam no app.** Abra o perfil no sing-box e ative **Auto Update**.
 
-Estes endereços servem apenas para o perfil comum com todos os países. Para usar um só país ou o perfil com controles, faça a escolha antes de copiar o link na página de configuração.
+Estes endereços servem apenas para o perfil comum com todos os países. Para usar um só país ou o perfil com opções, faça a escolha antes de copiar o link na página de configuração.
 
 O endereço do perfil para sing-box, Karing e Hiddify é `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.json`. Para o Clash Mi, é `https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/iphone.yaml`.
 
 Veja também [VPN no iPhone sem computador](iphone-without-computer.pt.md) · [apps grátis para iPhone](iphone-apps.pt.md).
 
-Desative a VPN no sing-box. Se ela voltar a se conectar, desative a conexão sob demanda nos ajustes da VPN.
+Para parar, desative a VPN no sing-box. Se ela voltar a conectar, desative **Conectar sob Demanda** nos ajustes da VPN.
 
-[Adicionar o Proxy Workbench à Tela de Início](iphone-home-screen.pt.md) · [Sem aplicações nem App Store](iphone-built-in-vpn.pt.md) · [Telegram](iphone-telegram.pt.md)
+[Adicionar o Proxy Workbench à Tela de Início](iphone-home-screen.pt.md) · [Sem apps nem App Store](iphone-built-in-vpn.pt.md) · [Telegram](iphone-telegram.pt.md)
 
 Algo não funcionou? Pergunte a uma IA ou escreva para o projeto no [Telegram](https://t.me/david1799) ou no [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

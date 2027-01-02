@@ -15,7 +15,7 @@ Təcrübəli istifadəçilər üçün. Başqa ölkədə kiçik bir server icarə
 
 > **Bu, digər təlimatlardan daha çətindir.** İki əmr yazacaq və hostinq şirkətinə, yəni server icarəyə verən şirkətə ödəniş edəcəksiniz. Heç vaxt terminal açmamısınız? Açmış birindən yanınızda oturmasını xahiş edin.
 
-**Lazım olan düymə: Set up the server (Serveri quraşdır)**
+**Lazım olan düymə: Serveri qur**
 
 ## Əvvəlcə serveri icarəyə götürün
 
@@ -25,13 +25,13 @@ Təcrübəli istifadəçilər üçün. Başqa ölkədə kiçik bir server icarə
 
 ## Sonra qoyun tətbiq onu quraşdırsın
 
-1. Proxy Workbench-i açın və soldan **Internet** (İnternet) bölməsini seçin. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. **All ways and settings** (Bütün üsullar və ayarlar), sonra **For experienced people** (Təcrübəli istifadəçilər üçün) və **Set up my own server** (Öz serverimi quraşdır) düymələrinə basın.
-3. Yeni serverin ünvanını **Server address** (Server ünvanı) sahəsinə yapışdırın. **SSH key file on this computer** (Bu kompüterdəki SSH açar faylı) sahəsinə `~/.ssh/id_ed25519` yazın.
-4. **Cover site** (Örtük sayt) sahəsinə olduğunuz yerdə açılan böyük xarici saytı yazın. Kənar şəxslər serveriniz əvəzinə onu görəcək.
-5. **See what will change** (Nəyin dəyişəcəyinə bax) düyməsinə basın. Barmaq izini hostinq saytındakı ilə müqayisə edin. Fərqlidir? Burada dayanın.
-6. **Set up the server** (Serveri quraşdır) düyməsinə basın və **Done** (Hazırdır) yazısını gözləyin.
-7. **Connect** (Qoşul) düyməsinə basın.
+1. Proxy Workbench-i açın və soldan **İnternet** bölməsini seçin. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
+2. **Bütün üsullar və ayarlar**, sonra **Təcrübəlilər üçün** və **Öz serverimi qur** düymələrinə basın.
+3. Yeni serverin ünvanını **Server ünvanı** sahəsinə yapışdırın. **Bu kompüterdəki SSH açar faylı** sahəsinə `~/.ssh/id_ed25519` yazın.
+4. **Örtük saytı** sahəsinə olduğunuz yerdə açılan böyük xarici saytı yazın. Kənar şəxslər serveriniz əvəzinə onu görəcək.
+5. **Nəyin dəyişəcəyinə baxın** düyməsinə basın. Barmaq izini hostinq saytındakı ilə müqayisə edin. Fərqlidir? Burada dayanın.
+6. **Serveri qur** düyməsinə basın və **Hazırdır** yazısını gözləyin.
+7. **Qoşul** düyməsinə basın.
 
 <!-- screenshot: ../assets/screenshots/open/own-server-review.png | alt: Serverdəki dəyişikliklər siyahısı və onun barmaq izi -->
 
@@ -39,11 +39,11 @@ Təcrübəli istifadəçilər üçün. Başqa ölkədə kiçik bir server icarə
 
 ## İşləmədisə
 
-- **“Could not work with the server” (Serverlə işləmək mümkün olmadı).** Ünvanı yoxlayın. Bəzi şirkətlər `root` əvəzinə başqa ad istifadə edir, məsələn `ubuntu`: onu **User** (İstifadəçi) sahəsinə yazın.
+- **“Serverlə işləmək olmadı”.** Ünvanı yoxlayın. Bəzi şirkətlər `root` əvəzinə başqa ad istifadə edir, məsələn `ubuntu`: onu **İstifadəçi** sahəsinə yazın.
 - **Sizə yalnız parol veriblər.** Hostinq saytında serverin konsolunu açıb daxil olun. `LINE` əvəzinə öz sətrinizi qoyaraq bu əmri işlədin: `umask 077; mkdir -p ~/.ssh; echo 'LINE' >> ~/.ssh/authorized_keys`
 - **Hostinq saytı barmaq izini göstərmir.** Eyni konsolda `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` əmrini işlədin.
-- **“This cover site is not suitable” (Bu örtük sayt uyğun deyil).** Başqa böyük sayt yazın.
-- **İşləyirdi və sonra dayandı.** **Check the server** (Serveri yoxla) düyməsinə basın. İşləyirsə, ünvanı bloklanmış ola bilər: hostinq şirkətindən başqa ünvan istəyin.
-- **Artıq lazım deyil.** **Remove from the server** (Serverdən sil) düyməsinə basın. Sonra hostinq saytında serveri silin, yoxsa ödəniş etməyə davam edəcəksiniz.
+- **“Bu örtük saytı uyğun deyil”.** Başqa böyük sayt yazın.
+- **İşləyirdi və sonra dayandı.** **Serveri yoxla** düyməsinə basın. İşləyirsə, ünvanı bloklanmış ola bilər: hostinq şirkətindən başqa ünvan istəyin.
+- **Artıq lazım deyil.** **Serverdən sil** düyməsinə basın. Sonra hostinq saytında serveri silin, yoxsa ödəniş etməyə davam edəcəksiniz.
 
 Nəsə işləmir? Süni intellektdən soruşun və ya layihəyə [Telegram](https://t.me/david1799) ya da [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions) üzərindən yazın.

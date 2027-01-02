@@ -2,7 +2,7 @@
 layout: guide
 lang: uk
 title: "VPN на планшеті Amazon Fire"
-description: "Перевірте, чи на вашому планшеті Fire стоїть Fire OS 7 або старіша версія, а потім установіть Workbench VPN або використайте проксі Wi-Fi."
+description: "Перевірте, чи на вашому планшеті Fire стоїть Fire OS 7 або новіша версія, а потім установіть Workbench VPN або скористайтеся проксі Wi-Fi."
 entrance: open
 order: 3.7
 ---
@@ -11,7 +11,7 @@ order: 3.7
 
 [English](amazon-fire-tablet.md)
 
-На планшетах Amazon Fire немає Google Play, а старіші версії Fire OS надто старі для Workbench VPN (застосунок Android).
+На планшетах Amazon Fire немає Google Play, а давніші версії Fire OS застарілі для Workbench VPN (застосунку Android).
 
 ## Перевірте версію Fire OS
 
@@ -19,7 +19,7 @@ order: 3.7
 
 - [Fire OS 8](https://developer.amazon.com/docs/fire-tablets/fire-os-8) (на базі Android 11, API 30) відповідає вимогам до версії Android. Наприклад, Fire 7 (12-те покоління, 2022), Fire HD 8 (12-те покоління, 2022 і 2024), Fire HD 10 (13-те покоління, 2023) і Fire Max 11 (13-те покоління, 2023).
 - [Fire OS 7](https://developer.amazon.com/docs/fire-tablets/fire-os-7) (на базі Android 9) теж підходить.
-- Fire OS 6 (на базі Android 7.1) або старіша версія: Workbench VPN потребує Android 8 чи новішої й не встановиться. Скористайтеся проксі Wi-Fi із [телефона](share-from-phone.uk.md) або [комп’ютера](tv-console-router.uk.md#old-phone), чи [маршрутизатором](home-router.uk.md).
+- Fire OS 6 (на базі Android 7.1) або старіша версія: Workbench VPN потребує Android 8 або новішої версії й не встановиться. Скористайтеся проксі Wi-Fi із [телефона](share-from-phone.uk.md) або [комп’ютера](tv-console-router.uk.md#old-phone), чи [маршрутизатором](home-router.uk.md).
 
 ## Установіть застосунок Android на Fire OS 7+
 
@@ -34,9 +34,9 @@ order: 3.7
 
 ## Якщо не вийшло
 
-- **“There was a problem parsing the package.”** Найчастіше на планшеті стоїть Fire OS 6 або старіша версія (Android 7.1 чи старіша), або файл завантажився не повністю. Видаліть файл і спершу перевірте версію Fire OS.
+- “There was a problem parsing the package.” Спершу перевірте версію Fire OS. Якщо у вас Fire OS 7 або новіша, спробуйте завантажити файл ще раз.
 - Помилка невідповідної архітектури. Спробуйте `ARMv7` `.apk` з тієї самої сторінки завантаження.
-- Попередження про невідомого розробника. Це нормально поза межами Amazon Appstore. Якщо в попередженні йдеться про шкідливе програмне забезпечення або вірус, зупиніться й не вимикайте перевірки безпеки.
+- Попередження про невідомого розробника. Це нормально поза межами Amazon Appstore. Якщо в попередженні йдеться про шкідливу програму або вірус, зупиніться й не вимикайте перевірки безпеки.
 - Потрібен інший варіант. Роздайте VPN через проксі Wi-Fi із [комп’ютера](tv-console-router.uk.md#old-phone) або [телефона Android](share-from-phone.uk.md).
 
 Щось не працює? Запитайте ШІ або напишіть проєкту в [Telegram](https://t.me/david1799) чи на [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

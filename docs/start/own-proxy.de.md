@@ -23,7 +23,7 @@ Sie haben einen Proxy gekauft und möchten mit Computer oder Handy darüber ins 
 4. Drücken Sie **Prüfen und verbinden**. Die App erkennt den Proxy-Typ, prüft, ob sich Websites damit öffnen lassen, und verbindet Sie.
 5. Sobald **Sie sind verbunden** angezeigt wird, sehen Sie sich das Land an. Hat der Anbieter ein Land genannt, während Websites ein anderes erkennen, weist die App Sie darauf hin.
 
-<img src="../assets/screenshots/open/own-proxy-checked.de.webp" alt="Die Nachricht des Anbieters im Feld, darunter die Taste Prüfen und verbinden" width="440">
+<img src="../assets/screenshots/open/own-proxy-checked.de.webp" alt="Die Nachricht des Anbieters im Feld, darunter der Knopf Prüfen und verbinden" width="440">
 
 ## Auf dem Handy
 

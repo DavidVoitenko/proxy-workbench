@@ -23,7 +23,7 @@ Usługa AI może wyświetlić swoją stronę, a mimo to odmówić dostępu z Two
 4. Naciśnij **Znajdź sposób i połącz**. Aplikacja najpierw spróbuje użyć Twoich serwerów, a przed użyciem serwerów innych osób zapyta Cię o zgodę.
 5. Poczekaj na komunikat **Połączono** albo **Włączone, bez serwera**, otwórz usługę i zaloguj się jak zwykle.
 
-Po wyrażeniu zgody na publiczne serwery aplikacja odczytuje też plik `opens.json` obok listy serwerów (najwyżej raz na trzy godziny; plik starszy niż 24 godziny jest ignorowany). Pod ChatGPT, Claude, Gemini i Copilot pokazuje, w ilu krajach usługi wpuszczają ruch, na przykład **Otwiera się w 53 z 55 krajów**. Gdy wybrany kraj odrzuca jedną z Twoich usług, aplikacja proponuje inne kraje i przycisk do przełączenia. Podczas wyszukiwania najpierw sprawdzane są kraje, w których otworzyły się wszystkie wybrane usługi, potem nieznane, a na końcu te, które odmówiły dostępu. Każdy serwer jest mimo to sprawdzany przed użyciem, a wybrany przez Ciebie kraj ma zawsze pierwszeństwo.
+Po wyrażeniu zgody na publiczne serwery aplikacja odczytuje też plik `opens.json` obok listy serwerów (najwyżej raz na trzy godziny; plik starszy niż 24 godziny jest ignorowany). Pod ChatGPT, Claude, Gemini i Copilot pokazuje, w ilu krajach usługi są dostępne, na przykład **Otwiera się w 53 z 55 krajów**. Gdy wybrany kraj odrzuca jedną z Twoich usług, aplikacja proponuje inne kraje i przycisk do przełączenia. Podczas wyszukiwania najpierw sprawdzane są kraje, w których otworzyły się wszystkie wybrane usługi, potem nieznane, a na końcu te, które odmówiły dostępu. Każdy serwer jest mimo to sprawdzany przed użyciem, a wybrany przez Ciebie kraj ma zawsze pierwszeństwo.
 
 <img src="../assets/screenshots/open/ai-services.pl.webp" alt="Lista usług AI z wynikami sprawdzania" width="440">
 
@@ -34,7 +34,7 @@ Po wyrażeniu zgody na publiczne serwery aplikacja odczytuje też plik `opens.js
 
 ## Co oznaczają wyniki
 
-- **Działa.** Usługa wpuszcza ten adres. Aplikacja nie loguje się na konto, więc nie widzi jego ograniczeń.
+- **Działa.** Usługa akceptuje ten adres. Aplikacja nie loguje się na konto, więc nie widzi jego ograniczeń.
 - **Niedostępna w kraju tego adresu.** Potrzebujesz serwera w innym kraju.
 - **Odrzuca ten adres.** Kraj jest odpowiedni, ale usługa zablokowała właśnie ten adres. Inny może zadziałać.
 - **Sama usługa nie działa.** Poczekaj i spróbuj ponownie.
@@ -44,10 +44,10 @@ Po wyrażeniu zgody na publiczne serwery aplikacja odczytuje też plik `opens.js
 
 ## Jeśli się nie udało
 
-- **„Żadna z dostępnych w aplikacji metod nie otworzyła tych stron”.** Wybierz mniej usług i spróbuj ponownie. Komunikat wskaże te, które odmówiły dostępu.
+- **„Te strony nie otworzyły się żadnym dostępnym sposobem”.** Wybierz mniej usług i spróbuj ponownie. Komunikat wskaże te, które odmówiły dostępu.
 - **Aplikacja pokazuje „działa”, ale przeglądarka pyta, czy jesteś człowiekiem.** Potwierdź to samodzielnie w przeglądarce. Aplikacja nigdy nie robi tego za Ciebie.
 - **Działało, ale przestało.** Usługa zablokowała adres. Naciśnij ponownie **Znajdź sposób i połącz**.
 - **Często się to zdarza.** Te usługi blokują wiele darmowych adresów. [Własne proxy](own-proxy.pl.md) działa stabilniej, a jego adres się nie zmienia.
-- **Wolisz terminal.** Jeśli masz pakiet Pythona, `proxy-workbench unblock check` sprawdza połączenie z tego miejsca (i pokazuje te same liczby krajów oraz sugestie, gdy zapisany jest świeży plik `opens.json`), a `proxy-workbench unblock up --auto --for chatgpt --system-proxy` szuka rozwiązania i łączy przeglądarkę. Dla wszystkich usług wpisz `ai`. W instalatorze Windows polecenie to `proxy-workbench-cli`.
+- **Wolisz terminal.** Jeśli masz pakiet Pythona, `proxy-workbench unblock check` sprawdza połączenie z tego miejsca (i pokazuje te same liczby krajów oraz sugestie, gdy zapisany jest aktualny plik `opens.json`), a `proxy-workbench unblock up --auto --for chatgpt --system-proxy` znajduje sposób i łączy przeglądarkę. Dla wszystkich usług wpisz `ai`. W instalatorze Windows polecenie to `proxy-workbench-cli`.
 
 Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

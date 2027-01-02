@@ -34,6 +34,6 @@ Ein VPN ist ein verschlüsselter Weg von Ihrem Gerät zu einem anderen Computer,
 
 **Verschlüsseltes DNS.** Verbirgt nur die Frage „Wie lautet die Adresse dieser Website?“ und verhindert, dass die Antwort ersetzt wird. Es hilft gegen einfache Sperren und ist kein VPN.
 
-Bei jedem Weg erkennt die Website Sie, sobald Sie sich anmelden. Bei `https://` sieht ein Serverbetreiber nur den Namen der Website, nicht was Sie lesen oder eintippen. Kostenlose Server gehören Fremden: darüber kein Online-Banking und keine Passwörter. Mehr: [Wie sicher ist das?](is-it-safe.de.md)
+Bei jedem Weg erkennt die Website Sie, sobald Sie sich anmelden. Bei `https://` sieht ein Serverbetreiber nur den Namen der Website, nicht, was Sie lesen oder eintippen. Kostenlose Server gehören Fremden: darüber kein Online-Banking und keine Passwörter. Mehr: [Wie sicher ist das?](is-it-safe.de.md)
 
 Funktioniert etwas nicht? Fragen Sie eine KI oder schreiben Sie dem Projekt auf [Telegram](https://t.me/david1799) oder [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

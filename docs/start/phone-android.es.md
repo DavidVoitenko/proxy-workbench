@@ -49,7 +49,7 @@ El teléfono tiene su propia aplicación gratuita, Workbench VPN. No necesita or
 - **Botones en la notificación.** Mientras esté conectado, la notificación incluye **Desconectar**, **Otro servidor** y **Pausa** (15 minutos). En un teléfono bloqueado, **Desconectar** y **Pausa** requieren su PIN o huella digital (Android 12 y posteriores).
 - **Botón en la pantalla de inicio.** Añada el botón 2x1 desde **Más → Activar automáticamente → Añadir botón a la pantalla de inicio** para ver el estado y activar o desactivar la VPN.
 - **Países recientes.** En la página principal, pulse una de las banderas de los tres últimos países para conectarse allí. Manténgala pulsada para quitarla.
-- **Compartir la aplicación con alguien cercano.** Pulse **Más** y después **Compartir la aplicación**. El otro teléfono necesita internet para usar el código. Sin internet, pulse en la misma página **¿No puedes abrir GitHub?** y después pulse **Compartir por Wi-Fi** o **Enviar como archivo**.
+- **Compartir la aplicación con alguien cercano.** Pulse **Más** y después **Compartir la aplicación**. El otro teléfono necesita internet para usar el código. Sin internet, pulse en la misma página **¿No puede abrir GitHub?** y después pulse **Compartir por Wi-Fi** o **Enviar como archivo**.
 - **Pasar a otro teléfono.** Pulse **Más** y luego **Pasar a otro teléfono** (o **Ya tengo esta aplicación** en la primera página de una instalación nueva). Consulte la sección siguiente.
 - **Ocultar siempre su dirección.** Pulse **Más → Para usuarios con experiencia → Sitios que usan la VPN** y active **Ocultar siempre mi dirección**. Así, los sitios solo se abren a través de un servidor. Si Android cierra la aplicación por su cuenta, volverán a ver su dirección. **Bloquear conexiones sin VPN** en los ajustes de VPN de Android lo impide.
 - **¿Todo está bien?** Pulse **Más → Ayuda → ¿Todo está bien?** para comprobar el teléfono, la red y la aplicación con un solo toque y copiar un informe sin datos personales. [Más información](it-does-not-work.es.md#todo-está-bien)
@@ -61,6 +61,14 @@ El teléfono tiene su propia aplicación gratuita, Workbench VPN. No necesita or
 **Después de instalarla.** Quite el permiso del paso 2: en los ajustes del teléfono, busque «aplicaciones desconocidas», elija su navegador y desactive ese permiso.
 
 **Qué puede hacer la aplicación.** Cámara: solo para escanear un código, y Android pregunta antes. Bloqueo del teléfono: solo cuando activa el bloqueo de la aplicación. Instalar aplicaciones: solo sus propias actualizaciones. No pide acceso a contactos, ubicación, archivos ni mensajes.
+
+Abra **Más → Teléfono → Ajustes del teléfono**. Aquí puede desactivar cada opción.
+
+- **Vista simple** deja un solo botón grande. Pulse **Todas las funciones** para volver.
+- **Recordar un servidor para cada red** prueba primero el último servidor que funcionó. Al desactivarla, se borran las opciones guardadas.
+- En **En ruta**, revise la lista antes de permitir **Mapas y música fuera de la VPN**. Estas aplicaciones ven su IP. Deje el interruptor desactivado para mantener sus reglas habituales. La protección más fuerte tiene prioridad.
+- **Ahorrar datos móviles** pospone las actualizaciones automáticas hasta que haya Wi-Fi. Pulse **Actualizar listas de servidores ahora** para comprobarlas al momento.
+- Para Tasker, primero autorice el acceso VPN en Android, luego active **Permitir que Tasker controle la VPN** y copie el código antes de salir de la pantalla. Desactive la opción para retirar el acceso.
 
 ## Pasar a otro teléfono
 
@@ -97,7 +105,7 @@ Google introdujo [Android Developer Verification](https://developer.android.com/
 1. Si Android ofrece el flujo de instalación avanzado para aplicaciones no verificadas, complete la configuración única en Opciones para desarrolladores (incluido su periodo de espera) e instale el `.apk` desde nuestra página de descarga. Compruebe siempre allí el SHA-256 y no desactive nunca las alertas de malware.
 2. Para instalar por cable USB desde un ordenador sin ese periodo de espera, siga los pasos siguientes. Google mantiene disponible la instalación por USB con `adb` como antes.
 
-En Proxy Workbench en su ordenador, abra **Todas las opciones y ajustes → Teléfono y otros dispositivos → Teléfono Android** y pulse **Instalar en el teléfono por cable**. La tarjeta observa el teléfono y muestra en qué paso está.
+En Proxy Workbench en su ordenador, abra **Todas las opciones y ajustes → Conectar un teléfono, televisor, consola o router → Teléfono Android** y pulse **Instalar en el teléfono por cable**. La tarjeta observa el teléfono y muestra en qué paso está.
 
 1. **Conecte el teléfono con el cable.** Use un cable USB con datos, no solo de carga.
 2. **Active la depuración por USB.**
@@ -126,6 +134,6 @@ El teléfono necesita Android 8 o posterior. Si ya está instalada la misma vers
 
 - **Cambiar la dirección automáticamente.** En **Más → Para usuarios con experiencia → Cambiar la dirección automáticamente**, elija cada 10, 30 o 60 minutos. La aplicación busca otro servidor mientras mantiene la conexión y solo cambia si funciona.
 - **Su propio servidor.** El campo de **Más → Mi servidor o proxy** también admite enlaces, por ejemplo `vless://…`. [Su propio servidor](i-have-a-key.es.md)
-- **Sus servidores del ordenador.** En el ordenador, pulse **Todas las opciones y ajustes** y después **Conectar un teléfono, un televisor, una consola o un router**; elija **Android** y enfoque el código con la cámara: así se instala la aplicación. Pulse **La aplicación está instalada**. Escanee el siguiente código, el de sus servidores, desde la propia aplicación: **Más → Mi servidor o proxy → Escanear un código QR**.
+- **Sus servidores del ordenador.** En el ordenador, pulse **Todas las opciones y ajustes** y después **Conectar un teléfono, televisor, consola o router**; elija **Android** y enfoque el código con la cámara: así se instala la aplicación. Pulse **La aplicación está instalada**. Escanee el siguiente código, el de sus servidores, desde la propia aplicación: **Más → Mi servidor o proxy → Escanear un código QR**.
 
 ¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o en [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

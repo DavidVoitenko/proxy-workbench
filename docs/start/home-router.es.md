@@ -11,12 +11,12 @@ order: 34.1
 
 [English](home-router.md)
 
-Necesita [su propio servidor](own-server.es.md) y un perfil de cliente aparte para el router. No use el mismo cliente WireGuard en un teléfono a la vez. No cargue listas públicas gratuitas en el router. El comando lee un archivo local y no puede verificar quién es el dueño del servidor.
+Necesita [su propio servidor](own-server.es.md) y un perfil de cliente aparte para el router. No reutilice el mismo perfil de cliente WireGuard en un teléfono al mismo tiempo. No cargue listas públicas gratuitas en el router. El comando lee un archivo local y no puede verificar quién es el dueño del servidor.
 
 ## Preparar el archivo
 
 1. **Guarde primero una copia de seguridad en su ordenador.** Anote el DNS actual, las rutas, las reglas de dispositivos y los ajustes VPN. Mantenga una conexión por cable al router durante la prueba. Use un nombre de perfil nuevo.
-2. En Linux o macOS con Proxy Workbench instalado, guarde su perfil personal como `input.conf` en una carpeta local privada. El límite es 16 KiB. Use un archivo normal y no ponga la clave en la línea de comandos.
+2. En Linux o macOS con Proxy Workbench instalado, guarde su perfil personal como `input.conf` en una carpeta local privada. El límite es de 16 KiB. Use un archivo normal y no ponga la clave en la línea de comandos.
 3. Elija un nombre de la primera columna de abajo. Por ejemplo, para Keenetic ejecute
 
    ```sh
@@ -26,9 +26,9 @@ Necesita [su propio servidor](own-server.es.md) y un perfil de cliente aparte pa
 
 4. Abra `router-kit/steps.txt` antes de importar. El programa revisa el perfil sin conexión, crea el archivo de importación con permisos `0600` y deja el router intacto. Use una carpeta nueva cada vez. Mantenga privadas la carpeta y la copia de seguridad.
 
-WireGuard requiere un archivo de cliente estándar con una interfaz, un peer, una dirección IPv4 y `AllowedIPs = 0.0.0.0/0`. Si incluye una dirección IPv6, añada también `::/0`. Un perfil solo IPv4 también puede incluir `::/0` para evitar que el tráfico IPv6 se salga del túnel. Se rechazan scripts, dominios de búsqueda, AmneziaWG y rutas solapadas. El programa genera un `home.conf` limpio y lo vuelve a analizar. Compruebe si su modelo admite IPv6, DNS y campos adicionales antes de importar.
+WireGuard requiere un archivo de cliente estándar con una interfaz, un peer, una dirección IPv4 y `AllowedIPs = 0.0.0.0/0`. Si incluye una dirección IPv6, añada también `::/0`. Un perfil solo IPv4 también puede incluir `::/0` para evitar que el tráfico IPv6 salga del túnel. Se rechazan scripts, dominios de búsqueda, AmneziaWG y rutas solapadas. El programa genera un `home.conf` limpio y lo vuelve a analizar. Compruebe si su modelo admite IPv6, DNS y campos adicionales antes de importar.
 
-VLESS es para `openwrt` con [OpenClash](https://github.com/vernesong/OpenClash) y un núcleo Mihomo compatible. Guarde un único enlace VLESS con verificación de certificado TLS o Reality en el archivo de entrada. El comando produce `home.yaml`. En OpenClash use **Config Manage → Upload**. Revise sus reglas y el DNS antes de activarlo. Es un paquete aparte para OpenWrt. Ninguna otra opción de la tabla acepta VLESS en este comando.
+VLESS es para `openwrt` con [OpenClash](https://github.com/vernesong/OpenClash) y un núcleo Mihomo compatible. Guarde un único enlace VLESS con verificación de certificado TLS o Reality en el archivo de entrada. El comando genera `home.yaml`. En OpenClash use **Config Manage → Upload**. Revise sus ajustes de enrutamiento y DNS antes de activarlo. Es un paquete aparte para OpenWrt. Ninguna otra opción de la tabla acepta VLESS en este comando.
 
 ## Dónde importar WireGuard
 
@@ -45,8 +45,8 @@ Use la guía del fabricante para su modelo. Si falta el cliente indicado o la op
 
 ## Comprobar y deshacer
 
-Antes de activarlo, revise el DNS, IPv6 y la opción para bloquear el tráfico si cae el túnel. De lo contrario el router podría enviar tráfico directamente. Si es posible, empiece con un solo dispositivo. [Compruebe su dirección](check-connection.es.md) y confirme que una página nueva deja de cargar al desconectar el servidor VPN.
+Antes de activarlo, revise el DNS, IPv6 y la opción para bloquear el tráfico si cae el túnel. De lo contrario, el router podría enviar tráfico directamente. Si es posible, empiece con un solo dispositivo. [Compruebe su dirección](check-connection.es.md) y confirme que una página nueva deja de cargarse al desconectar el servidor VPN.
 
-Para deshacerlo, quite su nueva regla de dispositivo, desactive y elimine el nuevo perfil y restaure las rutas, el cortafuegos y el DNS originales. En OpenWrt, `ifdown pwhome` detiene solo la interfaz creada con ese nombre. En OpenClash, deténgalo y restaure su archivo y modo anteriores. En MikroTik revise el nombre de la interfaz antes de desactivarla. Restaurar la copia de seguridad completa también revierte cambios posteriores y reinicia el router. Lea primero los pasos separados en `steps.txt`.
+Para deshacerlo, quite su nueva regla de dispositivo, desactive y elimine el nuevo perfil y restaure las rutas, el cortafuegos y el DNS originales. En OpenWrt, `ifdown pwhome` detiene solo la interfaz creada con ese nombre. En OpenClash, deténgalo y restaure su archivo y modo anteriores. En MikroTik, revise el nombre de la interfaz antes de desactivarla. Restaurar la copia de seguridad completa también revierte cambios posteriores y reinicia el router. Lea primero los pasos separados en `steps.txt`.
 
 ¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o en [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

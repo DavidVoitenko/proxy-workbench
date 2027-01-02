@@ -153,6 +153,24 @@ func TestNothingPassesBeforeTheComparison(t *testing.T) {
 	}
 }
 
+// With the times that people have on their phones, and no app that says anything: the good verdict itself ends the waiting.
+// The laboratory has found it, packaging/closed_networks: 15 seconds instead of one.
+func TestTheWayOpensWithTheVerdict(t *testing.T) {
+	list, robbers := strangersServers(t, 1)
+	hiding(t, namesMe(t, "192.0.2.1", late), namesMe(t, "", 0))
+	s := startCalm(t, openRequest{Nodes: list, Pick: 0, Everything: true, Hide: true})
+	s.until("the question", func(event any) bool { r, ok := event.(report); return ok && r.Proving })
+	asked := time.Now()
+	s.until("open", func(event any) bool { return event == byte('+') })
+	if took := time.Since(asked); took > late+3*time.Second {
+		t.Fatal("the proof was there, and the way stayed closed for", took)
+	}
+	if anApp(t, "later.example"); !settledVisit(robbers[0], "later.example:8000") {
+		t.Fatal("the way stays closed after the proof")
+	}
+	s.stop()
+}
+
 func settledVisit(r *robber, target string) bool {
 	for range 40 {
 		if r.visited(target) {
