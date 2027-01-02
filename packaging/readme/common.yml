@@ -679,6 +679,8 @@ links:
     default: docs/automation/docker.md
   start_home:
     default: docs/start/home-gateway.md
+  start_tv_through_computer:
+    default: docs/start/tv-through-computer.md
   start_homerouter:
     default: docs/start/home-router.md
   start_homeassistant:

@@ -488,6 +488,7 @@ Haradan başlayacağınızı bilmirsiniz? [Dörd sual sizi uyğun səhifəyə y�
 - [Fire TV](https://proxyworkbench.com/start/fire-tv.az.html)
 - [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.az.html)
 - [Apple TV](https://proxyworkbench.com/start/apple-tv.az.html)
+- [kompüter vasitəsilə TV və ya konsol](https://proxyworkbench.com/start/tv-through-computer.html)<sup>EN</sup>
 - [planşet](https://proxyworkbench.com/start/tablet.az.html)
 - [Amazon Fire](https://proxyworkbench.com/start/amazon-fire-tablet.az.html)
 - [Huawei](https://proxyworkbench.com/start/huawei.az.html)

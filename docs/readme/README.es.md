@@ -488,6 +488,7 @@ O bien, introduzca una sola dirección, `127.0.0.1:8899`, y la app cambia los pr
 - [Fire TV](https://proxyworkbench.com/start/fire-tv.es.html)
 - [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.es.html)
 - [Apple TV](https://proxyworkbench.com/start/apple-tv.es.html)
+- [TV o consola por un equipo](https://proxyworkbench.com/start/tv-through-computer.html)<sup>EN</sup>
 - [una tableta](https://proxyworkbench.com/start/tablet.es.html)
 - [Amazon Fire](https://proxyworkbench.com/start/amazon-fire-tablet.es.html)
 - [Huawei](https://proxyworkbench.com/start/huawei.es.html)

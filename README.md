@@ -488,6 +488,7 @@ Not sure where to begin? [Four questions lead you to the right page](https://pro
 - [Fire TV](https://proxyworkbench.com/start/fire-tv.html)
 - [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.html)
 - [Apple TV](https://proxyworkbench.com/start/apple-tv.html)
+- [a TV or console through a computer](https://proxyworkbench.com/start/tv-through-computer.html)
 - [a tablet](https://proxyworkbench.com/start/tablet.html)
 - [Amazon Fire](https://proxyworkbench.com/start/amazon-fire-tablet.html)
 - [Huawei](https://proxyworkbench.com/start/huawei.html)

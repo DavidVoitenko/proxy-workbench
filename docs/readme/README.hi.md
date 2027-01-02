@@ -488,6 +488,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [Fire TV](https://proxyworkbench.com/start/fire-tv.hi.html)
 - [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.hi.html)
 - [Apple TV](https://proxyworkbench.com/start/apple-tv.hi.html)
+- [कंप्यूटर के ज़रिए TV या कंसोल](https://proxyworkbench.com/start/tv-through-computer.html)<sup>EN</sup>
 - [टैबलेट](https://proxyworkbench.com/start/tablet.hi.html)
 - [Amazon Fire](https://proxyworkbench.com/start/amazon-fire-tablet.hi.html)
 - [Huawei](https://proxyworkbench.com/start/huawei.hi.html)

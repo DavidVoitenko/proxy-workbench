@@ -488,6 +488,7 @@ Belum tahu harus mulai dari mana? [Empat pertanyaan akan mengarahkan Anda ke hal
 - [Fire TV](https://proxyworkbench.com/start/fire-tv.id.html)
 - [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.id.html)
 - [Apple TV](https://proxyworkbench.com/start/apple-tv.id.html)
+- [TV atau konsol lewat komputer](https://proxyworkbench.com/start/tv-through-computer.html)<sup>EN</sup>
 - [tablet](https://proxyworkbench.com/start/tablet.id.html)
 - [Amazon Fire](https://proxyworkbench.com/start/amazon-fire-tablet.id.html)
 - [Huawei](https://proxyworkbench.com/start/huawei.id.html)
