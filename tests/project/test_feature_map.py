@@ -83,10 +83,16 @@ class FeatureMap(unittest.TestCase):
         steps = json.loads(plans.split('const nextVersions = ', 1)[1].removesuffix(';\n'))
         states = {item['id']: item['status'] for item in self.topics()}
         left = [sum(states[idea] not in {'review', 'verified'} for idea in step['ideas']) for step in steps]
-        current = next(place for place, size in enumerate(left) if size)
+        current = next((place for place, size in enumerate(left) if size), None)
         self.assertIn(f'<li>Готово: {len(functions)}</li>', html)
-        self.assertIn(f'<li>Делаем сейчас, версия {steps[current]["version"]}: {left[current]}</li>', html)
-        self.assertIn(f'<li>Дальше по версиям: {sum(left) - left[current]}</li>', html)
+        if current is None:
+            self.assertNotIn('<li>Делаем сейчас', html)
+            self.assertNotIn('<li>Дальше по версиям', html)
+        else:
+            self.assertIn(f'<li>Делаем сейчас, версия {steps[current]["version"]}: {left[current]}</li>', html)
+            self.assertIn(f'<li>Дальше по версиям: {sum(left) - left[current]}</li>', html)
+        waits = sum(state == 'deferred' for state in states.values())
+        if waits: self.assertIn(f'<li>Пока отложено: {waits}</li>', html)
         named = {row[5] for row in functions if row[5]} | {item['guide'] for item in self.topics() if 'guide' in item}
         self.assertEqual(named - pages.keys(), set())
         for file in ('roadmap.js', 'roadmap.css', 'roadmap-data.js', 'functions-data.js', 'versions-data.js'):
