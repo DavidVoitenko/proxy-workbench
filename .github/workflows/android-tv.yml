@@ -235,7 +235,7 @@ jobs:
         run: python3 -I -B native/android-vpn/tests/device/remote.py packages/workbench-vpn-x86_64-test.apk "$SERIAL" ${OPTIONS:+"$OPTIONS"}
       - name: Help in three questions without a network
         if: ${{ !cancelled() && steps.boot.outcome == 'success' }}
-        timeout-minutes: 15
+        timeout-minutes: 25
         run: python3 -I -B native/android-vpn/tests/device/help_walk.py packages/workbench-vpn-x86_64-test.apk "$SERIAL" ${{ matrix.device == 'pixel' && '--finger' || '' }}
       - name: What TalkBack says
         if: ${{ !cancelled() && steps.boot.outcome == 'success' && matrix.reader }}

@@ -71,17 +71,18 @@ class Person(Device):
 
     def arrow(self, text):
         """Down to the end of the page, and up again: the light may stand on the bright button in the middle."""
-        passed = []
+        now = self.focus() or ""
+        passed = [now]
         for key in (DOWN, UP):
             for _ in range(40):
-                now = self.focus() or ""
                 if now.startswith(text):
                     self.key(OK, pause=1.5)
                     return
-                passed.append(now)
-                self.key(key, pause=.5)
-                if self.focus() == now:
+                self.key(key, pause=.4)
+                before, now = now, self.focus() or ""
+                if now == before:
                     break
+                passed.append(now)
         sys.exit(f"{text!r} cannot be reached with the arrows: {passed}")
 
     def back(self, times=1):
