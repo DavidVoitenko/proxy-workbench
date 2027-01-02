@@ -33,8 +33,8 @@ order: 34.6
 
 ```sh
 cd /tmp
-wget https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/luci-app-proxy-workbench-4.7.0-r1.apk
-wget https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/luci-app-proxy-workbench-4.7.0-r1.apk.sha256
+wget -O luci-app-proxy-workbench-4.7.0-r1.apk https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/luci-app-proxy-workbench-4.7.0-r1.apk
+wget -O luci-app-proxy-workbench-4.7.0-r1.apk.sha256 https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/luci-app-proxy-workbench-4.7.0-r1.apk.sha256
 sha256sum -c luci-app-proxy-workbench-4.7.0-r1.apk.sha256
 ```
 

@@ -186,10 +186,11 @@ jobs:
           ADD *.tar.gz /
           ARG OPENWRT_VERSION
           ARG INSTALL
-          # The server sometimes breaks off. Its second address has the same signed lists.
-          RUN mkdir -p /var/lock && for turn in 1 2 3 4 5 6; do \
-                if eval "$INSTALL"; then break; fi; sleep 10; \
-                sed -i 's#//downloads[.a-z]*openwrt.org#//downloads.cdn.openwrt.org#' $(grep -rl openwrt.org /etc/opkg /etc/apk 2>/dev/null); \
+          # The server sometimes breaks off. The lists are signed, so another address of them or a mirror is as good.
+          RUN mkdir -p /var/lock && for server in downloads.openwrt.org downloads.cdn.openwrt.org ftp.halifax.rwth-aachen.de/openwrt \
+                downloads.openwrt.org downloads.cdn.openwrt.org ftp.halifax.rwth-aachen.de/openwrt; do \
+                sed -i "s#https://[^ ]*/releases/#https://$server/releases/#" $(grep -rl /releases/ /etc/opkg /etc/apk 2>/dev/null); \
+                if eval "$INSTALL"; then break; fi; sleep 5; \
               done; openssl version && ip -V && sing-box version
           DOCKERFILE
       - name: Install, start, check status and remove the package offline
@@ -270,12 +271,12 @@ jobs:
           docker run --rm openwrt-smoke:ci /bin/sh -euc '
             cd /tmp
             for turn in 1 2 3 4 5; do
-              rm -f ./luci-app-*
-              if wget "$1" && wget "$1.sha256"; then break; fi
+              # Without -O the file gets a name of the GitHub storage.
+              if wget -O "$2" "$1/$2" && wget -O "$2.sha256" "$1/$2.sha256"; then break; fi
               sleep 10
             done
-            sha256sum -c ./*.sha256' - \
-            "https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/luci-app-proxy-workbench_4.6.1-r1_all.ipk"
+            sha256sum -c "$2.sha256"' - \
+            https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1 luci-app-proxy-workbench_4.6.1-r1_all.ipk
       - name: Make a disk with the official system for the virtual machine
         if: matrix.router == 'virtual machine'
         run: |
@@ -289,12 +290,12 @@ jobs:
           sudo ssh-keygen -q -t ed25519 -N '' -f /root/.ssh/router-of-the-test
           sudo cat /root/.ssh/router-of-the-test.pub > key.pub
           python "$GITHUB_WORKSPACE/tests/support/openwrt_start.py" files "$RUNNER_TEMP/files" key.pub
-          for turn in 1 2 3 4 5; do
+          for server in downloads.openwrt.org downloads.cdn.openwrt.org ftp.halifax.rwth-aachen.de/openwrt downloads.openwrt.org; do
+            sed -i "s#https://[^ ]*/releases/#https://$server/releases/#" "$NAME"/repositories*
             if make -C "$NAME" image PROFILE=generic FILES="$RUNNER_TEMP/files" ROOTFS_PARTSIZE=400 \
               PACKAGES="luci sing-box ip-full openssl-util" > image.log 2>&1; then break; fi
             tail -n 30 image.log
-            sed -i 's#//downloads[.a-z]*openwrt.org#//downloads.cdn.openwrt.org#' "$NAME"/repositories*
-            sleep 10
+            sleep 5
           done
           gunzip -c "$NAME"/bin/targets/x86/64/*-generic-ext4-combined.img.gz > router.img || [ $? -eq 2 ]
           ls -l router.img
