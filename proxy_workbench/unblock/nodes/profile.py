@@ -1387,7 +1387,7 @@ MAX_DOCUMENT = 24 << 20
 def _fits(nodes, options):
     """Refuse a small wish for a huge document before it is built. Each guest writes its servers down once more, so a server
     counts as often as it is named. What is built is measured itself, see `encode`."""
-    sizes = {node.key: len(json.dumps(node.options, ensure_ascii=False)) for node in nodes}
+    sizes = {node.key: len(json.dumps(node.options, ensure_ascii=False).encode()) for node in nodes}
     guest_bytes = sum(64 + sum(128 + sizes.get(key.lstrip('!'), 0) for key in row.split('>')[1:]) for row in options.guests)
     if sum(sizes.values()) + guest_bytes > MAX_DOCUMENT:
         raise UnblockError('profile_too_large')

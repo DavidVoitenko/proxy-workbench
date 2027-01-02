@@ -958,24 +958,25 @@ class Server:
             # The local bypass needs a way out, but system DNS still belongs to the adapter.
             past = options.desync_port is not None and (options.mode == 'blocked' or options.fragment)
             closed = message.get('kill_switch') is True and not past
-            self._closed = closed or options.dns_guard
-            wall.dns_guard = options.dns_guard
             outside = (*profile.ROUTE_PROBES, *profile.targets(options.bypass_addresses)[1])
             if PLATFORM == 'linux':
                 wall.answers = tuple(map(int, options.answer_ports))
                 wall.multicast = bool(options.nearby and options.direct_private)
                 wall.prepare(config['tun'])
+                config['routing-mark'] = MARK
+            payload = profile.encode(config).decode()
+            self._closed = closed or options.dns_guard
+            wall.dns_guard = options.dns_guard
             needs_link = closed
             if closed:
                 wall.build(outside, options.direct_private, self._host.folder)
             else:
                 needs_link = wall.open(outside)
             if PLATFORM == 'linux':
-                config['routing-mark'] = MARK
                 wall.core_loading()
             try:
                 status, raw = core.call('PUT', '/configs?force=true',
-                                        dict(path='', payload=profile.encode(config).decode()), timeout=60)
+                                        dict(path='', payload=payload), timeout=60)
             finally:
                 if PLATFORM == 'linux':
                     wall.core_loaded()

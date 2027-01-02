@@ -114,9 +114,34 @@ def looks(text):
 
 # --- Keys and certificates --------------------------------------------------
 
+def _pem_blocks(text, header_re, code):
+    """Validate strict PEM-armored DER blocks without external dependencies and return canonical PEM."""
+    pattern = re.compile(rf'-----BEGIN ({header_re})-----\s*([A-Za-z0-9+/=\s]+?)\s*-----END \1-----', re.S)
+    blocks, pos = [], 0
+    for match in pattern.finditer(text):
+        if text[pos:match.start()].strip():
+            raise UnblockError(code)
+        try:
+            der = binascii.a2b_base64(re.sub(r'\s+', '', match[2]), strict_mode=True)
+        except ValueError:
+            raise UnblockError(code) from None
+        if not der or der[0] != 0x30:
+            raise UnblockError(code)
+        body = binascii.b2a_base64(der, newline=False).decode('ascii')
+        rows = [body[at:at + 64] for at in range(0, len(body), 64)]
+        blocks.append(f'-----BEGIN {match[1]}-----\n' + '\n'.join(rows) + f'\n-----END {match[1]}-----\n')
+        pos = match.end()
+    if not blocks or text[pos:].strip():
+        raise UnblockError(code)
+    return ''.join(blocks).strip()
+
+
 def _authorities(text, now):
     """Certificates in one plain form. At least one of them has to be valid now."""
-    from cryptography import x509
+    try:
+        from cryptography import x509
+    except ModuleNotFoundError:
+        return _pem_blocks(text, r'CERTIFICATE', 'ovpn_certificate')
     try:
         found = x509.load_pem_x509_certificates(text.encode())
     except ValueError:
@@ -127,6 +152,8 @@ def _authorities(text, now):
 
 
 def _pem(certificates):
+    if type(certificates) is str:
+        return certificates
     from cryptography.hazmat.primitives.serialization import Encoding
     return ''.join(item.public_bytes(Encoding.PEM).decode() for item in certificates).strip()
 
@@ -161,7 +188,14 @@ def locked(text):
 
 def _pair(o, password=''):
     """The certificate of the person and its key. One without the other, or of another certificate, opens nothing."""
-    from cryptography.hazmat.primitives.serialization import Encoding, NoEncryption, PrivateFormat, PublicFormat
+    try:
+        from cryptography.hazmat.primitives.serialization import Encoding, NoEncryption, PrivateFormat, PublicFormat
+    except ModuleNotFoundError:
+        if password or locked(o['key']):
+            raise UnblockError('ovpn_key_password') from None
+        o['cert'] = _pem_blocks(o['cert'], r'CERTIFICATE', 'ovpn_certificate')
+        o['key'] = _pem_blocks(o['key'], r'(?:RSA |EC |DSA )?PRIVATE KEY', 'ovpn_key')
+        return
     now = datetime.datetime.now(datetime.timezone.utc)
     certificates, key = _authorities(o['cert'], now), _private(o['key'], password)
     public = (Encoding.DER, PublicFormat.SubjectPublicKeyInfo)

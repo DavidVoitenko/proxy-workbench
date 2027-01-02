@@ -763,6 +763,96 @@ class ConfigurationTests(unittest.TestCase):
                     profile.build([tiny], profile.Options(guests=tuple(f'guest-{i:08d}>{tiny.key}' for i in range(15))),
                                   mixed_port=8080)
                 self.assertEqual(caught.exception.code, 'profile_too_large')
+            multibyte = node('a', password='ж' * 1200)
+            with mock.patch.object(profile, 'guests', side_effect=AssertionError('built too much')):
+                with self.assertRaises(UnblockError) as caught:
+                    profile.build([multibyte], profile.Options(), mixed_port=8080)
+                self.assertEqual(caught.exception.code, 'profile_too_large')
+
+    def test_linux_serializes_final_document_before_changing_wall(self):
+        class FakeWall:
+            def __init__(self):
+                self.calls, self.dns_guard, self.answers, self.multicast = [], False, (), False
+
+            def prepare(self, tun):
+                self.calls.append('prepare')
+                tun.update({'iproute2-table-index': 123, 'iproute2-rule-index': 9000})
+
+            def build(self, *args):
+                self.calls.append('build')
+
+            def open(self, *args):
+                self.calls.append('open')
+                return False
+
+            def core_loading(self):
+                self.calls.append('core_loading')
+
+            def core_loaded(self):
+                self.calls.append('core_loaded')
+
+        wall = FakeWall()
+        core = mock.Mock(number=1)
+        core.child.poll.return_value = None
+        fake_host = SimpleNamespace(wall=wall, folder='/tmp/none')
+        server = host.Server(fake_host, mock.Mock())
+        server._core = core
+        message = self.message(node('a'), run=1, kill_switch=True, options=dict(platform='linux'))
+        with mock.patch.object(host, 'PLATFORM', 'linux'):
+            base_size = len(profile.encode(host.configuration(message)[0]))
+            limit = base_size + 20
+            with mock.patch.object(profile, 'MAX_DOCUMENT', limit):
+                with self.assertRaises(UnblockError) as caught:
+                    server._load(message)
+        self.assertEqual(caught.exception.code, 'profile_too_large')
+        self.assertEqual(wall.calls, ['prepare'])
+        self.assertFalse(server._closed)
+        core.call.assert_not_called()
+
+    def test_openvpn_configuration_works_under_isolated_interpreter(self):
+        """Under `python -I -S -B` without third-party `cryptography`, OpenVPN checks fall back to strict PEM validation."""
+        import subprocess
+        from cryptography import x509
+        from cryptography.hazmat.primitives import hashes, serialization
+        from cryptography.hazmat.primitives.asymmetric import rsa
+        from cryptography.x509.oid import NameOID
+        import datetime
+
+        key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        now = datetime.datetime.now(datetime.timezone.utc)
+        name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, 'test-ovpn')])
+        cert = (x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(key.public_key())
+                .serial_number(x509.random_serial_number()).not_valid_before(now - datetime.timedelta(days=1))
+                .not_valid_after(now + datetime.timedelta(days=10)).sign(key, hashes.SHA256()))
+        ca_pem = cert.public_bytes(serialization.Encoding.PEM).decode()
+        key_pem = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                                    serialization.NoEncryption()).decode()
+        enc_key_pem = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                                        serialization.BestAvailableEncryption(b'secret')).decode()
+        good = dict(type='openvpn', server='ovpn.example', port=1194, proto='udp', ca=ca_pem, cert=ca_pem, key=key_pem)
+        script = (
+            'import json, sys; sys.path.insert(0, sys.argv[1]); '
+            'from proxy_workbench.unblock.connection import elevated_host as h; '
+            'from proxy_workbench.unblock.nodes.model import UnblockError; '
+            'good, bads = json.loads(sys.argv[2]); '
+            'msg = dict(nodes=[dict(name="v", source="personal", options=good)], '
+            'options=dict(tun=True, platform=h.PLATFORM), port=7890, listen=0); '
+            'cfg, _ = h.configuration(msg); '
+            'out = {"ok": cfg["proxies"][0]["ca"].startswith("-----BEGIN CERTIFICATE-----"), "bad": []};\n'
+            'for b in bads:\n'
+            '    try:\n'
+            '        h.configuration(dict(msg, nodes=[dict(name="b", source="personal", options=b)]))\n'
+            '        out["bad"].append("accepted")\n'
+            '    except UnblockError as e:\n'
+            '        out["bad"].append(e.code)\n'
+            'print(json.dumps(out))'
+        )
+        bads = [dict(good, ca='/etc/passwd'), dict(good, key='not-a-key'), dict(good, key=enc_key_pem)]
+        done = subprocess.run([sys.executable, '-I', '-S', '-B', '-c', script, str(ROOT), json.dumps([good, bads])],
+                              capture_output=True, text=True, timeout=30)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        result = json.loads(done.stdout)
+        self.assertEqual(result, dict(ok=True, bad=['invalid_node', 'invalid_node', 'invalid_node']))
 
     def test_nothing_can_name_a_file(self):
         def row(kind, **more):
