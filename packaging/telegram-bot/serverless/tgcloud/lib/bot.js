@@ -43,11 +43,16 @@ function flagCode(text) {
   return String.fromCharCode(codes[0] - 0x1f1e6 + 65, codes[1] - 0x1f1e6 + 65);
 }
 
+// A greeting or a question is not a country that left the list.
+const places = () => Array.from({length: 676}, (_, i) => String.fromCharCode(65 + i / 26, 65 + i % 26))
+  .filter(cc => countryName('en', cc) !== cc);
+const isPlace = (lang, text) => places().some(cc => matches(lang, cc, text) || fuzzyMatches(lang, cc, text));
+
 function decode(update) {
   const routes = {...ACTIONS, start: 'home', home: 'home', check: 'check', share: 'share',
                   success: 'success', devices: 'devices', fix: 'fix', links: 'links', fast: 'fast', tv: 'tv',
                   language: 'language'};
-  let query = '';
+  let query = '', typed = false;
   if (!update.callback_query && typeof update.message?.text === 'string') {
     const raw = update.message.text;
     if (raw.length > 128) return;
@@ -64,14 +69,15 @@ function decode(update) {
       update = {message: {...update.message, text: '/' + (allowed.includes(target) ? target : 'home')}};
     } else if (countryCmd) {
       const arg = (countryCmd[1] || '').trim().replace(/^[!?.,;:\s]+|[!?.,;:\s]+$/g, '');
+      // A flag names one country. As letters to look for, it would also find others: IT is in "United".
       const argEmoji = flagCode(arg);
-      query = argEmoji || (arg.length <= 48 ? arg : '');
-      update = {message: {...update.message, text: '/country'}};
+      if (!argEmoji) query = arg;
+      update = {message: {...update.message, text: '/country' + (argEmoji && ' ' + argEmoji)}};
     } else if (emojiCC) {
-      query = emojiCC;
-      update = {message: {...update.message, text: '/country'}};
+      update = {message: {...update.message, text: '/country ' + emojiCC}};
     } else if (search && !trimmed.startsWith('/')) {
       query = cleaned;
+      typed = true;
       update = {message: {...update.message, text: '/country'}};
     }
   }
@@ -88,7 +94,7 @@ function decode(update) {
     if (!blocked) item = event({message: {...update.message, text: '/home'}}, routes);
   }
   if (!item || (item.action === 'success' && !item.callback)) return;
-  return {...item, query, hasPhoto: !!update.callback_query?.message?.photo?.length};
+  return {...item, query, typed, hasPhoto: !!update.callback_query?.message?.photo?.length};
 }
 
 async function list(proxy = false) {
@@ -133,6 +139,7 @@ function countries(u, data, arg, query) {
   if (!query && pageNo) nav.unshift(button('‹', 'country:' + (pageNo - 1)));
   if (!query && codes.length > (pageNo + 1) * 10) nav.push(button('›', 'country:' + (pageNo + 1)));
   if (query) rows.push([button(u.labels.country, 'country')]);
+  if (data.stale) rows.push([button(u.refresh_again, 'country' + (pageNo && !query ? ':' + pageNo : ''))]);
   rows.push(nav);
   return {title: u.labels.country, body: u.countryHint + (data.stale ? '\n' + u.stale : ''), rows};
 }
@@ -167,11 +174,12 @@ function talk(u, origin, n, {pick, guide, check}) {
     back: step.back === undefined ? '' : route(step.back)};
 }
 
-async function screen({ui: u, action, arg, query, code: chosen}, base) {
+async function screen({ui: u, action, arg, query, typed, code: chosen}, base) {
   const parents = ['home', 'iphone', 'android', 'desktop', 'proxy'];
   const parent = action === 'country' ? 1 : Math.max(0, parents.indexOf(action));
   const help = button(u.trouble, 'help:' + parent), success = button(u.success, 'success');
-  const more = button(u.share, 'share'), pick = button(u.labels.country, 'country');
+  // The web version of Telegram switches off a button that opens the inline mode.
+  const more = link(u.share, shareUrl(u)), pick = button(u.labels.country, 'country');
   const guide = key => link(u.guide, u.guides[key].url);
   const app = (text, view) => appUrl(base) ? {text, web_app: {url: appAddress(base, view, chosen)}} :
     link(text, appAddress(base, view, chosen));
@@ -182,6 +190,9 @@ async function screen({ui: u, action, arg, query, code: chosen}, base) {
       [button(u.fast, 'fast'), button('🌐 ' + u.name, 'language')],
       [link(u.news, LINKS.channel), link(u.site, LINKS.site)]],
   };
+  if (typed && !isPlace(u.lang, query)) return {title: 'Proxy Workbench', body: u.intro,
+    rows: [[primary(app(u.setup, 'connect'))], devices, [button(u.tv, 'tv')],
+      [button(u.trouble, 'help')]]};
   if (action === 'language') {
     const names = Object.values(DIALOG).map(({lang, name}) =>
       button((lang === u.lang ? '✓ ' : '') + name, 'language:' + lang.toUpperCase()));
@@ -220,11 +231,9 @@ async function screen({ui: u, action, arg, query, code: chosen}, base) {
     return {...view, back: view.back || parents[origin]};
   }
   if (action === 'share' || action === 'success') {
-    // The web version of Telegram switches off a button that opens the inline mode.
-    const send = link(u.share, shareUrl(u));
     return {title: action === 'success' ? u.success : 'Proxy Workbench · ' + u.free,
       body: action === 'success' ? u.openSource : u.intro,
-      rows: [action === 'success' ? [primary(send), link(u.news, LINKS.channel)] : [primary(send)],
+      rows: [action === 'success' ? [primary(more), link(u.news, LINKS.channel)] : [primary(more)],
              [app(u.setup, 'connect')]]};
   }
   if (action === 'proxy') {
@@ -263,16 +272,18 @@ async function screen({ui: u, action, arg, query, code: chosen}, base) {
   if (action === 'country' && cc === 'ALL') return {...countries(u, data, arg, query), back: 'iphone'};
   const single = cc !== 'ALL', selected = single ? regionLabel(u, cc) : u.all;
   const status = total(u, single ? {...data, total: data.countries.get(cc)} : data);
+  // The words about an old list name this button.
+  const again = data.stale ? [[button(u.refresh_again, action + (single ? ':' + cc : ''))]] : [];
   const add = link((single ? '' : '2. ') + u.add, handoff(u, cc));
   if (action === 'qr') {
     const url = LIST_BASE + (single ? 'servers/' + cc + '.json' : 'iphone.json');
     return {title: u.qr + ' · ' + selected, body: url + '\n' + status, qr: importLink(url), caution: true,
-      rows: [[add], [guide('iphone')]], back: single ? 'country:' + cc : 'iphone'};
+      rows: [[add], ...again, [guide('iphone')]], back: single ? 'country:' + cc : 'iphone'};
   }
   return {title: u.labels.iphone + ' · ' + selected, body: (single ? '' :
     '1. ' + u.install + ' · sing-box\n2. ' + u.add + ' · Safari\n3. ') + u.open + '\n\n' + status, caution: true,
     rows: [...(single ? [] : [[link('1. ' + u.install, APP_STORE)]]), [primary(add)],
-      [pick, button('QR', 'qr' + (single ? ':' + cc : ''))], [help, success], [more]],
+      ...again, [pick, button('QR', 'qr' + (single ? ':' + cc : ''))], [help, success], [more]],
     back: single ? 'country' : 'home'};
 }
 
@@ -347,7 +358,9 @@ async function personalize(item, base) {
   if (success && (done || !await cache.add('thanks:' + chat_id, 1, {ttl: 60}))) return false;
   // The first reading may have failed. Only a new choice replaces the language of the button itself.
   const code = item.picked ? item.code : marked(previous);
-  const next = menu(code ? dialog(code) : item.ui, success || done, base, code);
+  // When the address of the app cannot be read, the button keeps its own.
+  const own = /^https:\/\/app[a-z0-9-]{1,60}\.tgcloud\.ai\//.exec(previous?.web_app?.url || '')?.[0];
+  const next = menu(code ? dialog(code) : item.ui, success || done, base || own, code);
   if (previous?.text !== next.text || previous?.web_app?.url !== next.web_app.url) {
     await api.setChatMenuButton({chat_id, menu_button: next});
   }

@@ -317,6 +317,11 @@ for (const lang of ['ru', 'en']) {
   const oldCountry = await send('country:DE', lang, id);
   assert.ok(!hasStar(oldCountry) && oldCountry.text.includes('⚠'));
   assert.ok(!hasStar(await send('qr', lang, id)));
+  // The words name a button, so it stands on every card that says them.
+  for (const action of ['iphone', 'country', 'country:DE', 'qr', 'qr:DE']) {
+    const names = buttons(await send(action, lang, ++id)).filter(b => b.callback_data === action).map(b => b.text);
+    assert.deepEqual(names, [lang === 'ru' ? 'Обновить список' : 'Update list'], action);
+  }
   displays[lang].old = old;
 }
 fresh = {...summary, countries: {}, iphone_profiles: {sing_box: 1, countries: []}, published: 150};
