@@ -60,7 +60,7 @@ PATH = '/usr/sbin:/usr/bin:/sbin:/bin'
 MARK, GROUP = 0x5057, 0x505742
 TUN_ADDRESS = re.compile(r'\binet 198\.18\.')
 #: Modules beside this one that bring more requests, each with a class `Part`. One name per module, see `Part`.
-PARTS = ()
+PARTS = ('elevated_home',)
 
 _PINS = Path(__file__).resolve().parents[2] / 'vpn-cores.json'
 _SECTIONS = frozenset((
