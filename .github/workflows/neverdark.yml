@@ -1,34 +1,108 @@
 name: Nobody stays without internet
+
+# Kills the application, its core, its helpers and the servers at every moment of a connection, on real systems, and
+# looks from outside how long pages do not open, whether anything goes past the server, and what the window says. A
+# virtual computer loses its power, sleeps and changes its network as well. See docs/vpn/when-it-breaks.md.
+# The scripts change real settings of the machine. They refuse to start anywhere but on a machine of GitHub.
 on:
-  push:
-    branches: [new48/neverdark]
-    paths: [.github/workflows/neverdark.yml]
+  schedule:
+    - cron: '37 6 * * 0'
+  workflow_dispatch:
+    inputs:
+      only:
+        description: Only the moments whose names fit this regular expression, such as ^connecting
+        type: string
+        default: ''
+
 permissions:
   contents: read
+
+concurrency:
+  group: neverdark-${{ github.event_name == 'schedule' && 'schedule' || github.run_id }}
+  cancel-in-progress: false
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONUTF8: "1"
+  PYTHON_KEYRING_BACKEND: keyring.backends.null.Keyring
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
 jobs:
-  dns:
-    name: dns guard, patch ${{ matrix.patch }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
+  moments:
+    name: ${{ matrix.way }} / ${{ matrix.os }}
+    if: github.event_name != 'schedule' || github.repository == 'DavidVoitenko/proxy-workbench'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 65
     strategy:
       fail-fast: false
+      max-parallel: 3
       matrix:
-        patch: [without, with]
+        include:
+          - {os: ubuntu-24.04, way: browser}
+          - {os: ubuntu-24.04, way: computer}
+          - {os: windows-2025, way: browser}
+          - {os: windows-2025, way: computer}
+          - {os: macos-15, way: browser}
+          - {os: macos-15, way: computer}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - if: matrix.patch == 'with'
-        run: git apply --whitespace=nowarn .github/neverdark.patch
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
-          python-version: "3.12"
-      - run: python -m pip install --requirement requirements.txt
-      - shell: bash
-        env:
-          PROXY_WORKBENCH_TEST_CORE_DATA: ${{ runner.temp }}/pinned-core
-          NO_PROXY: 127.0.0.1,localhost
+          python-version: "3.13"
+
+      - name: Install pinned dependencies
+        run: python -m pip install --requirement requirements.txt
+
+      # The proxy of a GNOME desktop lives in the database of a login, and a machine of GitHub has no login.
+      - name: The settings of a GNOME desktop
+        if: runner.os == 'Linux'
         run: |
-          git diff --stat; ip -6 addr; ip -6 route
-          python -m proxy_workbench.vpn_distribution --data "$PROXY_WORKBENCH_TEST_CORE_DATA" --download
-          python -B -m unittest tests.unblock.connection.test_dns_guard 2>&1 | tail -60
+          sudo apt-get update --quiet
+          sudo apt-get install --yes --no-install-recommends dbus-user-session gsettings-desktop-schemas dconf-gsettings-backend dconf-service libglib2.0-bin
+          sudo loginctl enable-linger "$USER"
+          for _ in $(seq 50); do test -S "/run/user/$(id -u)/bus" && break; sleep .2; done
+          echo "XDG_RUNTIME_DIR=/run/user/$(id -u)" >> "$GITHUB_ENV"
+          echo "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus" >> "$GITHUB_ENV"
+
+      - name: Kill, look and restore
+        shell: bash
+        env:
+          ONLY: ${{ inputs.only }}
+          XDG_CURRENT_DESKTOP: GNOME
+        run: python -B packaging/native_checks/neverdark.py ${{ matrix.way }} --only "$ONLY"
+
+  power:
+    name: Power, sleep and network, ${{ matrix.way }} / ubuntu-24.04
+    if: github.event_name != 'schedule' || github.repository == 'DavidVoitenko/proxy-workbench'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        way: [browser, computer]
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The virtual computer gets this folder as it is, so its Python has to be the one of the same Ubuntu.
+      - name: A virtual computer
+        run: |
+          sudo apt-get update --quiet
+          sudo apt-get install --yes --no-install-recommends qemu-system-x86 qemu-utils cloud-image-utils python3-venv
+          sudo chmod 666 /dev/kvm
+          sudo install -d -o "$USER" /opt/pwb
+          /usr/bin/python3 -m venv /opt/pwb
+          /opt/pwb/bin/python -m pip install --quiet --requirement requirements.txt
+
+      - name: Cut the power, sleep and change the network
+        env:
+          ONLY: ${{ inputs.only }}
+        run: /opt/pwb/bin/python -B packaging/native_checks/neverdark_power_linux.py ${{ matrix.way }} --only "$ONLY"
