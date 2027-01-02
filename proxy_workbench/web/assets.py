@@ -142,4 +142,5 @@ UI_ASSETS = {
     **{f'/art/shell-{name}-{theme}.webp': (ROOT / 'ui' / 'art' / f'shell-{name}-{theme}.webp', 'image/webp')
        for name in ('scene', 'welcome', 'beacon', 'server', 'lists', 'trouble') for theme in ('dark', 'light')},
     '/art/services.svg': (ROOT / 'ui' / 'art' / 'services.svg', 'image/svg+xml'),
+    '/whats-new.json': (ROOT / 'data' / 'whats-new.json', 'application/json'),
 }

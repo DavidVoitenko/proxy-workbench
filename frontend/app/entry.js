@@ -169,6 +169,7 @@ setupStartChoice();
 // @contacts
 
 // @include github.js
+// @include whats-new.js
 // @include project-links.js
 
 (async () => {
