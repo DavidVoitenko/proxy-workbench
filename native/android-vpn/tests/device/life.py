@@ -4,7 +4,7 @@
 
     life.py FOLDER SERIAL
 
-Phones with Android 8, 10 and 16, and a television. After the process was killed, after an update, a restart and ten minutes of
+Phones with Android 8, 10, 16 and 17, and a television. After the process was killed, after an update, a restart and ten minutes of
 deep sleep the VPN has to come back by itself, and after a manual disconnect it must stay off. night.py sleeps much longer.
 """
 import asyncio
@@ -21,7 +21,7 @@ from remote import words
 RUNNER = "org.proxyworkbench.vpn.life"
 SERVICE = APP + "/org.proxyworkbench.vpn.TunnelService"
 SLEEP_SECONDS = 600
-APIS = ("26", "29", "36")
+APIS = ("26", "29", "36", "37")
 
 
 class Phone(Device):

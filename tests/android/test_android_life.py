@@ -257,9 +257,9 @@ class Night(unittest.TestCase):
                      "tests/device/night.py packages/life", "tests/device/soak.py"):
             self.assertIn(part, workflow)
         sleep = workflow[workflow.index("\n  life:"):workflow.index("\n  night:")]
-        for image in ("android-26;default", "android-29;default", "android-36;google_apis", "android-36;android-tv"):
+        for image in ("android-26;default", "android-29;default", "android-36;google_apis", "android-37.0;google_apis", "android-36;android-tv"):
             self.assertIn(f"system-images;{image};x86_64", sleep)
-        self.assertEqual(set(life.APIS), {"26", "29", "36"})
+        self.assertEqual(set(life.APIS), {"26", "29", "36", "37"})
         self.assertFalse((PHONE.parents[1] / ".github/workflows/androidlife.yml").exists())
 
     def test_a_trial_marks_the_words_that_are_not_translated(self):
