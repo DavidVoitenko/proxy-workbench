@@ -11887,7 +11887,7 @@ const messages = {
     'workspace.unblock.check.next': "Another server",
     'workspace.unblock.check.connect': "Connect",
     'workspace.unblock.check.whole': "Turn on “Entire computer”",
-    'workspace.unblock.desktopWay.none': "This desktop has no proxy settings, so browsers go past the VPN.",
+    'workspace.unblock.desktopWay.none': "The proxy settings of this desktop did not take effect, so browsers go past the VPN.",
     'workspace.unblock.desktopWay.this': "On this desktop the VPN works by itself only in {names}.",
     'workspace.unblock.desktopWay.other': "{browser} goes past the VPN on this desktop.",
     'workspace.unblock.desktopWay.window': "Open {browser} through the VPN",
@@ -24193,7 +24193,7 @@ const messages = {
     'workspace.unblock.check.next': "Другой сервер",
     'workspace.unblock.check.connect': "Подключиться",
     'workspace.unblock.check.whole': "Включить «Весь компьютер»",
-    'workspace.unblock.desktopWay.none': "У этого рабочего стола нет настроек прокси, поэтому браузеры идут мимо VPN.",
+    'workspace.unblock.desktopWay.none': "Настройки прокси этого рабочего стола не сработали, поэтому браузеры идут мимо VPN.",
     'workspace.unblock.desktopWay.this': "На этом рабочем столе VPN сам работает только в {names}.",
     'workspace.unblock.desktopWay.other': "{browser} на этом рабочем столе идёт мимо VPN.",
     'workspace.unblock.desktopWay.window': "Открыть {browser} через VPN",
@@ -29487,9 +29487,9 @@ function createDesktopWay({el, label, node, button, write, act, work, view, sess
   /** Whether the browser of this page goes past the connection. Nobody else can see that. */
   const past = () => session().sites !== 'closed' && Boolean(own && way()?.[own] === false);
   function render() {
-    const found = way(), follows = found && Object.keys(names).filter(name => found[name]);
+    const found = way(), direct = session().sites === 'direct', follows = found && !direct ? Object.keys(names).filter(name => found[name]) : [];
     // Without the other browser on this computer nobody goes past, and there is nothing to say.
-    card.hidden = !found || session().sites === 'closed' || !past() && !found.window;
+    card.hidden = !found || session().sites === 'closed' || !past() && !direct && !found.window;
     if (card.hidden) return;
     write(text, !follows.length ? label('desktopWay.none') : label(past() ? 'desktopWay.this' : 'desktopWay.other',
       {browser: quoted(found.window), names: quoted(follows.map(name => names[name]).join(', '))}));

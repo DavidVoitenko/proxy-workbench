@@ -2,7 +2,7 @@ name: Linux first start
 
 on:
   push:
-    branches: [ci/linuxstable, new48/linux]
+    branches: [ci/linuxstable]
   workflow_dispatch:
   schedule:
     - cron: '21 5 * * 2'

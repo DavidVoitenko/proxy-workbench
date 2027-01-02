@@ -11866,7 +11866,7 @@ export default {
     'workspace.unblock.check.next': "Another server",
     'workspace.unblock.check.connect': "Connect",
     'workspace.unblock.check.whole': "Turn on “Entire computer”",
-    'workspace.unblock.desktopWay.none': "This desktop has no proxy settings, so browsers go past the VPN.",
+    'workspace.unblock.desktopWay.none': "The proxy settings of this desktop did not take effect, so browsers go past the VPN.",
     'workspace.unblock.desktopWay.this': "On this desktop the VPN works by itself only in {names}.",
     'workspace.unblock.desktopWay.other': "{browser} goes past the VPN on this desktop.",
     'workspace.unblock.desktopWay.window': "Open {browser} through the VPN",

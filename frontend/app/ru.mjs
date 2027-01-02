@@ -11866,7 +11866,7 @@ export default {
     'workspace.unblock.check.next': "Другой сервер",
     'workspace.unblock.check.connect': "Подключиться",
     'workspace.unblock.check.whole': "Включить «Весь компьютер»",
-    'workspace.unblock.desktopWay.none': "У этого рабочего стола нет настроек прокси, поэтому браузеры идут мимо VPN.",
+    'workspace.unblock.desktopWay.none': "Настройки прокси этого рабочего стола не сработали, поэтому браузеры идут мимо VPN.",
     'workspace.unblock.desktopWay.this': "На этом рабочем столе VPN сам работает только в {names}.",
     'workspace.unblock.desktopWay.other': "{browser} на этом рабочем столе идёт мимо VPN.",
     'workspace.unblock.desktopWay.window': "Открыть {browser} через VPN",

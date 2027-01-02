@@ -143,11 +143,12 @@ class Page(unittest.TestCase):
                 self.assertNotIn('goes past', page.locator('#ob-hero').inner_text())
 
     def test_a_desktop_without_any_settings(self):
-        self.stub.state['desktop_way'] = dict(firefox=False, chrome=False, window=None)
         self.stub.state['session'].update(sites='direct', system_proxy=False)
-        page, card, expect = self.open(FIREFOX)
-        expect(card).to_contain_text('This desktop has no proxy settings')
-        expect(card.get_by_role('button')).to_have_count(1)
+        for firefox in (False, True):           # There are none, or somebody has set a proxy of his own in them.
+            self.stub.state['desktop_way'] = dict(firefox=firefox, chrome=False, window=None)
+            page, card, expect = self.open(FIREFOX)
+            expect(card).to_contain_text('The proxy settings of this desktop did not take effect')
+            expect(card.get_by_role('button')).to_have_count(1)
 
     def test_how_it_looks(self):
         """With PWB_SHOTS=folder the pictures stay there."""
