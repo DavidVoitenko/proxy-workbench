@@ -27,11 +27,35 @@
 | Request | Permission |
 | --- | --- |
 | `GET /v1/health`, `GET /v1/version` | None (or key if auth is enforced on your instance) |
-| `GET /v1/capabilities`, `GET /v1/readiness` | Valid API key |
-| `GET /v1/queue`, `GET /v1/jobs` | `jobs.read` |
+| `GET /v1/capabilities`, `GET /v1/readiness`, `GET /v1/queue` | `read.status` |
+| `GET /v1/jobs` | `jobs.read` |
 | `GET /v1/collections`, `GET /v1/collections/{id}`, `GET /v1/collections/{id}/members` | `collections.read` (scoped to the target collection) |
 
 See [`docs/automation/api.md`](../../docs/automation/api.md) for the full endpoint and permission reference.
+
+## Terminal status
+
+Run [`status.py`](status.py) from a development checkout with Python 3.11+.
+Start the local app or run `./run.sh serve`, and set `PROXY_WORKBENCH_KEY`
+in your environment as above. The read-only key needs both
+`read.status` (readiness and queue) and `collections.read` (collection list
+and members), scoped to the collections you want to see.
+
+```sh
+python examples/api/status.py
+python examples/api/status.py --once
+```
+
+The first command prints a new status report every five seconds until Ctrl+C.
+The second reports once and exits. The API listens on loopback only in this
+example; add `--port PORT` if you started it on a different local port. A
+report shows worker readiness, queue occupancy (including paused jobs), and
+the number of saved members in each visible collection. It obtains the count
+from a one-row member page's total, not from the page size; it does not display
+proxy addresses or the API key. The counts are saved membership, not a fresh
+test of proxy availability. The script explains 401/403, a missing key, and
+connection failures in plain words and exits with status 1 on error. It
+needs no third-party Python packages.
 
 ## Common error codes
 
