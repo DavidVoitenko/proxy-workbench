@@ -218,7 +218,24 @@ public final class MomentTest {
         for (String code : new String[]{"no_key", "unclear", "no_internet", "allowed_only", "bypass_fails", "subscription_unreachable", "country_silent"})
             expect(Trouble.portal(code), code);
         for (String code : new String[]{"no_network", "vpn_is_on", "refused", "stopped", "not_saved", "unreadable"}) expect(!Trouble.portal(code), code);
-        for (Reason reason : Reason.values()) expect(Trouble.bright(reason) == (reason == Reason.SIGN_IN ? Help.SIGN_IN : reason == Reason.CLOCK ? Help.DATE : reason == Reason.AVOIDED ? Help.COUNTRIES : Help.RETRY), "The big button: " + reason);
+        for (Reason reason : Reason.values()) for (int bits = 0; bits < 8; bits++) {
+            List<Help> help = Trouble.help(reason, (bits & 1) > 0, (bits & 2) > 0, (bits & 4) > 0);
+            Help bright = Trouble.bright(reason, help);
+            expect(bright == Help.RETRY || help.contains(bright), "The big button is one of its helps: " + reason);
+            for (Help answer : Trouble.answers(reason, help)) expect(answer != bright && help.contains(answer), "Answers of " + reason);
+            expect(bright == Help.RETRY || !help.contains(Help.RETRY) || Trouble.answers(reason, help).contains(Help.RETRY), "Trying again stays in sight: " + reason);
+        }
+        // Trying again changes nothing here: this one thing puts it right.
+        expect(Trouble.bright(Reason.DAMAGED, Trouble.help(Reason.DAMAGED, false, true, false)) == Help.RESET, "What cannot be read goes");
+        expect(Trouble.bright(Reason.OTHER_VPN, Trouble.help(Reason.OTHER_VPN, false, true, false)) == Help.SETTINGS, "Another VPN");
+        expect(Trouble.bright(Reason.NO_NETWORK, Trouble.help(Reason.NO_NETWORK, false, true, false)) == Help.OTHER_NETWORK, "No network");
+        expect(Trouble.bright(Reason.NOT_ALLOWED, Trouble.help(Reason.NOT_ALLOWED, false, true, true)) == Help.SETTINGS, "Android gave no window");
+        expect(Trouble.bright(Reason.NOT_ALLOWED, Trouble.help(Reason.NOT_ALLOWED, false, true, false)) == Help.RETRY, "The first no");
+        // The sentence asks, so the answers stand in sight, and nothing weaker is the big button.
+        expect(Trouble.answers(Reason.UNPROVEN_OWN, Trouble.help(Reason.UNPROVEN_OWN, false, true, false)).equals(Arrays.asList(Help.TRUST, Help.WAIT)), "Yes or no");
+        expect(Trouble.answers(Reason.NO_PAIR, Trouble.help(Reason.NO_PAIR, false, true, false)).contains(Help.ONE_SERVER)
+            && Trouble.bright(Reason.NO_PAIR, Trouble.help(Reason.NO_PAIR, false, true, false)) == Help.RETRY, "One server is never the big button");
+        expect(Trouble.of("consent_required") == Reason.CONSENT && Trouble.help(Reason.CONSENT, false, false, false).get(0) == Help.ALLOW_OTHERS, "A missing yes is no connection that ended");
     }
 
     private static void troubles() {

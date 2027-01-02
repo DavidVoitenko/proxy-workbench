@@ -178,7 +178,7 @@ final class ConnectionScreen extends Screen {
             return;
         }
         boolean other = result != null && result.here() && result.bad();
-        if (other) p.main(page, t("check_other"), () -> app.tab(1));
+        if (other) p.main(page, t("check_other"), () -> app.tab(1)); // it says "Choose a country": only the notification changes the server at once
         if (other) p.second(page, t("again"), this::ask);
         else p.main(page, t(result == null ? "check_start" : "again"), this::ask);
     }

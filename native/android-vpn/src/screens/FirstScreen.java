@@ -32,6 +32,7 @@ public final class FirstScreen extends Screen {
         risk.setPadding(0,ui.dp(4),0,ui.dp(12));
         card("people",true,permission);
         card("shield",false,permission);
+        if (permission != null) ui.note(page,permission).setGravity(Gravity.CENTER); // the window of Android speaks of watching the traffic
         new Parts(this,false).quiet(page,t("risk_title"),() -> app.open(new RiskScreen()));
     }
 
