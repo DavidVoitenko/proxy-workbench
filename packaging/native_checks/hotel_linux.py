@@ -1,337 +1,339 @@
-"""Native Linux proof for hotel Wi-Fi sign-in gate in isolated network namespaces.
+"""A hotel with its own Wi-Fi: the sign-in window of the application, with a real browser and a real server behind it.
 
-Creates two namespaces (``pwb-hotel-client`` and ``pwb-hotel-net``) joined by a veth pair:
-* Inside ``pwb-hotel-net`` runs a fake captive portal server (302 -> /login -> 204 after login)
-  and an independent unrelated-site spy server with a hit counter.
-* Inside ``pwb-hotel-client`` runs ``SignInGate``: proves only the check address and the
-  portal page pass, unrelated sites receive 403 Forbidden (spy counter == 0), submitting login
-  triggers automatic HTTP 204 detection, gate shutdown, and VPN resume callback.
+    sudo -E python packaging/native_checks/hotel_linux.py --core DATA      # on a disposable GitHub machine
 
-Real namespace mode refuses to run outside a disposable GitHub-hosted Linux runner as root.
-Use ``--local-fake`` to run the same loopback proof safely on any developer machine.
+Two network namespaces are joined by a cable. In one lives the guest: the whole application, its pinned core and Chrome, as
+an ordinary user. In the other one lives everything else: a router that answers for every address of the internet, a names
+service, the sign-in page and a VPN server that can be reached only after the sign-in. The router looks at every packet of
+the guest itself, so what has gone out is not known from the application.
+
+The page of the hotel does its worst: it loads scripts of other sites, opens a call (WebRTC), a socket and a frame, and asks
+the browser to look names up. The guest hides his address. First he connects in vain, then he opens the sign-in page. The
+page presses its own button after some seconds, as a guest would. From then on nobody touches anything: the window has to
+close, and the connection has to come. Two hotels are tried: one leads on by a redirect, the other one lies about names and
+answers every page with its own.
 """
 from __future__ import annotations
 
 import argparse
-import asyncio
-from contextlib import contextmanager
+from contextlib import suppress
 import json
 import os
 from pathlib import Path
+import pwd
+import secrets
+import shutil
+import socket
+import struct
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 
-_ROOT = str(Path(__file__).resolve().parents[2])
-if _ROOT not in sys.path:
-    sys.path.insert(0, _ROOT)
+ROOT = Path(__file__).resolve().parents[2]
+for folder in (str(ROOT), str(Path(__file__).resolve().parent)):
+    if folder not in sys.path:
+        sys.path.insert(0, folder)
 
-from proxy_workbench.unblock.service import sign_in
-from proxy_workbench.unblock.service.service import Service
+import split_tun                                                    # noqa: E402
+from split_tun import CheckFailed, disposable, require, wait        # noqa: E402
 
-
-NS_CLIENT = 'pwb-hotel-client'
-NS_NET = 'pwb-hotel-net'
-VETH_CLIENT = 'pwbh0'
-VETH_NET = 'pwbh1'
-CLIENT_IP = '198.51.100.1'
-NET_IP = '198.51.100.2'
-
-
-def _require_ci_linux() -> None:
-    if (
-        sys.platform != 'linux'
-        or os.geteuid() != 0
-        or os.environ.get('GITHUB_ACTIONS') != 'true'
-        or os.environ.get('RUNNER_ENVIRONMENT') != 'github-hosted'
-    ):
-        raise SystemExit('Refusing to modify network namespaces outside a disposable GitHub-hosted Linux runner.')
+GUEST, HOTEL = 'pwb-guest', 'pwb-hotel'
+ROUTER, VPN_PORT = '10.77.0.1', 8388
+DOOR, CHECK, TEST = 'wifi.harbor-hotel.example', 'example.com', 'cp.cloudflare.com'
+PAGE = '''<!doctype html><title>Harbor Hotel</title><link rel="dns-prefetch" href="//prefetch.spy.example">
+<form method="post" action="/login"><input name="room"><button>Sign in</button></form><script src="https://cdn.spy.example/a.js"></script>
+<script src="http://plain.spy.example/a.js"></script><img src="http://93.184.255.9/pixel"><iframe src="https://frame.spy.example/"></iframe><script>
+const call = new RTCPeerConnection({iceServers: [{urls: 'stun:93.184.255.10:3478'}]}); call.createDataChannel('x');
+call.createOffer().then(offer => call.setLocalDescription(offer));
+try { new WebSocket('wss://socket.spy.example/'); } catch {}
+fetch('http://fetch.spy.example/').catch(() => 0);
+setTimeout(() => { document.forms[0].room.value = '12'; document.forms[0].submit(); }, 6000);</script>'''
 
 
-def _ip(*args: str, check: bool = True) -> bool:
-    done = subprocess.run(['ip', *args], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=20)
-    if check and done.returncode != 0:
-        raise RuntimeError(f'ip {" ".join(args)} failed: {done.stdout.decode("utf-8", "replace")}')
-    return done.returncode == 0
+def run(*argv, check=True):
+    done = subprocess.run(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=30)
+    require(not check or not done.returncode, 'command_failed', f'{argv} {done.stdout.decode("utf-8", "replace")}')
+    return done.stdout.decode('utf-8', 'replace')
 
 
-@contextmanager
-def _namespaces():
+# ---------------------------------------------------------------- the hotel and the internet behind it
+
+class Town:
+    """Every address on earth is here, and each name has one of its own."""
+
+    def __init__(self, lies, book):
+        self.lies, self.book, self.signed, self.names = lies, book, False, {}
+        self.lock = threading.Lock()
+
+    def note(self, **row):
+        with self.lock, self.book.open('a', encoding='utf-8') as out:
+            out.write(json.dumps(dict(row, signed=self.signed)) + '\n')
+
+    def address(self, name):
+        if self.lies and not self.signed:
+            return ROUTER                       # Such a hotel answers for every name with its own address.
+        number = self.names.setdefault(name, len(self.names) + 1)
+        return f'93.184.{number // 250}.{number % 250 + 1}'
+
+    def packets(self):
+        """Every packet of the guest: where to, and which name it asks for."""
+        sock = socket.socket(socket.AF_PACKET, socket.SOCK_DGRAM, socket.ntohs(0x0800))
+        sock.bind(('pwbh1', 0))
+        seen = set()
+        while True:
+            data, (_, _, kind, *_) = sock.recvfrom(65535)
+            if kind == 4 or len(data) < 28:     # 4: our own answer.
+                continue
+            start, proto, to = (data[0] & 15) * 4, data[9], socket.inet_ntoa(data[16:20])
+            port = struct.unpack_from('!H', data, start + 2)[0] if proto in (6, 17) else 0
+            name = ''
+            if proto == 17 and port == 53:
+                with suppress(IndexError, UnicodeDecodeError):
+                    name, place = [], start + 20
+                    while size := data[place]:
+                        name.append(data[place + 1:place + 1 + size].decode('ascii').lower())
+                        place += size + 1
+                    name = '.'.join(name)
+            row = (proto, to, port, name, self.signed)
+            if row not in seen:
+                seen.add(row)
+                known = next((key for key, number in self.names.items() if to == f'93.184.{number // 250}.{number % 250 + 1}'), to)
+                self.note(kind={6: 'tcp', 17: 'udp'}.get(proto, str(proto)), to=known, port=port, name=name)
+
+    def resolver(self):
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        sock.bind(('0.0.0.0', 53))
+        while True:
+            query, whence = sock.recvfrom(1500)
+            with suppress(IndexError, UnicodeDecodeError, OSError):
+                parts, place = [], 12
+                while size := query[place]:
+                    parts.append(query[place + 1:place + 1 + size].decode('ascii').lower())
+                    place += size + 1
+                kind, name = struct.unpack_from('!H', query, place + 1)[0], '.'.join(parts)
+                found = [socket.inet_aton(self.address(name))] if kind == 1 else []
+                sock.sendto(query[:2] + struct.pack('!5H', 0x8180, 1, len(found), 0, 0) + query[12:place + 5] + b''.join(
+                    b'\xc0\x0c' + struct.pack('!2HIH', 1, 1, 5, 4) + item for item in found), whence)
+
+    def serve(self, sock):
+        sock.settimeout(10)
+        with suppress(OSError, ValueError, IndexError), sock:
+            data = b''
+            while b'\r\n\r\n' not in data:
+                part = sock.recv(4096)
+                if not part:
+                    return
+                data += part
+            head, _, sent = data.partition(b'\r\n\r\n')
+            lines = head.decode('latin-1').split('\r\n')
+            method, path, _ = lines[0].split(' ')
+            fields = {name.lower(): value.strip() for name, _, value in (line.partition(':') for line in lines[1:])}
+            while len(sent) < int(fields.get('content-length', 0)):
+                sent += sock.recv(4096)
+            host = fields.get('host', '')
+            self.note(kind='page', to=host, port=80, name=path, method=method)
+            sock.sendall(self.page(host, method, path, sent))
+
+    def page(self, host, method, path, sent):
+        def answer(text, status='200 OK', *more):
+            body = text.encode()
+            return ('\r\n'.join([f'HTTP/1.1 {status}', 'Content-Type: text/html', f'Content-Length: {len(body)}', 'Connection: close',
+                                 *more, '', ''])).encode() + body
+        if host == DOOR:
+            if method == 'POST' and b'room=12' in sent:
+                self.signed = True
+                return answer('Welcome')
+            return answer(PAGE)
+        if self.signed:
+            if path == '/generate_204':
+                return b'HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n'
+            return answer('<title>Example Domain</title>' if host == CHECK else 'the internet')
+        if self.lies:
+            return answer(f'<meta http-equiv="refresh" content="1; url=http://{DOOR}/start">')
+        return answer('', '302 Found', f'Location: http://{DOOR}/start')
+
+    def door(self, port, serve):
+        sock = socket.create_server(('0.0.0.0', port), backlog=100)
+        while True:
+            found, _ = sock.accept()
+            threading.Thread(target=serve, args=(found,), daemon=True).start()
+
+    def closed(self, sock):
+        with sock:
+            pass                                # Nobody here has a certificate for these names.
+
+
+def hotel(lies, book, binary, password):
+    """The router and the internet, in a namespace of its own, until somebody ends it."""
+    town = Town(lies, Path(book))
+    for work in (town.packets, town.resolver, lambda: town.door(80, town.serve), lambda: town.door(443, town.closed)):
+        threading.Thread(target=work, daemon=True).start()
+    while not town.signed:
+        time.sleep(.1)
+    config = json.dumps({
+        'mode': 'rule', 'allow-lan': True, 'ipv6': False, 'log-level': 'warning', 'geo-auto-update': False, 'dns': {'enable': False},
+        'profile': {'store-selected': False}, 'rules': ['MATCH,DIRECT'],
+        'listeners': [dict(name='vpn', type='shadowsocks', listen='0.0.0.0', port=VPN_PORT, cipher='aes-256-gcm', password=password)]})
+    with tempfile.TemporaryDirectory() as home:
+        core = subprocess.Popen([binary, '-d', home, '-f', '-'], stdin=subprocess.PIPE, stdout=sys.stderr, stderr=sys.stderr)
+        core.stdin.write(config.encode())
+        core.stdin.close()
+        core.wait()
+
+
+# ---------------------------------------------------------------- the guest
+
+def guest(data, password):
+    """The application of the guest, as an ordinary user. The last line of its output is the report."""
+    import base64
+    from proxy_workbench.gateway import launch_browser
+    from proxy_workbench.unblock.service.service import Service
+
+    def say(text):
+        print(f'{time.strftime("%H:%M:%S")} {text}', file=sys.stderr, flush=True)
+
+    started, launch = [], launch_browser.launch_isolated
+
+    def launched(*args):
+        started.append(launch(*args))
+        return started[-1]
+    launch_browser.launch_isolated = launched
+    found = Service(Path(data), extra=dict(test_url=f'http://{TEST}/generate_204')).open()
     try:
-        _ip('netns', 'add', NS_CLIENT)
-        _ip('netns', 'add', NS_NET)
-        _ip('link', 'add', VETH_CLIENT, 'type', 'veth', 'peer', 'name', VETH_NET)
-        _ip('link', 'set', VETH_CLIENT, 'netns', NS_CLIENT)
-        _ip('link', 'set', VETH_NET, 'netns', NS_NET)
-        _ip('netns', 'exec', NS_CLIENT, 'ip', 'link', 'set', 'lo', 'up')
-        _ip('netns', 'exec', NS_CLIENT, 'ip', 'link', 'set', VETH_CLIENT, 'up')
-        _ip('netns', 'exec', NS_CLIENT, 'ip', 'addr', 'add', f'{CLIENT_IP}/24', 'dev', VETH_CLIENT)
-        _ip('netns', 'exec', NS_NET, 'ip', 'link', 'set', 'lo', 'up')
-        _ip('netns', 'exec', NS_NET, 'ip', 'link', 'set', VETH_NET, 'up')
-        _ip('netns', 'exec', NS_NET, 'ip', 'addr', 'add', f'{NET_IP}/24', 'dev', VETH_NET)
-        yield
+        def act(action, **fields):
+            reply = found.act(dict(action=action, **fields))
+            require(reply.get('ok'), f'refused_{action}', str(reply))
+            return reply
+
+        def state():
+            return act('state')
+        account = base64.urlsafe_b64encode(f'aes-256-gcm:{password}'.encode()).decode().rstrip('=')
+        act('add', text=f'ss://{account}@93.184.255.77:{VPN_PORT}#Home')
+        act('save_options', hide_address=True, system_proxy=False, allow_public=False, use_warp=False, use_tor=False)
+        act('auto.start', hide_address=True, system_proxy=False, allow_public=False)
+        wait(lambda: not state()['auto']['running'], 'search_never_ends', 150, 1)
+        before = state()
+        say(f'in vain: {before["auto"]["code"]} {before["session"]["reason"]}')
+        require(before['session']['phase'] != 'connected', 'connected_before_the_sign_in')
+        told = act('health.check', agree=True)
+        require(told['first']['action'] == 'open_sign_in', 'self_check_does_not_lead_to_the_page', str(told['first']))
+        require(before['session']['reason'] == 'sign_in_first', 'the_page_was_not_noticed', str(before['auto']))
+        refused = found.act(dict(action='sign_in.start'))
+        require(refused.get('code') == 'shows_address', 'opened_without_a_yes', str(refused))
+        view = act('sign_in.start', agree=True)
+        say(f'window: {view}')
+        require(view['state'] == 'running' and not view['own'], 'no_window', str(view))
+        process, folder = started[0]
+        asked = set()
+
+        def ended():
+            now = act('sign_in.status')
+            asked.update(now['asked'])
+            return None if now['active'] else now
+        view = wait(ended, 'window_never_closes', 90, .3)
+        say(f'after the sign-in: {view}')
+        require(view['state'] == 'signed_in' and view['goes_on'], 'sign_in_not_noticed', str(view))
+        require(process.poll() is not None and not Path(folder.name).exists(), 'window_left_something')
+        wait(lambda: state()['session']['phase'] == 'connected', 'connection_did_not_come_back', 90, .5)
+        now = state()['session']
+        say(f'connected: {now["current"]["name"]}')
+        print(json.dumps(dict(reason=before['session']['reason'], asked=sorted(asked), connected=now['current']['name'], port=now['port'])))
     finally:
-        _ip('netns', 'del', NS_CLIENT, check=False)
-        _ip('netns', 'del', NS_NET, check=False)
+        found.close()
 
 
-async def _proxy_get(proxy_port: int, raw: bytes) -> bytes:
-    reader, writer = await asyncio.open_connection('127.0.0.1', proxy_port)
-    try:
-        writer.write(raw)
-        await writer.drain()
-        return await asyncio.wait_for(reader.read(8192), timeout=5.0)
-    finally:
-        writer.close()
+# ---------------------------------------------------------------- both of them
 
-
-async def _run_local_fake() -> dict:
-    logged_in = False
-    spy_hits = 0
-    resumed = False
-
-    async def hotel(reader, writer):
-        nonlocal logged_in
-        head = await reader.readuntil(b'\r\n\r\n')
-        path = head.decode('latin-1').split('\r\n', 1)[0].split(' ')[1]
-        if path == '/generate_204':
-            if logged_in:
-                writer.write(b'HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n')
-            else:
-                loc = f'http://portal.hotel.test:{hotel_port}/login'
-                writer.write(f'HTTP/1.1 302 Found\r\nLocation: {loc}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n'.encode())
-        elif path == '/login':
-            body = b'<html>Harbor Guest Wi-Fi</html>'
-            writer.write(
-                b'HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: '
-                + str(len(body)).encode()
-                + b'\r\nConnection: close\r\n\r\n'
-                + body
-            )
-        elif path == '/accept':
-            logged_in = True
-            writer.write(b'HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok')
-        else:
-            writer.write(b'HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n')
-        await writer.drain()
-        writer.close()
-
-    async def spy(reader, writer):
-        nonlocal spy_hits
-        spy_hits += 1
-        writer.write(b'HTTP/1.1 200 OK\r\nContent-Length: 3\r\nConnection: close\r\n\r\nspy')
-        await writer.drain()
-        writer.close()
-
-    hotel_srv = await asyncio.start_server(hotel, '127.0.0.1', 0)
-    spy_srv = await asyncio.start_server(spy, '127.0.0.1', 0)
-    hotel_port = hotel_srv.sockets[0].getsockname()[1]
-    spy_port = spy_srv.sockets[0].getsockname()[1]
-
-    with tempfile.TemporaryDirectory() as tmp:
-        service = Service(Path(tmp)).open()
+def stay(lies, core, user):
+    from proxy_workbench.vpn import distribution
+    binary, password = str(distribution.resolve_pinned(core)[0]), secrets.token_hex(16)
+    with tempfile.TemporaryDirectory(prefix='pwb-hotel-') as work:
+        os.chmod(work, 0o755)
+        book, data = Path(work) / 'book', Path(work) / 'data'
+        book.touch()
+        shutil.copytree(core, data)
+        run('chown', '-R', user.pw_name, str(data))
+        for name, server in ((GUEST, ROUTER), (HOTEL, '127.0.0.1')):
+            place = Path('/etc/netns') / name
+            place.mkdir(parents=True, exist_ok=True)
+            (place / 'resolv.conf').write_text(f'nameserver {server}\noptions timeout:2 attempts:2\n')
+            (place / 'nsswitch.conf').write_text('hosts: files dns\n')
+            run('ip', 'netns', 'add', name)
+        town = None
         try:
-            async def dial(host: str, port: int):
-                if host in ('check.hotel.test', 'portal.hotel.test') and port == hotel_port:
-                    return await asyncio.open_connection('127.0.0.1', hotel_port)
-                if host == 'outside.hotel.test' and port == spy_port:
-                    return await asyncio.open_connection('127.0.0.1', spy_port)
-                raise OSError('unexpected destination')
-
-            def on_resume():
-                nonlocal resumed
-                resumed = True
-
-            sess = sign_in.get_session(service)
-            state = await sess.start(
-                check_url=f'http://check.hotel.test:{hotel_port}/generate_204',
-                max_seconds=10.0,
-                poll_seconds=0.1,
-                launch_browser=False,
-                gate_kwargs=dict(
-                    allow_host_filter=lambda h: h in ('check.hotel.test', 'portal.hotel.test', 'outside.hotel.test'),
-                    upstream_connect=dial,
-                    use_outside=False,
-                ),
-                on_resume=on_resume,
-            )
-            proxy_port = state['port']
-            portal_resp = await _proxy_get(
-                proxy_port,
-                f'GET http://portal.hotel.test:{hotel_port}/login HTTP/1.1\r\nHost: portal.hotel.test:{hotel_port}\r\nConnection: close\r\n\r\n'.encode(),
-            )
-            blocked_resp = await _proxy_get(
-                proxy_port,
-                f'GET http://outside.hotel.test:{spy_port}/leak HTTP/1.1\r\nHost: outside.hotel.test:{spy_port}\r\nConnection: close\r\n\r\n'.encode(),
-            )
-            await _proxy_get(
-                proxy_port,
-                f'GET http://portal.hotel.test:{hotel_port}/accept HTTP/1.1\r\nHost: portal.hotel.test:{hotel_port}\r\nConnection: close\r\n\r\n'.encode(),
-            )
-            for _ in range(40):
-                if sess.state == 'signed_in':
-                    break
-                await asyncio.sleep(0.05)
-
-            ok = (
-                b'200 OK' in portal_resp
-                and b'403 Forbidden' in blocked_resp
-                and spy_hits == 0
-                and sess.state == 'signed_in'
-                and resumed is True
-            )
-            return dict(
-                ok=ok,
-                mode='local-fake',
-                portal_allowed=b'200 OK' in portal_resp,
-                outside_blocked=b'403 Forbidden' in blocked_resp,
-                spy_hits=spy_hits,
-                signed_in=sess.state == 'signed_in',
-                resumed=resumed,
-            )
-        finally:
-            await sign_in.get_session(service).stop()
-            service.close()
-            hotel_srv.close()
-            spy_srv.close()
-
-
-def _run_namespace_proof() -> dict:
-    _require_ci_linux()
-    with _namespaces():
-        # Launch fake hotel + spy server inside NS_NET, then run client proof inside NS_CLIENT.
-        server_code = f"""
-import asyncio, json, sys
-from pathlib import Path
-
-logged_in = False
-spy_hits = 0
-
-async def hotel(r, w):
-    global logged_in
-    head = await r.readuntil(b'\\r\\n\\r\\n')
-    path = head.decode('latin-1').split('\\r\\n', 1)[0].split(' ')[1]
-    if path == '/generate_204':
-        if logged_in:
-            w.write(b'HTTP/1.1 204 No Content\\r\\nConnection: close\\r\\n\\r\\n')
-        else:
-            w.write(b'HTTP/1.1 302 Found\\r\\nLocation: http://{NET_IP}:18080/login\\r\\nContent-Length: 0\\r\\nConnection: close\\r\\n\\r\\n')
-    elif path == '/login':
-        w.write(b'HTTP/1.1 200 OK\\r\\nContent-Length: 22\\r\\nConnection: close\\r\\n\\r\\n<html>Fake Hotel</html>')
-    elif path == '/accept':
-        logged_in = True
-        w.write(b'HTTP/1.1 200 OK\\r\\nContent-Length: 2\\r\\nConnection: close\\r\\n\\r\\nok')
-    elif path == '/stats':
-        body = json.dumps({{'spy_hits': spy_hits}}).encode()
-        w.write(b'HTTP/1.1 200 OK\\r\\nContent-Length: ' + str(len(body)).encode() + b'\\r\\nConnection: close\\r\\n\\r\\n' + body)
-    else:
-        w.write(b'HTTP/1.1 404 Not Found\\r\\nContent-Length: 0\\r\\nConnection: close\\r\\n\\r\\n')
-    await w.drain()
-    w.close()
-
-async def spy(r, w):
-    global spy_hits
-    spy_hits += 1
-    w.write(b'HTTP/1.1 200 OK\\r\\nContent-Length: 3\\r\\nConnection: close\\r\\n\\r\\nspy')
-    await w.drain()
-    w.close()
-
-async def main():
-    s1 = await asyncio.start_server(hotel, '{NET_IP}', 18080)
-    s2 = await asyncio.start_server(spy, '{NET_IP}', 18081)
-    async with s1, s2:
-        await asyncio.sleep(30)
-
-asyncio.run(main())
-"""
-        net_proc = subprocess.Popen(
-            ['ip', 'netns', 'exec', NS_NET, sys.executable, '-I', '-c', server_code],
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
-        try:
-            client_code = f"""
-import asyncio, json, sys, tempfile
-from pathlib import Path
-sys.path.insert(0, str(Path.cwd()))
-from proxy_workbench.unblock.service import sign_in
-from proxy_workbench.unblock.service.service import Service
-
-async def req(port, raw):
-    r, w = await asyncio.open_connection('127.0.0.1', port)
-    w.write(raw); await w.drain()
-    out = await asyncio.wait_for(r.read(4096), timeout=5.0)
-    w.close(); return out
-
-async def main():
-    await asyncio.sleep(0.5)
-    resumed = False
-    with tempfile.TemporaryDirectory() as tmp:
-        svc = Service(Path(tmp)).open()
-        try:
-            def on_resume():
-                nonlocal resumed
-                resumed = True
-            sess = sign_in.get_session(svc)
-            st = await sess.start(
-                check_url='http://{NET_IP}:18080/generate_204',
-                max_seconds=10.0,
-                poll_seconds=0.1,
-                launch_browser=False,
-                gate_kwargs=dict(allow_host_filter=lambda h: h == '{NET_IP}', use_outside=False),
-                on_resume=on_resume,
-            )
-            # Only portal port 18080 is learned; spy port 18081 must be blocked.
-            p_resp = await req(st['port'], b'GET http://{NET_IP}:18080/login HTTP/1.1\\r\\nHost: {NET_IP}:18080\\r\\nConnection: close\\r\\n\\r\\n')
-            s_resp = await req(st['port'], b'GET http://{NET_IP}:18081/leak HTTP/1.1\\r\\nHost: {NET_IP}:18081\\r\\nConnection: close\\r\\n\\r\\n')
-            await req(st['port'], b'GET http://{NET_IP}:18080/accept HTTP/1.1\\r\\nHost: {NET_IP}:18080\\r\\nConnection: close\\r\\n\\r\\n')
-            for _ in range(40):
-                if sess.state == 'signed_in': break
-                await asyncio.sleep(0.05)
-            # Read spy counter directly from hotel stats endpoint.
-            r, w = await asyncio.open_connection('{NET_IP}', 18080)
-            w.write(b'GET /stats HTTP/1.1\\r\\nHost: {NET_IP}\\r\\nConnection: close\\r\\n\\r\\n'); await w.drain()
-            raw = await r.read(4096); w.close()
-            stats = json.loads(raw.split(b'\\r\\n\\r\\n', 1)[1].decode())
-            print(json.dumps({{
-                'ok': b'200 OK' in p_resp and b'403 Forbidden' in s_resp and stats['spy_hits'] == 0 and sess.state == 'signed_in' and resumed,
-                'mode': 'netns',
-                'portal_allowed': b'200 OK' in p_resp,
-                'outside_blocked': b'403 Forbidden' in s_resp,
-                'spy_hits': stats['spy_hits'],
-                'signed_in': sess.state == 'signed_in',
-                'resumed': resumed,
-            }}))
-        finally:
-            await sign_in.get_session(svc).stop()
-            svc.close()
-
-asyncio.run(main())
-"""
+            run('ip', 'link', 'add', 'pwbh0', 'netns', GUEST, 'type', 'veth', 'peer', 'name', 'pwbh1', 'netns', HOTEL)
+            for name, card, address in ((GUEST, 'pwbh0', '10.77.0.2/24'), (HOTEL, 'pwbh1', ROUTER + '/24')):
+                inside = 'ip', '-n', name
+                run('ip', 'netns', 'exec', name, 'sysctl', '-qw', 'net.ipv6.conf.all.disable_ipv6=1')
+                run(*inside, 'addr', 'add', address, 'dev', card)
+                run(*inside, 'link', 'set', 'lo', 'up')
+                run(*inside, 'link', 'set', card, 'up')
+            run('ip', '-n', GUEST, 'route', 'add', 'default', 'via', ROUTER)
+            run('ip', '-n', HOTEL, 'route', 'add', 'local', '0.0.0.0/0', 'dev', 'lo')       # Every address is this router.
+            town = subprocess.Popen(['ip', 'netns', 'exec', HOTEL, sys.executable, '-B', __file__, '--hotel', str(book), binary, password,
+                                     *(['--lies'] if lies else [])], stdin=subprocess.DEVNULL)
+            time.sleep(2)
+            require(town.poll() is None, 'hotel_is_closed')
+            env = [f'{name}={os.environ[name]}' for name in ('DISPLAY', 'XAUTHORITY', 'GITHUB_ACTIONS', 'RUNNER_ENVIRONMENT') if name in os.environ]
             done = subprocess.run(
-                ['ip', 'netns', 'exec', NS_CLIENT, sys.executable, '-c', client_code],
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                timeout=30,
-                text=True,
-            )
-            if done.returncode != 0:
-                raise RuntimeError(done.stderr or done.stdout)
-            return json.loads(done.stdout.strip().splitlines()[-1])
+                ['ip', 'netns', 'exec', GUEST, 'sudo', '-u', user.pw_name, 'env', *env, f'HOME={user.pw_dir}', f'XDG_RUNTIME_DIR={work}/none',
+                 'PYTHONUTF8=1', 'PYTHON_KEYRING_BACKEND=keyring.backends.null.Keyring', sys.executable, '-B', __file__, '--guest', str(data), password],
+                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, timeout=420)
+            rows = [json.loads(line) for line in book.read_text().splitlines()]
+            require(not done.returncode, 'guest_is_not_happy', json.dumps(rows[-80:], indent=0))
+            report = json.loads(done.stdout.decode().strip().splitlines()[-1])
         finally:
-            net_proc.terminate()
-            net_proc.wait(timeout=5)
+            if town is not None:
+                town.kill()
+                town.wait(10)
+            for name in (GUEST, HOTEL):
+                run('ip', 'netns', 'del', name, check=False)
+                shutil.rmtree(Path('/etc/netns') / name, ignore_errors=True)
+    return judge(rows, report)
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--local-fake', action='store_true', help='Run loopback fake-hotel proof without namespaces')
+def judge(rows, report):
+    """What the router has seen of the window: between the first look at the sign-in page and the sign-in itself."""
+    pages = [row for row in rows if row['kind'] == 'page']
+    first = next((index for index, row in enumerate(rows) if row['kind'] == 'page' and row['to'] == DOOR), None)
+    require(first is not None, 'sign_in_page_never_opened', str(pages[-20:]))
+    last = next(index for index, row in enumerate(rows) if row['kind'] == 'page' and row.get('method') == 'POST')
+    window = rows[first:last + 1]
+    spies = [row for row in rows if 'spy' in json.dumps(row) or row['to'].startswith('93.184.255.') and row['port'] != VPN_PORT]
+    require(not spies, 'the_page_has_reached_others', str(spies))
+    allowed = {DOOR, CHECK, 'connectivitycheck.gstatic.com', ROUTER}
+    strange = [row for row in window if row['to'] not in allowed or row['name'] and row['port'] == 53 and row['name'] not in allowed]
+    require(not strange, 'something_else_went_out', str(strange))
+    require({'cdn.spy.example', 'plain.spy.example'} & set(report['asked']), 'the_page_has_not_asked_for_others', str(report))
+    return dict(report, went_out=sorted({row['name'] or row['to'] for row in window if row['port'] in (53, 80)}), packets=len(rows))
+
+
+def check(core):
+    disposable(('linux',))
+    require(not os.geteuid(), 'administrator_required')
+    user = pwd.getpwnam(os.environ.get('SUDO_USER') or 'runner')
+    return dict(ok=True, redirect=stay(False, core, user), lies=stay(True, core, user))
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument('--core', type=Path, help='folder with the pinned core, see proxy_workbench.vpn_distribution')
+    parser.add_argument('--hotel', nargs=3, help=argparse.SUPPRESS)
+    parser.add_argument('--guest', nargs=2, help=argparse.SUPPRESS)
+    parser.add_argument('--lies', action='store_true', help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
-    result = asyncio.run(_run_local_fake()) if args.local_fake else _run_namespace_proof()
-    print(json.dumps(result, sort_keys=True))
-    return 0 if result.get('ok') else 2
+    if args.hotel:
+        return hotel(args.lies, *args.hotel)
+    if args.guest:
+        disposable(('linux',))
+        try:
+            return guest(*args.guest)
+        except CheckFailed as exc:
+            print(exc.code, exc.detail, file=sys.stderr)
+            return 1
+    return split_tun.finish('Sign-in page of a hotel', lambda: check(args.core))
 
 
 if __name__ == '__main__':

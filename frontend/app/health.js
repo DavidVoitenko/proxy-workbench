@@ -75,6 +75,7 @@
     way.remove();
     $('ob-connect').focus();
   }
+  const whole = () => $('ob-reach-open').click();       // The choice "Whole computer" says itself what it asks for.
   function elsewhere(tab, id) {
     showTab(tab);
     requestAnimationFrame(() => $(id)?.scrollIntoView({block: 'start'}));
@@ -205,11 +206,11 @@
       const rows = make('ul', 'pw-health-ways');
       for (const [name, state] of Object.entries(broken.channels)) {
         const row = make('li', '', `${label('break.way.' + name)}: ${label('break.state.' + state)}`);
-        row.dataset.level = state === 'leaked' ? 'problem' : 'ok';
+        row.dataset.level = {leaked: 'problem', closed: 'ok'}[state] || '';
         rows.append(row);
       }
       box.replaceChildren(make('b', '', label('break.told.' + broken.status)), ...(rows.children.length ? [rows] : []),
-        ...broken.fixes.map(name => press(label('break.fix.' + name), 'ob-quiet', () => go(name === 'device' ? 'ob-reach-device' : 'ob-guard'))),
+        ...broken.fixes.map(name => press(label('break.fix.' + name), 'ob-quiet', name === 'device' ? whole : () => go('ob-kill'))),
         ...(broken.status === 'leaked' && !broken.fixes.length ? [make('p', '', label('break.noFix'))] : []),
         ...(broken.restored ? [] : [make('p', 'hint', label('break.notBack'))]));
     }
@@ -224,7 +225,9 @@
     draw();
   }
   async function change(row) {
-    const listed = view?.options?.direct_apps || [];
+    // The list as it is now: an older one would take back what the person has added meanwhile.
+    const listed = (await call('state').catch(() => null))?.options?.direct_apps;
+    if (!listed) return;
     const apps = row.rule === 'add' ? [...listed, row.path] : listed.filter(path => path !== row.path);
     if (await work('past', 'save_options', {direct_apps: apps})) await look();
   }
@@ -254,7 +257,8 @@
     drawPast();
     const wants = view?.session?.reason === 'sign_in_first' && view.session.phase !== 'connected';
     door.hidden = !wants;
-    $('ob-again').classList.toggle('pw-health-second', wants);
+    $('ob-again').classList.toggle('ob-go', !wants);         // Trying again before the sign-in is in vain.
+    $('ob-again').classList.toggle('ob-quiet', wants);
   }
 
   // The panel and its tile stand beside the repair of the internet, before the page sorts its panels.
@@ -285,7 +289,7 @@
   $('ob-wifi-close').addEventListener('click', () => signInAnswer('sign_in.stop'));
   $('ob-break-run').addEventListener('click', breakIt);
   $('ob-outside-run').addEventListener('click', look);
-  $('ob-outside-whole').addEventListener('click', () => go('ob-reach-device'));
+  $('ob-outside-whole').addEventListener('click', whole);
 
   globalThis.pwbHealthState = now => {
     const fresh = !view;

@@ -1,16 +1,19 @@
-name: Health package checks
+name: Self-check, hotel and break
 
-# Manual-only verification workflow for package `health` (v4.8.0).
-# Publishes nothing and never touches production releases.
+# The two scripts make real faults on the machine: another clock, no way out, a full disk, a VPN that is killed. They refuse
+# to start outside a disposable machine of GitHub, bring everything back themselves and publish nothing.
 on:
   workflow_dispatch:
+  push:
+    branches: [new48/health]
+    paths: [.github/workflows/health-checks.yml, packaging/native_checks/break_check.py, packaging/native_checks/hotel_linux.py]
 
 permissions:
   contents: read
 
 concurrency:
-  group: health-checks-${{ github.run_id }}
-  cancel-in-progress: false
+  group: health-checks-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   PYTHONDONTWRITEBYTECODE: "1"
@@ -19,24 +22,10 @@ env:
   PIP_DISABLE_PIP_VERSION_CHECK: "1"
 
 jobs:
-  linux-hotel:
-    name: Hotel Wi-Fi sign-in gate (Linux namespaces)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
-        with:
-          python-version: "3.13"
-      - run: python -m pip install --requirement requirements.txt
-      - run: sudo -E "$(command -v python)" -B packaging/native_checks/hotel_linux.py
-
-  health-matrix:
-    name: Faults, break check and outside apps / ${{ matrix.os }}
+  faults:
+    name: Break, programs and faults / ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -49,5 +38,17 @@ jobs:
         with:
           python-version: "3.13"
       - run: python -m pip install --requirement requirements.txt
-      - run: python -B packaging/native_checks/break_check.py --mode all --local
-      - run: python -B -m unittest tests/unblock/service/test_health.py tests/unblock/service/test_sign_in.py tests/unblock/service/test_break_check.py tests/unblock/service/test_outside.py -v
+      - name: The hotel with a real browser
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update --quiet
+          sudo apt-get install --yes --no-install-recommends xvfb iproute2
+          sudo -E "$(command -v python)" -B -m proxy_workbench.vpn.distribution --data "$RUNNER_TEMP/core" --download
+          xvfb-run --auto-servernum sudo -E "$(command -v python)" -B packaging/native_checks/hotel_linux.py --core "$RUNNER_TEMP/core"
+      - name: The break, programs past the VPN and the faults
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          python -B -m unittest tests.unblock.service.test_breaking tests.unblock.service.test_health tests.unblock.service.test_outside tests.unblock.service.test_sign_in
+          if [ "$RUNNER_OS" = Windows ]; then python -B packaging/native_checks/break_check.py
+          else sudo -E "$(command -v python)" -B packaging/native_checks/break_check.py; fi

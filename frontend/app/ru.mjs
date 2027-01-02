@@ -12439,7 +12439,7 @@ export default {
     'workspace.unblock.health.past.run': "Посмотреть сейчас",
     'workspace.unblock.health.past.looking': "Смотрим…",
     'workspace.unblock.health.past.none': "Сейчас ни одна программа не идёт мимо VPN.",
-    'workspace.unblock.health.past.some': "Эти программы не пользуются прокси компьютера, и сайты видят от них ваш адрес:",
+    'workspace.unblock.health.past.some': "Эти программы не пользуются прокси компьютера, поэтому сайты видят ваш адрес:",
     'workspace.unblock.health.past.someWhole': "Эти программы идут мимо VPN, хотя он ведёт весь компьютер:",
     'workspace.unblock.health.past.off': "VPN выключен, поэтому напрямую идут все программы. Сначала подключитесь.",
     'workspace.unblock.health.past.whole': "Вести через VPN весь компьютер",

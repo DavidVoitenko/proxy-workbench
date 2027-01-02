@@ -12416,7 +12416,7 @@ const messages = {
     'workspace.unblock.health.err.interrupted': "The connection has changed meanwhile, so there is no answer. Try again.",
     'workspace.unblock.health.err.program_not_found': "This system does not let the app open that page. Open the settings of the computer yourself.",
     'workspace.unblock.health.err.system_proxy_failed': "The settings could not be returned by themselves. Open the main page: there you can decide about them.",
-    'workspace.unblock.health.wifi.title': "Sign in to the Wi-Fi of a hotel or cafe",
+    'workspace.unblock.health.wifi.title': "Sign in to hotel or cafe Wi-Fi",
     'workspace.unblock.health.wifi.lead': "A separate window opens the sign-in page of this network and nothing else. It closes by itself after the sign-in, after ten minutes at the latest.",
     'workspace.unblock.health.wifi.sees': "The network sees this computer, as with every sign-in to Wi-Fi. Your other programs stay as they are.",
     'workspace.unblock.health.wifi.confirm': "The sign-in page opens past the VPN. The network and the check site see the address of this computer, and nobody else does. Open it?",
@@ -12460,7 +12460,7 @@ const messages = {
     'workspace.unblock.health.past.run': "Look now",
     'workspace.unblock.health.past.looking': "Looking…",
     'workspace.unblock.health.past.none': "Right now no program goes past the VPN.",
-    'workspace.unblock.health.past.some': "These programs do not use the proxy of this computer, so sites see your address from them:",
+    'workspace.unblock.health.past.some': "These programs do not use the proxy of this computer, so sites see your address:",
     'workspace.unblock.health.past.someWhole': "These programs go past the VPN although it leads the whole computer:",
     'workspace.unblock.health.past.off': "The VPN is off, so all programs go directly. Connect first.",
     'workspace.unblock.health.past.whole': "Lead the whole computer through the VPN",
@@ -24908,7 +24908,7 @@ const messages = {
     'workspace.unblock.health.past.run': "Посмотреть сейчас",
     'workspace.unblock.health.past.looking': "Смотрим…",
     'workspace.unblock.health.past.none': "Сейчас ни одна программа не идёт мимо VPN.",
-    'workspace.unblock.health.past.some': "Эти программы не пользуются прокси компьютера, и сайты видят от них ваш адрес:",
+    'workspace.unblock.health.past.some': "Эти программы не пользуются прокси компьютера, поэтому сайты видят ваш адрес:",
     'workspace.unblock.health.past.someWhole': "Эти программы идут мимо VPN, хотя он ведёт весь компьютер:",
     'workspace.unblock.health.past.off': "VPN выключен, поэтому напрямую идут все программы. Сначала подключитесь.",
     'workspace.unblock.health.past.whole': "Вести через VPN весь компьютер",
@@ -44881,6 +44881,7 @@ function setupDiagnosticsListeners() {
     way.remove();
     $('ob-connect').focus();
   }
+  const whole = () => $('ob-reach-open').click();       // The choice "Whole computer" says itself what it asks for.
   function elsewhere(tab, id) {
     showTab(tab);
     requestAnimationFrame(() => $(id)?.scrollIntoView({block: 'start'}));
@@ -45011,11 +45012,11 @@ function setupDiagnosticsListeners() {
       const rows = make('ul', 'pw-health-ways');
       for (const [name, state] of Object.entries(broken.channels)) {
         const row = make('li', '', `${label('break.way.' + name)}: ${label('break.state.' + state)}`);
-        row.dataset.level = state === 'leaked' ? 'problem' : 'ok';
+        row.dataset.level = {leaked: 'problem', closed: 'ok'}[state] || '';
         rows.append(row);
       }
       box.replaceChildren(make('b', '', label('break.told.' + broken.status)), ...(rows.children.length ? [rows] : []),
-        ...broken.fixes.map(name => press(label('break.fix.' + name), 'ob-quiet', () => go(name === 'device' ? 'ob-reach-device' : 'ob-guard'))),
+        ...broken.fixes.map(name => press(label('break.fix.' + name), 'ob-quiet', name === 'device' ? whole : () => go('ob-kill'))),
         ...(broken.status === 'leaked' && !broken.fixes.length ? [make('p', '', label('break.noFix'))] : []),
         ...(broken.restored ? [] : [make('p', 'hint', label('break.notBack'))]));
     }
@@ -45030,7 +45031,9 @@ function setupDiagnosticsListeners() {
     draw();
   }
   async function change(row) {
-    const listed = view?.options?.direct_apps || [];
+    // The list as it is now: an older one would take back what the person has added meanwhile.
+    const listed = (await call('state').catch(() => null))?.options?.direct_apps;
+    if (!listed) return;
     const apps = row.rule === 'add' ? [...listed, row.path] : listed.filter(path => path !== row.path);
     if (await work('past', 'save_options', {direct_apps: apps})) await look();
   }
@@ -45060,7 +45063,8 @@ function setupDiagnosticsListeners() {
     drawPast();
     const wants = view?.session?.reason === 'sign_in_first' && view.session.phase !== 'connected';
     door.hidden = !wants;
-    $('ob-again').classList.toggle('pw-health-second', wants);
+    $('ob-again').classList.toggle('ob-go', !wants);         // Trying again before the sign-in is in vain.
+    $('ob-again').classList.toggle('ob-quiet', wants);
   }
 
   // The panel and its tile stand beside the repair of the internet, before the page sorts its panels.
@@ -45091,7 +45095,7 @@ function setupDiagnosticsListeners() {
   $('ob-wifi-close').addEventListener('click', () => signInAnswer('sign_in.stop'));
   $('ob-break-run').addEventListener('click', breakIt);
   $('ob-outside-run').addEventListener('click', look);
-  $('ob-outside-whole').addEventListener('click', () => go('ob-reach-device'));
+  $('ob-outside-whole').addEventListener('click', whole);
 
   globalThis.pwbHealthState = now => {
     const fresh = !view;

@@ -1,322 +1,553 @@
-"""Cross-platform proof script for package `health` (faults, break check, outside apps).
+"""The whole application, real faults: a break that is tried out, programs past the VPN and the self-check.
 
-Runs safely with ``--local`` on developer machines using only loopback servers and synthetic
-fault inputs (never changes OS routes, proxy, DNS or VPN settings). On disposable GitHub
-runners it exercises the same flows natively across Windows, macOS and Linux.
+    sudo -E python packaging/native_checks/break_check.py       # Linux and macOS, on a disposable GitHub machine
+    python packaging/native_checks/break_check.py               # Windows, already elevated
+
+The service of the application runs with its pinned core and, for the whole computer, with its administrator's process. A
+second core on the address of this machine is the VPN server. Behind it nobody has a real internet, so whatever gets an
+answer from outside went past the VPN.
+
+A break: with the whole computer and its lock nothing may go out, without them the check has to find the leak. Something else
+counts at the same time: the packets on the real network card. Then the application is killed in the middle of a break, and
+the machine has to be as before. Two programs talk, one through the VPN and one past it: only the second one may be named.
+At last one fault after the other is made on this computer, and each time the self-check has to name that one.
 """
 from __future__ import annotations
 
 import argparse
-import asyncio
+from contextlib import ExitStack, contextmanager, suppress
 import json
 import os
 from pathlib import Path
+import re
+import secrets
+import shutil
 import socket
-import struct
+import subprocess
 import sys
 import tempfile
 import threading
-from unittest.mock import patch
+import time
 
-_ROOT = str(Path(__file__).resolve().parents[2])
-if _ROOT not in sys.path:
-    sys.path.insert(0, _ROOT)
+ROOT = Path(__file__).resolve().parents[2]
+for folder in (str(ROOT), str(Path(__file__).resolve().parent)):
+    if folder not in sys.path:
+        sys.path.insert(0, folder)
 
-from proxy_workbench.unblock.nodes.model import CLOSED, Node
-from proxy_workbench.unblock.service import check, health, outside
-from proxy_workbench.unblock.service.service import Service
+import device_vpn                                                   # noqa: E402
+import split_tun                                                    # noqa: E402
+from device_vpn import observe, output, powershell, processes, restored, say, source     # noqa: E402
+from split_tun import CheckFailed, disposable, require, wait        # noqa: E402
 
-
-NOW = 1798588800.0  # 2026-12-30 UTC
-
-
-def _base_health(**overrides) -> health.HealthInput:
-    base = dict(
-        now_s=NOW,
-        app_version='4.8.0',
-        os_name=health._os_label(),
-        has_network=True,
-        portal=False,
-        direct_probed=True,
-        direct_has_answer=True,
-        direct_skipped_for_privacy=False,
-        whitelist_active=False,
-        recovery_pending=False,
-        dns_recovery_pending=False,
-        clock_wrong=False,
-        clock_verified=True,
-        other_vpn=False,
-        foreign_proxy=False,
-        conflicts_unknown=False,
-        store_readable=True,
-        allow_public=True,
-        own_servers=0,
-        lists_count=20,
-        lists_updated_s=NOW - 3600,
-        lists_source='github',
-        core_installed=True,
-        core_error='',
-        session_phase='connected',
-        session_code='',
-        last_failed=False,
-        guard_forged_seen=False,
-        guard_plain_failed=False,
-        free_bytes=512 << 20,
-        data_writable=True,
-        update_ready='',
-        update_known='',
-        auto_update_on=True,
-        update_source='github',
-    )
-    base.update(overrides)
-    return health.HealthInput(**base)
+PLATFORMS = ('darwin', 'linux', 'win32')
+TEST = 'http://probe.example.com/generate_204'
+SLOW = 'slow.example.com'
+LIMIT = 900
 
 
-def run_faults() -> dict:
-    cases = {
-        'no_network': (_base_health(has_network=False), 'internet', 'problem', 'open_networks'),
-        'wrong_clock': (_base_health(clock_wrong=True, clock_verified=False), 'clock', 'problem', 'open_clock'),
-        'other_vpn': (_base_health(other_vpn=True), 'other_vpn', 'problem', 'open_vpn_settings'),
-        'stale_lists': (_base_health(lists_updated_s=NOW - 5 * 86400), 'lists', 'attention', 'refresh_lists'),
-        'no_space': (_base_health(free_bytes=2 << 20), 'disk_space', 'problem', 'open_storage'),
-        'stopped_core': (_base_health(session_phase='stopped', last_failed=True), 'core', 'problem', 'start_connection'),
-    }
-    results = {}
-    all_ok = True
-    for name, (inp, exp_item, exp_level, exp_action) in cases.items():
-        report = health.evaluate(inp)
-        ok = (
-            report.first_issue is not None
-            and report.first_issue.item == exp_item
-            and report.first_issue.level == exp_level
-            and report.first_action is not None
-            and report.first_action['action'] == exp_action
-            and report.plain_text.startswith(health.REPORT_HEADER)
-        )
-        results[name] = dict(
-            ok=ok,
-            item=report.first_issue.item if report.first_issue else None,
-            level=report.first_issue.level if report.first_issue else None,
-            action=report.first_action['action'] if report.first_action else None,
-        )
-        all_ok = all_ok and ok
-    return dict(ok=all_ok, cases=results)
+# ---------------------------------------------------------------- the server side
 
+class World(split_tun.Service):
+    """What is behind the VPN server: it lets every connection come and answers itself. It dials nothing."""
 
-def _unused_port(family: int, socktype: int, host: str) -> int:
-    with socket.socket(family, socktype) as s:
-        s.bind((host, 0))
-        return s.getsockname()[1]
-
-
-def _make_dns_reply(query: bytes, ip_bytes: bytes = b'\x5d\xb8\xd8\x22') -> bytes:
-    """Build a minimal valid DNS A reply for ``query``."""
-    txid = query[:2]
-    # Header: QR=1, RD=1, RA=1, QDCOUNT=1, ANCOUNT=1
-    header = txid + struct.pack('!5H', 0x8180, 1, 1, 0, 0)
-    # Echo question section up to terminating zero label + QTYPE/QCLASS (4 bytes)
-    pos = 12
-    while pos < len(query) and query[pos] != 0:
-        pos += 1 + query[pos]
-    q_end = min(len(query), pos + 5)
-    question = query[12:q_end]
-    answer = b'\xc0\x0c' + struct.pack('!HHIH', 1, 1, 60, 4) + ip_bytes
-    return header + question + answer
-
-
-class _RouteSession:
     def __init__(self):
-        self.nodes = (Node('Main', {'type': 'socks5', 'server': 'example.net', 'port': 1080}),)
-        self.loaded = object()
-        self.reloads = []
-        self.selected = []
+        super().__init__(None)
+        self.targets = []
 
-    def live(self):
-        return self.nodes
+    def serve(self, sock):
+        first, *_ = split_tun._head(sock)
+        method, target, _ = first.split(' ')
+        self.targets.append(target)
+        sock.sendall(b'HTTP/1.1 200 Connection established\r\n\r\n')
+        if method != 'CONNECT' or not target.endswith(':80'):
+            return
+        head = split_tun._head(sock)
+        if '/generate_204' in head[0]:
+            return sock.sendall(b'HTTP/1.1 204 No Content\r\nContent-Length: 0\r\nConnection: close\r\n\r\n')
+        sock.sendall(b'HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nConnection: close\r\n\r\n')
+        for _ in range(900 if target.startswith(SLOW) else 1):
+            sock.sendall(b'from the other side of the VPN\n')
+            time.sleep(.1)
 
-    def reload(self, nodes, options):
-        self.reloads.append((tuple(n.key for n in nodes), options))
 
-    def select(self, ident):
-        self.selected.append(ident)
+class Server(device_vpn.Server):
+    """The pinned core as a VPN server on the address of this machine, as a server at home would stand there."""
+
+    def __init__(self, binary, world, work, address):
+        self._binary, self._home, self._child = str(binary), Path(work) / 'server', None
+        self._home.mkdir()
+        self.address, self.password = address, secrets.token_hex(16)
+        with socket.socket() as probe:
+            probe.bind((address, 0))
+            self.ports = dict(ss=probe.getsockname()[1])
+        self._config = json.dumps({
+            'mode': 'rule', 'allow-lan': True, 'ipv6': False, 'log-level': 'warning', 'find-process-mode': 'off', 'geo-auto-update': False,
+            'tun': {'enable': False}, 'dns': {'enable': False}, 'profile': {'store-selected': False},
+            'listeners': [dict(name='ss', type='shadowsocks', listen=address, port=self.ports['ss'], cipher='aes-256-gcm',
+                               password=self.password, udp=False)],
+            'proxies': [dict(name='world', type='http', server='127.0.0.1', port=world.port)], 'rules': ['MATCH,world']}).encode()
+
+    def _open(self, port):
+        with suppress(OSError), socket.create_connection((self.address, port), 1):
+            return True
+        return False
+
+    def link(self):
+        import base64
+        account = base64.urlsafe_b64encode(f'aes-256-gcm:{self.password}'.encode()).decode().rstrip('=')
+        return f'ss://{account}@{self.address}:{self.ports["ss"]}#Home'
 
 
-async def run_break() -> dict:
-    with tempfile.TemporaryDirectory() as tmp:
-        service = Service(Path(tmp)).open()
+# ---------------------------------------------------------------- packets on the real card
+
+class Counter:
+    """Counts on the real network card what the check asks for: the site by its address, and questions for names."""
+
+    SITES, NAMES = (b'\x01\x01\x01\x01', bytes.fromhex('260647004700') + bytes(8) + b'\x11\x11'), b'\x06github\x02io'
+
+    def __enter__(self):
+        self.sites = self.names = 0
+        self._stop = threading.Event()
+        if sys.platform == 'linux':
+            self._sock = socket.socket(socket.AF_PACKET, socket.SOCK_DGRAM, socket.ntohs(3))
+            self._sock.settimeout(.2)
+            self._work = self._linux
+        elif sys.platform == 'darwin':
+            card = re.search(r'interface: (\S+)', output('/sbin/route', '-n', 'get', '192.0.2.1'))[1] if self._card is None else self._card
+            self._tool = subprocess.Popen(['/usr/sbin/tcpdump', '-n', '-l', '--immediate-mode', '-i', card, '-s', '0',
+                                           'host 1.1.1.1 or host 2606:4700:4700::1111 or port 53'],
+                                          stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+            self._work = self._mac
+        else:
+            self._file = Path(tempfile.mkdtemp()) / 'packets.etl'
+            output('pktmon', 'stop')
+            output('pktmon', 'filter', 'remove')
+            output('pktmon', 'filter', 'add', 'site', '-i', '1.1.1.1')
+            output('pktmon', 'filter', 'add', 'names', '-p', '53')
+            told = output('pktmon', 'start', '--capture', '--comp', 'nics', '--pkt-size', '0', '--file-name', str(self._file))
+            require('1.1.1.1' in output('pktmon', 'filter', 'list'), 'packets_are_not_counted', told)
+            return self
+        self._thread = threading.Thread(target=self._work, daemon=True)
+        self._thread.start()
+        time.sleep(1.5)
+        return self
+
+    def __init__(self, card=None):
+        self._card = card
+
+    def _linux(self):
+        while not self._stop.is_set():
+            with suppress(TimeoutError):
+                data, (link, _, kind, *_) = self._sock.recvfrom(65535)
+                if kind == 4 and link not in ('lo', 'pwbopen0', ''):    # 4 is outgoing.
+                    place = data[16:20] if data[0] >> 4 == 4 else data[24:40]
+                    self.sites += place in self.SITES
+                    self.names += self.NAMES in data.lower()
+
+    def _mac(self):
+        for row in self._tool.stdout:
+            text = row.decode('utf-8', 'replace').lower()
+            self.sites += '> 1.1.1.1.80' in text or '> 2606:4700:4700::1111.80' in text
+            self.names += '.github.io' in text and '?' in text
+
+    def __exit__(self, *_):
+        time.sleep(1)
+        self._stop.set()
+        if sys.platform == 'win32':
+            output('pktmon', 'stop')
+            text = self._file.with_suffix('.txt')
+            output('pktmon', 'etl2txt', str(self._file), '--out', str(text), '--verbose', '3', seconds=60)
+            found = text.read_text(encoding='utf-8', errors='replace').lower() if text.exists() else ''
+            require(found or not self._file.exists(), 'packets_were_not_read')
+            self.sites = len(re.findall(r'> 1\.1\.1\.1\.80\b', found))
+            self.names = len(re.findall(r'\.github\.io', found))
+            output('pktmon', 'filter', 'remove')
+            return
+        if sys.platform == 'darwin':
+            self._tool.kill()
+            self._tool.wait(5)
+        self._thread.join(3)
+
+
+# ---------------------------------------------------------------- the application
+
+@contextmanager
+def application(data):
+    from proxy_workbench.unblock.service.service import Service
+    found = Service(Path(data), extra=dict(test_url=TEST)).open()
+    try:
+        yield found
+    finally:
+        found.close()
+
+
+def act(found, action, **fields):
+    reply = found.act(dict(action=action, **fields))
+    require(reply.get('ok'), f'refused_{action}', str(reply))
+    return reply
+
+
+def connect(found, **options):
+    act(found, 'start', system_proxy=False, **options)
+
+    def ready():
+        session = act(found, 'state')['session']
+        return session['phase'] == 'connected' and session
+    try:
+        session = wait(ready, 'never_connected', 60, .3)
+    except CheckFailed as exc:
+        state = act(found, 'state')
+        exc.detail = json.dumps(dict(session=state['session'], events=state['events'][-10:], core=found.connection.session
+                                     and found.connection.session.state()['events'][-15:]), default=str)
+        raise
+    require(session['device'] == bool(options.get('device')), 'wrong_reach', str(session))
+    return session
+
+
+def disconnect(found, before):
+    act(found, 'stop')
+    wait(lambda: act(found, 'state')['session']['phase'] == 'stopped', 'never_stopped', 40, .3)
+    restored(before, 'not_restored_after_stop')
+
+
+def through(port):
+    """Whether a program that uses the connection gets something from behind the server."""
+    with suppress(OSError), socket.create_connection(('127.0.0.1', port), 5) as sock:
+        sock.sendall(b'GET http://www.example.com/ HTTP/1.1\r\nHost: www.example.com\r\nConnection: close\r\n\r\n')
+        data = b''
+        while part := sock.recv(4096):
+            data += part
+        return b'other side of the VPN' in data
+    return False
+
+
+def check_break(found, before, world):
+    """Three ways to be connected, and what the break says about each. Returns what was counted."""
+    told = {}
+    for name, options, status, fixes, leaks in (
+            ('locked', dict(device=True), 'closed', [], False),
+            ('whole', dict(device=True, kill_switch=False), 'later', ['kill_switch'], False),
+            ('browser', dict(device=False, kill_switch=False), 'leaked', ['device', 'kill_switch'], True)):
+        say(f'break: {name}')
+        session = connect(found, **options)
+        require(through(session['port']), 'no_way_through_the_server', name)
+        nodes, began = found.connection.session.live(), time.monotonic()
+        reached = len(world.targets)
+        with Counter() as counter:
+            result = act(found, 'check.break', confirm=True)
+        say(f'{result} sites={counter.sites} names={counter.names} in {time.monotonic() - began:.1f} s')
+        told[name] = dict(status=result['status'], channels=result['channels'], fixes=result['fixes'], sites=counter.sites, names=counter.names,
+                          restored=result['restored'])
+        require((result['status'], result['fixes']) == (status, fixes), f'wrong_answer_{name}', json.dumps(told[name]))
+        require(result['restored'] and through(session['port']), 'connection_not_back', name)
+        require(found.connection.session.live() == nodes, 'servers_changed')
+        require(8 <= result['seconds'] <= 20, 'wrong_time', str(result['seconds']))
+        require(bool(counter.sites) == leaks and (leaks or not counter.names), f'the_card_says_otherwise_{name}', json.dumps(told[name]))
+        require(not any(item.startswith('1.1.1.1') for item in world.targets[reached:]), 'the_question_went_through_the_server')
+        disconnect(found, before)
+    return told
+
+
+def check_crash(data, before):
+    """The application is killed while the way to the server is broken."""
+    child = subprocess.Popen([sys.executable, '-B', str(Path(__file__).resolve()), '--application', str(data)], stdin=subprocess.DEVNULL,
+                             stdout=subprocess.PIPE)
+    try:
+        line = child.stdout.readline().decode().strip()
+        require(line == 'broken', 'no_break_to_kill', line)
+        require(processes(), 'nothing_runs')
+    finally:
+        child.kill()
+        child.wait(10)
+        child.stdout.close()
+    restored(before, 'not_restored_after_a_crash')
+    require(device_vpn.reaches_outside(), 'network_lost_after_a_crash')
+    say('killed in the middle of a break, everything is back')
+    return True
+
+
+def doomed(data):
+    """The application of `check_crash`. It is never closed."""
+    from proxy_workbench.unblock.service import breaking
+    from proxy_workbench.unblock.service.service import Service
+    found = Service(Path(data), extra=dict(test_url=TEST)).open()
+    connect(found, device=True)
+    hole = breaking.Hole(found.connection.session, 60).start()
+    print('broken' if hole.open else 'whole', flush=True)
+    time.sleep(120)
+
+
+@contextmanager
+def talking(argv):
+    child = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        time.sleep(3)
+        require(child.poll() is None, 'program_has_ended', str(argv))
+        yield child
+    finally:
+        child.kill()
+        child.wait(10)
+
+
+def named(found):
+    rows = act(found, 'outside.check')
+    return rows, {re.sub(r'[\d.]+$', '', row['name'].lower()): row for row in rows['programs']}
+
+
+def check_programs(found, before):
+    """curl asks through the VPN, Python goes past it, and only Python may be named."""
+    curl = shutil.which('curl')
+    direct = ('import socket,time;socks=[socket.create_connection(("1.1.1.1",443),10)];print("on",flush=True);time.sleep(300)')
+    session = connect(found, device=False)
+    with talking([curl, '-s', '-N', '-x', f'http://127.0.0.1:{session["port"]}', f'http://{SLOW}/']), \
+            talking([sys.executable, '-I', '-S', '-c', direct]) as other:
+        rows, names = named(found)
+        say(f'past the VPN: {sorted(names)}')
+        require('python' in names and 'curl' not in names, 'wrong_programs', str(sorted(names)))
+        path = names['python']['path']
+        require('1.1.1.1' not in json.dumps(rows), 'addresses_are_told')
+        everybody = sorted(names)
+    require(other.returncode is not None, 'program_still_runs')
+    disconnect(found, before)
+    session = connect(found, device=True)
+    slow = ('import socket,time;s=socket.create_connection(("' + SLOW + '",80),10);'
+            's.sendall(b"GET / HTTP/1.1\\r\\nHost: ' + SLOW + '\\r\\n\\r\\n");\nwhile s.recv(99): pass')
+    with talking([curl, '-s', '-N', f'http://{SLOW}/']), talking([sys.executable, '-I', '-S', '-c', slow]):
+        _, names = named(found)
+        say(f'past the VPN of the whole computer: {sorted(names)}')
+        require(not {'python', 'curl'} & names.keys(), 'named_although_inside', str(sorted(names)))
+    from proxy_workbench.unblock.service.rules import told_apart
+    rule = None
+    if told_apart():
+        act(found, 'save_options', direct_apps=[path])
+        time.sleep(3)
+        with talking([curl, '-s', '-N', f'http://{SLOW}/']), talking([sys.executable, '-I', '-S', '-c', direct]):
+            _, names = named(found)
+            say(f'with a rule: { {name: row["rule"] for name, row in names.items()} }')
+            require('curl' not in names and names.get('python', {}).get('rule') == 'remove', 'rule_not_seen', str(names))
+            rule = 'remove'
+        act(found, 'save_options', direct_apps=[])
+    disconnect(found, before)
+    return dict(browser=everybody, whole=[], rule=rule)
+
+
+# ---------------------------------------------------------------- one fault after the other
+
+@contextmanager
+def another_time(days):
+    """The clock of the machine is wrong for a moment. The time that has passed meanwhile is added again."""
+    began, real = time.monotonic(), time.time()
+
+    def put(moment):
+        text = time.gmtime(moment)
+        if sys.platform == 'win32':
+            powershell(f"Set-Date -Date ([DateTimeOffset]::FromUnixTimeSeconds({int(moment)}).LocalDateTime) | Out-Null")
+        elif sys.platform == 'darwin':
+            output('/bin/date', '-u', time.strftime('%m%d%H%M%Y.%S', text))
+        else:
+            output('timedatectl', 'set-ntp', 'false')
+            output('date', '-u', '-s', '@' + str(int(moment)))
+    put(real + days * 86400)
+    try:
+        require(abs(time.time() - real - days * 86400) < 120, 'clock_not_changed')
+        yield
+    finally:
+        put(real + time.monotonic() - began)
+        if sys.platform == 'linux':
+            output('timedatectl', 'set-ntp', 'true')
+
+
+@contextmanager
+def no_way_out():
+    """The way out of this machine is taken away for some seconds, as if the cable was pulled."""
+    if sys.platform == 'linux':
+        ways = [(family, row) for family in ('-4', '-6') for row in output('ip', family, 'route', 'show', 'default').splitlines() if row]
+        for family, row in ways:
+            output('ip', family, 'route', 'del', *row.split())
+    elif sys.platform == 'darwin':
+        ways = [('', re.search(r'gateway: (\S+)', output('/sbin/route', '-n', 'get', 'default'))[1])]
+        output('/sbin/route', '-n', 'delete', 'default')
+        six = re.search(r'gateway: (\S+)', output('/sbin/route', '-n', 'get', '-inet6', 'default'))
+        if six:
+            ways.append(('-inet6', six[1]))
+            output('/sbin/route', '-n', 'delete', '-inet6', 'default')
+    else:
+        ways = json.loads(powershell("ConvertTo-Json -Compress @(Get-NetRoute -DestinationPrefix '0.0.0.0/0','::/0' -ErrorAction SilentlyContinue | "
+                                     'Select-Object InterfaceIndex,DestinationPrefix,NextHop,RouteMetric)') or '[]')
+        powershell("Get-NetRoute -DestinationPrefix '0.0.0.0/0','::/0' -ErrorAction SilentlyContinue | Remove-NetRoute -Confirm:$false")
+    try:
+        require(ways and source('1.1.1.1') is None, 'way_out_is_still_there', str(source('1.1.1.1')))
+        yield
+    finally:
+        for way in ways:
+            if sys.platform == 'linux':
+                output('ip', way[0], 'route', 'add', *way[1].split())
+            elif sys.platform == 'darwin':
+                output('/sbin/route', '-n', 'add', *filter(None, [way[0]]), 'default', way[1])
+            else:
+                powershell(f"New-NetRoute -InterfaceIndex {way['InterfaceIndex']} -DestinationPrefix '{way['DestinationPrefix']}' "
+                           f"-NextHop '{way['NextHop']}' -RouteMetric {way['RouteMetric']} -PolicyStore ActiveStore | Out-Null")
+        wait(lambda: device_vpn.reaches_outside(), 'way_out_not_back', 40, 1)
+
+
+@contextmanager
+def small_disk(work):
+    """A disk of its own with a few megabytes."""
+    if sys.platform == 'linux':
+        place = Path(work) / 'small'
+        place.mkdir()
+        output('mount', '-t', 'tmpfs', '-o', 'size=12m', 'tmpfs', str(place))
+        undo = lambda: output('umount', str(place))
+    elif sys.platform == 'darwin':
+        image = Path(work) / 'small.dmg'
+        output('/usr/bin/hdiutil', 'create', '-size', '16m', '-fs', 'HFS+', '-volname', 'pwbsmall', str(image), seconds=60)
+        output('/usr/bin/hdiutil', 'attach', '-nobrowse', str(image), seconds=60)
+        place = Path('/Volumes/pwbsmall')
+        undo = lambda: output('/usr/bin/hdiutil', 'detach', '-force', str(place), seconds=60)
+    else:
+        image, script = Path(work) / 'small.vhd', Path(work) / 'disk.txt'
+        script.write_text(f'create vdisk file="{image}" maximum=24 type=fixed\nselect vdisk file="{image}"\nattach vdisk\n'
+                          'create partition primary\nformat fs=ntfs quick label=pwbsmall\nassign letter=Q\n')
+        say(output('diskpart', '/s', str(script), seconds=90)[-400:])
+        place = Path('Q:/')
+        undo = lambda: (script.write_text(f'select vdisk file="{image}"\ndetach vdisk\n'), output('diskpart', '/s', str(script), seconds=60))
+    try:
+        wait(lambda: place.exists() and shutil.disk_usage(place).total < 30 << 20, 'no_small_disk', 20)
+        yield place / 'data'
+    finally:
+        undo()
+
+
+def first(found, **fields):
+    reply = act(found, 'health.check', **fields)
+    row = reply['first'] or dict(item=None, code=None, action=None)
+    say(f'self-check: {row["item"]} {row["code"]} -> {row["action"]}   ' + ' '.join(f'{item["item"]}={item["code"]}' for item in reply['rows']))
+    require(re.fullmatch(r'(?:[ -~]+\n)+', reply['report']) and not re.search(r'\d+\.\d+\.\d+\.\d+|://|[\\/]', reply['report']), 'report_tells_too_much',
+            reply['report'])
+    return row['item'], row['code'], row['action']
+
+
+def check_faults(found, data, work, server, before):
+    """Each fault is real, and the self-check has to begin with it."""
+    from proxy_workbench.delivery import fallback_sources
+    told = {}
+
+    def expect(name, *wanted, **fields):
+        told[name] = first(found, **fields)
+        require(told[name] == wanted, f'wrong_first_{name}', str(told[name]))
+    expect('healthy', None, None, None)
+    with no_way_out():
+        time.sleep(1)
+        expect('no_network', 'internet', 'no_network', 'again')
+    with another_time(40):
+        expect('wrong_clock', 'clock', 'wrong', 'open_clock')
+    say('another VPN')
+    with device_vpn.session(data, kill_switch=False) as other:
+        from proxy_workbench.unblock.nodes import profile
+        other.start([entry.node for entry, _ in found.entries()], profile.Options(tun=True, test_url=TEST))
+        expect('another_vpn', 'other_vpn', 'active', 'open_repair')
+    restored(before, 'not_restored_after_the_other_vpn')
+    act(found, 'save_options', allow_public=True)
+    from proxy_workbench.unblock.nodes.model import Node
+    found.store.save_public([Node.build(dict(type='ss', server='93.184.216.40', port=443, cipher='aes-256-gcm', password='x'), 'Free', 'public')])
+    fallback_sources.record_list_source(found.data, 'https://raw.githubusercontent.com/example/list/main/list.txt', verified='tls',
+                                        list_id='example', at=int(time.time()) - 9 * 86400)
+    said = fallback_sources.diagnostic_snapshot(found.data)['lists']
+    say(f'lists: {said}')
+    expect('old_lists', 'lists', 'stale', 'refresh_lists')
+    act(found, 'save_options', allow_public=False)
+    from proxy_workbench.unblock.service.service import Service
+    with small_disk(work) as place:
+        full = Service(place, extra=dict(test_url=TEST)).open()
         try:
-            # 0) Verify _default_break_route switches to CLOSED and restores live nodes + selection.
-            route_sess = _RouteSession()
-            service.connection.session = route_sess
-            service.private.set(selected='main-node-id')
-            restore_cb = check._default_break_route(service)
-            restore_cb()
-            route_ok = (
-                len(route_sess.reloads) == 2
-                and route_sess.reloads[0][0] == (CLOSED.key,)
-                and route_sess.reloads[1][0] == (route_sess.nodes[0].key,)
-                and route_sess.selected == ['main-node-id']
-            )
-
-            # 1) With protection ON: real _probe_tcp_direct / _probe_dns_direct hit closed ports;
-            #    an independent spy listener on another port must record 0 hits.
-            spy_hits = 0
-            spy_srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            spy_srv.bind(('127.0.0.1', 0))
-            spy_srv.listen(2)
-            spy_srv.setblocking(False)
-            closed_tcp = _unused_port(socket.AF_INET, socket.SOCK_STREAM, '127.0.0.1')
-            closed_udp = _unused_port(socket.AF_INET, socket.SOCK_DGRAM, '127.0.0.1')
-            try:
-                closed_v6 = _unused_port(socket.AF_INET6, socket.SOCK_STREAM, '::1')
-            except OSError:
-                closed_v6 = closed_tcp
-            service.connection.session = object()
-            service.connection.settings.update(device=True, kill_switch=True)
-            with patch.object(service.connection, 'view', return_value=dict(phase='connected', way='server', device=True)):
-                r_closed = await check.run_break_check(
-                    service,
-                    confirm=True,
-                    duration=0.4,
-                    ipv4_target=('127.0.0.1', closed_tcp),
-                    ipv6_target=('::1', closed_v6),
-                    dns_host='invalid',
-                    dns_target=('127.0.0.1', closed_udp),
-                    break_route=lambda _s: (lambda: None),
-                )
-            spy_srv.settimeout(0.05)
-            try:
-                c, _ = spy_srv.accept()
-                spy_hits += 1
-                c.close()
-            except OSError:
-                pass
-            spy_srv.close()
-
-            # 2) With protection OFF: real loopback TCP + UDP DNS responders count both leaks.
-            tcp_counter = 0
-            dns_counter = 0
-            srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            srv.bind(('127.0.0.1', 0))
-            srv.listen(4)
-            srv.setblocking(False)
-            tcp_port = srv.getsockname()[1]
-
-            udp_srv = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-            udp_srv.bind(('127.0.0.1', 0))
-            udp_srv.settimeout(3.0)
-            udp_port = udp_srv.getsockname()[1]
-
-            def serve_dns():
-                nonlocal dns_counter
-                try:
-                    data, addr = udp_srv.recvfrom(1500)
-                    dns_counter += 1
-                    udp_srv.sendto(_make_dns_reply(data), addr)
-                except OSError:
-                    pass
-
-            async def accept_leak():
-                nonlocal tcp_counter
-                loop = asyncio.get_running_loop()
-                conn, _ = await asyncio.wait_for(loop.sock_accept(srv), timeout=3.0)
-                tcp_counter += 1
-                await loop.sock_sendall(conn, b'HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n')
-                conn.close()
-
-            dns_thread = threading.Thread(target=serve_dns, daemon=True)
-            dns_thread.start()
-            try:
-                task = asyncio.create_task(accept_leak())
-                service.connection.settings.update(device=False, kill_switch=False)
-                with patch.object(service.connection, 'view', return_value=dict(phase='connected', way='server', device=False)):
-                    r_leaked = await check.run_break_check(
-                        service,
-                        confirm=True,
-                        duration=0.6,
-                        ipv4_target=('127.0.0.1', tcp_port),
-                        ipv6_target=('::1', closed_v6),
-                        dns_host='example.com',
-                        dns_target=('127.0.0.1', udp_port),
-                        break_route=lambda _s: (lambda: None),
-                    )
-                await task
-            finally:
-                srv.close()
-                udp_srv.close()
-                dns_thread.join(timeout=2.0)
-
-            # 3) Crash recovery marker is cleared and recovered cleanly.
-            check._write_break_marker(service, dict(at=1, was_connected=True, selected=None))
-            recovered = check.recover_break(service)
-
-            ok = (
-                route_ok
-                and r_closed['status'] == 'closed'
-                and spy_hits == 0
-                and r_leaked['status'] == 'leaked'
-                and 'ipv4' in r_leaked['leaked']
-                and 'dns' in r_leaked['leaked']
-                and tcp_counter == 1
-                and dns_counter == 1
-                and 'device' in r_leaked['fixes']
-                and 'kill_switch' in r_leaked['fixes']
-                and recovered is True
-                and not (service.folder / check.BREAK_MARKER).exists()
-            )
-            return dict(
-                ok=ok,
-                default_route_verified=route_ok,
-                protected_status=r_closed['status'],
-                protected_spy_hits=spy_hits,
-                unprotected_status=r_leaked['status'],
-                unprotected_tcp_counter=tcp_counter,
-                unprotected_dns_counter=dns_counter,
-                fixes=r_leaked['fixes'],
-                crash_recovered=recovered,
-            )
+            act(full, 'add', text=server.link())
+            (place / 'ballast').write_bytes(bytes(max(0, shutil.disk_usage(place).free - (3 << 20))))
+            told['no_space'] = next((row['level'], row['code'], row['action']) for row in act(full, 'health.check')['rows'] if row['item'] == 'disk_space')
+            require(told['no_space'] == ('problem', 'critical', 'open_storage'), 'wrong_answer_no_space', str(told['no_space']))
         finally:
-            service.close()
+            full.close()
+    connect(found, device=False)
+    expect('connected', None, None, None)
+    server.stop()
+    wait(lambda: act(found, 'state')['session']['phase'] != 'connected', 'dead_server_not_noticed', 60, .5)
+    row = next(row for row in act(found, 'health.check')['rows'] if row['item'] == 'core')
+    told['dead_server'] = row['level'], row['code'], row['action']
+    say(f'dead server: {told["dead_server"]}')
+    require(row['level'] != 'ok', 'dead_server_is_all_right')
+    act(found, 'stop')
+    server.start()
+    held = Path(data) / 'vpn-core'
+    away = held.with_name('vpn-core-away')
+    held.rename(away)
+    try:
+        expect('no_core', 'core', 'missing', 'start_connection')
+    finally:
+        away.rename(held)
+    return told
 
 
-def run_outside() -> dict:
-    # Two programs: one through local VPN proxy port, one going directly to a public IP.
-    samples = [
-        outside.ConnectionSample(1001, 'ViaVpnApp', '/usr/bin/via-vpn', '127.0.0.1', 51001, '127.0.0.1', 10808),
-        outside.ConnectionSample(1002, 'DirectApp', '/usr/bin/direct-app', '192.0.2.10', 51002, '93.184.216.34', 443),
-    ]
-    rows = outside.classify_outside(samples, own_pids={os.getpid()}, proxy_port=10808, device=False)
-    names = [row['name'] for row in rows]
-    leaked_ip = '93.184.216.34' in repr(rows)
-    # Also exercise the native OS reader without admin rights (must not raise).
-    native_samples, native_limited, native_reason = outside.read_account_connections()
-    ok = names == ['DirectApp'] and not leaked_ip and isinstance(native_samples, list)
-    return dict(
-        ok=ok,
-        named=names,
-        leaked_ip=leaked_ip,
-        native_reader_count=len(native_samples),
-        native_limited=native_limited,
-        native_reason=native_reason,
-    )
+# ---------------------------------------------------------------- the whole
+
+def rescue(pid, seconds):
+    """A process of its own. After the limit it ends the check and takes back what is left."""
+    time.sleep(seconds)
+    with suppress(OSError):
+        device_vpn.kill(pid)
+    time.sleep(20)
+    for row in processes():
+        with suppress(OSError, ValueError):
+            device_vpn.kill(int(row.split()[0]))
+    return 0
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--mode', choices=('faults', 'break', 'outside', 'all'), default='all')
-    parser.add_argument('--local', action='store_true', help='Safe loopback/mock verification without altering OS state')
+def run(archive):
+    from proxy_workbench.unblock.connection import elevated
+    require(elevated.administrator(), 'administrator_required')
+    with tempfile.TemporaryDirectory(prefix='pwb-break-', ignore_cleanup_errors=True) as work, ExitStack() as stack:
+        data, (binary, _, version) = split_tun.prepare_core(work, archive)
+        before = observe()
+        require(device_vpn.reaches_outside(), 'machine_without_network')
+        address = before['source4']
+        world = stack.enter_context(World())
+        server = Server(binary, world, work, address)
+        stack.callback(server.stop)
+        server.start()
+        flags = dict(creationflags=subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.DETACHED_PROCESS) if sys.platform == 'win32' else dict(
+            start_new_session=True)
+        guard = subprocess.Popen([sys.executable, '-B', str(Path(__file__).resolve()), '--rescue', str(os.getpid())], stdin=subprocess.DEVNULL,
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **flags)
+        stack.callback(guard.kill)
+        report = dict(ok=True, platform=elevated.PLATFORM, version=version)
+        try:
+            with application(data) as found:
+                act(found, 'add', text=server.link())
+                report['breaks'] = check_break(found, before, world)
+                report['programs'] = check_programs(found, before)
+                report['faults'] = check_faults(found, data, work, server, before)
+            report['crash'] = check_crash(data, before)
+        except CheckFailed as exc:
+            exc.detail += '\nso far: ' + json.dumps(report, default=str) + '\nserver: ' + server.log()
+            raise
+    return report
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument('--archive', type=Path, help='pinned Mihomo archive instead of the GitHub download')
+    parser.add_argument('--rescue', type=int, help=argparse.SUPPRESS)
+    parser.add_argument('--application', help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
+    if args.rescue or args.application:
+        try:
+            disposable(PLATFORMS)
+        except CheckFailed:
+            return 2
+        return rescue(args.rescue, LIMIT) if args.rescue else doomed(args.application)
 
-    out = {}
-    if args.mode in ('faults', 'all'):
-        out['faults'] = run_faults()
-    if args.mode in ('break', 'all'):
-        out['break'] = asyncio.run(run_break())
-    if args.mode in ('outside', 'all'):
-        out['outside'] = run_outside()
-    out['ok'] = all(section.get('ok') for section in out.values() if isinstance(section, dict))
-    print(json.dumps(out, sort_keys=True))
-    return 0 if out['ok'] else 2
+    def action():
+        disposable(PLATFORMS)
+        return run(args.archive)
+    return split_tun.finish('A break, programs past the VPN and the self-check', action)
 
 
 if __name__ == '__main__':
