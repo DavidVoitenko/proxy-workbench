@@ -79,6 +79,8 @@ Only your own servers can be shared (up to 200 are shown in the list). Strangers
 4. For a `.pwopen` file, enter **Password** if the servers are **behind a password**, then tap **Check the file**. For a `.pwb` file, enter **Password** on **A password is needed** and tap **Open**.
 5. Tap **Look at the servers and add them**, then **Add and connect**. If a `.pwopen` file carries a newer verified app file, you can also tap the button starting with **Install version**.
 
+A `.pwpack` file of the project and a travel kit in a ZIP file open in the same place, without a password. The app says whether the file is real and how old its servers are. [One file for four systems](../start/without-internet.md#one-file-for-four-systems).
+
 This works offline. Any `.apk` file inside is checked against your installed app’s signature, so files signed by someone else or damaged files are refused. Computer files inside `.pwopen` are not checked on the phone. Take files only from people you know.
 
 ## Accept an invitation from someone close

@@ -541,14 +541,15 @@ def _check_note(raw: bytes):
 
 
 async def _find_note(fetch, installers: dict[str, bytes]) -> bytes | None:
-    """That note, if a place has one about exactly these installers. Without it the kit is as good as before."""
-    for root in (fallback_sources.GITHUB_RAW_UPDATES, fallback_sources.JSDELIVR_UPDATES) if fetch and installers else ():
-        raw = await _call_fetch(fetch, f'{root}/{spare_note.NAME}')
-        if raw is not None and len(raw) <= spare_note.MAX_NOTE:
-            with suppress(spare_note.Refused):
-                known = spare_note.read(raw).files
-                if all(name in known and known[name].sha256 == _sha256(body) for name, body in installers.items()):
-                    return raw
+    """That note, if GitHub has one about exactly these installers. Without it the kit is as good as before."""
+    if fetch is None or not installers:
+        return None
+    raw = await _call_fetch(fetch, f'{fallback_sources.GITHUB_RAW_UPDATES}/{spare_note.NAME}')
+    if raw is not None and len(raw) <= spare_note.MAX_NOTE:
+        with suppress(spare_note.Refused):
+            known = spare_note.read(raw).files
+            if all(name in known and known[name].sha256 == _sha256(body) for name, body in installers.items()):
+                return raw
     return None
 
 
