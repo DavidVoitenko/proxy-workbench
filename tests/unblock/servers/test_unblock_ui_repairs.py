@@ -199,7 +199,9 @@ class Repairs(unittest.TestCase):
                 self.stub.connected()
                 self.stub.state['session']['device'] = True
             self.reopen('ways/routes')
-            self.page.locator('#ob-site-countries-list').get_by_role('button', name='Find server').click()
+            find = self.page.locator('#ob-site-countries-list').get_by_role('button', name='Find server')
+            self.assertGreater(find.bounding_box()['width'], find.bounding_box()['height'])        # It stood there letter below letter.
+            find.click()
             self.see('site-countries-message', 'The search waits while “Entire computer” or “Stay offline if the connection drops” is on')
 
     def test_telegram_opens_at_the_first_press_after_the_page_was_loaded_anew(self):
