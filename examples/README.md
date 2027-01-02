@@ -18,6 +18,16 @@ Ready-made files you can copy and adapt: check configurations, client snippets a
 | `proxybroker/` | Scripts that keep a ProxyBroker-style queue while reading your own checked endpoints from Workbench results. | [Migrate a ProxyBroker queue](../docs/automation/proxybroker.md) |
 | `workload-proxy/` | Compose and Kubernetes files for sending only selected services and containers through the proxy. | [Proxy for selected Compose services and Kubernetes containers](../docs/gateway/workload-proxy.md) |
 
+## Glider converter
+
+`python examples/converters/glider.py proxies.txt > glider.conf` writes a
+round-robin configuration for plain HTTP, SOCKS4, SOCKS4A and SOCKS5 proxy
+URLs with a host and an explicit port. Invalid and unsupported lines are
+skipped. Empty or entirely invalid lists produce no config, a diagnostic
+on standard error and exit status 1, instead of a configuration that
+Glider would otherwise use for direct connections. Check the status before
+using the output file.
+
 ## Convert a proxy list
 
 From the repository root, pass a UTF-8 file with one proxy URL per line.
