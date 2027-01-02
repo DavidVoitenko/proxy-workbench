@@ -16,7 +16,7 @@ import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import remote
-from remote import APP, BACK, DOWN, MAIN, OK, RIGHT, UP, Device, bounds, require, shown, words_of
+from remote import APP, BACK, DOWN, LEFT, MAIN, OK, RIGHT, UP, Device, bounds, require, shown, words_of
 from second import flight
 
 TREE = json.loads((Path(__file__).resolve().parents[2] / "help_tree.json").read_text(encoding="utf-8"))
@@ -87,8 +87,15 @@ class Person(Device):
     def tab(self, name):
         text = shown(name)[0]
         if not self.finger:
-            self.reach(DOWN, name, 30)
-            self.key(OK)
+            tabs = [shown(one)[0] for one in ("Home", "Countries", "More")]
+            for _ in range(40):                 # the tabs are below the last row of every page
+                if (now := self.focus()) in tabs:
+                    break
+                self.key(DOWN, pause=.5)
+            else:
+                sys.exit("The arrow down does not lead to the tabs")
+            steps = tabs.index(text) - tabs.index(now)
+            self.key(*[RIGHT if steps > 0 else LEFT] * abs(steps), OK)
             return
         node = max(self.there(text), key=lambda one: bounds(one)[1])         # the tabs are at the bottom
         left, top, right, bottom = bounds(node)
