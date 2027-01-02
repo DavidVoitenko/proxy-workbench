@@ -55,6 +55,9 @@ const messages = {
     'alltools.site.title': "A site does not open",
     'alltools.site.line': "Find out why and how to open it",
     'alltools.site.words': "check website blocked unavailable error not working youtube instagram",
+    'alltools.opens.title': "What opens now",
+    'alltools.opens.line': "YouTube, Telegram, Instagram, ChatGPT and your sites",
+    'alltools.opens.words': "sites slow who is to blame server captcha human pin another server video netflix capcut",
     'alltools.bought.title': "Proxies you bought",
     'alltools.bought.line': "Whether they work as the seller promised",
     'alltools.bought.words': "purchase bought paid refund provider",
@@ -12444,6 +12447,9 @@ const messages = {
     'alltools.site.title': "Сайт не открывается",
     'alltools.site.line': "Узнайте причину и способ его открыть",
     'alltools.site.words': "проверить сайт заблокирован недоступен ошибка не работает youtube ютуб instagram инстаграм",
+    'alltools.opens.title': "Что открывается сейчас",
+    'alltools.opens.line': "YouTube, Telegram, Instagram, ChatGPT и ваши сайты",
+    'alltools.opens.words': "сайты тормозит кто виноват сервер капча робот закрепить другой сервер видео netflix capcut",
     'alltools.bought.title': "Купленные прокси",
     'alltools.bought.line': "Работают ли они так, как обещал продавец",
     'alltools.bought.words': "проверить покупку купил купила платные возврат провайдер",
@@ -30569,7 +30575,10 @@ function setupSiteDoctor({el, node, openSection, label, state, nodes, task, act,
     note('why', () => say(paused ? 'pin.kept' : 'pin.saved', {site}), paused ? 'warn' : 'good');
   });
   const unpin = site => run('pin', 'pins', site, () => act('site.unpin', {site}));
-  const answer = (site, choice, id) => run('pin', 'pins', site, () => act('site.pin.answer', {site, choice, ...(id && {id})}));
+  async function answer(site, choice, id) {
+    await run('pin', 'pins', site, () => act('site.pin.answer', {site, choice, ...(id && {id})}));
+    if (notes.pins && !panel.getClientRects().length) openSection('site-doctor');        // The reason stands there.
+  }
 
   // ---- What the page shows ----------------------------------------------------------
 
@@ -33671,6 +33680,7 @@ const TOOL_TILES = {
     one: ['checkCircle', 'green', '#ob-text'],
     list: ['table', 'green', '#proxies'],
     site: ['search', 'amber', '#ob-host'],
+    opens: ['globe', 'green', '#ob-site-doctor > summary'],
     pageCountries: ['globe', 'blue', '#page-address', 'proxies'],
     check: ['bolt', 'green', '#ob-check > summary | #speedtest-url'],
     bought: ['scale', 'rose', '#provider-comparison [data-tool="purchase"]'],

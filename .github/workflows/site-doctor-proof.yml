@@ -32,9 +32,9 @@ jobs:
       max-parallel: 3
       matrix:
         include:
-          - {name: Linux, os: ubuntu-22.04, program: 'dist/*.AppImage'}
-          - {name: Windows, os: windows-2022, program: dist/proxy-workbench-cli.exe}
-          - {name: macOS, os: macos-15, program: 'dist/Proxy Workbench.app/Contents/MacOS/Proxy Workbench'}
+          - {name: Linux, os: ubuntu-22.04, python: '3.12', program: 'dist/*.AppImage'}
+          - {name: Windows, os: windows-2022, python: '3.13', tray: pystray==0.19.5 Pillow==13.0.0, program: dist/proxy-workbench-cli.exe}
+          - {name: macOS, os: macos-15, python: '3.12', program: 'dist/Proxy Workbench.app/Contents/MacOS/Proxy Workbench'}
     defaults:
       run:
         shell: bash
@@ -44,8 +44,8 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
-          python-version: '3.12'
-      - run: python -m pip install --requirement requirements.txt pyinstaller==6.22.3 pystray==0.19.5 Pillow==13.0.0
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install --requirement requirements.txt pyinstaller==6.22.3 ${{ matrix.tray }}
       - name: Answers of the service and the commands
         run: >-
           python -m unittest
@@ -92,4 +92,4 @@ jobs:
         run: |
           set -eu
           case "$RUNNER_OS" in Linux) for file in $PROGRAM; do PROGRAM="$file"; done ;; esac
-          python packaging/native_checks/site_doctor_proof.py "$PROGRAM"
+          python packaging/ci_sites.py "$PROGRAM"

@@ -1,6 +1,6 @@
 """The commands about one site, in the finished program of each system, with a real connection.
 
-    python packaging/native_checks/site_doctor_proof.py PROGRAM
+    python packaging/ci_sites.py PROGRAM
 
 PROGRAM is `proxy-workbench-cli.exe`, `Proxy Workbench.app/Contents/MacOS/Proxy Workbench` or an AppImage. It connects to two
 VPN servers of our own on the same machine: the pinned core with throw-away passwords. The first one refuses example.com, the
@@ -20,8 +20,8 @@ import sys
 import tempfile
 import time
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path[:0] = [str(ROOT), str(ROOT / 'packaging')]
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 
 import release_start  # noqa: E402
 from release_start import CHECKED, CIPHER, Server, free_port, require, running  # noqa: E402
@@ -130,7 +130,7 @@ def check(program):
 
 def main():
     if os.environ.get('GITHUB_ACTIONS') != 'true' or os.environ.get('RUNNER_ENVIRONMENT') != 'github-hosted' or len(sys.argv) != 2:
-        raise SystemExit('Only for a machine of GitHub: site_doctor_proof.py PROGRAM')
+        raise SystemExit('Only for a machine of GitHub: ci_sites.py PROGRAM')
     try:
         check(sys.argv[1])
     except (release_start.StartError, OSError, ValueError, KeyError, subprocess.SubprocessError) as error:

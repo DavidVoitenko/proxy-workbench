@@ -152,7 +152,10 @@ function setupSiteDoctor({el, node, openSection, label, state, nodes, task, act,
     note('why', () => say(paused ? 'pin.kept' : 'pin.saved', {site}), paused ? 'warn' : 'good');
   });
   const unpin = site => run('pin', 'pins', site, () => act('site.unpin', {site}));
-  const answer = (site, choice, id) => run('pin', 'pins', site, () => act('site.pin.answer', {site, choice, ...(id && {id})}));
+  async function answer(site, choice, id) {
+    await run('pin', 'pins', site, () => act('site.pin.answer', {site, choice, ...(id && {id})}));
+    if (notes.pins && !panel.getClientRects().length) openSection('site-doctor');        // The reason stands there.
+  }
 
   // ---- What the page shows ----------------------------------------------------------
 

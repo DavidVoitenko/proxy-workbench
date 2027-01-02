@@ -194,15 +194,26 @@ class OneWay(unittest.TestCase):
         session = found.connection.session
         until(lambda: session.options.first_login, 30)
 
-        seen = []                               # Every list that the core has got, as the service has sent it.
-        change = session.change
-        session.change = lambda **fields: seen.append(fields.get('first_direct', ())) or change(**fields)
+        seen, change, begun = [], session.change, time.monotonic()      # Every list that the core has got.
+
+        def told(**fields):
+            row = [round(time.monotonic() - begun, 2), fields.get('first_direct', ())]
+            seen.append(row)
+            try:
+                return change(**fields)
+            except Exception as exc:
+                row.append(repr(exc))
+                raise
+            finally:
+                row.append(round(time.monotonic() - begun, 2))
+        session.change = told
+        self.addCleanup(lambda: print('What the engine was told:', *seen, sep='\n  '))
         # shop.example shows a refusal to the server, so its page opens directly. The names beside it follow.
         open_pages = [self.open(name) for name in (*FOUR, OTHER)]
         self.assertEqual([who for _, who in open_pages], ['server'] * 5)
         until(lambda: session.loaded.first_direct == FOUR, 60)
         self.assertEqual(self.ways(*FOUR, OTHER), {**dict.fromkeys(FOUR, 'direct'), OTHER: 'server'})
-        self.assertEqual({names for names in seen if names}, {FOUR}, 'the names did not move together')
+        self.assertEqual({names for _, names, *_ in seen if names}, {FOUR}, 'the names did not move together')
         rows = {row['site']: row for row in act('state')['first_way']['items']}
         self.assertEqual(rows['shop.example']['vpn']['code'], 'site_refused')
         self.assertEqual({rows[name]['way'] for name in FOUR}, {'direct'})
@@ -212,7 +223,6 @@ class OneWay(unittest.TestCase):
         self.assertEqual(who, 'server')
         until(lambda: not session.loaded.first_direct, 60)
         self.assertEqual(self.ways(*FOUR, FIFTH, OTHER), dict.fromkeys((*FOUR, FIFTH, OTHER), 'server'))
-        print(json.dumps(dict(together=sorted({*seen} - {()}), fifth=FIFTH, core=session.loaded.first_login != '')))
         for page, _ in [*open_pages, (page, who)]:
             page.close()
         act('stop')

@@ -363,6 +363,15 @@ class Window(unittest.TestCase):
         self.assertEqual(self.sent('site.pin.answer')[1:], [dict(site='claude.ai', choice='wait'), dict(site='claude.ai', choice='switch', id='n2')])
         self.done()
 
+    def test_an_answer_that_fails_on_the_main_screen_says_why(self):
+        self.gone()
+        self.stub.replies['site.pin.answer'] = dict(ok=False, code='node_unavailable')
+        self.open(window=False)
+        self.page.locator('#ob-sd-hero-gone button', has_text='Change to').click()
+        self.expect(self.panel).to_be_visible(timeout=WAIT)
+        self.assertGreater(len(self.panel.locator('#ob-sd-pins-note').inner_text()), 20)
+        self.done()
+
     def test_a_long_public_list_stays_short_and_quick_here(self):
         self.stub.state['nodes'] += [node(number, name=f'Public {number}', source='public', last=passed(number) if number % 2 else None)
                                      for number in range(10, 4010)]
