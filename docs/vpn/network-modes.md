@@ -75,6 +75,8 @@ Some sites open better past the VPN: they are near you, or they refuse the addre
 
 The first opening takes the usual way and does not wait. Beside it the app asks for the front page of that site both ways. The better way counts from the next connection on, for 6 hours. A page that is already open stays where it is. Another way is chosen only when the site does not open the usual way, or when the other one takes at least 30 percent and 150 milliseconds less.
 
+**One site goes one way.** A page often has several names, for example `shop.example`, `www.shop.example` and `cdn.shop.example`. The app asks each name by itself and decides for all of them. Names that are open at the same time change their way together. When the new way does not suit one of them, the whole site stays on the usual one. Names of different owners at one host, for example `a.github.io` and `b.github.io`, count as different sites. A name that is opened for the first time takes the usual way until it has been checked.
+
 **What you send goes out once.** Forms, files, logins and payments are never repeated. The questions of the app carry no cookies, no password and nothing from your page. It does not follow a redirect to another site.
 
 ### What stays in the VPN
@@ -99,6 +101,6 @@ Under the setting you see each compared site, the way it takes and the time of b
 - **Do not compare**. The site follows your usual rules again, together with the names below it. **Compare again** takes this back.
 - **Forget what was found**. The list is emptied, and sites are compared at their next opening.
 
-The list is kept in memory only. It is gone when you join another network, disconnect, switch the setting off or close the app. A page that needs several names of one site can use both ways at once. If a site then asks you to sign in again, press **Do not compare**.
+The list is kept in memory only. It is gone when you join another network, disconnect, switch the setting off or close the app. Many pages take pictures and the login from other sites, and each of those goes its own way. If a site asks you to sign in again after a change, press **Do not compare**.
 
 Something does not work? Ask an AI or write to the project.

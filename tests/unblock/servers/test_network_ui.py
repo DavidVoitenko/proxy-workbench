@@ -50,7 +50,7 @@ class Source(unittest.TestCase):
     def test_the_better_way_speaks_every_language(self):
         cats = self.catalogs()
         en = {key: text for key, text in cats['en'].items() if key.startswith('workspace.firstWay.')}
-        self.assertEqual(len(en), 23)
+        self.assertEqual(len(en), 24)
         for code, words in cats.items():
             for key, text in en.items():
                 with self.subTest(code=code, key=key):
@@ -234,6 +234,8 @@ class NetworkUi(unittest.TestCase):
         box.locator('#ob-first-way-blocked').check()
         rows = box.locator('#ob-first-way-list li')
         expect(rows).to_have_count(2)
+        together = box.get_by_text('All addresses of one site go one way.')
+        expect(together).to_be_visible()
         expect(rows.nth(0)).to_contain_text('Opens directly. Directly: 120 ms. VPN: 1,640 ms.')
         expect(rows.nth(1)).to_contain_text('Goes through the VPN. Directly: does not open. VPN: 300 ms.')
         self.assertTrue(shown['blocked'])
@@ -245,6 +247,7 @@ class NetworkUi(unittest.TestCase):
         expect(rows).to_have_count(1)
         box.locator('#ob-first-way-forget').click()
         expect(rows).to_have_count(0)
+        expect(together).to_be_hidden()
         # The form around it has not changed, so the state goes on filling it.
         self.assertFalse([call for call in self.stub.calls if call['action'] == 'start'])
         shown.update(paused='protected', usual='direct')

@@ -2603,8 +2603,81 @@
 </template>
     <!-- The one-time permission for the whole computer. The script of the same name puts it into its place on the page "Internet". -->
     <div hidden data-ob-part="stay-allowed"></div>
-    <!-- What opens now and what is wrong with one site. The script of the same name puts it into its place on the page "Internet". -->
-    <div hidden data-ob-part="site-doctor"></div>
+    <div hidden data-ob-part="site-doctor">
+      <button type="button" id="ob-sd-ways" data-ob-open="site-doctor">
+        <span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0"/><path d="M9 12l2 2 4-4"/></svg></span>
+        <span data-i18n="workspace.siteDoctor.title">What opens and what is wrong with a site</span>
+      </button>
+      <details class="card ob-group" id="ob-site-doctor">
+        <summary><span><b data-i18n="workspace.siteDoctor.title">What opens and what is wrong with a site</b><small data-i18n="workspace.siteDoctor.subtitle">Which sites open now, who is to blame and another server for one site</small></span></summary>
+
+        <section class="ob-net-card" aria-labelledby="ob-sd-opens-title">
+          <h3 id="ob-sd-opens-title" data-i18n="workspace.siteDoctor.opens.title">What opens</h3>
+          <p class="hint" id="ob-sd-opens-way"></p>
+          <div class="ob-actions">
+            <button type="button" class="button primary ob-net-btn" id="ob-sd-opens-run"></button>
+            <button type="button" class="button light ob-net-btn" id="ob-sd-opens-stop" hidden data-i18n="workspace.netUi.cancel">Cancel</button>
+          </div>
+          <p class="ob-net-verdict" id="ob-sd-opens-state" role="status" hidden></p>
+          <p class="ob-net-verdict" id="ob-sd-opens-note" role="status" hidden></p>
+          <ul class="ob-sd-list ob-sd-sites" id="ob-sd-opens-list" aria-labelledby="ob-sd-opens-title"></ul>
+          <p class="hint" id="ob-sd-opens-hint" hidden></p>
+        </section>
+
+        <section class="ob-net-card" aria-labelledby="ob-sd-why-title">
+          <h3 id="ob-sd-why-title" data-i18n="workspace.siteDoctor.why.title">What is wrong with this site?</h3>
+          <div class="ob-sd-part" id="ob-sd-offline" hidden>
+            <p class="hint" id="ob-sd-offline-text"></p>
+            <div class="ob-actions"><button type="button" class="button light ob-net-btn" id="ob-sd-offline-other"></button></div>
+          </div>
+          <div class="ob-sd-part" id="ob-sd-ask">
+            <p class="hint" data-i18n="workspace.siteDoctor.why.hint">One short question to the site and one to a reference address, both through the server. At most half a megabyte.</p>
+            <form id="ob-sd-why-form" class="ob-sd-form" autocomplete="off">
+              <label for="ob-sd-host" data-i18n="workspace.unblock.why.host">Site address</label>
+              <input id="ob-sd-host" type="text" dir="ltr" maxlength="2048" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="example.org">
+              <button type="submit" class="button primary ob-net-btn" id="ob-sd-why-run"></button>
+              <button type="button" class="button light ob-net-btn" id="ob-sd-why-stop" hidden data-i18n="workspace.netUi.cancel">Cancel</button>
+            </form>
+            <div class="ob-picks ob-sd-chips" id="ob-sd-chips" role="group" data-i18n-aria-label="workspace.siteDoctor.why.ready" aria-label="Ready sites"></div>
+
+            <div class="ob-review ob-sd-answer" id="ob-sd-answer" role="status" hidden>
+              <b id="ob-sd-answer-title"></b>
+              <p id="ob-sd-answer-text"></p>
+              <p class="ob-sd-facts" id="ob-sd-facts"></p>
+            </div>
+            <div class="ob-sd-part" id="ob-sd-videos" hidden>
+              <ul class="ob-sd-list" id="ob-sd-videos-list"></ul>
+              <p class="hint" data-i18n="workspace.siteDoctor.media.note">Only the page was opened, without signing in. No video was played.</p>
+            </div>
+            <p class="ob-net-verdict" id="ob-sd-why-note" role="status" hidden></p>
+
+            <div class="ob-sd-part" id="ob-sd-steps" hidden>
+              <div class="ob-actions">
+                <button type="button" id="ob-sd-retry"></button>
+                <button type="button" class="button light ob-net-btn" id="ob-sd-media" data-i18n="workspace.siteDoctor.step.media">Check video</button>
+              </div>
+              <div class="ob-sd-pin">
+                <label for="ob-sd-server" id="ob-sd-pin-label"></label>
+                <select id="ob-sd-server" autocomplete="off"></select>
+                <button type="button" class="button light ob-net-btn" id="ob-sd-pin" data-i18n="workspace.siteDoctor.step.pin">Pin a server</button>
+                <p class="hint" data-i18n="workspace.siteDoctor.pin.hint">The site then opens only through this server. When it disappears, the site is closed and you are asked what to do.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="ob-sd-part ob-sd-apart" id="ob-sd-gone" hidden>
+            <h4 data-i18n="workspace.siteDoctor.gone.title">A pinned server has gone</h4>
+            <ul class="ob-sd-list" id="ob-sd-gone-list"></ul>
+          </div>
+          <div class="ob-sd-part ob-sd-apart" id="ob-sd-pins" hidden>
+            <h4 data-i18n="workspace.siteDoctor.pin.title">Pinned sites</h4>
+            <p class="hint" id="ob-sd-pins-paused" hidden></p>
+            <ul class="ob-sd-list" id="ob-sd-pins-list"></ul>
+          </div>
+          <p class="ob-net-verdict" id="ob-sd-pins-note" role="status" hidden></p>
+        </section>
+      </details>
+    </div>
     <!-- Is everything all right: one button. The script of the same name puts it into its place on the page "Internet". -->
     <div hidden data-ob-part="health"></div>
     <!-- What the VPN is for, and a test call. The script of the same name puts it into its place on the page "Internet". -->

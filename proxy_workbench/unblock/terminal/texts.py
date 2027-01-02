@@ -166,6 +166,8 @@ TEXT = {
                    'The system did not let the VPN create its network adapter. Restart the computer and connect again.'),
     'kill_switch_unavailable': ('Здесь нельзя закрыть интернет на случай обрыва VPN, поэтому ничего не включено.',
                                 'The internet cannot be closed here for the case that the VPN breaks, so nothing was switched on.'),
+    'local_server': ('Этот сервер на самом деле программа на вашем компьютере. За сайтом можно закрепить только настоящий сервер.',
+                     'This server is really a program on your computer. Only a real server can be pinned to a site.'),
     'local_helper_needs_bypass': ('Этот сервер — программа на вашем компьютере, и через неё нельзя вести весь компьютер. '
                                   'Для браузера она подходит: up без --device.',
                                   'This server is a program on your computer, and it cannot carry the whole computer. '

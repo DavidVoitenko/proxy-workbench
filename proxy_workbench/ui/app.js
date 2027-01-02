@@ -55,6 +55,9 @@ const messages = {
     'alltools.site.title': "A site does not open",
     'alltools.site.line': "Find out why and how to open it",
     'alltools.site.words': "check website blocked unavailable error not working youtube instagram",
+    'alltools.opens.title': "What opens now",
+    'alltools.opens.line': "YouTube, Telegram, Instagram, ChatGPT and your sites",
+    'alltools.opens.words': "sites slow who is to blame server captcha human pin another server video netflix capcut",
     'alltools.bought.title': "Proxies you bought",
     'alltools.bought.line': "Whether they work as the seller promised",
     'alltools.bought.words': "purchase bought paid refund provider",
@@ -9984,6 +9987,7 @@ const messages = {
     'workspace.firstWay.keep': "Do not compare",
     'workspace.firstWay.kept': "Not compared. Follows your usual rules.",
     'workspace.firstWay.again': "Compare again",
+    'workspace.firstWay.together': "All addresses of one site go one way. When one of them is worse off on the new way, the whole site stays on the usual one.",
     'workspace.firstWay.failed': "Could not save. Try again.",
     'workspace.netUi.modes.title': "Network modes",
     'workspace.netUi.modes.weakTitle': "Weak connection",
@@ -12430,6 +12434,98 @@ const messages = {
     'alltools.spare.title': "Backup download places",
     'alltools.spare.line': "If GitHub does not open, the app takes new versions there",
     'alltools.spare.words': "mirror mirrors spare place github blocked download update jsdelivr",
+    'workspace.siteDoctor.title': "What opens and what is wrong with a site",
+    'workspace.siteDoctor.subtitle': "Which sites open now, who is to blame, and another server for one site",
+    'workspace.siteDoctor.entry.hint': "YouTube, Telegram, Instagram, ChatGPT and others",
+    'workspace.siteDoctor.entry.help': "Check what opens now",
+    'workspace.siteDoctor.opens.title': "What opens",
+    'workspace.siteDoctor.opens.run': "Check now",
+    'workspace.siteDoctor.opens.again': "Check again",
+    'workspace.siteDoctor.opens.checking': "Checking…",
+    'workspace.siteDoctor.opens.progress': "Checked sites: {done} of {total}",
+    'workspace.siteDoctor.opens.done': "{count} of {total} open. Checked at {time}.",
+    'workspace.siteDoctor.opens.moved': "The server changed during the check. Check again.",
+    'workspace.siteDoctor.opens.through': "The check goes through the server {server}.",
+    'workspace.siteDoctor.opens.direct': "No server is connected. The check goes directly, and the sites see your usual address.",
+    'workspace.siteDoctor.opens.rules': "Each site is checked on the way that it takes now: through the server or directly.",
+    'workspace.siteDoctor.opens.without': "The connection works without a server, so the sites see your usual address.",
+    'workspace.siteDoctor.opens.past': "The programs of this computer go past the connection now, so the browser can get other answers.",
+    'workspace.siteDoctor.opens.note': "“Find another server” looks for one that opens this site and the sites that you need. Until it is found, everything goes on through the present server.",
+    'workspace.siteDoctor.opens.connect': "Connect first: closed sites may open through a server.",
+    'workspace.siteDoctor.opens.yours': "your site",
+    'workspace.siteDoctor.opens.other': "Find another server",
+    'workspace.siteDoctor.opens.finding': "Looking…",
+    'workspace.siteDoctor.answer.opens': "Opens",
+    'workspace.siteDoctor.answer.closed': "Does not open",
+    'workspace.siteDoctor.answer.human': "Wants to see that you are a human",
+    'workspace.siteDoctor.reason.country': "closed for this country",
+    'workspace.siteDoctor.reason.broken': "an error of the site itself",
+    'workspace.siteDoctor.why.title': "What is wrong with this site?",
+    'workspace.siteDoctor.why.hint': "One short question to the site and one to a reference address, both through the server. At most half a megabyte.",
+    'workspace.siteDoctor.why.connect': "This check goes only through a server, so connect first. Without a connection another check finds the reason:",
+    'workspace.siteDoctor.why.run': "Check",
+    'workspace.siteDoctor.why.checking': "Checking…",
+    'workspace.siteDoctor.why.ready': "Ready sites",
+    'workspace.siteDoctor.why.videos': "Video services",
+    'workspace.siteDoctor.cause.site.title': "It is the site",
+    'workspace.siteDoctor.cause.site.refused': "{site} does not accept the address of this server. Another server usually helps.",
+    'workspace.siteDoctor.cause.site.silent': "{site} does not answer through this server, although the reference address has opened. Try another server.",
+    'workspace.siteDoctor.cause.site.slow': "{site} answers slowly, although the reference address was fast. Another server may help.",
+    'workspace.siteDoctor.cause.site.broken': "{site} answers with the error {status}. That is a fault of the site itself, and another server will hardly help. Come back later.",
+    'workspace.siteDoctor.cause.site.check': "{site} has answered, but it showed a robot check instead of the page or broke off. Try another server.",
+    'workspace.siteDoctor.cause.server.title': "It is the server",
+    'workspace.siteDoctor.cause.server.text': "The reference address is slow or silent through this server, and another server was fast a short time ago. Try another server.",
+    'workspace.siteDoctor.cause.network.title': "It is your internet",
+    'workspace.siteDoctor.cause.network.text': "Several servers are slow at the same time. Check your Wi-Fi or cable, or try another network.",
+    'workspace.siteDoctor.cause.ok.title': "The site and the server answer quickly",
+    'workspace.siteDoctor.cause.ok.text': "{site} is fine now. If its page does not open, reload it in the browser.",
+    'workspace.siteDoctor.cause.unknown.title': "The reason is not clear",
+    'workspace.siteDoctor.cause.unknown.text': "The check gave no clear answer. Repeat it in a minute or try another server.",
+    'workspace.siteDoctor.cause.own.title': "This site has a server of its own",
+    'workspace.siteDoctor.cause.own.opens': "{site} answers through the server or the country that you have chosen for it. It cannot be compared with the reference address, which takes the general way.",
+    'workspace.siteDoctor.cause.own.closed': "{site} does not open through the server or the country that you have chosen for it. Choose another one or remove the choice.",
+    'workspace.siteDoctor.fact.site': "Site:",
+    'workspace.siteDoctor.fact.reference': "Reference address:",
+    'workspace.siteDoctor.fact.status': "Code of the answer:",
+    'workspace.siteDoctor.fact.traffic': "Traffic:",
+    'workspace.siteDoctor.fact.silent': "no answer",
+    'workspace.siteDoctor.step.retry': "Another server for this site",
+    'workspace.siteDoctor.step.media': "Check video",
+    'workspace.siteDoctor.step.pin': "Pin",
+    'workspace.siteDoctor.retry.running': "Looking for a server that opens {site}. Until then everything goes on through the present one.",
+    'workspace.siteDoctor.retry.changed': "Now {server} is connected, and {site} opens through it. Check the other sites again. To keep this site on that server, pin it.",
+    'workspace.siteDoctor.retry.already': "{site} opens through this server.",
+    'workspace.siteDoctor.retry.none': "No server was found that opens {site}. The present one stays.",
+    'workspace.siteDoctor.media.note': "Only the page was opened, without signing in. No video was played.",
+    'workspace.siteDoctor.media.templates': "templates",
+    'workspace.siteDoctor.pin.label': "One server for {site}",
+    'workspace.siteDoctor.pin.current': "Present server: {server}",
+    'workspace.siteDoctor.pin.hint': "The site then opens only through this server. When it disappears, the site is closed and the app asks you what to do.",
+    'workspace.siteDoctor.pin.saved': "{site} now opens only through the chosen server.",
+    'workspace.siteDoctor.pin.kept': "The pin for {site} is saved, but it does not work now.",
+    'workspace.siteDoctor.pin.title': "Pinned sites",
+    'workspace.siteDoctor.pin.remove': "Remove",
+    'workspace.siteDoctor.pin.pausedShield': "The pins do not work now: stronger protection, a chain or Tor is on. Protection comes first.",
+    'workspace.siteDoctor.pin.pausedManual': "The pins do not work now: you have chosen one server for everything.",
+    'workspace.siteDoctor.pin.pausedWithout': "The pins do not work now: the connection goes without a server.",
+    'workspace.siteDoctor.pin.state.active': "Works",
+    'workspace.siteDoctor.pin.state.saved': "Saved",
+    'workspace.siteDoctor.pin.state.waiting': "Waits for the server",
+    'workspace.siteDoctor.pin.state.paused': "Paused",
+    'workspace.siteDoctor.gone.title': "A pinned server has gone",
+    'workspace.siteDoctor.gone.text': "The server {server} has gone or failed its check. {site} is closed until you decide.",
+    'workspace.siteDoctor.gone.wait': "Wait",
+    'workspace.siteDoctor.gone.waiting': "Waiting for the server. The site is closed meanwhile.",
+    'workspace.siteDoctor.gone.pick': "Another server",
+    'workspace.siteDoctor.gone.switch': "Change the server",
+    'workspace.siteDoctor.gone.switchTo': "Change to {server}",
+    'workspace.siteDoctor.gone.unpin': "Remove the pin",
+    'workspace.siteDoctor.gone.other': "Choose another one",
+    'workspace.siteDoctor.error.allSites': "This works when all sites go through the server. Now a part of the sites or programs goes past it.",
+    'workspace.siteDoctor.error.rules': "The chosen protection does not allow another server for one site.",
+    'workspace.siteDoctor.error.ruled': "You have already chosen a server or a country for {site}. Take that back first.",
+    'workspace.siteDoctor.error.manual': "You have chosen the server yourself. To let the app look for another one, switch the automatic choice on again.",
+    'workspace.siteDoctor.error.local': "This server is really a program on your computer. Only a real server can be pinned to a site.",
   },
   ru: {
     // The page with all tools
@@ -12467,6 +12563,9 @@ const messages = {
     'alltools.site.title': "Сайт не открывается",
     'alltools.site.line': "Узнайте причину и способ его открыть",
     'alltools.site.words': "проверить сайт заблокирован недоступен ошибка не работает youtube ютуб instagram инстаграм",
+    'alltools.opens.title': "Что открывается сейчас",
+    'alltools.opens.line': "YouTube, Telegram, Instagram, ChatGPT и ваши сайты",
+    'alltools.opens.words': "сайты тормозит кто виноват сервер капча робот закрепить другой сервер видео netflix capcut",
     'alltools.bought.title': "Купленные прокси",
     'alltools.bought.line': "Работают ли они так, как обещал продавец",
     'alltools.bought.words': "проверить покупку купил купила платные возврат провайдер",
@@ -22396,6 +22495,7 @@ const messages = {
     'workspace.firstWay.keep': "Не сравнивать",
     'workspace.firstWay.kept': "Не сравнивается. Идёт по вашим обычным правилам.",
     'workspace.firstWay.again': "Сравнивать снова",
+    'workspace.firstWay.together': "Все адреса одного сайта идут одним путём. Если хотя бы одному из них новый путь не подходит, весь сайт остаётся на обычном.",
     'workspace.firstWay.failed': "Не удалось сохранить. Попробуйте ещё раз.",
     'workspace.netUi.modes.title': "Режимы сети",
     'workspace.netUi.modes.weakTitle': "Слабая связь",
@@ -24842,6 +24942,98 @@ const messages = {
     'alltools.spare.title': "Запасные места для скачивания",
     'alltools.spare.line': "Если GitHub не открывается, новая версия придёт оттуда",
     'alltools.spare.words': "зеркало зеркала запасное место github не открывается скачать обновление jsdelivr",
+    'workspace.siteDoctor.title': "Что открывается и что не так с сайтом",
+    'workspace.siteDoctor.subtitle': "Какие сайты открываются сейчас, кто виноват и другой сервер для одного сайта",
+    'workspace.siteDoctor.entry.hint': "YouTube, Telegram, Instagram, ChatGPT и другие",
+    'workspace.siteDoctor.entry.help': "Проверить, что открывается сейчас",
+    'workspace.siteDoctor.opens.title': "Что открывается",
+    'workspace.siteDoctor.opens.run': "Проверить сейчас",
+    'workspace.siteDoctor.opens.again': "Проверить снова",
+    'workspace.siteDoctor.opens.checking': "Проверяем…",
+    'workspace.siteDoctor.opens.progress': "Проверено сайтов: {done} из {total}",
+    'workspace.siteDoctor.opens.done': "Открывается {count} из {total}. Проверено в {time}.",
+    'workspace.siteDoctor.opens.moved': "Во время проверки сменился сервер. Проверьте ещё раз.",
+    'workspace.siteDoctor.opens.through': "Проверка идёт через сервер {server}.",
+    'workspace.siteDoctor.opens.direct': "Сервер не подключён. Проверка пойдёт напрямую, и сайты увидят ваш обычный адрес.",
+    'workspace.siteDoctor.opens.rules': "Каждый сайт проверяется тем путём, которым он идёт сейчас: через сервер или напрямую.",
+    'workspace.siteDoctor.opens.without': "Подключение работает без сервера, поэтому сайты видят ваш обычный адрес.",
+    'workspace.siteDoctor.opens.past': "Программы этого компьютера сейчас идут мимо подключения, поэтому в браузере ответы могут быть другими.",
+    'workspace.siteDoctor.opens.note': "«Найти другой сервер» ищет такой, через который откроются и этот сайт, и нужные вам сайты. Пока его нет, всё работает через прежний.",
+    'workspace.siteDoctor.opens.connect': "Сначала подключитесь: через сервер закрытые сайты могут открыться.",
+    'workspace.siteDoctor.opens.yours': "ваш сайт",
+    'workspace.siteDoctor.opens.other': "Найти другой сервер",
+    'workspace.siteDoctor.opens.finding': "Ищем…",
+    'workspace.siteDoctor.answer.opens': "Открывается",
+    'workspace.siteDoctor.answer.closed': "Не открывается",
+    'workspace.siteDoctor.answer.human': "Просит подтвердить, что вы человек",
+    'workspace.siteDoctor.reason.country': "закрыт для этой страны",
+    'workspace.siteDoctor.reason.broken': "ошибка на самом сайте",
+    'workspace.siteDoctor.why.title': "Что не так с этим сайтом?",
+    'workspace.siteDoctor.why.hint': "Один короткий запрос к сайту и один к контрольному адресу, оба через сервер. Не больше половины мегабайта.",
+    'workspace.siteDoctor.why.connect': "Эта проверка идёт только через сервер, поэтому сначала подключитесь. Без подключения причину найдёт другая проверка:",
+    'workspace.siteDoctor.why.run': "Проверить",
+    'workspace.siteDoctor.why.checking': "Проверяем…",
+    'workspace.siteDoctor.why.ready': "Готовые сайты",
+    'workspace.siteDoctor.why.videos': "Видеосервисы",
+    'workspace.siteDoctor.cause.site.title': "Дело в сайте",
+    'workspace.siteDoctor.cause.site.refused': "{site} не принимает адрес этого сервера. Обычно помогает другой сервер.",
+    'workspace.siteDoctor.cause.site.silent': "{site} не отвечает через этот сервер, хотя контрольный адрес открылся. Попробуйте другой сервер.",
+    'workspace.siteDoctor.cause.site.slow': "{site} отвечает медленно, хотя контрольный адрес ответил быстро. Может помочь другой сервер.",
+    'workspace.siteDoctor.cause.site.broken': "{site} отвечает ошибкой {status}. Это неполадка самого сайта, другой сервер вряд ли поможет. Зайдите позже.",
+    'workspace.siteDoctor.cause.site.check': "{site} ответил, но вместо страницы показал проверку на робота или оборвал загрузку. Попробуйте другой сервер.",
+    'workspace.siteDoctor.cause.server.title': "Дело в сервере",
+    'workspace.siteDoctor.cause.server.text': "Контрольный адрес через этот сервер отвечает медленно или молчит, а другой сервер недавно отвечал быстро. Попробуйте другой сервер.",
+    'workspace.siteDoctor.cause.network.title': "Дело в вашем интернете",
+    'workspace.siteDoctor.cause.network.text': "Медленно отвечают сразу несколько серверов. Проверьте Wi-Fi или кабель либо попробуйте другую сеть.",
+    'workspace.siteDoctor.cause.ok.title': "Сайт и сервер отвечают быстро",
+    'workspace.siteDoctor.cause.ok.text': "{site} сейчас в порядке. Если страница не открывается, обновите её в браузере.",
+    'workspace.siteDoctor.cause.unknown.title': "Причина не ясна",
+    'workspace.siteDoctor.cause.unknown.text': "Проверка не дала ясного ответа. Повторите через минуту или попробуйте другой сервер.",
+    'workspace.siteDoctor.cause.own.title': "У этого сайта свой сервер",
+    'workspace.siteDoctor.cause.own.opens': "{site} отвечает через сервер или страну, которые вы для него выбрали. Сравнить его с контрольным адресом нельзя: тот идёт общим путём.",
+    'workspace.siteDoctor.cause.own.closed': "{site} не открывается через сервер или страну, которые вы для него выбрали. Выберите другой сервер или снимите этот выбор.",
+    'workspace.siteDoctor.fact.site': "Сайт:",
+    'workspace.siteDoctor.fact.reference': "Контрольный адрес:",
+    'workspace.siteDoctor.fact.status': "Код ответа:",
+    'workspace.siteDoctor.fact.traffic': "Трафик:",
+    'workspace.siteDoctor.fact.silent': "нет ответа",
+    'workspace.siteDoctor.step.retry': "Другой сервер для этого сайта",
+    'workspace.siteDoctor.step.media': "Проверить видео",
+    'workspace.siteDoctor.step.pin': "Закрепить",
+    'workspace.siteDoctor.retry.running': "Ищем сервер, через который откроется {site}. Пока всё работает через прежний.",
+    'workspace.siteDoctor.retry.changed': "Теперь подключён {server}, и через него {site} открывается. Остальные сайты проверьте ещё раз. Чтобы этот сайт всегда шёл через него, закрепите сервер.",
+    'workspace.siteDoctor.retry.already': "{site} открывается через этот сервер.",
+    'workspace.siteDoctor.retry.none': "Сервер, через который откроется {site}, не нашёлся. Остался прежний.",
+    'workspace.siteDoctor.media.note': "Открыта только страница, без входа в аккаунт. Само видео не запускалось.",
+    'workspace.siteDoctor.media.templates': "шаблоны",
+    'workspace.siteDoctor.pin.label': "Один сервер для {site}",
+    'workspace.siteDoctor.pin.current': "Текущий сервер: {server}",
+    'workspace.siteDoctor.pin.hint': "Сайт будет открываться только через этот сервер. Если он пропадёт, сайт закроется, и программа спросит, что делать.",
+    'workspace.siteDoctor.pin.saved': "Теперь {site} открывается только через выбранный сервер.",
+    'workspace.siteDoctor.pin.kept': "Закрепление для {site} сохранено, но сейчас не действует.",
+    'workspace.siteDoctor.pin.title': "Закреплённые сайты",
+    'workspace.siteDoctor.pin.remove': "Убрать",
+    'workspace.siteDoctor.pin.pausedShield': "Закрепления сейчас не действуют: включена усиленная защита, цепочка или Tor. Защита важнее.",
+    'workspace.siteDoctor.pin.pausedManual': "Закрепления сейчас не действуют: вы выбрали один сервер для всего.",
+    'workspace.siteDoctor.pin.pausedWithout': "Закрепления сейчас не действуют: подключение идёт без сервера.",
+    'workspace.siteDoctor.pin.state.active': "Действует",
+    'workspace.siteDoctor.pin.state.saved': "Сохранено",
+    'workspace.siteDoctor.pin.state.waiting': "Ждёт сервер",
+    'workspace.siteDoctor.pin.state.paused': "На паузе",
+    'workspace.siteDoctor.gone.title': "Закреплённый сервер пропал",
+    'workspace.siteDoctor.gone.text': "Сервер {server} пропал или не прошёл проверку. Сайт {site} закрыт, пока вы не решите, что делать.",
+    'workspace.siteDoctor.gone.wait': "Подождать",
+    'workspace.siteDoctor.gone.waiting': "Ждём, когда сервер вернётся. Сайт пока закрыт.",
+    'workspace.siteDoctor.gone.pick': "Другой сервер",
+    'workspace.siteDoctor.gone.switch': "Сменить сервер",
+    'workspace.siteDoctor.gone.switchTo': "Сменить на {server}",
+    'workspace.siteDoctor.gone.unpin': "Снять закрепление",
+    'workspace.siteDoctor.gone.other': "Выбрать другой",
+    'workspace.siteDoctor.error.allSites': "Это работает, когда через сервер идут все сайты. Сейчас часть сайтов или программ идёт мимо него.",
+    'workspace.siteDoctor.error.rules': "Выбранная защита не разрешает другой сервер для одного сайта.",
+    'workspace.siteDoctor.error.ruled': "Для {site} вы уже выбрали сервер или страну. Сначала уберите этот выбор.",
+    'workspace.siteDoctor.error.manual': "Вы сами выбрали сервер. Чтобы программа искала другой, верните автоматический выбор.",
+    'workspace.siteDoctor.error.local': "Этот сервер на самом деле программа на вашем компьютере. За сайтом можно закрепить только настоящий сервер.",
   }
 };
 
@@ -28517,7 +28709,7 @@ function getCountryFlag(code) {
     while (value.startsWith('www.') || value.startsWith('m.') || value.startsWith('web.')) {
       value = value.startsWith('m.') ? value.slice(2) : value.slice(4);
     }
-    return value.replace(/:\d+$/, '').trim();
+    return value.replace(/:\d+$/, '').replace(/\.+$/, '').trim();
   }
 
   function id(value) {
@@ -30663,6 +30855,9 @@ function setupFirstWay(refresh) {
   const ticks = {first_way: el('on'), first_way_blocked: el('blocked')};
   const waits = {country: 'waitCountry', protected: 'waitProtected', without_server: 'waitWithout', others: 'waitOthers',
     programs: 'waitPrograms', weak: 'waitWeak'};
+  const together = document.createElement('p');
+  together.className = 'hint';
+  el('list').before(together);
   let shown = null, asked = {}, busy = false, failed = false;
   const write = (node, text) => {
     if (node.textContent !== text) node.textContent = text;
@@ -30728,6 +30923,8 @@ function setupFirstWay(refresh) {
     if (list.dataset.signature === signature) return;
     list.dataset.signature = signature;
     list.hidden = !items.length && !kept.length;
+    together.hidden = !items.length;
+    write(together, label('together'));
     list.replaceChildren(
       ...items.map(item => row(item.site, label(item.way === 'direct' ? 'goesDirect' : 'goesVpn',
         {direct: time(item.direct), vpn: time(item.vpn)}), 'keep', true)),
@@ -32816,9 +33013,447 @@ function setupGameUi(refresh) {
 function createStayAllowed(kit) {
   return {render() {}};
 }
-// What opens now and what is wrong with one site. `kit` is described in `unblock.js`, where the cards are made.
+// What opens now, and what is wrong with one site. The service does the work (sites.check, sites.slow, sites.retry,
+// media.check and the pins). This page asks it, says its codes in words and offers the next step.
 function createSiteDoctor(kit) {
-  return {render() {}};
+  const {el, node, openSection, label, state, nodes, task, act, size, speed} = kit;
+  const panel = el('site-doctor');
+  const part = id => el('sd-' + id);
+  const say = (key, values) => uiLabel('siteDoctor.' + key, values);
+  const list = value => Array.isArray(value) ? value : [];
+  const write = (target, text) => { if (target.textContent !== text) target.textContent = text; };
+  const session = () => state()?.session || {};
+  const options = () => state()?.options || {};
+  // A name of a stranger must not turn our sentence around.
+  const quoted = name => '\u2068' + String(name ?? '').replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, ' ').trim().slice(0, 120) + '\u2069';
+  const press = (key, run, cls = 'button light compact') => {
+    const item = node('button', cls, typeof key === 'function' ? key() : say(key));
+    item.type = 'button';
+    item.addEventListener('click', run);
+    return item;
+  };
+
+  // The same as on Android, see USUAL in ServiceDesk.java. The service itself takes 8 sites at once and any AI services.
+  const USUAL = [['youtube.com', 'YouTube'], ['instagram.com', 'Instagram'], ['tiktok.com', 'TikTok'], ['facebook.com', 'Facebook'],
+    ['x.com', 'X'], ['web.telegram.org', 'Telegram'], ['web.whatsapp.com', 'WhatsApp'], ['discord.com', 'Discord']];
+  const AI = [['chatgpt.com', 'ChatGPT'], ['claude.ai', 'Claude'], ['gemini.google.com', 'Gemini'], ['copilot.microsoft.com', 'Copilot']];
+  const TOGETHER = 8;
+  const VIDEO = {capcut: 'CapCut', youtube: 'YouTube', netflix: 'Netflix', disney: 'Disney+', primevideo: 'Prime Video', twitch: 'Twitch', vimeo: 'Vimeo'};
+  const hasVideo = host => /^(?:(?:www\.|m\.)?(?:capcut|youtube|netflix|disneyplus|primevideo|vimeo)\.com|(?:www\.)?twitch\.tv|capcut|youtube|netflix|disney|primevideo|twitch|vimeo)$/.test(host);
+  const SERVERS = 50;             // A public list can have thousands.
+  // Words that the page has already: why a site does not open, and what has gone wrong with a request.
+  const REASONS = {site_refused: 'must.refused', site_rate_limited: 'must.refused', block_page: 'must.blocked', tls_intercepted: 'must.blocked', throttled: 'must.cut'};
+  const ERRORS = {busy: 'err.busy', cancelled: 'err.cancelled', not_running: 'err.notRunning', invalid_domain: 'err.badSite', too_many_sites: 'err.manySites',
+    node_unavailable: 'err.noneWork', no_working_node: 'err.noneWork', unknown_node: 'err.noneWork', public_nodes_need_consent: 'err.consent'};
+
+  /** The name in what was typed or copied. The rest of an address can hold a password and goes nowhere. */
+  const hostOf = text => String(text || '').trim().replace(/^[a-z][a-z0-9+.-]*:\/\//i, '').split(/[/?#\s]/)[0]
+    .replace(/^.*@/, '').replace(/:\d{1,5}$/, '').replace(/\.+$/, '').toLowerCase();
+
+  // ---- What is known ----------------------------------------------------------------
+
+  let busy = '', about = '', stopped = false;       // What runs now, and for which site.
+  let opens = null, slow = null, media = null;      // The last answers, each with the connection to which it belongs.
+  const notes = {opens: null, why: null, pins: null};           // A function for the text, so that another language can repeat it.
+  const chosen = new Map();                         // The server picked for a site whose pinned one has gone.
+
+  const connected = () => session().phase === 'connected';
+  const place = () => JSON.stringify(session().running ? [session().current?.id || '', session().mode, session().way, session().since] : []);
+  const way = () => !session().running ? 'direct' : session().way === 'without_server' ? 'without' : session().mode === 'all' ? 'through' : 'rules';
+  /** Why no other server can be looked for, in the order in which a person can change it. */
+  const hinder = () => !connected() ? 'opens.connect' : ['without', 'rules'].includes(way()) ? 'error.allSites' :
+    session().selected || session().strategy === 'manual' ? 'error.manual' :
+      ['double', 'sealed', 'chain'].includes(session().way) || session().current?.tool ? 'error.rules' : '';
+
+  function entries() {
+    const seen = new Set(), found = [];
+    const add = (site, name, more = {}) => {
+      const key = site.toLowerCase().replace(/^www\./, '');
+      if (seen.has(key)) return;
+      seen.add(key);
+      found.push({site, name, ...more});
+    };
+    for (const [site, name] of USUAL) add(site, name);
+    for (const [site, name] of AI) add(site, name, {ai: true});
+    for (const site of list(options().must_open)) if (typeof site === 'string') add(site, site, {own: true});
+    return found;
+  }
+  /** Own servers, and then those of others that answered last, the quickest first. A program on this computer is none. */
+  function servers(without) {
+    const rank = item => item.last?.ok === true ? Number(item.last.latency_ms) || 0 : 1e6;
+    const mine = item => item.source !== 'public';
+    return list(nodes()).filter(item => typeof item?.id === 'string' && item.enabled !== false && item.id !== without && !/^(127\.|localhost|::1)/.test(item.server || '') && (mine(item) || item.last?.ok === true))
+      .sort((a, b) => mine(b) - mine(a) || rank(a) - rank(b)).slice(0, SERVERS).map(item => [item.id, quoted(item.name || item.id)]);
+  }
+  const nameOf = id => id ? quoted((session().current?.id === id ? session().current : list(nodes()).find(item => item?.id === id))?.name || id) : '';
+
+  /** Whether the person has given this site a server or a country of its own. */
+  const ruled = site => Boolean(site) && [...list(state()?.pins?.items).map(item => item.site), ...Object.keys(options().site_countries || {})]
+    .some(name => site === name || site.endsWith('.' + name));
+
+  function reason(error, site, byHand) {
+    if (error?.code === 'shield_on') {
+      if (ruled(site)) return say('error.ruled', {site});
+      return say(['without', 'rules'].includes(way()) ? 'error.allSites' : 'error.rules');
+    }
+    if (error?.code === 'invalid_selection') return say('error.manual');
+    if (error?.code === 'local_server') return say('error.local');
+    if (error?.code === 'cancelled' && !byHand) return say('opens.moved');      // Nobody pressed "Cancel": the connection has changed.
+    return label(ERRORS[error?.code] || 'err.generic');
+  }
+  function note(area, text, tone = '') {
+    notes[area] = text && {text, tone};
+  }
+
+  // ---- Work: one thing at a time ----------------------------------------------------
+
+  async function run(kind, area, site, work) {
+    if (busy) return;
+    busy = kind;
+    about = site;
+    stopped = false;
+    note(area, null);
+    render();
+    try {
+      await work();
+    } catch (error) {
+      const byHand = stopped;
+      note(area, () => reason(error, site, byHand), error?.code === 'cancelled' ? 'warn' : 'bad');
+    } finally {
+      busy = about = '';
+      render();
+    }
+  }
+  function stop() {
+    stopped = true;
+    for (const job of list(state()?.jobs)) {
+      if (job.state === 'running' && ['sites.check', 'sites.retry', 'sites.slow', 'media.check'].includes(job.action)) act('cancel', {job: job.id}).catch(() => {});
+    }
+  }
+  const look = () => run('opens', 'opens', '', async () => {
+    const wanted = entries(), others = wanted.filter(item => !item.ai).map(item => item.site);
+    const here = place(), rows = new Map();
+    let agree = false;
+    opens = null;
+    for (let at = 0; at < others.length && !stopped; at += TOGETHER) {
+      const reply = await task('sites.check', {
+        sites: [...others.slice(at, at + TOGETHER), ...(at ? [] : wanted.filter(item => item.ai).map(item => item.site))], ...(agree && {agree})});
+      agree = agree || reply.agreed === true;       // The person is asked once and not for each part.
+      if (place() !== here) return note('opens', () => say('opens.moved'), 'warn');
+      for (const row of list(reply.checks)) rows.set(row.site, row);
+      opens = {rows, place: here, at: Date.now()};
+    }
+    if (stopped) note('opens', () => label('err.cancelled'));
+  });
+  const retry = (site, area) => run('retry', area, site, async () => {
+    const reply = await task('sites.retry', {site});
+    if (reply.changed) {
+      // What the other server opens is not known yet. This site was asked through it.
+      opens = {rows: new Map([[site, {site, ok: true, code: null}]]), place: place(), at: Date.now()};
+      slow = null;
+      note(area, () => say('retry.changed', {site, server: nameOf(reply.current)}), 'good');
+    } else if (reply.before === null) {
+      opens?.rows.set(site, {site, ok: true, code: null});
+      note(area, () => say('retry.already', {site}), 'good');
+    } else note(area, () => say('retry.none', {site}), 'warn');
+  });
+  function why(text) {
+    const site = hostOf(text);
+    part('host').value = site;
+    if (!site) return part('host').focus();
+    return run('slow', 'why', site, async () => {
+      slow = media = null;
+      const reply = await task('sites.slow', {site});
+      slow = {...reply, site, place: place()};
+    });
+  }
+  const watch = targets => run('media', 'why', '', async () => {
+    slow = media = null;
+    media = {...await task('media.check', {targets}), place: place()};
+  });
+  const pin = (site, id) => run('pin', 'why', site, async () => {
+    const {paused} = await act('site.pin', {site, ...(id && {id})});
+    note('why', () => say(paused ? 'pin.kept' : 'pin.saved', {site}), paused ? 'warn' : 'good');
+  });
+  const unpin = site => run('pin', 'pins', site, () => act('site.unpin', {site}));
+  async function answer(site, choice, id) {
+    await run('pin', 'pins', site, () => act('site.pin.answer', {site, choice, ...(id && {id})}));
+    if (notes.pins && !panel.getClientRects().length) openSection('site-doctor');        // The reason stands there.
+  }
+
+  // ---- What the page shows ----------------------------------------------------------
+
+  const kindOf = row => !row ? '' : row.ok === true ? 'opens' : row.code === 'site_captcha' ? 'human' : 'closed';
+  const because = row => ({site_country: () => say('reason.country'), site_error: () => say('reason.broken')}[row?.code]
+    || (kindOf(row) === 'closed' && REASONS[row.code] ? () => label(REASONS[row.code]) : () => ''))();
+  function line(site, name, row, more = '') {
+    const item = node('li', 'ob-sd-row'), text = node('span', 'ob-sd-name'), kind = kindOf(row);
+    item.dataset.site = site;
+    item.dataset.state = kind;
+    const title = node('b', '', name), small = [more, because(row)].filter(Boolean).join(' · ');
+    title.dir = 'auto';
+    text.append(title);
+    if (small) text.append(node('small', '', small));
+    item.append(globalThis.pwbServiceSign.node(site, name, 'sm'), text);
+    if (kind) {
+      const badge = node('span', 'ob-sd-badge', say('answer.' + kind));
+      badge.dataset.state = kind;
+      item.append(badge);
+    }
+    return item;
+  }
+  /** Lists are built again only when something in them has changed: a button must not vanish under the finger. */
+  function fill(target, signature, rows) {
+    const mark = JSON.stringify([lang, busy, about, ...signature]);
+    if (target.dataset.signature === mark) return;
+    target.dataset.signature = mark;
+    target.replaceChildren(...rows());
+  }
+  function pick(target, choices, first) {
+    const mark = JSON.stringify([lang, choices, first]);
+    if (target.dataset.signature === mark) return;
+    target.dataset.signature = mark;
+    const before = target.value;
+    target.replaceChildren(...(first ? [new Option(first, '')] : []), ...choices.map(([id, name]) => new Option(name, id)));
+    if ([...target.options].some(item => item.value === before)) target.value = before;
+  }
+  function renderNote(area) {
+    const box = part(area + '-note'), {text, tone} = notes[area] || {};
+    write(box, text ? text() : '');
+    box.hidden = !text;
+    box.dataset.tone = tone || '';
+  }
+
+  function renderOpens() {
+    const rows = entries(), found = opens?.rows || new Map(), job = list(state()?.jobs).find(item => item.action === 'sites.check' && item.state === 'running');
+    // The check uses our connection. A browser that goes past it can get other answers.
+    write(part('opens-way'), [say('opens.' + way(), {server: nameOf(session().current?.id)}), connected() && session().sites === 'direct' && say('opens.past')]
+      .filter(Boolean).join(' '));
+    part('opens-run').disabled = Boolean(busy);
+    write(part('opens-run'), say(busy === 'opens' ? 'opens.checking' : opens ? 'opens.again' : 'opens.run'));
+    part('opens-stop').hidden = !['opens', 'retry'].includes(busy);
+    const done = rows.filter(item => found.get(item.site)?.ok === true).length, asked = rows.filter(item => found.has(item.site)).length;
+    const text = busy === 'opens' ? job?.total ? say('opens.progress', {done: job.done, total: job.total}) : '' :
+      busy === 'retry' ? say('retry.running', {site: about}) :
+        asked > 1 ? say('opens.done', {count: done, total: asked, time: new Date(opens.at).toLocaleTimeString(lang, {timeStyle: 'short'})}) : '';
+    write(part('opens-state'), text);
+    part('opens-state').hidden = !text;
+    const shut = rows.some(item => found.get(item.site)?.ok === false), why = hinder();
+    write(part('opens-hint'), shut ? say(why || 'opens.note') : '');
+    part('opens-hint').hidden = !shut;
+    fill(part('opens-list'), [why, rows, [...found.values()]], () => {
+      // Those that do not open come first: they are the reason to look here.
+      const order = ['closed', 'human'];
+      return [...rows].sort((a, b) => order.includes(kindOf(found.get(b.site))) - order.includes(kindOf(found.get(a.site)))).map(({site, name, own}) => {
+        const row = found.get(site), item = line(site, name, row, own ? say('opens.yours') : '');
+        if (own) item.dataset.own = '';
+        if (order.includes(kindOf(row)) && !why) {
+          const fix = press(busy === 'retry' && about === site ? 'opens.finding' : 'opens.other', () => retry(site, 'opens'));
+          fix.disabled = Boolean(busy);
+          fix.setAttribute('aria-label', say('opens.other') + ': ' + name);
+          item.append(fix);
+        }
+        return item;
+      });
+    });
+  }
+
+  /** The sentence for the answer of `sites.slow`, and whether another server can help. */
+  function verdict({code, status, site_ms: spent, reference_ms: control, site}) {
+    // The reference address takes the general way then, so the two cannot be compared, however often it is repeated.
+    if (code === 'unknown' && ruled(site)) return [say('cause.own.title'), say('cause.own.' + (status && status < 400 ? 'opens' : 'closed'), {site}), false];
+    if (code !== 'site') {
+      const known = ['server', 'network', 'ok'].includes(code) ? code : 'unknown';
+      return [say(`cause.${known}.title`), say(`cause.${known}.text`, {site}), ['server', 'unknown'].includes(known)];
+    }
+    const kind = !status ? 'silent' : status >= 500 ? 'broken' : [401, 403, 407, 429, 451].includes(status) ? 'refused' :
+      spent > Math.max(750, 2 * control) ? 'slow' : 'check';
+    return [say('cause.site.title'), say('cause.site.' + kind, {site, status}), kind !== 'broken'];
+  }
+  function renderWhy() {
+    const ready = connected() && way() === 'through', site = hostOf(part('host').value);
+    part('ask').hidden = !ready;
+    part('offline').hidden = ready;
+    write(part('offline-text'), say(connected() ? 'error.allSites' : 'why.connect'));
+    write(part('offline-other'), label('home.site'));
+    for (const item of panel.querySelectorAll('#ob-sd-ask button:not(#ob-sd-why-stop)')) item.disabled = Boolean(busy);
+    write(part('why-run'), say(busy === 'slow' ? 'why.checking' : 'why.run'));
+    part('why-stop').hidden = !['slow', 'media', 'retry'].includes(busy);
+    fill(part('chips'), [], () => [...[['youtube.com', 'YouTube'], ['web.telegram.org', 'Telegram'], ['instagram.com', 'Instagram'], ['chatgpt.com', 'ChatGPT']]
+      .map(([host, name]) => [host, name, () => why(host)]), ['capcut.com', 'CapCut', () => { part('host').value = 'capcut.com'; watch(['capcut']); }],
+    ['', say('why.videos'), () => { part('host').value = ''; watch(['video']); }]].map(([host, name, go]) => {
+      const chip = press(() => '', go);
+      if (host) chip.append(globalThis.pwbServiceSign.node(host, name, 'sm'));
+      chip.append(node('span', '', name));
+      chip.disabled = Boolean(busy);
+      return chip;
+    }));
+
+    part('answer').hidden = !slow;
+    const [title, text, other] = slow ? verdict(slow) : ['', '', false];
+    write(part('answer-title'), title);
+    write(part('answer-text'), text);
+    const facts = slow ? [['fact.site', slow.status ? speed(slow.site_ms) : say('fact.silent')], ['fact.reference', speed(slow.reference_ms)],
+      ...(slow.status ? [['fact.status', slow.status]] : []), ['fact.traffic', size(slow.bytes)]] : [];
+    fill(part('facts'), [facts], () => facts.map(([key, value]) => {
+      const item = node('span', '', say(key) + ' ');
+      item.append(node('b', '', String(value)));
+      return item;
+    }));
+
+    part('steps').hidden = !site;
+    part('retry').className = 'button ob-net-btn ' + (slow && other ? 'primary' : 'light');
+    write(part('retry'), say(busy === 'retry' ? 'opens.finding' : 'step.retry'));
+    part('media').hidden = !hasVideo(site);
+    if (site) pick(part('server'), servers(session().current?.id), say('pin.current', {server: nameOf(session().current?.id)}));
+    write(part('pin-label'), say('pin.label', {site: quoted(site)}));
+
+    part('videos').hidden = !media;
+    fill(part('videos-list'), [media], () => list(media?.checks).map(row =>
+      line(row.site, VIDEO[row.service] || row.site, row, row.service === 'capcut' ? say('media.templates') : '')));
+  }
+
+  function question(row) {
+    const item = node('li', 'ob-sd-gone'), buttons = node('div', 'ob-actions');
+    item.dataset.site = row.site;
+    item.append(node('p', '', say('gone.text', {site: quoted(row.site), server: quoted(row.name || row.server)})));
+    const add = (key, choice, id, cls) => {
+      const one = press(key, () => answer(row.site, choice, typeof id === 'function' ? id() : id), cls);
+      one.disabled = Boolean(busy);
+      buttons.append(one);
+      return one;
+    };
+    if (row.waiting) buttons.append(node('p', 'hint', say('gone.waiting')));
+    else add('gone.wait', 'wait');
+    return {item, buttons, add};
+  }
+  function renderPins() {
+    const {items, waiting, paused} = state()?.pins || {}, rows = list(items), gone = list(waiting), now = session().current;
+    part('pins').hidden = !rows.length;
+    write(part('pins-paused'), paused ? say(paused === 'manual' ? 'pin.pausedManual' : paused === 'without_server' ? 'pin.pausedWithout' : 'pin.pausedShield') : '');
+    part('pins-paused').hidden = !paused;
+    fill(part('pins-list'), [rows], () => rows.map(row => {
+      const item = line(row.site, row.site, null, quoted(row.name || row.server));
+      const badge = node('span', 'ob-sd-badge', say('pin.state.' + (['active', 'waiting', 'paused'].includes(row.state) ? row.state : 'saved')));
+      badge.dataset.state = {active: 'opens', waiting: 'human'}[row.state] || '';
+      const remove = press('pin.remove', () => unpin(row.site));
+      remove.disabled = Boolean(busy);
+      remove.setAttribute('aria-label', say('pin.remove') + ': ' + row.site);
+      item.append(badge, remove);
+      return item;
+    }));
+    const others = gone.map(row => servers(row.server));
+    part('gone').hidden = !gone.length;
+    fill(part('gone-list'), [gone.map(row => [row.site, row.server, row.name, row.waiting]), others], () => gone.map((row, at) => {
+      const {item, buttons, add} = question(row);
+      if (others[at].length) {
+        const select = node('select');
+        select.setAttribute('aria-label', say('gone.pick'));
+        select.append(...others[at].map(([id, name]) => new Option(name, id)));
+        const wish = chosen.get(row.site) || now?.id;
+        if (others[at].some(([id]) => id === wish)) select.value = wish;
+        select.addEventListener('change', () => chosen.set(row.site, select.value));
+        buttons.prepend(select, add('gone.switch', 'switch', () => select.value, 'button primary compact'));
+      }
+      add('gone.unpin', 'unpin');
+      item.append(buttons);
+      return item;
+    }));
+
+    // On the main screen the question stays until it has an answer. "Wait" is one.
+    const open = gone.filter(row => !row.waiting);
+    heroGone.hidden = !open.length;
+    fill(heroGone, [open.map(row => [row.site, row.server, row.name]), now?.id, now?.name], () => !open.length ? [] : [node('strong', '', say('gone.title')), (() => {
+      const box = node('ul', 'ob-sd-list');
+      box.append(...open.slice(0, 3).map(row => {
+        const {item, buttons, add} = question(row);
+        // Only the present server is known to work at this moment, and its name stands on the button.
+        if (connected() && now?.id && now.id !== row.server) add(() => say('gone.switchTo', {server: quoted(now.name)}), 'switch', now.id, 'button primary compact');
+        add('gone.unpin', 'unpin');
+        buttons.append(press('gone.other', () => openSection('site-doctor')));
+        item.append(buttons);
+        return item;
+      }));
+      return box;
+    })()]);
+  }
+
+  // ---- Where a person finds it ------------------------------------------------------
+
+  el('why')?.after(panel);        // It becomes a sheet of its own together with its neighbour.
+  const entry = (id, key, more) => {
+    const item = press(key, null, 'button light ob-net-btn');
+    item.id = 'ob-sd-' + id;
+    item.dataset.obOpen = 'site-doctor';
+    Object.assign(item, more);
+    return item;
+  };
+  const hero = entry('hero', () => '', {className: 'ob-check-open ob-sd-hero', hidden: true}), heroText = node('span', 'ob-check-text');
+  heroText.append(node('span'), node('small'));
+  hero.append(part('ways').querySelector('svg').cloneNode(true), heroText);
+  el('check-open')?.after(hero);
+  const heroGone = node('div', 'ob-risk ob-sd-hero-gone');
+  heroGone.id = 'ob-sd-hero-gone';
+  heroGone.setAttribute('role', 'alert');
+  heroGone.hidden = true;
+  el('hero')?.querySelector('.ob-hero-text')?.append(heroGone);
+  el('ways')?.querySelector('[data-ob-open="why"]')?.before(part('ways'));
+  const beside = entry('beside', 'title');
+  el('net-checks')?.before(beside);
+  /** "Connected, but nothing opens" is built by another part of the page, at the first look and in each language anew. */
+  function besideHelp() {
+    const row = $('help-tree')?.querySelector('details[data-help="nothing"] .button-row');
+    if (!row) return;
+    let item = row.querySelector('.ob-sd-help');
+    if (!item) {
+      item = press('entry.help', () => {
+        showTab('unblock');
+        openSection('site-doctor');
+      }, 'button light ob-sd-help');
+      row.prepend(item);
+    }
+    write(item, say('entry.help'));
+  }
+  if ($('help-tree')) new MutationObserver(besideHelp).observe($('help-tree'), {childList: true, subtree: true});
+
+  function render() {
+    write(heroText.firstChild, say('opens.title'));
+    write(heroText.lastChild, say('entry.hint'));
+    hero.hidden = !connected();
+    write(beside, say('title'));
+    besideHelp();
+    // What was found out belongs to one connection. Through another server the answers are others.
+    if (!busy) {
+      const here = place();
+      if (opens && opens.place !== here) { opens = null; if (notes.opens?.tone !== 'warn') note('opens', null); }
+      if (slow && slow.place !== here) slow = null;
+      if (media && media.place !== here) media = null;
+    }
+    renderOpens();
+    renderWhy();
+    renderPins();
+    for (const area of Object.keys(notes)) renderNote(area);
+  }
+
+  part('opens-run').addEventListener('click', look);
+  part('opens-stop').addEventListener('click', stop);
+  part('why-stop').addEventListener('click', stop);
+  part('why-form').addEventListener('submit', event => {
+    event.preventDefault();
+    why(part('host').value);
+  });
+  part('host').addEventListener('input', () => {
+    slow = media = null;
+    note('why', null);
+    render();
+  });
+  part('offline-other').addEventListener('click', () => openSection('why', 'host'));
+  part('retry').addEventListener('click', () => retry(hostOf(part('host').value), 'why'));
+  part('media').addEventListener('click', () => watch([hostOf(part('host').value)]));
+  part('pin').addEventListener('click', () => pin(hostOf(part('host').value), part('server').value));
+  document.addEventListener('pwb:language', render);
+  render();
+  return {render, language: render};
 }
 // Is everything all right: one button. `kit` is described in `unblock.js`, where the cards are made.
 function createHealthPage(kit) {
@@ -33777,6 +34412,7 @@ const TOOL_TILES = {
     one: ['checkCircle', 'green', '#ob-text'],
     list: ['table', 'green', '#proxies'],
     site: ['search', 'amber', '#ob-host'],
+    opens: ['globe', 'green', '#ob-site-doctor > summary'],
     pageCountries: ['globe', 'blue', '#page-address', 'proxies'],
     check: ['bolt', 'green', '#ob-check > summary | #speedtest-url'],
     bought: ['scale', 'rose', '#provider-comparison [data-tool="purchase"]'],

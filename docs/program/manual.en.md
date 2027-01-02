@@ -264,7 +264,7 @@ See the [public report](https://proxyworkbench.com/report.html) for the number o
 | WireGuard `.conf` file | **I have a .conf file**: choose or drop the file, review the country and server address without keys, and press **Connect**. [Guide](../start/wireguard-linux-window.md) |
 | ChatGPT and other AI services | **All ways and settings → For AI services: ChatGPT, Claude, Gemini**. [Guide](../start/ai-services.md) |
 | The reason why a site does not open | **All ways and settings → Find out why a site does not open**. [Guide](../start/site-does-not-open.md) |
-| A site refuses the server or is slow | `python -m proxy_workbench.unblock.service retry HOST` switches server for one site with no direct path, and `slow HOST` tells what is slow; when a connection moves to another public server it stays there while that server works. [More](../vpn/site-fit.md) |
+| A site refuses the server or is slow | **Internet → All ways and settings → What opens and what is wrong with a site**. It shows which sites open now and who is to blame: the site, the server or your internet. From there you can find another server for the site or pin one to it. [More](../vpn/site-fit.md) |
 | Telegram | **All ways and settings → Free ways: without a server, Telegram → Telegram**. After each start of the app, turn it on again. [Guide](../start/telegram.md) |
 
 <a id="phone-settings"></a>
@@ -335,7 +335,7 @@ On the [browser check page](https://proxyworkbench.com/vpn-check.html), compare 
 
 Under **Internet**, [choose encrypted DNS for the VPN](../vpn/protected-dns.md). A check without the VPN reveals your IP to the service. Restore defaults and reconnect to undo. System DNS has a separate switch. If the network interferes, [test connection methods](../vpn/network-modes.md). Direct tests may reveal your address. Use a method once or forget it.
 
-[Game mode](../vpn/game-mode.md) holds the current server. Check UDP, NAT, delay and loss. Direct comparison and the Minecraft exception each require consent. In the same block you can give a friend an invitation to Minecraft Java or Bedrock as a WireGuard link and QR code. Close the other ports in the firewall. Turn the mode off for normal server selection. [Call and media checks](../vpn/site-fit.md) test access to services without placing a call or guaranteeing playback. You can also pin, replace or unpin a site’s exit.
+[Game mode](../vpn/game-mode.md) holds the current server. Check UDP, NAT, delay and loss. Direct comparison and the Minecraft exception each require consent. In the same block you can give a friend an invitation to Minecraft Java or Bedrock as a WireGuard link and QR code. Close the other ports in the firewall. Turn the mode off for normal server selection. The command `proxy-workbench unblock calls all` checks calls without placing one. [Video and a server for one site](../vpn/site-fit.md) are in the window **What opens and what is wrong with a site**.
 
 ### Your servers and access
 

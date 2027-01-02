@@ -12,7 +12,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 WAYS = {'en': 'All ways and settings', 'ru': 'Все способы и настройки'}
 #: Rows that a script puts into the list: frontend/app/family.js and frontend/app/homepc.js.
-INSERTED = {'ob-family-open': 'family.html', 'ob-homepc-open': 'homepc.html'}
+INSERTED = {'ob-family-open': 'family.html', 'ob-homepc-open': 'homepc.html', 'ob-sd-ways': 'site-doctor.html'}
 KEY = re.compile(r'data-i18n="([\w.]+)"')
 
 
