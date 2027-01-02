@@ -177,6 +177,17 @@ class MeasureTests(unittest.TestCase):
         without = service_loss.probe_loss(Port(self, Server(greets=.5)).number, echoes=ECHOES, probes=10, window=1.2, interval=.06)
         self.assertGreater(without['spread_ms'], 250, 'this is what the first question is for')
 
+    def test_a_busy_computer_is_no_uneven_server(self):
+        rows = dict(busy=[dict(udp_ms=40, spread_ms=90, loss_pct=0), dict(udp_ms=42, spread_ms=4, loss_pct=0)],
+                    uneven=[dict(udp_ms=40, spread_ms=90, loss_pct=0), dict(udp_ms=41, spread_ms=95, loss_pct=10)],
+                    even=[dict(udp_ms=40, spread_ms=3, loss_pct=0)], dead=[dict(udp_ms=0, spread_ms=-1, loss_pct=100)])
+        nodes = [SimpleNamespace(key=name * 16, name=name) for name in rows]
+        session = SimpleNamespace(beside=lambda ways, ask, lines: ask([(way, 1080, way[0].name, 'guest') for way in ways]))
+        with mock.patch.object(service_purpose, 'measure_udp', lambda port, login, line: rows[login[0]].pop(0)):
+            found = service_purpose._compare(session, 'calls', nodes)
+        self.assertEqual({name: tuple(found[(name * 16)[:16]].values()) for name in rows}, dict(
+            busy=(40, 4, 0), uneven=(40, 90, 5), even=(40, 3, 0), dead=(0, -1, 100)))
+
     def test_a_server_without_datagrams(self):
         self.assertEqual(service_purpose.measure_udp(Port(self, Server(passes=False)).number, echoes=ECHOES),
                          dict(udp_ms=0, spread_ms=-1, loss_pct=100))

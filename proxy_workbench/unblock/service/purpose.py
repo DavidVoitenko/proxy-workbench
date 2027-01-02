@@ -48,6 +48,8 @@ UNVERIFIED_VIDEO_NUM = 85
 UNVERIFIED_VIDEO_DEN = 100
 UNVERIFIED_UDP_PENALTY = 120
 
+#: Milliseconds of unevenness after which a server is asked once more. A busy computer makes answers late as well.
+UNEVEN = 30
 #: Seconds for all downloads together. One after the other: at the same time they would share the line of the person.
 VIDEO_BUDGET = 12.0
 AI_TIMEOUT = 8.0
@@ -308,7 +310,15 @@ def _compare(session, name, nodes):
 
     def one(row):
         way, port, user, password = row
-        return way[0].key[:16], measure_udp(port, login=(user, password), line=lines[way[0].key])
+
+        def ask():
+            return measure_udp(port, login=(user, password), line=lines[way[0].key])
+        found = ask()
+        if found['spread_ms'] > UNEVEN and (again := ask())['udp_ms']:
+            # Nothing makes an answer come too early, so the better time is the true one. Losses are losses.
+            found = dict(udp_ms=min(found['udp_ms'], again['udp_ms']), spread_ms=min(found['spread_ms'], again['spread_ms']),
+                         loss_pct=(found['loss_pct'] + again['loss_pct'] + 1) // 2)
+        return way[0].key[:16], found
 
     def ask_all(rows):
         if not rows:

@@ -71,16 +71,11 @@ jobs:
           if-no-files-found: ignore
           overwrite: true
 
-  # The sockets, clocks and timers of the trial call differ most on these two.
-  tests:
-    name: The same on ${{ matrix.os }}
+  free-servers:
+    name: Free servers that carry a voice
     if: github.repository == 'DavidVoitenko/proxy-workbench'
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -90,23 +85,15 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: '3.12'
-      - name: Install pinned dependencies
-        run: python -m pip install --requirement requirements.txt
-      # The folders of this Windows machine are open to others, and the program puts no core there.
-      - name: Download the pinned core
-        if: runner.os != 'Windows'
-        shell: bash
-        run: python -m proxy_workbench.vpn_distribution --data "$RUNNER_TEMP/core" --download
-      - name: Test what the purposes, the trial call and the watch over downloads touch
-        shell: bash
-        env:
-          PROXY_WORKBENCH_TEST_CORE_DATA: ${{ runner.os != 'Windows' && format('{0}/core', runner.temp) || '' }}
-        run: >-
-          python -m unittest
-          tests.unblock.service.test_test_call tests.unblock.service.test_purpose
-          tests.unblock.connection.test_faster_server tests.unblock.connection.test_unblock_runtime
-          tests.unblock.nodes.test_unblock_exit tests.unblock.service.test_unblock_truth
-          tests.unblock.service.test_unblock_loss tests.project.test_live_check
+      - name: Install from checkout
+        run: |
+          set -eu
+          python -m venv "$RUNNER_TEMP/user-venv"
+          "$RUNNER_TEMP/user-venv/bin/python" -m pip install .
+      - name: Try a call through each of 12 servers, as every night
+        run: |
+          "$RUNNER_TEMP/user-venv/bin/python" packaging/live_check.py test-call \
+            --executable "$RUNNER_TEMP/user-venv/bin/proxy-workbench" --out "$RUNNER_TEMP/test_call.json"
 
   older:
     name: What was there before

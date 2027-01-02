@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+from pathlib import Path
+import re
 import threading
 import time
 from types import SimpleNamespace
@@ -59,6 +61,23 @@ class SuitingTests(base.SessionCase):
         self.assertEqual(self.current(session), 'b', 'nothing is cut off by the end of the choice')
         self.look_again(session)
         self.assertEqual(self.current(session), 'a')
+
+    def test_the_watch_shares_nothing_with_the_rest_of_the_session(self):
+        """All parts of a session are one object. A name that two of them use ends the thread that reads the traffic."""
+        from proxy_workbench.unblock.connection import runtime, runtime_apart, runtime_guests, runtime_wake
+        self.health(a=1)
+        session, _ = self.connect('a')
+        mine = {name for name in runtime_faster.Faster._forget_speed.__code__.co_names if name.startswith('_')}
+        self.assertIn('_offer', mine)
+        for module in (runtime, runtime_apart, runtime_guests, runtime_wake):
+            text = Path(module.__file__).read_text(encoding='utf-8')
+            written = {name for name in mine if re.search(rf'self\.{name}\b[^=\n]*(?<![=!<>])=(?!=)', text)}
+            self.assertEqual(written, set(), module.__name__)
+        session.measured(1500)
+        session._watch_download(session._core, 100_000)
+        session.measured(None)
+        session._watch_download(session._core, 100_000)
+        self.assertEqual(session._crawl, [2, 200_000])
 
     def test_what_is_open_ends_on_the_old_server(self):
         self.health(a=1, b=40)

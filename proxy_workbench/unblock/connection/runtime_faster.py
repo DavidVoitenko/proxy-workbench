@@ -32,7 +32,7 @@ class Faster:
 
     def _forget_speed(self):
         self._places = {}                       # id of a server -> its place among those that suit, from 1
-        self._slow = [0, 0]                     # Slow seconds in a row, and their bytes.
+        self._crawl = [0, 0]                     # Slow seconds in a row, and their bytes.
         self._comparing, self._compare_at, self._pause = False, 0.0, PAUSE
         self._offer, self._offered = None, set()    # Each server hears only once that there is a faster one.
         self._unhurried = None                  # See `runtime._leave`. Only during a change to a better server.
@@ -86,13 +86,13 @@ class Faster:
     def _watch_download(self, core, down):
         """Once a second, with the bytes of this second."""
         if not BUSY <= down < SLOW or self._comparing or time.monotonic() < self._compare_at:
-            self._slow = [0, 0]
+            self._crawl = [0, 0]
             return
-        self._slow = [self._slow[0] + 1, self._slow[1] + down]
-        seconds, total = self._slow
+        self._crawl = [self._crawl[0] + 1, self._crawl[1] + down]
+        seconds, total = self._crawl
         if seconds < LONG:
             return
-        self._slow = [0, 0]
+        self._crawl = [0, 0]
         node = self._node(self._current)
         if node is not None and node.key not in self._offered and core is self._core and self._may_compare():
             self._comparing = True

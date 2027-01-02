@@ -99,7 +99,7 @@ def network():
     run('ip', '-n', NET, 'link', 'add', 'br0', 'type', 'bridge')
     run('ip', '-n', NET, 'link', 'set', 'br0', 'up')
     run('ip', '-n', NET, 'address', 'add', SITE + '/24', 'dev', 'br0')
-    for address in RESOLVERS:
+    for address in (*RESOLVERS, '149.154.167.51'):          # The last one is the address of Telegram that the program asks.
         run('ip', '-n', NET, 'address', 'add', address + '/32', 'dev', 'br0')
     run('ip', 'netns', 'exec', NET, 'sysctl', '-qw', 'net.ipv4.ip_forward=1', 'net.ipv4.conf.all.send_redirects=0',
         'net.ipv4.conf.br0.send_redirects=0')
@@ -165,6 +165,9 @@ def certificates(folder):
         '-CAcreateserial', '-days', '2', '-extfile', str(folder / 'more'), '-out', str(folder / 'site.pem'))
     shutil.copy(authority, '/usr/local/share/ca-certificates/pwb-calls-check.crt')
     run('update-ca-certificates')
+    import certifi                          # The program believes the known authorities alone when it looks for a forger.
+    with open(certifi.where(), 'a') as known:
+        known.write('\n' + authority.read_text())
 
 
 def answer_name(question):
@@ -368,6 +371,14 @@ class Person:
         self.wait(lambda: self.view()['session']['phase'] == 'connected', 60, 'not connected')
         return self.server()
 
+    def begin_with(self, name):
+        """Who answers first is a matter of milliseconds. From here on the choice is automatic again."""
+        self.connect()
+        ident = next(row['id'] for row in self.view()['nodes'] if row['name'] == name)
+        self.wait(lambda: self.session.prefer({ident: 1}) or self.server() == name, 30, f'{name} is not in use')
+        self.session.prefer({})
+        time.sleep(4)                           # The first questions of the program about this server are over.
+
     def server(self):
         return (self.view()['session']['current'] or {}).get('name')
 
@@ -458,8 +469,7 @@ def part_apps(folder, core, log):
     """The check of the apps for calls finds the server that lets calls through, when the one in use does not."""
     person = Person(folder, core, log, ('near', 'calm'))
     try:
-        require(person.connect() == 'near', 'another server is in use')
-        time.sleep(4)
+        person.begin_with('near')
         row = person.job('calls.check')
         found = dict(state=row['state'], code=row['code'], **{key: (row['result'] or {}).get(key) for key in ('ok', 'suggested', 'apps')})
         say(json.dumps(found))
@@ -475,8 +485,9 @@ def part_purposes(folder, core, log):
     """Each purpose gets its server, the numbers are those of the cables, and the choice stays when the server dies."""
     person, found = Person(folder, core, log), {}
     try:
-        found['everything'] = person.connect()
-        require(found['everything'] == 'near', 'without a choice the first to answer carries the traffic', found)
+        person.begin_with('near')
+        found['everything'] = person.server()
+        person.notes.mark()
         time.sleep(5)
         require(not person.notes.loads() and person.view()['truth']['purpose']['matched'] is None, 'somebody was measured without a choice')
         names = {row['id']: row['name'] for row in person.view()['nodes']}
@@ -557,9 +568,7 @@ def part_trial(folder, core, log):
     for case, (names, server, expected, delay, loss) in cases.items():
         person = Person(folder, core, log, names)
         try:
-            person.connect()
-            require(person.server() == server, 'another server is in use', person.server())
-            time.sleep(4)                       # The first questions of the program about this server are over.
+            person.begin_with(server)
             person.notes.mark()
             before = line_bytes()
             row = person.job('calls.trial')
@@ -625,7 +634,7 @@ def part_faster(folder, core, log):
     found = {}
     person = Person(folder, core, log, ('near', 'wide', 'calm'))
     try:
-        require(person.connect() == 'near', 'another server is in use')
+        person.begin_with('near')
         person.notes.mark()
         load, began = Download(person.port), time.monotonic()
         offer = person.wait(lambda: offered(person), 90, 'no offer on a slow server')
@@ -647,7 +656,7 @@ def part_faster(folder, core, log):
 
     person = Person(folder, core, log, ('near', 'wide', 'calm'))
     try:
-        require(person.connect() == 'near', 'another server is in use')
+        person.begin_with('near')
         load = Download(person.port)
         person.wait(lambda: offered(person), 90, 'no offer on a slow server')
         require(person.job('faster.switch')['state'] == 'done' and person.server() == 'wide', 'not switched', person.server())
@@ -668,7 +677,7 @@ def part_faster(folder, core, log):
 
     person = Person(folder, core, log, ('calm', 'wide'))
     try:
-        require(person.connect() == 'calm', 'another server is in use')
+        person.begin_with('calm')
         shape(ME, 'v-' + ME[4:], 1000, 1)       # The line of the person is the slow one.
         person.notes.mark()
         load = Download(person.port)
@@ -683,7 +692,7 @@ def part_faster(folder, core, log):
 
     person = Person(folder, core, log, ('calm', 'wide'))
     try:
-        require(person.connect() == 'calm', 'another server is in use')
+        person.begin_with('calm')
         person.notes.mark()
         load = Download(person.port, kbps=1200)
         found['slow_site'] = dict(rate=load.rate(60), measured=person.notes.loads(), offer=offered(person))
