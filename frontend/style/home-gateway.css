@@ -1,1 +1,14 @@
-/* A TV or a console goes online through this computer */
+/* A TV or a console goes online through this computer. The numbers are read from across the room, like the address for a proxy. */
+.ob-homegw-part { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; width: 100%; }
+.ob-homegw-part[hidden] { display: none; }
+#page-unblock .ob-homegw-part p { font-size: 15.5px; line-height: 1.5; }
+#page-unblock .ob-homegw-part .hint { font-size: 14px; }
+.ob-homegw-part .ob-choices { width: 100%; }
+#page-unblock #ob-homegw-found:empty { display: none; }
+#page-unblock #ob-homegw-issues { display: flex; flex-direction: column; gap: 10px; width: 100%; box-sizing: border-box; font-size: 15px; }
+#page-unblock #ob-homegw-issues[hidden] { display: none; }
+#ob-homegw-why { display: flex; flex-direction: column; gap: 8px; }
+#page-unblock .ob-homegw-state { font-weight: 650; color: var(--pw-accent); white-space: pre-line; }
+#page-unblock .ob-homegw-state.ob-homegw-waits { color: var(--ink); }
+#ob-homegw-numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 16px 34px; width: 100%; }
+#ob-homegw-numbers dd { font-size: clamp(26px, 7.2vw, 36px); white-space: pre-line; }

@@ -5,7 +5,7 @@
 
   window.homeDevices = host => {
     const {el, label, node, button, write, work, act, inThisNetwork, refresh, quoted} = host;
-    const TV = ['app', 'address', 'screen'], ROUTERS = ['wireguard', 'openclash', 'none'];
+    const TV = ['app', 'address', 'gateway', 'screen'], ROUTERS = ['wireguard', 'openclash', 'none'];
     let tvWay = '', routerWay = '', listed = '', installed = '';
 
     const list = value => Array.isArray(value) ? value : [];

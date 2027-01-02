@@ -196,9 +196,8 @@ class Watcher:
             self.note = f'{said}\n{_real_hardware()}\n{text[:6000]}'
             # Our own adapter is a card as well. Only what the real one sends has its Ethernet address in front.
             mac = _real_hardware()
-            rows = [row for row in text.splitlines() if mac in row.upper() and (
-                TARGET in row or second.NAMED in row or second.OTHER in row)]
-        return rows
+            rows = [row for row in text.splitlines() if mac in row.upper()]
+        return [row.strip() for row in rows if TARGET in row or second.NAMED in row or second.OTHER in row]
 
     def __exit__(self, *_):
         if self._tool is not None and self._tool.poll() is None:
@@ -463,6 +462,14 @@ def check_pages(authority, neighbours, before):
     if sys.platform == 'darwin':
         require(user and user != 'root', 'ordinary_user_required')
         command = ['/usr/bin/sudo', '-u', user, '-E', *command]
+    if sys.platform == 'win32':                 # The image has a web server, and a person is asked to close such a program.
+        from proxy_workbench.vpn.home import discovery
+        taken = discovery.check_ports_free(second.OWN)
+        say(f'ports of other programs: {taken}')
+        require(not taken['needs_rights'], 'wrong_reason', str(taken))
+        whole.powershell('Stop-Service -Name W3SVC, WAS, W3LOGSVC, IISADMIN -Force -ErrorAction SilentlyContinue; '
+                         'net stop http /y 2>&1 | Out-Null')
+        say(f'after they have ended: {discovery.check_ports_free(second.OWN)}')
     with Watcher() as watcher:
         child = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
         try:

@@ -1,4 +1,172 @@
 // A TV or a console goes online through this computer. `kit` is described in `unblock.js`, where the cards are made.
+{
+  // Both parts belong among the ways for a television, and `home-devices.js` looks for them there.
+  const find = id => document.getElementById('ob-' + id), screen = find('tv-screen'), other = find('tv-other');
+  if (screen && other && find('tv-gateway')) {
+    screen.before(find('tv-gateway'));
+    other.after(find('tv-gateway-step'));
+  }
+}
 function createHomeGateway(kit) {
-  return {render() {}};
+  const {el, label, node, write, act, task, work, tools, list} = kit;
+  const modes = [...document.querySelectorAll('[name="ob-homegw-mode"]')], picked = new Set();
+  const WAITS = ['vpn_needed', 'protected', 'home_closed', 'stranger_server', 'other_network', 'forwarding_on'];
+  let now = null, found = [], issues = [], searched = false, chosen = false, after = false, drawn = '', asked = false;
+
+  const mode = () => modes.find(item => item.checked)?.value || 'everything';
+  const busy = () => kit.busy('homegw');
+  const visible = () => !el('tv-gateway-step').hidden;
+  const named = row => [row.address, row.label || (row.kind === 'screen' ? label('homegw.screen') : '')].filter(Boolean).join(' · ');
+
+  /** The first look at an open card also brings back what was chosen the last time. */
+  async function look() {
+    asked = true;
+    try { now = await act('home_gateway.status'); } catch { asked = false; }
+    if (now && !chosen) {
+      chosen = true;
+      const last = now.saved || {}, possible = now.everything ? 'everything' : 'web';
+      for (const item of modes) item.checked = item.value === (now[last.mode] ? last.mode : possible);
+      for (const address of list(last.devices)) picked.add(address);
+      found = [...picked].map(address => ({address}));
+    }
+    render();
+  }
+
+  function search() {
+    return work('homegw', async () => {
+      kit.notice('homegw', {key: 'homegw.finding'});
+      const reply = await task('home_gateway.discover');
+      const fresh = list(reply.devices), known = new Set(fresh.map(row => row.address));
+      found = [...fresh, ...[...picked].filter(address => !known.has(address)).map(address => ({address}))];
+      searched = true;
+      issues = list(reply.issues);
+      kit.notice('homegw', found.length ? null : {key: 'homegw.nobody'});
+    });
+  }
+  function start() {
+    return work('homegw', async () => {
+      const typed = el('homegw-address').value.trim(), devices = [...picked, ...(typed ? [typed] : [])];
+      if (!devices.length) return kit.notice('homegw', {key: 'homegw.nothing'});
+      issues = [];
+      after = false;
+      const reply = await task('home_gateway.start', {devices, mode: mode(), ipv6_off: el('homegw-ipv6').checked,
+        accept_strangers: el('homegw-agree').checked, ...(mode() === 'web' && el('homegw-server').value && {server: el('homegw-server').value})});
+      issues = list(reply.issues);
+      if (typed && reply.started) {
+        picked.add(typed);
+        el('homegw-address').value = '';
+        if (!found.some(row => row.address === typed)) found.push({address: typed});
+      }
+      await look();
+    });
+  }
+  function stop() {
+    return work('homegw', async () => {
+      await task('home_gateway.stop');
+      after = true;
+      await look();
+    });
+  }
+
+  function reason(row) {
+    if (row.code === 'foreign_wifi') {
+      return [label('homegw.issue.foreign_wifi'), ...list(row.reasons).map(code => label('handoff.why.' + code))].join(' ');
+    }
+    return label('homegw.issue.' + row.code, {ports: list(row.ports).join(', ')});
+  }
+  function drawFound() {
+    const mark = JSON.stringify([found, [...picked], label('homegw.screen'), searched]);
+    if (mark === drawn) return;
+    drawn = mark;
+    el('homegw-found').replaceChildren(...found.map(row => {
+      const line = node('label'), box = document.createElement('input');
+      box.type = 'checkbox';
+      box.checked = picked.has(row.address);
+      box.addEventListener('change', () => {
+        picked[box.checked ? 'add' : 'delete'](row.address);
+        drawn = JSON.stringify([found, [...picked], label('homegw.screen'), searched]);
+      });
+      const text = node('b', '', named(row));
+      text.dir = 'auto';
+      line.append(box, text);
+      return line;
+    }));
+  }
+  function drawServers() {
+    const rows = list(now?.servers), select = el('homegw-server'), mark = JSON.stringify(rows);
+    if (select.dataset.mark === mark) return;
+    const before = select.value || now?.saved?.server;
+    select.dataset.mark = mark;
+    select.replaceChildren(...rows.map(row => new Option(row.name, row.id)));
+    if (rows.some(row => row.id === before)) select.value = before;
+  }
+  function ago(seconds) {
+    if (seconds == null) return label('homegw.notYet');
+    const [unit, count] = seconds < 60 ? ['seconds', seconds] : seconds < 3600 ? ['minutes', Math.floor(seconds / 60)] : ['hours', Math.floor(seconds / 3600)];
+    return label('homegw.seen.' + unit, {count});
+  }
+
+  function render() {
+    const live = tools().home_gateway;
+    if (live) now = {...now, ...live};
+    else if (now?.on) {                         // It has ended without this page. The next look tells why.
+      now = {...now, on: false};
+      asked = false;
+    }
+    if (!visible()) {
+      if (!now?.on) asked = false;
+      return;
+    }
+    if (!asked && !live) look();
+    if (!now) return;
+    const on = now.on === true, able = now.everything || now.web, rows = list(now.devices), codes = issues.map(row => row.code);
+    el('homegw-form').hidden = on || !able;
+    el('homegw-on').hidden = !on;
+    el('homegw-linux').hidden = able;
+    el('homegw-after').hidden = on || !(after || now.reason);
+    for (const item of modes) item.closest('label').hidden = !now[item.value];
+    el('homegw-server-box').hidden = mode() !== 'web' || !list(now.servers).length;
+    drawServers();
+    drawFound();
+    if (!on && now.reason && !after) write(el('homegw-state'), '');
+    // A reason stays on the page until the next attempt, and the two that only the person can answer have a box of their own.
+    const ended = !on && now.reason ? [{code: now.reason}] : [], rowsNow = issues.length ? issues : ended;
+    el('homegw-issues').hidden = !rowsNow.length;
+    const texts = [...new Set(rowsNow.map(reason))], why = el('homegw-why');
+    if (why.dataset.mark !== JSON.stringify(texts)) {
+      why.dataset.mark = JSON.stringify(texts);
+      why.replaceChildren(...texts.map(text => node('p', '', text)));
+    }
+    el('homegw-ipv6-box').hidden = !codes.includes('ipv6_enabled');
+    el('homegw-agree-box').hidden = !codes.includes('stranger_server');
+    el('homegw-vpn').hidden = !codes.includes('vpn_needed');
+    el('homegw-add').hidden = !codes.includes('no_server');
+    for (const name of ['find', 'start', 'stop']) el('homegw-' + name).disabled = busy();
+    if (on) {
+      const first = rows[0] || {}, waits = now.reason || (now.open ? '' : 'vpn_needed');
+      write(el('homegw-state'), waits ? label('homegw.wait.' + (WAITS.includes(waits) ? waits : 'failed'))
+        : rows.length < 2 ? ago(first.seen) : rows.map(row => row.address + ': ' + ago(row.seen)).join('\n'));
+      el('homegw-state').classList.toggle('ob-homegw-waits', Boolean(waits));
+      write(el('homegw-n-address'), rows.map(row => row.address).join('\n'));
+      for (const name of ['mask', 'gateway', 'dns']) write(el('homegw-n-' + name), first[name] || '');
+    }
+  }
+  function language() {
+    el('homegw-guide').href = 'https://proxyworkbench.com/start/home-gateway' + (lang === 'ru' ? '.ru' : '') + '.html';
+    drawn = '';
+    render();
+  }
+
+  el('homegw-find').addEventListener('click', search);
+  el('homegw-start').addEventListener('click', start);
+  el('homegw-stop').addEventListener('click', stop);
+  el('homegw-add').addEventListener('click', () => kit.openAdd());
+  el('homegw-vpn').addEventListener('click', () => kit.goTo('', true, false, 'device-switch'));
+  for (const item of modes) item.addEventListener('change', () => { issues = []; render(); });
+  el('tv-gateway').addEventListener('click', () => { after = false; setTimeout(look); });
+  language();
+  return {render, language, leave() {
+    after = false;
+    issues = [];
+  }};
 }

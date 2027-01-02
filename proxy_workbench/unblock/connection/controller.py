@@ -306,6 +306,16 @@ class Controller:
                 found[row.get('id')] = row.get('upload') or 0, row.get('download') or 0
         return found
 
+    def received(self, senders):
+        """What the open connections of these other devices have brought them: {address: {connection: bytes}}, nothing empty."""
+        found = {}
+        for row in self._object('/connections').get('connections') or []:
+            about = row.get('metadata') if type(row) is dict else None
+            sender = about.get('sourceIP') if type(about) is dict else None
+            if sender in senders and type(row.get('download')) is int and row['download'] > 0:
+                found.setdefault(sender, {})[str(row.get('id'))] = row['download']
+        return found
+
     def routes(self):
         """Private: where each live connection leads and what carries it: (inner, host, port, first outbound).
 
