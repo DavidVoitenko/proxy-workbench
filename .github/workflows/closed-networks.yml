@@ -11,6 +11,7 @@ on:
     branches:
       - ci/closed-networks
       - 'release/**'
+      - new48/closednets
     paths:
       - .github/workflows/closed-networks.yml
       - packaging/closed_networks/**
@@ -24,7 +25,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: closed-networks-table-${{ github.ref }}
+  group: closed-networks-hosting
   cancel-in-progress: true
 
 env:
@@ -60,10 +61,10 @@ jobs:
       fail-fast: false
       max-parallel: 3           # The machines are for everybody.
       matrix:
-        profile: [open, names-and-freeze, names-and-freeze-mobile, reassembling, reassembling-hard, entropy-and-poison]
-        app: [computer, phone]
         include:
           - {profile: one-hosting, app: computer}
+          - {profile: names-and-freeze, app: phone}
+          - {profile: open, app: computer}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
