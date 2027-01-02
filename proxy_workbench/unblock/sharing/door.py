@@ -208,6 +208,10 @@ class HomeDoor(HomeExit):
         """Take out the invitations whose time is over. Their keys go with them."""
         for ident in [ident for ident, row in self.guests.items() if not self._valid(row)]:
             del self.guests[ident]
+            # The relay forgets the account next, and whoever it does not know it cannot hang up on.
+            if self._relay is not None and (account := self._relay.accounts.get(ident)) is not None:
+                account.closed = 'expired'
+                self._relay.drop(account)
             if self.plan is not None and any(user.name == ident for user in self.plan.users):
                 self.plan = friend.server.remove_user(friend.server.add_user(self.plan, friend._ident()), ident)
 

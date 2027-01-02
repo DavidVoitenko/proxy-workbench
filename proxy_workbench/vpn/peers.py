@@ -861,6 +861,7 @@ class PeerStore:
         self._offer: _PreviewOffer | None = None
         self._revoke_listeners: list = []
         self._stamp: tuple | None = None        # The file as this object has read or written it last.
+        self._unsaved = False                   # A term has run out while somebody only looked.
         self._load()
 
     def __repr__(self) -> str:
@@ -1066,7 +1067,7 @@ class PeerStore:
             portmap.save_private(self.path, document, owner_only=True)
         except UnblockError:
             raise VpnError('storage_failed') from None
-        self._stamp = self._stat()
+        self._stamp, self._unsaved = self._stat(), False
 
     def reload(self) -> None:
         """Reload peer storage from disk without losing listeners or clock state."""
@@ -1086,7 +1087,7 @@ class PeerStore:
                 self._journal,
                 self._offer,
             )
-            old_high_water = self._high_water
+            old_high_water, self._unsaved = self._high_water, False
             self._enabled = False
             self._peers = {}
             self._pending = {}
@@ -1193,6 +1194,9 @@ class PeerStore:
         if changed:
             if self._live_count() == 0:
                 self._enabled = False
+            self._unsaved = True
+        # Whoever only looks does not hold the lock of the file, and what he knows may be older than the file.
+        if self._unsaved and getattr(self._holder, 'inside', False):
             self._save()
         return dropped
 

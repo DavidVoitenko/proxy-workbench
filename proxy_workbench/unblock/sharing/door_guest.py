@@ -251,8 +251,9 @@ class Visit:
                 return self.close()
             with suppress(Exception):
                 self._world()
-                if time.monotonic() >= due:
-                    due = time.monotonic() + self._pause
+            if time.monotonic() >= due:             # Also when the world cannot be shown, for example on a busy port.
+                due = time.monotonic() + self._pause
+                with suppress(Exception):
                     if self._core is not None and self._core.alive():
                         self._ask()
                     else:
@@ -268,7 +269,13 @@ class Visit:
                 self._core = None
             self._retry = time.monotonic() + min(2 ** self._failures, 60)
             self._failures += 1
-            self._launch()
+            try:
+                self._launch()
+            except BaseException:               # A core that runs without our document would never be replaced.
+                core, self._core = self._core, None
+                if core is not None:
+                    core.close()
+                raise
 
     def _world(self):
         """Show the world to the game while the home computer answers."""

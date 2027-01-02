@@ -299,6 +299,8 @@ class Wire:
             host, _, number = row['address'].rpartition(':')
             udp = row['network'] == ['udp']
             sock = socket.socket(type=socket.SOCK_DGRAM if udp else socket.SOCK_STREAM)
+            if os.name != 'nt' and not udp:         # As the core does it: the same port again right after a restart.
+                sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             sock.bind((host, int(number)))
             self.socks.append(sock)
             if not udp:
@@ -401,6 +403,50 @@ class Guest(Pretended):
         with self.dial(visit) as line:
             line.sendall(b'again')
             self.assertEqual(line.recv(10), b'again')
+
+    def test_the_next_invitation_does_not_keep_the_line_of_a_guest_whose_time_is_over(self):
+        """It takes his name out of the list before the relay has looked at the clock, and then nobody would end him."""
+        visit = self.visit(self.admit(self.at_home, port=self.game.port, seconds=600)['code'])
+        with self.dial(visit) as line:
+            line.sendall(b'hello')
+            self.assertEqual(line.recv(10), b'hello')
+            with self.at_home._lock:                        # The watch waits, and the relay looks twice a second.
+                self.now[0] += 601
+                self.admit(self.at_home, 'Boris', 'desktop')
+            with suppress(ConnectionError):
+                self.assertEqual(line.recv(10), b'')
+        self.assertEqual([row['name'] for row in self.at_home.view()['guests']], ['Boris'])
+
+    def test_a_world_that_cannot_be_shown_does_not_stop_the_rest(self):
+        visit = self.visit(self.admit(self.at_home, port=self.game.port)['code'], pause=.05)
+        with patch.object(portmap, 'local_address', lambda target: '192.0.2.9'), \
+                patch.object(door_guest, 'Doorstep', side_effect=UnblockError('port_busy')):
+            until(lambda: visit.view()['listed'] is False)
+            self.at_home.stop()
+            until(lambda: visit.view()['reached'] is False)
+
+    def test_a_core_that_does_not_come_back_at_once_is_tried_again(self):
+        cores, refuse = [], [False]
+
+        class Moody(Wire):
+            def load(self, payload):
+                if refuse[0]:
+                    refuse[0] = False
+                    raise UnblockError('core_timeout')
+                super().load(payload)
+
+        def core(data):
+            cores.append(Moody(self.at_home))
+            return cores[-1]
+        visit = door_guest.Visit(self.data, self.admit(self.at_home, port=self.game.port)['code'], core=core,
+                                 clock=lambda: self.now[0], pause=.05)
+        self.addCleanup(visit.close)
+        self.patch(portmap, 'local_address', lambda target: None)
+        self.assertTrue(visit.open().view()['reached'])
+        refuse[0] = True
+        cores[0].close()                                    # The core at the guest has crashed.
+        until(lambda: len(cores) > 2 and visit.view()['reached'])
+        self.assertFalse(cores[1].live)                     # The one that has refused does not stay.
 
     def test_the_guest_never_hangs_up_before_the_home(self):
         home = self.admit(self.at_home, port=self.game.port, seconds=600)
