@@ -1,7 +1,7 @@
 """Reviewed local repairs share the connection's protection and one-use confirmation."""
 from __future__ import annotations
 
-from .jobs import blocking, job
+from ..jobs import blocking, job
 
 
 def _busy(service):

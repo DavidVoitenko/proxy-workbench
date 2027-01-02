@@ -15,9 +15,9 @@ from contextlib import suppress
 import time
 from urllib.parse import quote
 
-from ..nodes.model import UnblockError
+from ...nodes.model import UnblockError
 from . import loss as service_loss
-from .jobs import action, blocking, job
+from ..jobs import action, blocking, job
 
 
 PURPOSES = ('everything', 'video', 'calls', 'games', 'ai')
@@ -247,7 +247,7 @@ def may_choose(service):
 def working(service, session):
     """The servers of the session that answer, the one in use first and then the quickest. A stranger only helps out where
     the person has servers of his own."""
-    from ..nodes.profile import proven
+    from ...nodes.profile import proven
     state = session.state()
     here = (state['current'] or {}).get('id')
     found = []
@@ -263,13 +263,13 @@ def working(service, session):
 
 def talks(service, node):
     """Whether datagrams can pass through this server, as far as anybody knows."""
-    from ..nodes.profile import carries_udp
+    from ...nodes.profile import carries_udp
     return carries_udp(node) and service.truth._known((node.key[:16], service.network())) is not False
 
 
 async def permitted(service, nodes):
     """Those that may carry the traffic under the promises and the countries of this connection."""
-    from .rules import avoided
+    from ..rules import avoided
     connection, exits = service.connection, service.exits
     session, settings = connection.session, connection.settings
     if session is None:
@@ -335,7 +335,7 @@ def _compare(session, name, nodes):
 async def _opens(service, session, nodes):
     """{id: how many AI services open} beside the connection, and how many were asked. None when it was changed meanwhile."""
     from proxy_workbench.proxies.checks import ai_services
-    from . import sites as service_sites
+    from .. import sites as service_sites
     wanted = [site for site in service.sites.wanted(service.connection.settings) if ai_services.service(site)]
     wanted = wanted or ai_services.expand(ai_services.ALL)
 
@@ -352,7 +352,7 @@ async def _opens(service, session, nodes):
 
 async def evaluate(service, name):
     """Which servers of the connection suit `name`: dict(matched, note, ranks, metrics, best). Changes nothing."""
-    from ..nodes.profile import proven
+    from ...nodes.profile import proven
     nothing = dict(matched=None, note=None, ranks={}, metrics={}, best=None)
     session = service.connection.session
     if name == DEFAULT or session is None:

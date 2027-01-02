@@ -5,10 +5,10 @@ nothing and connects to nothing until the person says so.
 """
 from __future__ import annotations
 
-from ..nodes import formats
-from ..nodes.model import UnblockError
+from ...nodes import formats
+from ...nodes.model import UnblockError
 from . import openvpn_file
-from .jobs import action
+from ..jobs import action
 
 CONFIRM_ACTION = 'link.add'
 SHOWN = 20                      # servers of one key that the page lists

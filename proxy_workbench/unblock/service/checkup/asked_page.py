@@ -7,8 +7,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from proxy_workbench.base import asked
-from ..nodes.profile import Options
-from .jobs import action
+from ...nodes.profile import Options
+from ..jobs import action
 
 _BUNDLED_HOSTS_CACHE = None
 
@@ -48,7 +48,7 @@ def _bundled_chosen_hosts():
     if _BUNDLED_HOSTS_CACHE is not None:
         return _BUNDLED_HOSTS_CACHE
     found = set()
-    root = Path(__file__).resolve().parents[2]
+    root = Path(__file__).resolve().parents[3]
     for filename in ('source-catalog.json', 'sources.json'):
         path = root / filename
         with suppress(OSError, ValueError, TypeError):
@@ -78,7 +78,7 @@ def _chosen_hosts(service):
                     if isinstance(item, str) and (expanded := ai_services.expand(item)) is not None:
                         _walk_hosts(expanded, found)
             with suppress(Exception):
-                from .one_site import fit_more
+                from ..one_site import fit_more
                 for item in must_open:
                     if isinstance(item, str) and (expanded := fit_more.expand(item)) is not None:
                         _walk_hosts(expanded, found)

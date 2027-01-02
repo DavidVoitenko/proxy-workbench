@@ -19,10 +19,10 @@ import struct
 import threading
 import time
 
-from ..nodes.model import UnblockError
-from ..ways import stun
+from ...nodes.model import UnblockError
+from ...ways import stun
 from . import loss as service_loss
-from .jobs import blocking, job
+from ..jobs import blocking, job
 
 
 SECONDS, AGAIN = 10.0, 5.0      # The stream, and the shorter one that tells whose fault a bad result is.
@@ -79,7 +79,7 @@ class Channel:
         self.address = self.peer = None         # As others see this end, and where its packets go.
 
     def send(self, payload, to=None):
-        from .truth import _udp_frame
+        from ..truth import _udp_frame
         to = to or self.peer
         with suppress(OSError):                 # A full buffer loses the packet, as on any line.
             if self.relay is None:
@@ -107,7 +107,7 @@ class Channel:
 
 def _open_socks_udp(port, login=None, line=None, timeout=3.0):
     """(the connection that holds the relay, the socket, the relay) of the local port."""
-    from .truth import _relay
+    from ..truth import _relay
     stream = socket.create_connection(('127.0.0.1', port), timeout=timeout)
     try:
         relay = _relay(stream, login=login)
@@ -126,7 +126,7 @@ def open_channel(port, login=None, line=None):
 
 def discover_reflexive(line, relay, echoes=None, *, timeout=ASKING):
     """The address that others see for this socket, or None. Each operator gets one question and, when nobody answers, one more."""
-    from .truth import ECHOES
+    from ..truth import ECHOES
     channel, asked = Channel(line, relay), set()
     end, echoes = time.monotonic() + timeout, list(echoes or ECHOES[:2])
     for turn in range(2):

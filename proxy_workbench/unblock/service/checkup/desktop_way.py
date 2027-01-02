@@ -11,8 +11,8 @@ import os
 from pathlib import Path
 import sys
 
-from .jobs import action
-from ..nodes.model import UnblockError
+from ..jobs import action
+from ...nodes.model import UnblockError
 
 
 @cache
@@ -46,7 +46,7 @@ def view():
 @action('desktop.window', local=True)
 def window(service):
     """Open Chrome or a relative with a folder of its own that uses only this connection. After its end nothing opens there."""
-    from .ports import _start, command
+    from ..ports import _start, command
     session, (_, program) = service.connection.session, _installed()
     if program is None:
         raise UnblockError('browser_missing')

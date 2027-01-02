@@ -407,7 +407,7 @@ class Person:
 
 def who(port, login=None, line=None):
     """Behind which server the STUN server sees this datagram, by the address that it tells."""
-    from proxy_workbench.unblock.service import test_call
+    from proxy_workbench.unblock.service.quality import test_call
     try:
         stream, line, relay = test_call._open_socks_udp(port, login=login, line=line)
     except OSError as exc:
@@ -435,7 +435,7 @@ def check_guests(person):
             by_login[way[0].name] = who(port, (user, password))
         return True
     visit(ask)
-    from proxy_workbench.unblock.service.test_call import own_line
+    from proxy_workbench.unblock.service.quality.test_call import own_line
     lines = {node.key: own_line() for node in nodes}
 
     def ask_by_line(rows):

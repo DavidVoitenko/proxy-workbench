@@ -161,7 +161,7 @@ class Page(unittest.TestCase):
         now = self.send('links.status')
         self.assertEqual((now['ok'], now['on'], now['schemes'][:2]), (True, False, ['vless', 'vmess']))
         with mock.patch.object(link_handler, 'turn') as turn, mock.patch(
-                'proxy_workbench.unblock.service.open_link._layout', return_value='here'), \
+                'proxy_workbench.unblock.service.incoming.open_link._layout', return_value='here'), \
                 mock.patch.object(link_handler, 'status', return_value=dict(on=True)):
             self.assertTrue(self.send('links.turn', on=True)['on'])
             turn.side_effect = OSError
@@ -170,7 +170,7 @@ class Page(unittest.TestCase):
 
     def test_layout_prefers_host_layout_and_resolves_symlinked_data(self):
         from proxy_workbench.desktop import host as desktop
-        from proxy_workbench.unblock.service import open_link
+        from proxy_workbench.unblock.service.incoming import open_link
         host_layout = SimpleNamespace(data=self.data)
         old_host = self.panel.host
         self.panel.host = SimpleNamespace(layout=host_layout)
