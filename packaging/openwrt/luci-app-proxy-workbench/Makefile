@@ -92,6 +92,8 @@ rm -f /var/lock/procd_proxy-workbench-vpn.lock
 # The links of an own server are secrets, so they go together with the package.
 rm -f /etc/proxy-workbench-vpn/own-server /etc/proxy-workbench-vpn/about.json
 rmdir /etc/proxy-workbench-vpn 2>/dev/null || true
+# An update puts the new default settings beside the changed ones.
+rm -f /etc/config/proxy_workbench_vpn-opkg /etc/config/proxy_workbench_vpn.apk-new
 rmdir /usr/share/proxy-workbench-vpn/keys /usr/share/proxy-workbench-vpn \
 	/usr/libexec/proxy-workbench-vpn /www/luci-static/resources/view/proxy-workbench \
 	/usr/share/nftables.d/ruleset-post /usr/share/nftables.d/chain-pre/input /usr/share/nftables.d/chain-pre 2>/dev/null || true

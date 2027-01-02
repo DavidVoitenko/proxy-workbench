@@ -799,7 +799,7 @@ class Home:
         self.home_works()
         left = self.router("find /etc /usr /tmp /www -name '*proxy-workbench*' -o -name '*proxy_workbench*'").split()
         # The package manager keeps settings that the owner has changed, but the VPN is off in them.
-        allowed = {'/etc/config/proxy_workbench_vpn', '/tmp/.uci/proxy_workbench_vpn', '/etc/config/proxy_workbench_vpn.apk-new',
+        allowed = {'/etc/config/proxy_workbench_vpn', '/tmp/.uci/proxy_workbench_vpn',
                    *(f'/tmp/{package.name}' for package in (self.old, self.package, self.newer) if package)}
         assert set(left) <= allowed, left
         if '/etc/config/proxy_workbench_vpn' in left:

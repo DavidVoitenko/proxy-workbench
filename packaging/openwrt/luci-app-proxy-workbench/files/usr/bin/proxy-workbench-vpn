@@ -1265,8 +1265,8 @@ cmd_status() {
 	elif [ "$enabled" = "1" ]; then     # Right after a reboot.
 		state_json=$(printf '%s' "$state_json" | sed 's/"disconnected"/"connecting"/')
 	fi
-	# The watcher needs a moment to notice that the core is gone.
-	if tunnel_missing; then
+	# The watcher needs a moment to notice that the core is gone, and another one to lead the home into its new tunnel.
+	if tunnel_missing || ! ip -4 route show table "$route_table" 2>/dev/null | grep -qF "dev $tun_name"; then
 		state_json=$(printf '%s' "$state_json" | sed 's/"state":"connected","error":""/"state":"reconnecting","error":"tunnel_down"/')
 	fi
 

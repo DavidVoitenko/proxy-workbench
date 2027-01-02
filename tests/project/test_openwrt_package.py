@@ -1190,6 +1190,16 @@ start_service || exit 1
             watch.kill()
             watch.wait()
 
+    def test_a_new_tunnel_without_its_route_is_not_called_connected(self):
+        """A core that has just started anew has a tunnel, but nothing goes there before the watcher has put the route back."""
+        self._seed_signed_list()
+        env = self._env()
+        self._call('connect', env=env)
+        self.assertEqual(self._status(env)['runtime']['state'], 'connected')
+        (self.state_dir / 'ip_routes.json').write_text('{}')
+        runtime = self._status(env)['runtime']
+        self.assertEqual((runtime['state'], runtime['error']), ('reconnecting', 'tunnel_down'))
+
     def test_countries_come_from_the_signed_list(self):
         self.cache_dir.mkdir()
         (self.cache_dir / 'verified-auto.txt').write_text(
