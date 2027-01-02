@@ -749,6 +749,6 @@ fi
 label=$(sanitize_label "$frag")
 [ -n "$label" ] || label="$host"
 # The name as its owner has written it, in any language. Only what could break a line or a text in quotes is left out.
-name=$(url_decode "$frag" 2>/dev/null | LC_ALL=C tr -d '\001-\037\177"\\' || true)
+name=$(url_decode "$frag" 2>/dev/null | LC_ALL=C tr -d '\001-\037\177"\134' || true)
 [ -n "$name" ] || name="$host"
 printf 'host=%s\nport=%s\nscheme=%s\nlabel=%s\nname=%s\n' "$host" "$port" "$scheme" "$label" "$name"

@@ -199,7 +199,7 @@ return view.extend({
 			[ _('Status'), stateLabel(state) ],
 			[ _('Country'), own ? (about.country ? countryLabel(about.country) : _('Not known')) : countryLabel(rt.country || (st && st.country) || 'auto') ],
 			[ _('Server'), serverText ],
-			[ _('Core'), coreActive ],
+			[ _('Core'), coreActive === 'auto' ? _('Auto') : coreActive ],
 			[ _('Drop protection'), fwActive ],
 			[ _('Server list'), verified ]
 		];
@@ -251,14 +251,15 @@ return view.extend({
 
 	// --- the own server
 
-	serverRows: function(result) {
+	// "Answers" is only true for the check of this moment, so a stored server shows its kind instead.
+	serverRows: function(result, now) {
 		return (result.servers || []).map(function(one, at) {
 			var country = (result.answers === at + 1 && result.country) || countryFromName(one.name);
 			return row([
 				one.name || _('Without a name'),
 				country ? countryLabel(country) : _('Country not known'),
 				one.address || '',
-				one.error ? errorLabel(one.error) : (result.answers === at + 1 ? _('Answers') : one.type)
+				one.error ? errorLabel(one.error) : (now && result.answers === at + 1 ? _('Answers') : one.type)
 			]);
 		});
 	},
@@ -287,7 +288,7 @@ return view.extend({
 		clear(this.checkBox);
 		if (!check)
 			return;
-		this.checkBox.appendChild(E('div', { 'class': 'table cbi-section-table' }, this.serverRows(check)));
+		this.checkBox.appendChild(E('div', { 'class': 'table cbi-section-table' }, this.serverRows(check, true)));
 		if (check.state === 'checking')
 			this.checkBox.appendChild(E('p', { 'class': 'spinning' }, _('Checking whether the server answers. This takes up to half a minute.')));
 		else if (check.state === 'works')
@@ -404,6 +405,7 @@ return view.extend({
 			var name = one.name || _('Without a name');
 			var choice = E('select', {
 				'class': 'cbi-input-select',
+				'style': 'width: 10em; min-width: 10em;',
 				'aria-label': name,
 				'change': function() {
 					choice.disabled = true;
@@ -422,7 +424,11 @@ return view.extend({
 				E('option', { 'value': 'vpn', 'selected': one.direct ? null : '' }, _('Through the VPN')),
 				E('option', { 'value': 'direct', 'selected': one.direct ? '' : null }, _('Directly'))
 			]);
-			self.devicesBox.appendChild(row([ name, one.home ? one.address : _('Not at home now'), one.mac, choice ]));
+			self.devicesBox.appendChild(row([
+				[ name, E('br'), E('small', {}, one.mac) ],
+				one.home ? one.address : _('Not at home now'),
+				choice
+			]));
 		});
 	},
 

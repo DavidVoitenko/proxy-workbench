@@ -4,6 +4,9 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- **[Роутер с OpenWrt](docs/start/openwrt-vpn.ru.md).** Страница с одной кнопкой ставится и на OpenWrt 25.12. На ней можно вставить ссылку на свой сервер, проверить его и подключиться, отметить, какие устройства дома идут напрямую, а какие через VPN, и оставить открытые порты доступными снаружи. Если сервер замолчал, страница говорит об этом раньше, а обновление пакета больше не снимает защиту.
+- **[A router with OpenWrt](docs/start/openwrt-vpn.md).** The page with one button now installs on OpenWrt 25.12 too. Paste the link of your own server, check it and connect, choose which devices at home go directly and which through the VPN, and keep opened ports reachable from outside. The page notices a silent server sooner, and an update of the package no longer lifts the protection.
+
 ## [4.7.0] — 2026-12-30
 
 **Домашний интернет в поездке, набор в дорогу, помощь за три вопроса и приложение для Android 8. Новые функции выключены или ждут, пока вы сами их выберете.**

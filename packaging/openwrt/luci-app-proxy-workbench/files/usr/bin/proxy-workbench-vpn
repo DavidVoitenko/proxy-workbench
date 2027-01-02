@@ -209,13 +209,11 @@ probe_tunnel() {
 
 # In which country the server comes out. The check page has this on another address of the same site.
 exit_country() {
-	(
-		export http_proxy="http://127.0.0.1:$1" https_proxy="http://127.0.0.1:$1"
-		trace="$RUN_DIR/check-trace"
+	trace="$RUN_DIR/check-trace"
+	http_proxy="http://127.0.0.1:$1" https_proxy="http://127.0.0.1:$1" \
 		fetch_https "${CHECK_URL%/*}/cdn-cgi/trace" "$trace" || true
-		sed -n 's/^loc=\([A-Z][A-Z]\)$/\1/p' "$trace" 2>/dev/null || true
-		rm -f "$trace"
-	)
+	sed -n 's/^loc=\([A-Z][A-Z]\)$/\1/p' "$trace" 2>/dev/null || true
+	rm -f "$trace"
 }
 
 tunnel_up() {
