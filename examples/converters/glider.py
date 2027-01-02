@@ -13,7 +13,7 @@ def convert(lines):
     for line in lines:
         proxy = line.strip()
 
-        if proxy:
+        if proxy and not proxy.startswith('#'):
             config.append(f"forward={proxy}")
 
     return "\n".join(config)

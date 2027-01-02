@@ -101,7 +101,19 @@ class ArtifactOperationsMixin:
 
     def _op_exports_compatibility(self, call):
         artifact = self._guarded_artifact(call, call.params.get('id'))
-        return {'item': dict(artifact, compat=artifact.get('compat') or {})}
+        return {'item': dict(artifact, compat=self._compat_of(artifact))}
+
+    def _compat_of(self, artifact):
+        """The report that the export wrote into the status of its own generation."""
+        generation = str(artifact.get('generation') or '')
+        if not exportsvc.GENERATION_PATTERN.fullmatch(generation):
+            return {}
+        try:
+            status = json.loads((self.exports.directory / 'generations' / generation / 'status.json')
+                                .read_text(encoding='utf-8'))
+            return dict(status.get('compat') or {})
+        except (OSError, ValueError, TypeError, AttributeError):
+            return {}
 
     def _op_exports_download(self, call):
         """Serve one file of a recorded artifact, and only that file.
@@ -165,6 +177,10 @@ class ArtifactOperationsMixin:
             conn = workbench.conn
             profile = str(body.get('profile_id') or self.published_profile_id())
             if not conn.execute('SELECT 1 FROM profiles WHERE id=?', (profile,)).fetchone():
+                if body.get('profile_id'):
+                    # Results of another profile are not what was asked for.
+                    raise apiv1.ApiError('E_STATE_NOT_FOUND', status=404,
+                                         details={'field': 'profile_id', 'profile_id': profile})
                 row = conn.execute('SELECT id FROM profiles ORDER BY created_at DESC LIMIT 1').fetchone()
                 if row is None:
                     raise apiv1.ApiError(
@@ -174,12 +190,19 @@ class ArtifactOperationsMixin:
                                   'run a check, then export again'))
                 profile = str(row[0])
             collection = str(body.get('collection_id') or schema_public_collection())
+            apiv1.require_scope(call.principal, 'collection', collection)
             # ``endpoint_ids`` is the selection: named endpoints become a
             # ``kind='selection'`` artifact that never moves the active pool.
             chosen = _endpoint_values(body)
             if chosen and kind == 'published':
                 kind = 'selection'
             selection = self._canonical_selection(workbench, chosen) if chosen else None
+            if kind == 'selection' and selection is None:
+                # It used to publish the whole list and replace the active one.
+                raise apiv1.field_error(
+                    'endpoint_ids', tr('для выборки нужны адреса', 'a selection needs addresses'),
+                    action=tr('назовите до 1000 адресов или укажите kind=published для всего списка',
+                              'name up to 1000 addresses, or send kind=published for the whole list'))
             client_target = str(body.get('format') or '') or None
             # `include_secrets` asks for credential *references*, never values: the
             # mode name is `reference`, and it was `include` -- a value outside

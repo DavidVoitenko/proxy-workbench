@@ -963,7 +963,7 @@ ROUTES = (
           'create an export artifact as a job', mutating=True, async_job=True,
           body=(COLLECTION_FIELD, Field('profile_id', 'string', max_len=128),
                 Field('profile_revision', 'int', minimum=1),
-                Field('kind', 'string', default='selection',
+                Field('kind', 'string', default='published',
                       choices=('published', 'selection', 'diagnostic')),
                 Field('format', 'string', default='json',
                       choices=EXPORT_FORMAT_KEYS),

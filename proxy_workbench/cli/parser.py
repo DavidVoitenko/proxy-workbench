@@ -506,8 +506,8 @@ def parser(*, defaults=True):
     p.add_argument('--keep-lock', action='store_true',
                    help=tr('backup cleanup: не удалять файл блокировки', 'backup cleanup: keep the lock file'))
     p.add_argument('--mapping', type=Path, default=None,
-                   help=tr('backup rebind: JSON-файл соответствия access_id -> secret_ref',
-                           'backup rebind: JSON file mapping access_id -> secret_ref'))
+                   help=tr('backup rebind: JSON-файл вида {"старая ссылка": "новая ссылка"}',
+                           'backup rebind: JSON file like {"old reference": "new reference"}'))
 
     # Management commands.  These are the user path to the modules the engine is
     # built on: an import, a source, a key, a pool, a schedule, a profile, a
