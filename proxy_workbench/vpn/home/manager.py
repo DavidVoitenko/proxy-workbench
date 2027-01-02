@@ -254,7 +254,8 @@ class Manager:
 
     async def _same_network(self):
         own, card = await blocking(home)
-        if own != self.own or (card.name, card.network) != (self.card.name, self.card.network):
+        # The rest of the marker of a card changes with every route, also with one that is not of this network.
+        if own != self.own or (card.name, card.network, card.marker[0]) != (self.card.name, self.card.network, self.card.marker[0]):
             return False
         sign = await blocking(self._sign)
         self._blank = self._blank + 1 if sign is None else 0    # The system forgets the router for a moment now and then.
@@ -305,7 +306,7 @@ class Manager:
     async def _look_pages(self):
         if nearby._protected(self._service):
             return 'protected'
-        if (await blocking(lan.interfaces)).get(self.own) != self.card:
+        if not await self._same_network():
             return 'other_network'
         try:
             if await blocking(desktop._forwarding, self.card):

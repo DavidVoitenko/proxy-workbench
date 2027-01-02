@@ -306,9 +306,16 @@ class Pages(Case):
 
     async def test_a_changed_network_ends_it(self):
         self.assertEqual(await self.codes(mode='web', server=MINE), [])
-        self.cards[OWN] = Interface('en0', '192.168.1.0/24', (4, 'another router'))
-        await self.until(lambda: self.manager.status()['reason'] == 'other_network')
-        self.assertEqual(self.opened, [])
+        self.cards[OWN] = Interface('en0', '192.168.1.0/24', (4, 'a route of another card'))
+        await asyncio.sleep(.08)
+        self.assertTrue(self.manager.status()['open'])
+        for step in (lambda: setattr(self.service, 'place', 'another router'),
+                     lambda: self.cards.update({OWN: Interface('en0', '192.168.1.0/24', (9,))}), self.cards.clear):
+            if not self.manager.status()['on']:
+                self.assertEqual(await self.codes(mode='web', server=MINE), [])
+            step()
+            await self.until(lambda: self.manager.status()['reason'] == 'other_network')
+            self.assertEqual(self.opened, [])
 
 
 class Words(unittest.TestCase):
