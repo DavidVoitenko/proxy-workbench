@@ -4885,10 +4885,9 @@ const roadmapItems = [
     "id": "idea-230",
     "number": "230",
     "topic": "tools",
-    "status": "partial",
+    "status": "verified",
     "title": "Safari",
-    "now": "Добавлена инструкция на русском и английском для Safari на Mac через системный прокси macOS и заметка о Частном узле iCloud.",
-    "todo": "Добавить скриншоты настроек macOS.",
+    "now": "Инструкция для Safari на Mac со снимками страницы прокси в настройках macOS: во время подключения и после него. Есть заметка о Частном узле iCloud.",
     "guide": "safari-mac.ru.md"
   },
   {
