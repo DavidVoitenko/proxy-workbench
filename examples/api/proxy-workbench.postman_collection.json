@@ -1,0 +1,140 @@
+{
+  "info": {
+    "name": "Proxy Workbench local control API (read-only)",
+    "description": "Nine read-only requests mirrored from requests.http. Use a scoped key on your own local instance. The saved token is deliberately empty.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8765",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "collectionId",
+      "value": "replace-with-collection-id",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Check service health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/v1/health"
+      }
+    },
+    {
+      "name": "Check server version",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/v1/version"
+      }
+    },
+    {
+      "name": "List server capabilities",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/capabilities"
+      }
+    },
+    {
+      "name": "Check worker readiness",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/readiness"
+      }
+    },
+    {
+      "name": "Inspect current job queue",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/queue"
+      }
+    },
+    {
+      "name": "List collections visible to this API key",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/collections"
+      }
+    },
+    {
+      "name": "Read one collection (includes revision for optimistic concurrency)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/collections/{{collectionId}}"
+      }
+    },
+    {
+      "name": "Read paginated members of one collection",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/collections/{{collectionId}}/members?limit=50"
+      }
+    },
+    {
+      "name": "List recent jobs",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/v1/jobs?limit=20"
+      }
+    }
+  ]
+}
