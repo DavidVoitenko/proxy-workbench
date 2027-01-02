@@ -10,9 +10,11 @@
   // A value may end with its own full stop, as the German "Min." does.
   const label = (key, values) => values ? uiLabel('unblock.' + key, values).replace(/([^.])\.\.(?!\.)/g, '$1.') : uiLabel('unblock.' + key);
   const list = value => Array.isArray(value) ? value : [];
-  // Whoever has allowed the lasting helper sees no window of the system, so these texts do not announce one.
+  // Whoever has allowed the lasting helper sees no window of the system, so these texts do not announce one. After an update
+  // of the app a press is asked once more. A start with nobody in front of the computer is not.
   const withWindow = new Set(['home.deviceOff', 'home.devicePast', 'home.deviceAsk', 'autostartDevice']);
-  const deviceLabel = key => label(view?.stay?.works && withWindow.has(key) ? key + 'Alone' : key);
+  const unasked = key => key === 'autostartDevice' ? view?.stay?.works : view?.stay?.state === 'ready';
+  const deviceLabel = key => label(withWindow.has(key) && unasked(key) ? key + 'Alone' : key);
 
   let view = null, failed = false, revision = 0, reading = null, timer, flow = null, stopping = false;
   let order = [], limit = PORTION, routesDirty = false, finding = null, shared = null, clients = null;
@@ -166,7 +168,7 @@
     proxyClosed: 'proxy_closed', proxyLoginNeeded: 'proxy_login_needed', proxyLoginWrong: 'proxy_login_wrong', proxyAddress: 'proxy_address_refused',
     proxyPaidOut: 'proxy_paid_out', proxyBusy: 'proxy_busy', proxyNoHttps: 'proxy_no_https', proxyForbids: 'proxy_forbids', proxyNoWay: 'proxy_no_way',
     proxyOtherKind: 'proxy_other_kind', proxyCertificate: 'proxy_certificate', socks4: 'socks4_unsupported', brackets: 'ipv6_brackets', intercepted: 'tls_intercepted',
-    deviceLost: 'device_lost device_failed tun_failed', deviceTimeout: 'device_timeout', deviceBusy: 'device_busy',
+    deviceLost: 'device_lost device_failed tun_failed helper_silent', deviceTimeout: 'device_timeout', deviceBusy: 'device_busy',
     devicePkexec: 'pkexec_missing', deviceUnavailable: 'device_unavailable device_folder_unavailable device_without_geoip kill_switch_unavailable',
     wayIn: 'remote_login_lost remote_login_tunnel remote_port_unknown', localHelper: 'local_helper_needs_bypass', wifiNone: 'no_home_network', notRunning: 'not_running',
     manyDevices: 'too_many_devices', deviceGone: 'unknown_device', telegramProxy: 'telegram_proxy_link telegram_proxy', nothingWorked: 'nothing_worked', otherVpn: 'other_vpn',

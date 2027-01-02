@@ -29,18 +29,18 @@ While the switch is on, the app uses only ways through a server. Turn it off, an
 
 ## Connect without a question each time
 
-After you have used **Entire computer** once, the same page offers **Do not ask any more**. Accept it, and the VPN for all programs turns on by itself, also after a restart of the computer.
+After you have used **Entire computer** once, the same page offers **Do not ask any more**. Accept it, and the VPN for all programs turns on without a question, also after a restart of the computer.
 
 1. Press **All ways and settings**, then **Do not ask any more**.
 2. Read what will change and press **Allow**.
-3. Answer in the window of the system one last time. Wait for **Done. You will not be asked any more.**
+3. Answer in the window of the system. Wait for **Done. The VPN for the whole computer now turns on without a question.**
 4. The VPN should also connect when you turn the computer on? Press **Choose which sites go through the connection**, tick **Connect when the computer starts** and press **Save**.
 
 What you agree to:
 
 - The app puts a helper into a folder that only an administrator can change. It works only while the VPN for the whole computer is on.
 - The helper serves only your account of this computer. It starts only the network component whose checksum the app knows. If the app closes or crashes, the helper gives the internet settings back.
-- Any program that you have started can then also turn this VPN on without a question, or lead the computer through its own server. Your sites would then open through somebody else's server. If that worries you, keep the question.
+- Any program that you have started can then also turn this VPN on without a question, or lead the computer through its own server, or keep it offline while that program runs. Your sites would then open through somebody else's server. If that worries you, keep the question.
 
 To take the permission back, open the same place, now called **No more questions**, and press **Ask me every time again**. After an update of the app the system asks once more, because the helper is updated too. [Removing the app](remove-the-app.md) the right way also removes the helper.
 

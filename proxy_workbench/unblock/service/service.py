@@ -35,7 +35,7 @@ from proxy_workbench.network import pace
 from ..nodes.model import UnblockError
 from ..servers.portmap import load_private, save_private
 from .connection import OPTIONS, Connection, broken_promise
-from .promise import Promise
+from .promise import Promise, by_itself
 from .exit import Exits
 from .jobs import ACTIONS, Confirmations, Jobs, Loop, blocking, code_of, failure, report
 from .many import Many
@@ -307,7 +307,7 @@ class Service:
                 partly = self.options()['device'] and not (whole and await blocking(service_stay.comes_back, self))
                 if self.returning.get('without_server') and not self.promise.back():
                     self.returning = dict(action='start')
-                reply = await blocking(self.act, {**self.returning, **(
+                reply = await by_itself(self, {**self.returning, **(
                     dict(remember=False, device=False, system_proxy=True) if partly else {})})
                 self.coming = False         # From here on the connection itself says what it does.
                 job = self.jobs.get(reply['job']) if 'job' in reply else None
@@ -316,8 +316,7 @@ class Service:
                 self.truth.came_back(partly)
                 if job is not None and job.state == 'cancelled' and not self._closed:
                     self.private.set(resume=None)       # By the person, not by the end of the application.
-                if (not partly and whole and self.options()['device'] and (connection.session is None or connection.holding)
-                        and (connection.code or reply.get('code')) in service_stay.FAILED):
+                if not partly and whole and self.options()['device'] and service_stay.card_failed(self, reply):
                     whole = False           # The helper did not manage it. At least the browser, as without one.
                     pauses.appendleft(0)
                     continue
@@ -880,7 +879,7 @@ class Service:
                           on_event=self._session_event, timing=self._timing,
                           device=False if self.extra.get('gateway') else None, warm=self.warm)
         session.waits, session.prefers = lambda: self.auto.waits, self._prefers
-        session.quiet = lambda: self.returning is not None or self.strange._calling      # No window for an empty chair.
+        session.quiet = lambda: self.promise.alone                                       # No window for an empty chair.
         if self.home is not None:
             session.gate, session.seen = self.home.gate, self.home.arrived
         return session

@@ -39,7 +39,7 @@ Did the app set up a server for you? Before step 1, press **Remove from the serv
 - **The internet is gone.** Install the app again, start it and let it [give the settings back](it-does-not-work.md#the-internet-is-gone-completely). Then delete it once more.
 - **You have already deleted the program.** Install it again, do steps 1 to 3 and delete it once more.
 - **Telegram does not connect.** Its proxy is still on: do step 5.
-- **You deleted the program, and the helper for the whole computer stayed.** The helper does nothing by itself. Install the app again and do steps 1 to 3, or remove it with commands.
+- **You deleted the program, and the helper for the whole computer stayed.** It does nothing by itself, but any program that you start can still use it. Install the app again and do steps 1 to 3, or remove it with commands.
 
 On a Mac, in Terminal:
 

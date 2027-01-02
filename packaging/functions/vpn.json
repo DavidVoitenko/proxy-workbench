@@ -2359,8 +2359,8 @@
   "level": "simple",
   "ru": "Подключать весь компьютер без вопроса каждый раз",
   "en": "Connect the whole computer without a question each time",
-  "what_ru": "Разрешение системы даётся один раз. Дальше VPN для всех программ включается сам, в том числе после перезагрузки.",
-  "what_en": "The permission of the system is given once. Then the VPN for all programs turns on by itself, also after a restart.",
+  "what_ru": "Разрешение системы даётся один раз. Дальше VPN для всех программ включается без вопроса, в том числе после перезагрузки.",
+  "what_en": "The permission of the system is given once. Then the VPN for all programs turns on without a question, also after a restart.",
   "where": "Интернет → Все способы и настройки → Больше не спрашивать → Разрешить",
   "guide": "docs/start/whole-computer.ru.md",
   "guide_ok": true

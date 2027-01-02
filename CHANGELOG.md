@@ -4,8 +4,8 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
-- **[Весь компьютер без вопроса каждый раз](docs/start/whole-computer.ru.md#подключаться-без-вопроса-каждый-раз).** Разрешите один раз, и VPN для всех программ будет включаться сам, в том числе после перезагрузки. Программа предложит это после первого включения режима «Весь компьютер». Забрать разрешение можно в любой момент. Кто ничего не менял, того система спрашивает как раньше.
-- **[The whole computer without a question each time](docs/start/whole-computer.md#connect-without-a-question-each-time).** Allow it once, and the VPN for all programs turns on by itself, also after a restart. The app offers this after you have used “Entire computer” once. You can take the permission back at any time. For everybody else nothing changes.
+- **[Весь компьютер без вопроса каждый раз](docs/start/whole-computer.ru.md#подключаться-без-вопроса-каждый-раз).** Разрешите один раз, и VPN для всех программ будет включаться без вопроса, в том числе после перезагрузки. Программа предложит это после первого включения режима «Весь компьютер». Забрать разрешение можно в любой момент. Кто ничего не менял, того система спрашивает как раньше.
+- **[The whole computer without a question each time](docs/start/whole-computer.md#connect-without-a-question-each-time).** Allow it once, and the VPN for all programs turns on without a question, also after a restart. The app offers this after you have used “Entire computer” once. You can take the permission back at any time. For everybody else nothing changes.
 
 ## [4.7.0] — 2026-12-30
 

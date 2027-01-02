@@ -101,6 +101,8 @@ class Administrator:
         found = [f'{place}/{name}' for place in places for name in self.output('ls', '-A', place).split('\n') if name]
         run = '/private/var/run' if sys.platform == 'darwin' else '/run'
         found += [name for name in self.output('ls', '-A', run).split() if 'workbench' in name]
+        if sys.platform == 'darwin':                # What launchd remembers about a name, also when nothing of it is left.
+            found += [' '.join(row.split()) for row in self.output('launchctl', 'print-disabled', 'system').splitlines() if 'workbench' in row]
         listed = self.output('launchctl', 'list') if sys.platform == 'darwin' else self.output(
             'systemctl', 'list-units', '--all', '--plain', '--no-legend')
         return sorted(found + [row.split()[-1 if sys.platform == 'darwin' else 0] for row in listed.splitlines()
@@ -535,7 +537,15 @@ def scenario(administrator, command, archive=None):
             check_end(person, before, files, 'broken_helper_left_something')
             say('a broken one goes too, with a question')
 
-            helper.allow()
+            with device.session(data, kill_switch=False) as found:      # The page offers it when the first session still runs.
+                device.begin(found, rows[:1])
+                helper.allow()
+                require((person.state(), found.state()['state'], person.questions[-2:]) == ('ready', 'on', [person.host.PROTOCOL, 'stay']),
+                        'not_installed_beside_a_session', f'{person.state()} {found.state()["state"]} {person.questions}')
+                refused('device_busy', helper.forget)
+                device.reply(device.TARGET, exit_, authority.root, rows[0].name)
+            restored(before, 'not_restored_after_an_installation_beside_a_session')
+            say('it can be allowed while the whole computer is connected')
             check_undo(command, work)
             check_end(person, before, files, 'undo_left_something')
             say('the finished program removes it with its own command')

@@ -337,6 +337,20 @@ class ComingAndGoingTests(HelperCase):
         helper.forget(ask=self.ask)
         self.nothing()
 
+    def test_it_can_be_allowed_while_the_whole_computer_is_connected(self):
+        """The page offers it right after the first use, and then the session of that question still runs."""
+        self.health(tun='up', a=1)
+        session = self.session()
+        session.start([node('a')], profile.Options(tun=True))
+        self.allow()
+        self.assertEqual((helper.state()['state'], session.state()['state'], self.questions), ('ready', 'on', 2))
+        self.fails('device_busy', helper.forget, ask=self.ask)      # A session of its own could run from these files.
+        session.stop()
+        self.wait(lambda: not self.left())
+        session = self.session()
+        self.assertEqual(session.start([node('a')], profile.Options(tun=True))['state'], 'on')
+        self.assertEqual(self.questions, 2)
+
     def test_a_copy_that_does_not_start_changes_nothing(self):
         (self.folder / 'next').write_text('#!/bin/sh\nexit 9\n')
         self.assertEqual(self.fails('helper_does_not_start', self.allow).detail, 'exit 9')
@@ -494,6 +508,25 @@ class SystemTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             linux.settings('root\nx', ['/x'])
 
+    @unittest.skipUnless(POSIX, 'launchctl')
+    def test_launchd_keeps_no_word_about_a_helper_that_starts_at_once(self):
+        """`launchctl enable` writes a line for ever. It is needed only after somebody has switched the helper off."""
+        import tempfile
+        for failures, wanted in ((0, ['bootstrap']), (2, ['bootstrap', 'bootstrap', 'enable', 'bootstrap'])):
+            said, left = [], [failures]
+
+            def run(words):
+                said.append(words[1])
+                if words[1] == 'bootstrap':
+                    left[0] -= 1
+                    return int(left[0] >= 0), ''
+                return 0, ''
+            with tempfile.TemporaryDirectory() as folder, mock.patch.object(helper.Mac, 'plist', Path(folder, 'x.plist')), \
+                    mock.patch.object(helper, 'closed', lambda *_: True), mock.patch.object(host, '_run', run), \
+                    mock.patch.object(helper.time, 'sleep'):
+                helper.Mac().register('501', ['/x'])
+            self.assertEqual(said, wanted)
+
     def test_where_it_is_not_offered(self):
         with mock.patch.object(elevated, 'available', lambda: None):
             self.assertEqual(helper.problem(), 'helper_not_needed')
@@ -536,6 +569,22 @@ class WindowsRulesTests(unittest.TestCase):
         self.assertEqual({row['who']: row['rights'] for row in rows}, {'BA': 'FA', 'SY': 'FA', 'BU': '0x1200a9'})
         self.assertFalse(0x1200a9 & 0xD0156)            # Write, append, delete, other rights or another owner.
         self.assertTrue(self.windows._FOLDER.startswith('O:BA'))
+
+    def test_a_folder_of_programs_that_others_can_replace_is_refused(self):
+        """The rights of C:\\Program Files as Windows 11 sets them, and what "full control for everybody" makes of them."""
+        installer = 'S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464'
+        usual = (f'O:{installer}D:PAI(A;;FA;;;{installer})(A;CIIO;GA;;;{installer})(A;;0x1301bf;;;SY)(A;OICIIO;GA;;;SY)(A;;0x1301bf;;;BA)'
+                 '(A;OICIIO;GA;;;BA)(A;;0x1200a9;;;BU)(A;OICIIO;GXGR;;;BU)(A;OICIIO;GA;;;CO)(A;;0x1200a9;;;AC)(A;OICIIO;GXGR;;;AC)'
+                 '(A;;0x1200a9;;;S-1-15-2-2)(A;OICIIO;GXGR;;;S-1-15-2-2)')
+        self.assertTrue(self.windows._guarded(usual))
+        for more in ('(D;;FA;;;WD)', '(A;;FR;;;S-1-5-21-1-2-3-1001)', '(A;OICIIO;GA;;;WD)'):
+            self.assertTrue(self.windows._guarded(usual + more), more)
+        for more in ('(A;OICI;FA;;;WD)', '(A;;0x1301bf;;;BU)', '(A;;0x1f01ff;;;S-1-5-21-1-2-3-1001)', '(A;CI;GA;;;AU)', '(A;;DT;;;BU)',
+                     '(A;;LCWD;;;BU)', '(XA;;FX;;;WD;(Member_of {SID(BA)}))'):
+            self.assertFalse(self.windows._guarded(usual + more), more)
+        for text in (usual.replace(installer, 'S-1-5-21-1-2-3-1001'), usual.replace('O:' + installer, 'O:BU'),
+                     f'O:{installer}D:NO_ACCESS_CONTROL', f'O:{installer}D:P', ''):
+            self.assertFalse(self.windows._guarded(text), text)
 
     def test_the_pipe_admits_one_account_that_cannot_make_another_one(self):
         text = self.windows._DOOR.format(rights=self.windows._TALK, owner='S-1-5-21-1')

@@ -343,7 +343,7 @@ class Unix(Place):
 
     def remove(self, keep=None):
         """Take it away and look again. The last step may end this very process, when the helper itself does it."""
-        if not self.idle():
+        if self.exists() and not self.idle():       # Without a helper the session belongs to a question, and runs on.
             raise UnblockError('device_busy')
         self._delete(self.folder)
         self._leftovers(keep)
@@ -422,11 +422,12 @@ class Mac(Unix):
         if not closed(self.plist.parent, self.root):
             raise UnblockError('helper_folder_unavailable')
         _write(self.plist, self.settings(owner, words))
-        host._run([self._TOOL, 'enable', f'system/{LABEL}'])
-        for _ in range(20):                         # An old one may need a moment to disappear.
+        for attempt in range(20):                   # An old one may need a moment to disappear.
             status, text = host._run([self._TOOL, 'bootstrap', 'system', str(self.plist)])
             if not status:
                 return
+            if attempt == 1:                        # Somebody has switched it off once. Only then: launchd never forgets this word.
+                host._run([self._TOOL, 'enable', f'system/{LABEL}'])
             time.sleep(.5)
         raise UnblockError('helper_not_registered', f'launchctl {status}')
 

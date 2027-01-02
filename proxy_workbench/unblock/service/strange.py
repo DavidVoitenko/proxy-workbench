@@ -31,6 +31,7 @@ from ..nodes.model import UnblockError
 from ..servers.portmap import load_private, save_private
 from . import stay as service_stay, truth as service_truth
 from .jobs import blocking, job, report
+from .promise import by_itself
 
 
 #: Seconds between two looks at the addresses of this computer, and between two looks at its router.
@@ -70,6 +71,7 @@ class Strange:
         self._name, self._last, self.place = None, None, None
         self._looked, self._due, self._blank = time.time(), 0.0, 0
         self._tries, self._after, self._told = 0, 0.0, set()
+        self._no_card = None                    # The sign of the network in which the whole computer could not be connected.
 
     # The list
 
@@ -218,7 +220,7 @@ class Strange:
             if self._service.private.get('strange_off') == before.sign:
                 self._note(strange_off=None if place.mine else place.sign)
         if place.sign != self._at:              # Else the computer has only slept, or got one more address.
-            self._at, self._tries, self._after, self._told = place.sign, 0, 0.0, set()
+            self._at, self._tries, self._after, self._told, self._no_card = place.sign, 0, 0.0, set(), None
         if self._fresh:
             self._fresh = False
             return self._note(strange_off=None if place.mine else place.sign)
@@ -268,7 +270,8 @@ class Strange:
                 or options['shield'] == 'tor' and options['use_tor']):
             return None
         action = 'auto.start' if options['auto'] or options['shield'] != 'one' else 'start'
-        partly = options['device'] and not service_stay.comes_back(service)
+        partly = options['device'] and (self.place is not None and self._no_card == self.place.sign
+                                        or not service_stay.comes_back(service))
         return dict(action=action, loyal=own, **(
             dict(remember=False, device=False, system_proxy=True) if partly else {})), partly
 
@@ -281,7 +284,7 @@ class Strange:
         self._note(strange_here=True)
         self._calling = True
         try:
-            reply = await blocking(service.act, request)
+            reply = await by_itself(service, request)
         finally:
             self._calling = False
         task = service.jobs.get(reply['job']) if reply.get('job') else None
@@ -297,10 +300,13 @@ class Strange:
                 service.truth.came_back(True, notice=False)
             return self._tell('noticeStrangePartly' if partly else 'noticeStrange', 'network_turned_on')
         offline = 'offline' in (connection.code, connection.reason, reply.get('code'))
+        no_card = not partly and service.options()['device'] and service_stay.card_failed(service, reply)
         if service.promise.back():              # Nothing was promised, so nothing of the attempt stays on.
             self._note(strange_here=None)
             await _stopped(service)
-        if offline:                             # The network itself is not ready yet, and that is no news.
+        if no_card:                             # The card did not come. At least the browser, and at once.
+            self._no_card, self._tries, self._after = place.sign, 0, 0.0
+        elif offline:                           # The network itself is not ready yet, and that is no news.
             self._tries, self._after = 0, time.monotonic() + AGAIN
         else:
             self._tell('noticeStrangeFailed', 'network_strange')
