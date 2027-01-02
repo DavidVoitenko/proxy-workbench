@@ -552,6 +552,36 @@ class ClockAndEditTests(SchedulerCase):
         self.assertEqual(self.reasons(self.tick(at(2026, 9, 28, 12, 0))), [sch.REASON_NOT_DUE])
 
 
+class ClosedHoursTests(SchedulerCase):
+    """`missed` raises an alert, so hours that a person closed must not count as missed."""
+
+    def first_run_of_the_morning(self, **hours):
+        self.build()
+        self.add(interval_minutes=30, **hours)
+        self.tick(at(2026, 9, 28, 17, 0))
+        self.assertEqual(len(self.tick(at(2026, 9, 28, 17, 30)).run_requests), 1)
+        run, = self.tick(at(2026, 9, 29, 8, 0)).run_requests
+        return run
+
+    def test_a_night_outside_the_window_is_not_missed(self):
+        run = self.first_run_of_the_morning(windows=(sch.Window.parse('08:00-18:00'),))
+        self.assertEqual(run.missed, 0)
+        # Hours in which it could have run still count.
+        self.assertEqual(self.tick(at(2026, 9, 29, 10, 0)).run_requests[0].missed, 3)
+
+    def test_quiet_hours_are_not_missed(self):
+        run = self.first_run_of_the_morning(quiet_hours=(sch.Window.parse('18:00-08:00'),))
+        self.assertEqual(run.missed, 0)
+
+    def test_slots_outside_the_window_are_not_missed(self):
+        self.build()
+        self.add(kind=sch.KIND_SLOTS, slots=tuple(sch.Slot(hour * 60) for hour in range(24)),
+                 windows=(sch.Window.parse('08:00-18:00'),))
+        self.tick(at(2026, 9, 28, 16, 30))
+        self.assertEqual(len(self.tick(at(2026, 9, 28, 17, 0)).run_requests), 1)
+        self.assertEqual(self.tick(at(2026, 9, 29, 10, 0)).run_requests[0].missed, 2)
+
+
 class BrokenNumberTests(SchedulerCase):
     def test_a_number_that_is_none_is_refused(self):
         # SQLite keeps NaN as NULL: such a schedule could never be read again, and the others with it.

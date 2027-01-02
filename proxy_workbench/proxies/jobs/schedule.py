@@ -93,6 +93,8 @@ MAX_LOOKBACK_DAYS = 400
 IN_MEMORY_RUN_HISTORY = 50
 #: Bound on how many times the planner may jump from a closed window to the next one.
 MAX_WINDOW_JUMPS = 64
+#: How many occurrences since the last run are looked at one by one: a week of every minute.
+MAX_OPEN_OCCURRENCES = 10_080
 #: A clock set back by less than this is an ordinary correction: no slot runs twice because of it.
 CLOCK_CORRECTION_S = 3600.0
 
@@ -922,6 +924,20 @@ class Scheduler:
         moments.sort()
         return moments[-keep:], len(moments), skipped, truncated
 
+    def _open_occurrences(self, spec: ScheduleSpec, tz: ZoneInfo, state: ScheduleState, now: float) -> int:
+        """Occurrences since the last run in the hours the owner left open.
+
+        ``missed`` raises an alert. A night that the owner closed is no miss.
+        """
+        base = state.last_run_at if state.last_run_at is not None else state.activated_at
+        if spec.kind == KIND_SLOTS:
+            moments, *_ = self._slot_candidates(spec, tz, base, now, sys.maxsize)
+        else:
+            moments, *_ = self._interval_candidates(spec, tz, base, now, MAX_OPEN_OCCURRENCES)
+        times = (datetime.fromtimestamp(item, tz) for item in moments)
+        return sum(in_windows(spec.windows, item, tz) and quiet_until(spec.quiet_hours, item, tz) is None
+                   for item in times)
+
     def _next_inside(self, spec: ScheduleSpec, tz: ZoneInfo, state: ScheduleState, after: float,
                      now: float) -> Optional[float]:
         """First planned instant after `after` that falls inside the windows. None if there is none."""
@@ -1080,6 +1096,8 @@ class Scheduler:
         reason, moments, coalesced, missed = self._decide_dispatch(spec, plan, woke)
         if not moments:
             return Decision(spec.id, 'skip', reason, now, next_run_at=plan.next_at, missed=missed), []
+        if missed and (spec.windows or spec.quiet_hours):
+            missed = min(missed, max(0, self._open_occurrences(spec, tz, state, now) - len(moments)))
 
         # A merged run is requested for the instant we decided to run it, not for the
         # occurrence it stands in for; `missed` says how many were folded into it.
