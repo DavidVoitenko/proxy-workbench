@@ -277,8 +277,8 @@ def country():
 NAMES = {"DE": "Германия", "PL": "Польша", "US": "Соединенные Штаты", "NL": "Нидерланды", "IE": "Ирландия", "GB": "Великобритания"}
 
 
-def leave_out(phone, *codes):
-    """The switches of the page "Do not connect through…". The same press allows a country again."""
+def leave_out(phone, now, *codes):
+    """The switches of the page "Do not connect through…". The same press allows a country again. `now`: those that the page then names."""
     phone.home()
     phone.tab("face_countries")
     phone.tap(phone.text("daily_away_title"))
@@ -291,6 +291,7 @@ def leave_out(phone, *codes):
         phone.tap(NAMES[code])
         phone.shot(f"{code} in the list of countries")
         phone.tap(phone.text("field_clear"))
+    phone.sees(phone.text("daily_away_now", ", ".join(NAMES[code] for code in now)))
 
 
 def by_hand(phone, name):
@@ -335,7 +336,7 @@ def day(phone, apk):
 
     # 2. Germany is left out, and so is the country in which sites see Quick. Poland is silent.
     quick.on()
-    leave_out(phone, "DE", here)
+    leave_out(phone, ("DE", here), "DE", here)
     phone.home()
     phone.sees(phone.text("trouble_avoided"), 120)
     phone.shot("nobody is left")
@@ -375,7 +376,7 @@ def day(phone, apk):
 
     # 6. "Share" in a browser. Quick does not open this site, and Poland does. The country of Quick is allowed again.
     poland.on()
-    leave_out(phone, here)
+    leave_out(phone, ("DE",), here)
     asked = {place.name: place.carried(SITE) for place in phone.places}
     phone.send(f"Something to read\nhttps://{SITE}/{SECRET}?token={SECRET}#end")
     phone.sees(phone.text("daily_share_title"))

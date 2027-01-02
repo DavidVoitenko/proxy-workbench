@@ -87,6 +87,12 @@ class Countries(unittest.TestCase):
         self.assertIn('if (away.isEmpty() || state.mode != OpenNodes.Mode.AUTO) return Collections.emptySet();', store)
         self.assertIn('return away.isEmpty() || list.nodes.isEmpty() ? list :', read('search/Away.java'))
 
+    def test_the_look_at_the_connection_is_not_taken_away_again(self):
+        # refresh() removes the next look while a connection works. An emulator stayed in a country that was left out because of it.
+        for name in ('public static void awayChanged(MainActivity app) {', 'public static void leaveAgain(MainActivity app) {'):
+            method = part(self.run_, name)
+            self.assertLess(method.index('RUN.refresh();'), method.index(' changed(app);'), name)
+
     def test_they_move_to_another_phone(self):
         store = read('state/MoveStore.java')
         self.assertIn('AwayStore.of(app)', store)

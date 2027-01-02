@@ -625,18 +625,21 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         RUN.awayAsked = null;
         RUN.missed = null;
         if (RUN.unmet == Trouble.Reason.AVOIDED) RUN.unmet = null;
-        // A search that runs may be about to take a server there. Without one, update() looks at the connection of now.
+        // A search that runs may be about to take a server there. Without one, update() looks at the connection of now. The pages
+        // are drawn before that: refresh() takes the next look away when a connection works, and nobody would leave the country.
         if (runs) RUN.begin(app, strangers(app), country(app), false);
-        else changed(app);
-        RUN.refresh();
+        else {
+            RUN.refresh();
+            changed(app);
+        }
     }
 
     /** "Try again" after a search in vain for a server outside of these countries. */
     public static void leaveAgain(MainActivity app) {
         RUN.awayAsked = null;
         RUN.unmet = null;
+        RUN.refresh(); // before the look at the connection, see awayChanged()
         changed(app);
-        RUN.refresh();
     }
 
     /** Where the server in use stands: what sites have just seen, or else what was seen earlier or its name says. */
