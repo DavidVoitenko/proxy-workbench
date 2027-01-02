@@ -1,9 +1,8 @@
-"""Tests for the 10-second trial voice call and STUN mapped_address helper."""
+"""The trial call: what it says about servers that lose, shut out or pass nothing, and whom it asks."""
 from __future__ import annotations
 
 import asyncio
 import socket
-import struct
 import threading
 import time
 from types import SimpleNamespace
@@ -11,260 +10,270 @@ import unittest
 from unittest import mock
 
 from proxy_workbench.unblock.nodes.model import UnblockError
-from proxy_workbench.unblock.service import test_call as tc
+from proxy_workbench.unblock.service import test_call as trials
 from proxy_workbench.unblock.ways import stun
+from tests.unblock.service.datagram_port import ECHOES, Port, Server
 
 
-def _start_stun_reflector(testcase):
-    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    sock.bind(('127.0.0.1', 0))
-    sock.settimeout(0.1)
-    stop = threading.Event()
-    count = [0]
-    testcase.addCleanup(stop.set)
-    testcase.addCleanup(sock.close)
+class AddressTests(unittest.TestCase):
+    def test_both_kinds_of_an_address(self):
+        ident = b'\x01' * 12
 
-    def serve():
-        while not stop.is_set():
-            try:
-                data, client = sock.recvfrom(2048)
-            except (TimeoutError, OSError):
-                continue
-            try:
-                msg = stun.decode(data)
-            except stun.StunError:
-                continue
-            if (msg.method, msg.kind) == (stun.BINDING, stun.REQUEST):
-                count[0] += 1
-                reply = stun.encode(
-                    stun.BINDING, stun.SUCCESS,
-                    attributes=((stun.ATTR_XOR_MAPPED_ADDRESS, client),),
-                    transaction=msg.transaction,
-                )
-                sock.sendto(reply, client)
-
-    threading.Thread(target=serve, daemon=True).start()
-    return sock.getsockname(), count
+        def told(*attributes):
+            return stun.mapped_address(stun.decode(stun.encode(stun.BINDING, stun.SUCCESS, attributes, transaction=ident)))
+        self.assertEqual(told((stun.ATTR_MAPPED_ADDRESS, ('203.0.113.10', 41234))), ('203.0.113.10', 41234))
+        self.assertEqual(told((stun.ATTR_PLAIN_ADDRESS, stun.encode_plain_address('198.51.100.7', 5000))), ('198.51.100.7', 5000))
+        self.assertIsNone(told())
+        self.assertIsNone(told((stun.ATTR_MAPPED_ADDRESS, b'12')))
 
 
-class _ImpairedUdpSocket:
-    """Wraps a loopback UDP socket with optional drop rate, delay, and inbound block."""
-
-    def __init__(self, inner, *, drop_every=0, delay_ms=0, block_inbound=False):
-        self._inner = inner
-        self._drop_every = drop_every
-        self._delay_ms = delay_ms
-        self._block_inbound = block_inbound
-        self._seq = 0
-
-    def settimeout(self, t):
-        return self._inner.settimeout(t)
-
-    def sendto(self, data, addr):
-        if self._block_inbound:
-            return len(data)
-        self._seq += 1
-        if self._drop_every and self._seq % self._drop_every == 0:
-            return len(data)
-        if self._delay_ms > 0:
-            time.sleep(self._delay_ms / 1000.0)
-        return self._inner.sendto(data, addr)
-
-    def recvfrom(self, n):
-        return self._inner.recvfrom(n)
+class WordTests(unittest.TestCase):
+    def test_three_words(self):
+        for numbers, word in (((0, 40, 5), 'clean'), ((1, 150, 30), 'clean'), ((0, 40, None), 'clean'),
+                              ((1.1, 40, 5), 'rough'), ((0, 151, 5), 'rough'), ((0, 40, 31), 'rough'), ((20, 900, 200), 'rough'),
+                              ((20.1, 40, 5), 'broken'), ((0, 1001, 5), 'broken'), ((None, None, None), 'broken'), ((100, None, None), 'broken')):
+            self.assertEqual(trials.word(*numbers), word, numbers)
 
 
-class StunMappedAddressTests(unittest.TestCase):
-    def test_xor_and_plain_mapped_address(self):
-        tx = b'\x01' * 12
-        msg_xor = stun.decode(stun.encode(
-            stun.BINDING, stun.SUCCESS,
-            attributes=((stun.ATTR_XOR_MAPPED_ADDRESS, ('203.0.113.10', 41234)),),
-            transaction=tx,
-        ))
-        self.assertEqual(stun.mapped_address(msg_xor), ('203.0.113.10', 41234))
+class StreamTests(unittest.TestCase):
+    """The real sockets and the real port protocol. Only the losses decide here: a busy computer makes its own delays."""
 
-        plain_val = stun.encode_plain_address('198.51.100.7', 5000)
-        msg_plain = stun.decode(stun.encode(
-            stun.BINDING, stun.SUCCESS,
-            attributes=((stun.ATTR_PLAIN_MAPPED_ADDRESS, plain_val),),
-            transaction=tx,
-        ))
-        self.assertEqual(stun.mapped_address(msg_plain), ('198.51.100.7', 5000))
+    def setUp(self):
+        self.enterContext(mock.patch.dict(trials.CLEAN, delay=60000, jitter=60000))
+        self.enterContext(mock.patch.multiple(trials, SLOW=60000, LATE=5.0))
 
-        empty = stun.decode(stun.encode(stun.BINDING, stun.SUCCESS, transaction=tx))
-        self.assertIsNone(stun.mapped_address(empty))
+    def trial(self, port, guest=None, **options):
+        if guest is not None:
+            line = trials.own_line()
+            self.addCleanup(line.close)
+            port.lines[line.getsockname()[1]] = guest
+            guest = port.number, None, line
+        return trials.trial(port.number, guest=guest, **dict(dict(echoes=ECHOES, seconds=.6, again=.4, meeting=3), **options))
+
+    def test_through_one_server(self):
+        port, seen = Port(self), []
+        found = self.trial(port, progress=lambda done, total: seen.append((done, total)))
+        self.assertEqual((found['verdict'], found['mode'], found['closed'], found['loss_pct']), ('clean', 'one_server', False, 0))
+        self.assertEqual((found['sent'], found['got'], len(found['ways'])), (60, 60, 2))
+        self.assertGreaterEqual(found['bytes_total'], 2 * 60 * 160)
+        self.assertLess(found['bytes_total'], trials.MOST)
+        self.assertEqual(len(port.server.asked), 2, 'one question for each channel, and the stream goes to nobody else')
+        self.assertTrue(all(0 <= done <= total == .6 for done, total in seen) and seen)
+
+    def test_the_far_end_is_behind_the_other_server(self):
+        port, other = Port(self), Server()
+        found = self.trial(port, other)
+        self.assertEqual((found['verdict'], found['mode']), ('clean', 'two_servers'))
+        self.assertEqual((len(port.server.asked), len(other.asked)), (1, 1))
+
+    def test_losses_of_either_direction(self):
+        found = self.trial(Port(self, Server(lose=10)), seconds=1)
+        self.assertEqual((found['verdict'], found['mode']), ('rough', 'one_server'))
+        self.assertAlmostEqual(found['loss_pct'], 10, delta=2)
+        found = self.trial(Port(self, Server(lose=3)), seconds=1)
+        self.assertEqual(found['verdict'], 'broken')
+
+    def test_a_bad_second_server_is_not_held_against_the_first(self):
+        found = self.trial(Port(self), Server(lose=4))
+        self.assertEqual((found['verdict'], found['mode'], found['loss_pct']), ('clean', 'one_server', 0))
+        found = self.trial(Port(self), Server(passes=False))
+        self.assertEqual((found['verdict'], found['mode']), ('clean', 'one_server'))
+        found = self.trial(Port(self, Server(lose=5)), Server())
+        self.assertEqual(found['verdict'], 'rough', 'the first one itself loses')
+
+    def test_a_server_that_lets_nobody_in(self):
+        """Packets from outside come in only after one has gone there. Two servers can meet that way, as apps do it."""
+        found = self.trial(Port(self, Server(opened=False)), Server(opened=False))
+        self.assertEqual((found['verdict'], found['mode'], found['closed']), ('clean', 'two_servers', False))
+        # Every receiver sees another address of it, so nobody can know where to send the first packet.
+        strict = Server(opened=False, one_address=False)
+        port = Port(self, strict)
+        found = self.trial(port, meeting=.5)
+        self.assertEqual((found['mode'], found['closed'], found['jitter_ms']), ('short', True, None))
+        self.assertEqual(found['verdict'], 'clean', 'answers come back, and most apps have servers of their own for that')
+        self.assertLessEqual(len(strict.asked), 2 + 20)
+        # Somebody who is open still hears it, from an address that the packet itself tells.
+        found = self.trial(port, Server())
+        self.assertEqual((found['verdict'], found['mode']), ('clean', 'two_servers'))
+
+    def test_a_server_without_datagrams(self):
+        with mock.patch.object(trials, 'ASKING', .4):
+            found = self.trial(Port(self, Server(passes=False)), Server())
+        self.assertEqual((found['verdict'], found['mode'], found['closed'], found['got']), ('broken', 'short', False, 0))
+        self.assertEqual(found['loss_pct'], 100)
+
+    def test_strangers_and_old_packets_do_not_count(self):
+        one, other = trials.Channel(trials.own_line()), trials.Channel(trials.own_line())
+        for channel in (one, other):
+            self.addCleanup(channel.close)
+            channel.address = channel.line.getsockname()
+        before = trials.Talk(one, other)
+        stop = threading.Event()
+        self.addCleanup(stop.set)
+
+        def disturb():
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as line:
+                number = 0
+                while not stop.wait(.005):
+                    number += 1
+                    for channel in (one, other):
+                        for side in (0, 1):
+                            line.sendto(before._pack(trials._DATA, side, number, 160), channel.address)
+                        line.sendto(b'junk', channel.address)
+                        line.sendto(b'', channel.address)
+        threading.Thread(target=disturb, daemon=True).start()
+        talk = trials.Talk(one, other)
+        self.assertTrue(talk.run(.5))
+        for way in talk.ways:
+            self.assertEqual((way.sent, len(way.came)), (25, 25))
+            self.assertLess(max(way.came), 25)
+
+    def test_windows_tells_of_a_refused_packet(self):
+        class Refused:
+            def __init__(self, line):
+                self._line, self._told = line, 0
+
+            def recvfrom(self, size):
+                self._told += 1
+                if self._told % 3 == 1:
+                    raise ConnectionResetError(10054, 'refused')
+                return self._line.recvfrom(size)
+
+            def __getattr__(self, name):
+                return getattr(self._line, name)
+        ends = [trials.Channel(Refused(trials.own_line())) for _ in range(2)]
+        for end in ends:
+            self.addCleanup(end.close)
+            end.address = end.line.getsockname()
+        talk = trials.Talk(*ends)
+        self.assertTrue(talk.run(.4))
+        self.assertEqual([len(way.came) for way in talk.ways], [20, 20])
+
+    def test_a_limit_on_the_traffic(self):
+        ends = [trials.Channel(trials.own_line()) for _ in range(2)]
+        for end in ends:
+            self.addCleanup(end.close)
+            end.address = end.line.getsockname()
+        talk = trials.Talk(*ends, most=10_000)
+        talk.run(5)
+        self.assertLessEqual(talk.bytes, 10_000)
+        self.assertLess(talk.ways[0].sent, 15)
+
+    def test_a_press_on_stop(self):
+        stop = threading.Event()
+        threading.Timer(.5, stop.set).start()
+        began = time.monotonic()
+        with self.assertRaises(UnblockError) as caught:
+            self.trial(Port(self), Server(), seconds=60, stop=stop)
+        self.assertEqual(caught.exception.code, 'cancelled')
+        self.assertLess(time.monotonic() - began, 20)
+
+    def test_a_port_that_is_gone(self):
+        with socket.create_server(('127.0.0.1', 0)) as free:
+            number = free.getsockname()[1]
+        with self.assertRaises(UnblockError) as caught:
+            trials.trial(number, seconds=.2)
+        self.assertEqual(caught.exception.code, 'connection_failed')
+
+    def test_a_password_of_the_port(self):
+        port = Port(self)
+        port.login = 'workbench', 'secret'
+        self.assertEqual(trials.trial(port.number, port.login, echoes=ECHOES, seconds=.2)['verdict'], 'clean')
+        with self.assertRaises(UnblockError):
+            trials.trial(port.number, ('workbench', 'wrong'), echoes=ECHOES, seconds=.2)
 
 
-class TrialCallTests(unittest.TestCase):
-    def test_classify_three_word_verdicts(self):
-        self.assertEqual(tc.classify_trial(True, 0.0, 40.0, 5.0, 12.0), 'clean')
-        self.assertEqual(tc.classify_trial(True, 1.0, 200.0, 30.0, 60.0), 'clean')
-        self.assertEqual(tc.classify_trial(True, 3.0, 80.0, 10.0, 25.0), 'rough')
-        self.assertEqual(tc.classify_trial(True, 0.0, 240.0, 10.0, 25.0), 'rough')
-        self.assertEqual(tc.classify_trial(True, 8.0, 40.0, 5.0, 10.0), 'broken')
-        self.assertEqual(tc.classify_trial(True, 0.0, 400.0, 5.0, 10.0), 'broken')
-        self.assertEqual(tc.classify_trial(True, 0.0, 40.0, 90.0, 10.0), 'broken')
-        self.assertEqual(tc.classify_trial(False, None, None, None), 'broken')
+class JobTests(unittest.TestCase):
+    """Which servers take part, and when there is nothing to try."""
 
-    def test_discover_reflexive_sends_single_request_per_echo(self):
-        addr, count = _start_stun_reflector(self)
-        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
-            sock.bind(('127.0.0.1', 0))
-            found = tc.discover_reflexive(sock, None, echoes=(addr, addr), timeout=1.0)
-            self.assertEqual(found, sock.getsockname())
-            self.assertEqual(count[0], 1)
-
-    def test_clean_stream_and_traffic_cap(self):
-        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sa, socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sb:
-            sa.bind(('127.0.0.1', 0))
-            sb.bind(('127.0.0.1', 0))
-            res = tc.run_voice_stream(
-                (sa, None, sb.getsockname()),
-                (sb, None, sa.getsockname()),
-                duration=0.6,
-                interval=0.02,
-                payload_size=160,
-                max_bytes=tc.MAX_TRAFFIC_BYTES,
-                handshake_timeout=0.5,
-                tail=0.2,
-            )
-            self.assertTrue(res['ok'])
-            self.assertFalse(res['inbound_blocked'])
-            self.assertEqual(res['verdict'], 'clean')
-            self.assertLessEqual(res['loss_pct'], 1.0)
-            self.assertLessEqual(res['bytes_total'], tc.MAX_TRAFFIC_BYTES)
-            self.assertGreaterEqual(res['sent'], 20)
-
-    def test_lossy_stream_reports_broken(self):
-        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as raw_a, socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as raw_b:
-            raw_a.bind(('127.0.0.1', 0))
-            raw_b.bind(('127.0.0.1', 0))
-            sa = _ImpairedUdpSocket(raw_a, drop_every=5)  # ~20% loss
-            res = tc.run_voice_stream(
-                (sa, None, raw_b.getsockname()),
-                (raw_b, None, raw_a.getsockname()),
-                duration=0.6,
-                interval=0.02,
-                handshake_timeout=0.5,
-                tail=0.2,
-            )
-            self.assertTrue(res['ok'])
-            self.assertGreater(res['loss_pct'], 10.0)
-            self.assertEqual(res['verdict'], 'broken')
-
-    def test_inbound_blocked_detected(self):
-        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as raw_a, socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as raw_b:
-            raw_a.bind(('127.0.0.1', 0))
-            raw_b.bind(('127.0.0.1', 0))
-            sa = _ImpairedUdpSocket(raw_a, block_inbound=True)
-            res = tc.run_voice_stream(
-                (sa, None, raw_b.getsockname()),
-                (raw_b, None, raw_a.getsockname()),
-                duration=0.4,
-                handshake_timeout=0.35,
-                tail=0.1,
-            )
-            self.assertTrue(res['inbound_blocked'])
-            self.assertFalse(res['ok'])
-            self.assertEqual(res['verdict'], 'broken')
-
-    def test_windows_connection_reset_and_strict_max_bytes_cap(self):
-        class ResetOnceSocket:
-            def __init__(self, inner):
-                self._inner = inner
-                self._raised = False
-
-            def settimeout(self, t):
-                return self._inner.settimeout(t)
-
-            def sendto(self, data, addr):
-                return self._inner.sendto(data, addr)
-
-            def recvfrom(self, n):
-                if not self._raised:
-                    self._raised = True
-                    raise ConnectionResetError('simulated WinError 10054')
-                return self._inner.recvfrom(n)
-
-        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as raw_a, socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as raw_b:
-            raw_a.bind(('127.0.0.1', 0))
-            raw_b.bind(('127.0.0.1', 0))
-            sa = ResetOnceSocket(raw_a)
-            sb = ResetOnceSocket(raw_b)
-            res = tc.run_voice_stream(
-                (sa, None, raw_b.getsockname()),
-                (sb, None, raw_a.getsockname()),
-                duration=0.6,
-                interval=0.02,
-                payload_size=160,
-                max_bytes=1200,
-                handshake_timeout=0.5,
-                tail=0.1,
-            )
-            self.assertLessEqual(res['bytes_total'], 1200)
-            self.assertFalse(res['inbound_blocked'])
-
-    def test_calls_trial_rejects_blocked_mode(self):
+    def setUp(self):
+        def node(name, server=None, **more):
+            return SimpleNamespace(key=name * 16 + 'k' * 48, name=name, server=server or name, source='personal', **more)
+        self.nodes = {item.key[:16]: item for item in (node('a'), node('b'), node('c'), node('d'))}
+        self.delays = dict(a=10, b=20, c=30, d=40)
+        self.now, self.visits, self.calls, self.recorded = 'a', [], [], []
+        self.settings = dict(mode='all', strategy='auto', shield='one')
+        self.silent, self.forbidden, self.choose = set(), set(), True
         session = SimpleNamespace(
-            port=41234,
-            state=lambda: {'current': {'id': 'a' * 16}, 'nodes': []},
-        )
-        svc = SimpleNamespace(
-            connection=SimpleNamespace(session=session, settings={'mode': 'blocked', 'chain': False, 'without_server': False}),
-            truth=SimpleNamespace(),
-        )
-        job = SimpleNamespace(progress=lambda *a: None, stopped=lambda: False)
-        with self.assertRaises(UnblockError) as ctx:
-            asyncio.run(tc.calls_trial(svc, job, 1.0, True))
-        self.assertEqual(ctx.exception.code, 'not_running')
+            port=1080, options=None, credentials=lambda: None, permitted=lambda item, options: item.name not in self.forbidden,
+            beside=self.beside, state=lambda: dict(
+                current=dict(id=self.now * 16), nodes=[dict(id=item.key[:16], code=None, delay=self.delays[item.name]) for item in self.nodes.values()]))
+        truth = SimpleNamespace(_asks=lambda settings: settings['mode'] != 'blocked', record_trial=lambda *row: self.recorded.append(row))
+        self.service = SimpleNamespace(
+            connection=SimpleNamespace(session=session, settings=self.settings), truth=truth, network=lambda: 'home',
+            find=lambda ident: self.nodes[ident], options=lambda: dict(checked_only=False, shield='one'),
+            exits=SimpleNamespace(needed=lambda settings: False, lately=lambda item: None), private={})
+        self.answer = dict(verdict='clean', mode='two_servers')
+        from proxy_workbench.unblock.service import purpose
+        self.enterContext(mock.patch.object(purpose, 'may_choose', lambda service: self.choose))
+        self.enterContext(mock.patch.object(purpose, 'talks', lambda service, item: item.name not in self.silent))
+        self.enterContext(mock.patch('proxy_workbench.unblock.service.rules.avoided', lambda *row: False))
+        self.enterContext(mock.patch('proxy_workbench.unblock.nodes.profile.proven', lambda item: True))
+        self.enterContext(mock.patch.object(trials, 'trial', self.trial))
 
-    def test_calls_trial_filters_second_node_by_checked_only_permitted_and_exits(self):
-        n_cur = SimpleNamespace(key='a' * 64, name='Cur')
-        n_unv = SimpleNamespace(key='b' * 64, name='Unverified')
-        n_blocked = SimpleNamespace(key='c' * 64, name='BlockedExit')
-        n_ok = SimpleNamespace(key='d' * 64, name='Allowed')
-        nodes = {n.key[:16]: n for n in (n_cur, n_unv, n_blocked, n_ok)}
-        picked = []
+    def beside(self, ways, ask, lines=None):
+        self.visits.append([way[0].name for way in ways])
+        self.assertEqual([*lines], [way[0].key for way in ways], 'the core has to know the datagrams of the far end')
+        return ask([(way, 1080, 'guest', 'guest') for way in ways])
 
-        def fake_beside(ways, ask):
-            picked.append([w[0].key[:16] for w in ways])
-            return ask([(ways[0], 41235, 'u', 'p')])
+    def trial(self, port, login, *, guest=None, stop=None, progress=None):
+        self.calls.append(guest and guest[:2])
+        return dict(self.answer)
 
-        session = SimpleNamespace(
-            port=41234,
-            _options=object(),
-            permitted=lambda node, opts: node.key != n_blocked.key,
-            credentials=lambda: None,
-            beside=fake_beside,
-            state=lambda: {
-                'current': {'id': n_cur.key[:16]},
-                'nodes': [
-                    {'id': n_cur.key[:16], 'code': None, 'delay': 10},
-                    {'id': n_unv.key[:16], 'code': None, 'delay': 15},
-                    {'id': n_blocked.key[:16], 'code': None, 'delay': 20},
-                    {'id': n_ok.key[:16], 'code': None, 'delay': 25},
-                ],
-            },
-        )
-        recorded = []
-        svc = SimpleNamespace(
-            connection=SimpleNamespace(session=session, settings={'mode': 'all', 'chain': False, 'without_server': False, 'shield': 'one', 'strategy': 'auto'}),
-            private=SimpleNamespace(get=lambda k, d=None: None),
-            options=lambda: {'checked_only': True, 'shield': 'one'},
-            find=lambda ident: nodes[ident],
-            network=lambda: 'net1',
-            truth=SimpleNamespace(record_trial=lambda seen, res: recorded.append((seen, res))),
-        )
-        job = SimpleNamespace(progress=lambda *a: None, stopped=lambda: False)
-        with mock.patch('proxy_workbench.unblock.nodes.profile.carries_udp', return_value=True), \
-                mock.patch('proxy_workbench.unblock.nodes.profile.proven', side_effect=lambda node: node.key != n_unv.key), \
-                mock.patch('proxy_workbench.unblock.service.purpose._filter_exits', side_effect=lambda s, ns: [n for n in ns if n.key == n_ok.key]), \
-                mock.patch.object(tc, 'run_trial_call', return_value={'ok': True, 'verdict': 'clean', 'mode': 'two_servers'}):
-            res = asyncio.run(tc.calls_trial(svc, job, 1.0, True))
-        self.assertEqual(picked, [[n_ok.key[:16]]])
-        self.assertEqual(res['verdict'], 'clean')
-        self.assertEqual(len(recorded), 1)
+    def press(self, **fields):
+        job = SimpleNamespace(progress=lambda *row: None, stopped=lambda: False)
+        return asyncio.run(trials.calls_trial(self.service, job, **dict(dict(two_servers=True), **fields)))
+
+    def fails(self, code):
+        with self.assertRaises(UnblockError) as caught:
+            self.press()
+        self.assertEqual(caught.exception.code, code)
+
+    def test_the_nearest_other_server_is_the_far_end(self):
+        found = self.press()
+        self.assertEqual((self.visits, self.calls), ([['b']], [(1080, ('guest', 'guest'))]))
+        self.assertEqual((found['offer_other'], found['real_call_tried']), (False, False))
+        self.assertEqual(self.recorded, [(('a' * 16, 'home'), found)])
+        self.silent, self.forbidden = {'b'}, {'c'}
+        self.visits.clear()
+        self.press()
+        self.assertEqual(self.visits, [['d']])
+
+    def test_alone(self):
+        self.nodes['b' * 16].server = self.nodes['c' * 16].server = self.nodes['d' * 16].server = 'a'
+        self.press()
+        self.assertEqual((self.visits, self.calls), ([], [None]), 'another door of the same machine is no far end')
+
+    def test_a_fixed_server_is_tried_alone_and_nobody_offers_another(self):
+        self.choose, self.answer = False, dict(verdict='rough', mode='one_server')
+        self.assertFalse(self.press()['offer_other'])
+        self.assertEqual(self.calls, [None])
+        self.choose = True
+        self.assertTrue(self.press()['offer_other'])
+        self.silent = {'b', 'c', 'd'}
+        self.assertFalse(self.press()['offer_other'], 'none of them can call')
+
+    def test_when_there_is_nothing_to_try(self):
+        self.settings['mode'] = 'blocked'
+        self.fails('invalid_mode')              # It would go past the server.
+        self.settings.update(mode='all', without_server=True)
+        self.fails('not_running')
+        self.service.connection.session = None
+        self.fails('not_running')
+        self.assertEqual((self.calls, self.recorded), ([], []))
+
+    def test_the_server_changes_in_the_middle(self):
+        def moved(*args, **options):
+            self.now = 'b'
+            return dict(self.answer)
+        with mock.patch.object(trials, 'trial', moved):
+            self.fails('cancelled')
+        self.assertEqual(self.recorded, [], 'the numbers belong to nobody')
+
+    def test_a_visit_that_is_ended(self):
+        self.service.connection.session.beside = lambda ways, ask, lines: None
+        self.press()
+        self.assertEqual(self.calls, [None], 'then the server in use is tried alone')
 
 
 if __name__ == '__main__':

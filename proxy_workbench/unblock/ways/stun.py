@@ -51,8 +51,7 @@ ATTR_INTEGRITY_SHA256 = 0x001C
 ATTR_PASSWORD_ALGORITHM = 0x001D
 ATTR_USERHASH = 0x001E
 ATTR_MAPPED_ADDRESS = 0x0020
-ATTR_XOR_MAPPED_ADDRESS = 0x0020
-ATTR_PLAIN_MAPPED_ADDRESS = 0x0001
+ATTR_PLAIN_ADDRESS = 0x0001
 ATTR_PASSWORD_ALGORITHMS = 0x8002
 ATTR_ALTERNATE_DOMAIN = 0x8003
 ATTR_ALTERNATE_SERVER = 0x8023
@@ -304,19 +303,14 @@ def encode_plain_address(host, port):
 
 
 def mapped_address(message):
-    """Return `(host, port)` from XOR-MAPPED-ADDRESS or plain MAPPED-ADDRESS, or None."""
-    value = message.get(ATTR_XOR_MAPPED_ADDRESS)
-    if value is not None:
-        try:
-            return decode_address(value, message.transaction)
-        except StunError:
-            pass
-    value = message.get(ATTR_PLAIN_MAPPED_ADDRESS)
-    if value is not None:
-        try:
-            return decode_plain_address(value)
-        except StunError:
-            pass
+    """Where the answer says that the question has come from, or None. Old servers write the address without the XOR."""
+    for name, read in ((ATTR_MAPPED_ADDRESS, lambda value: decode_address(value, message.transaction)),
+                       (ATTR_PLAIN_ADDRESS, decode_plain_address)):
+        if (value := message.get(name)) is not None:
+            try:
+                return read(value)
+            except StunError:
+                continue
     return None
 
 

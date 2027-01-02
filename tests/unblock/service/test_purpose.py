@@ -1,10 +1,10 @@
-"""Tests for purpose-aware server selection and parity with Android engine/task.go."""
+"""What the VPN is for: the rules of the phone, the measurements, and a choice that stays without weakening anything."""
 from __future__ import annotations
 
 import asyncio
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-import socket
-import struct
+from pathlib import Path
+import re
 import threading
 import time
 from types import SimpleNamespace
@@ -12,99 +12,17 @@ import unittest
 from unittest import mock
 
 from proxy_workbench.unblock.nodes.model import UnblockError
-from proxy_workbench.unblock.service import fast as service_fast
-from proxy_workbench.unblock.service import loss as service_loss
-from proxy_workbench.unblock.service import purpose as service_purpose
-from proxy_workbench.unblock.service import truth as service_truth
-from proxy_workbench.unblock.ways import stun
+from proxy_workbench.unblock.service import loss as service_loss, purpose as service_purpose
+from tests.unblock.service import test_unblock_service as base
+from tests.unblock.service.datagram_port import ECHOES, Port, Server
+from tests.unblock.service.test_unblock_service import link, until
+
+ENGINE = Path(__file__).resolve().parents[3] / 'native/android-vpn/engine'
 
 
-def _start_throttled_http(testcase, payload_size=256 * 1024, delay_s=0.0):
-    class Handler(BaseHTTPRequestHandler):
-        def log_message(self, *_):
-            return
+class RuleTests(unittest.TestCase):
+    """The limits and the order of `native/android-vpn/engine/task.go`."""
 
-        def do_GET(self):
-            chunk = b'x' * min(payload_size, 32768)
-            self.send_response(200)
-            self.send_header('Content-Type', 'application/octet-stream')
-            self.send_header('Content-Length', str(payload_size))
-            self.end_headers()
-            sent = 0
-            chunks = max(1, (payload_size + len(chunk) - 1) // len(chunk))
-            while sent < payload_size:
-                if delay_s > 0:
-                    time.sleep(delay_s / chunks)
-                take = min(len(chunk), payload_size - sent)
-                self.wfile.write(chunk[:take])
-                self.wfile.flush()
-                sent += take
-
-    server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    testcase.addCleanup(server.shutdown)
-    testcase.addCleanup(server.server_close)
-    return f'http://127.0.0.1:{server.server_address[1]}/__down?bytes={{bytes}}'
-
-
-def _start_auth_socks_stun(testcase, expected_login, handler):
-    server = socket.create_server(('127.0.0.1', 0))
-    line = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    line.bind(('127.0.0.1', 0))
-    testcase.addCleanup(server.close)
-    testcase.addCleanup(line.close)
-
-    def serve():
-        while True:
-            try:
-                stream, _ = server.accept()
-            except OSError:
-                return
-            with stream:
-                try:
-                    greeting = stream.recv(3)
-                    if expected_login is not None:
-                        if greeting != b'\5\1\2':
-                            continue
-                        stream.sendall(b'\5\2')
-                        ver = stream.recv(1)
-                        ulen = stream.recv(1)[0]
-                        user = stream.recv(ulen).decode('utf-8')
-                        plen = stream.recv(1)[0]
-                        pw = stream.recv(plen).decode('utf-8')
-                        ok = (user, pw) == expected_login
-                        stream.sendall(b'\1' + (b'\0' if ok else b'\1'))
-                        if not ok:
-                            continue
-                    else:
-                        stream.sendall(b'\5\0')
-                    req = stream.recv(10)
-                    if len(req) < 4:
-                        continue
-                    stream.sendall(b'\5\0\0\1\0\0\0\0' + struct.pack('!H', line.getsockname()[1]))
-                    line.settimeout(2.0)
-                    while True:
-                        try:
-                            packet, client = line.recvfrom(2048)
-                        except OSError:
-                            break
-                        if len(packet) < 7 or packet[3] != 3:
-                            continue
-                        size = packet[4]
-                        payload = packet[7 + size:]
-                        asked = stun.decode(payload)
-                        reply = handler(asked)
-                        if reply is not None:
-                            line.sendto(packet[:7 + size] + reply, client)
-                except OSError:
-                    continue
-
-    threading.Thread(target=serve, daemon=True).start()
-    return server.getsockname()[1]
-
-
-class PurposeParityTests(unittest.TestCase):
     def test_clean_and_defaults(self):
         self.assertEqual(service_purpose.clean(None), 'everything')
         self.assertEqual(service_purpose.clean(''), 'everything')
@@ -177,198 +95,299 @@ class PurposeParityTests(unittest.TestCase):
         self.assertFalse(matched)
         self.assertEqual(ordered, ['x', 'y'])
 
-    def test_measure_video_and_authenticated_udp_probe(self):
-        fast_url = _start_throttled_http(self, payload_size=256 * 1024, delay_s=0.0)
-        slow_url = _start_throttled_http(self, payload_size=128 * 1024, delay_s=0.45)
-        fast_kbps = service_purpose.measure_video(
-            None, sources=((fast_url, False),), limit_bytes=256 * 1024, timeout=3.0, allow_loopback_http=True,
-        )
-        slow_kbps = service_purpose.measure_video(
-            None, sources=((slow_url, False),), limit_bytes=128 * 1024, timeout=3.0, allow_loopback_http=True,
-        )
-        self.assertGreater(fast_kbps, 2000)
-        self.assertGreater(slow_kbps, 0)
-        self.assertGreater(fast_kbps, slow_kbps)
+    def test_the_numbers_are_those_of_the_phone(self):
+        text = ''.join((ENGINE / name).read_text(encoding='utf-8') for name in ('task.go', 'loss.go'))
 
-        port = _start_auth_socks_stun(
-            self, ('guest', 'secret'),
-            lambda asked: stun.encode(stun.BINDING, stun.SUCCESS, transaction=asked.transaction),
-        )
-        res = service_purpose.measure_udp(
-            port, login=('guest', 'secret'), echoes=(('op1.example', 3478),), probes=6, window=1.0, interval=0.02, tail=0.2,
-        )
-        self.assertGreater(res['udp_ms'], 0)
-        self.assertEqual(res['loss_pct'], 0)
+        def go(name):
+            return re.search(rf'^\t{name}\s*=\s*(.+?)(?:\s*//.*)?$', text, re.M)[1]
+        for name, value in dict(
+                taskCandidates='TASK_CANDIDATES', taskVideoMinKbps='TASK_VIDEO_MIN_KBPS', taskCallsMaxMs='TASK_CALLS_MAX_MS',
+                taskCallsMaxSpread='TASK_CALLS_MAX_SPREAD', taskGamesMaxMs='TASK_GAMES_MAX_MS', taskGamesMaxSpread='TASK_GAMES_MAX_SPREAD',
+                lossFairMax='TASK_CALLS_MAX_LOSS', lossPenaltyPerPct='LOSS_PENALTY_PER_PCT', lossQuickProbes='TASK_UDP_PROBES').items():
+            self.assertEqual(int(go(name)), getattr(service_purpose, value), name)
+        for name, value in dict(lossQuickWindow='TASK_UDP_WINDOW', lossQuickStep='TASK_UDP_STEP', lossQuickTail='TASK_UDP_TAIL').items():
+            self.assertEqual(int(go(name).partition(' *')[0]) / 1000, getattr(service_purpose, value), name)
+        self.assertEqual((go('taskVideoBytes'), go('taskVideoWait')), ('int64(1_000_000)', '4 * time.Second'))
 
-        bad_res = service_purpose.measure_udp(
-            port, login=('guest', 'wrong'), echoes=(('op1.example', 3478),), probes=4, window=0.6, interval=0.02, tail=0.1,
-        )
-        self.assertEqual(bad_res['udp_ms'], 0)
+    def test_one_late_answer_does_not_count(self):
+        found = service_loss.summarize_loss(8, [10, 12, 13, 14, 15, 16, 18, 999])
+        self.assertEqual((found['ok'], found['spread_ms'], found['loss_pct']), (True, 8, 0))
 
-    def test_summarize_loss_drops_worst_outlier(self):
-        # 8 samples: worst outlier (999) should be ignored in spread
-        summary = service_loss.summarize_loss(8, [10, 12, 13, 14, 15, 16, 18, 999])
-        self.assertTrue(summary['ok'])
-        self.assertEqual(summary['spread_ms'], 8)
-        self.assertEqual(summary['loss_pct'], 0)
 
-    def test_fast_rank_nodes_unchanged_without_purpose(self):
-        nodes = [
-            SimpleNamespace(key='a' * 64, source='public'),
-            SimpleNamespace(key='b' * 64, source='public'),
-            SimpleNamespace(key='c' * 64, source='public'),
-        ]
-        svc = SimpleNamespace(private={})
-        base = service_fast.rank_nodes(
-            svc, nodes, only='public', last=None, before={}, hours={}, country_ranks={}, stars={}, seed=42,
-        )
-        same = service_fast.rank_nodes(
-            svc, nodes, only='public', last=None, before={}, hours={}, country_ranks={}, stars={}, seed=42,
-            purpose_ranks=None,
-        )
-        self.assertEqual([n.key for n in base], [n.key for n in same])
-        boosted = service_fast.rank_nodes(
-            svc, nodes, only='public', last=None, before={}, hours={}, country_ranks={}, stars={}, seed=42,
-            purpose_ranks={'c' * 16: 1},
-        )
-        self.assertEqual(boosted[0].key, 'c' * 64)
+class MeasureTests(unittest.TestCase):
+    def site(self, size, pause=0.0, status=200):
+        case = self
 
-    def test_switch_checked_fallback_does_not_pin_selected(self):
-        saved = {'selected': None}
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *_):
+                pass
 
-        class FakePrivate:
-            def get(self, key, default=None):
-                return saved.get(key, default)
+            def do_GET(self):
+                case.asked.append((self.path, self.headers.get('Range')))
+                self.send_response(status)
+                self.send_header('Content-Length', str(size))
+                self.end_headers()
+                try:
+                    for _ in range(0, size, 16384):
+                        self.wfile.write(b'x' * 16384)
+                        time.sleep(pause)
+                except OSError:
+                    pass
+        server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        self.asked = getattr(self, 'asked', [])
+        return f'http://127.0.0.1:{server.server_address[1]}'
 
-            def set(self, **kw):
-                saved.update(kw)
+    def test_the_speed_of_a_short_download(self):
+        quick = service_purpose.measure_video(None, sources=((self.site(1 << 20) + '/down?bytes={bytes}', False),))
+        slow = service_purpose.measure_video(None, sources=((self.site(1 << 20, .1) + '/part', True),), timeout=1.5)
+        self.assertGreater(quick, slow)
+        self.assertTrue(300 < slow < 1400, slow)            # 16 KB each tenth of a second: 1300 kbit/s at most.
+        self.assertEqual(self.asked, [('/down?bytes=1000000', None), ('/part', 'bytes=0-999999')])
 
-        selected_calls = []
-        session = SimpleNamespace(state=lambda: {'current': {'id': 'a' * 16}})
-        node_b = SimpleNamespace(key='b' * 64, name='B')
-        connection = SimpleNamespace(
-            session=session,
-            settings={'hide_address': False, 'shield': 'one', 'strategy': 'auto'},
-            starting=False,
-            _turn=SimpleNamespace(locked=lambda: False),
-            select=lambda ident: (selected_calls.append(ident), saved.update(selected=ident)),
-        )
-        svc = SimpleNamespace(
-            connection=connection,
-            auto=SimpleNamespace(_measure=lambda: None, _refused=lambda x: False),
-            private=FakePrivate(),
-            options=lambda: {'shield': 'one'},
-            find=lambda ident: node_b,
-        )
-        ok = asyncio.run(service_purpose._switch_checked(svc, 'b' * 16, expected_current='a' * 16))
-        self.assertTrue(ok)
-        self.assertEqual(selected_calls, ['b' * 16])
-        self.assertIsNone(saved['selected'])
+    def test_never_more_than_a_megabyte(self):
+        reply = SimpleNamespace(iter_raw=lambda chunk_size: iter([b'x' * 400_000] * 100))
+        with mock.patch.object(service_purpose, 'kilobits', lambda got, took: got):
+            self.assertEqual(service_purpose._rate(reply, 1_000_000, 0, time.monotonic() + 60), 1_000_000)
 
-    def test_purpose_persists_across_server_change(self):
-        saved = {'purpose': 'calls'}
-        private = SimpleNamespace(
-            get=lambda key, default=None: saved.get(key, default),
-            set=lambda **kw: saved.update(kw),
-        )
-        svc = SimpleNamespace(private=private, connection=SimpleNamespace(session=None))
-        t = service_truth.Truth(svc)
-        t._seen = ('a' * 16, 'net1')
-        self.assertEqual(t._purpose_view()['purpose'], 'calls')
-        t._seen = ('b' * 16, 'net1')
-        self.assertEqual(t._purpose_view()['purpose'], 'calls')
+    def test_a_site_that_refuses(self):
+        bad, good = self.site(1 << 20, status=403), self.site(1 << 20)
+        self.assertGreater(service_purpose.measure_video(None, sources=((bad, True), (good, True))), 0)
+        self.assertEqual(service_purpose.measure_video(None, sources=((bad, True),)), 0)
+        self.assertEqual(service_purpose.measure_video('http://guest:guest@127.0.0.1:9', sources=((good, True),), timeout=1), 0)
+        self.assertEqual(service_purpose.measure_video(None, sources=((self.site(20_000), True),)), 0, 'a few bytes say nothing')
 
-    def test_purpose_apply_ai_switches_or_falls_back_or_held(self):
-        saved = {'purpose': 'ai', 'selected': None}
+    def test_datagrams_of_a_candidate_go_through_the_candidate(self):
+        from proxy_workbench.unblock.service.test_call import own_line
+        port, other = Port(self), Server(lose=0)
+        line = own_line()
+        self.addCleanup(line.close)
+        port.lines[line.getsockname()[1]] = other
+        found = service_purpose.measure_udp(port.number, login=('guest', 'guest'), line=line, echoes=ECHOES)
+        self.assertEqual((found['loss_pct'], bool(other.asked), port.server.asked), (0, True, []))
+        self.assertNotEqual(line.fileno(), -1, 'the caller closes it')
 
-        class FakePrivate:
-            def get(self, key, default=None):
-                return saved.get(key, default)
+    def test_a_server_that_has_to_open_its_own_line_first(self):
+        """Over TCP the first question waits for the greeting. As on the phone it goes ahead and is not counted."""
+        found = service_purpose.measure_udp(Port(self, Server(greets=.5)).number, echoes=ECHOES)
+        self.assertEqual(found['loss_pct'], 0)
+        self.assertLess(found['udp_ms'], 250)
+        without = service_loss.probe_loss(Port(self, Server(greets=.5)).number, echoes=ECHOES, probes=10, window=1.2, interval=.06)
+        self.assertGreater(without['spread_ms'], 250, 'this is what the first question is for')
 
-            def set(self, **kw):
-                saved.update(kw)
+    def test_a_server_without_datagrams(self):
+        self.assertEqual(service_purpose.measure_udp(Port(self, Server(passes=False)).number, echoes=ECHOES),
+                         dict(udp_ms=0, spread_ms=-1, loss_pct=100))
+        self.assertEqual(service_purpose.measure_udp(9, echoes=ECHOES), dict(udp_ms=0, spread_ms=-1, loss_pct=-1))
 
-        node_a = SimpleNamespace(key='a' * 64, name='A')
-        node_b = SimpleNamespace(key='b' * 64, name='B')
-        nodes = {node_a.key[:16]: node_a, node_b.key[:16]: node_b}
-        switched = []
 
-        def fake_beside(ways, ask):
-            return ask([(ways[0], 41235, 'u', 'p')])
+class Session(base.Session):
+    """The fake session with candidates beside it, and a server that can be preferred."""
+    numbers, metered = {}, None             # Name -> what a measurement would find there.
 
-        session = SimpleNamespace(
-            port=41234,
-            credentials=lambda: None,
-            beside=fake_beside,
-            state=lambda: {
-                'current': {'id': node_a.key[:16]},
-                'nodes': [
-                    {'id': node_a.key[:16], 'code': None, 'delay': 10},
-                    {'id': node_b.key[:16], 'code': None, 'delay': 20},
-                ],
-            },
-        )
-        svc = SimpleNamespace(
-            private=FakePrivate(),
-            options=lambda: {'shield': 'one', 'checked_only': False},
-            connection=SimpleNamespace(session=session, settings={'mode': 'all', 'shield': 'one', 'strategy': 'auto'}),
-            sites=SimpleNamespace(network=lambda port, login=None: (port, login)),
-            find=lambda ident: nodes[ident],
-        )
-        svc.truth = service_truth.Truth(svc)
-        job = SimpleNamespace()
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.visits, self.places, self.offer, self.dismissed, self.suits = [], [], None, 0, None
 
-        # 1) Current fails AI, spare B passes -> switches to B.
-        async def fake_visits(net, hosts, timeout):
-            return {'chat.openai.com': None if net[0] == 41235 else 'site_country'}
+    def settle(self):
+        super().settle()
+        if self.suits in self.nodes and not self.chosen:        # As the real one: see `runtime_faster`.
+            self.now = self.suits
 
-        async def fake_switch(s, target_id, expected_current=None):
-            switched.append((target_id, expected_current))
-            return True
+    def beside(self, ways, ask, lines=None):
+        self.visits.append([way[0].name for way in ways])
+        return {way[0].key[:16]: self.numbers[way[0].name] for way in ways}
 
-        with mock.patch('proxy_workbench.unblock.service.sites.visits', side_effect=fake_visits), \
-                mock.patch.object(service_purpose, '_switch_checked', side_effect=fake_switch):
-            res = asyncio.run(service_purpose.purpose_apply(svc, job, 'ai'))
-        self.assertTrue(res['matched'])
-        self.assertTrue(res['switched'])
-        self.assertEqual(switched, [(node_b.key[:16], node_a.key[:16])])
+    def prefer(self, places):
+        self.places.append({next(node.name for node in self.nodes if node.key[:16] == ident): place for ident, place in places.items()})
+        if places:
+            best = min(places, key=places.get)
+            self.now = self.suits = next(node for node in self.nodes if node.key[:16] == best)
+        return True
 
-        # 2) Neither opens AI -> honest fallback note.
-        async def fail_visits(net, hosts, timeout):
-            return {'chat.openai.com': 'site_country'}
+    def state(self):
+        return dict(super().state(), metered=self.metered)
 
-        with mock.patch('proxy_workbench.unblock.service.sites.visits', side_effect=fail_visits):
-            res_fb = asyncio.run(service_purpose.purpose_apply(svc, job, 'ai'))
-        self.assertFalse(res_fb['matched'])
-        self.assertEqual(res_fb['note'], 'fallback')
+    def faster_offer(self):
+        return self.offer
 
-        # 3) Switching disallowed (pinned) -> note='held'.
-        saved['selected'] = node_a.key[:16]
-        res_held = asyncio.run(service_purpose.purpose_apply(svc, job, 'ai'))
-        self.assertEqual(res_held['note'], 'held')
+    def dismiss_faster(self):
+        self.offer, self.dismissed = None, self.dismissed + 1
 
-    def test_truth_tick_zero_purpose_probes_for_everything(self):
-        session = SimpleNamespace(
-            port=41234,
-            state=lambda: {'state': 'on', 'current': {'id': 'a' * 16}, 'nodes': []},
-        )
-        svc = SimpleNamespace(
-            private=SimpleNamespace(get=lambda k, d=None: 'everything' if k == 'purpose' else d),
-            connection=SimpleNamespace(
-                session=session,
-                settings={'mode': 'all', 'without_server': False, 'device': False, 'chain': False},
-                starting=False,
-                door=False,
-                captured=lambda: True,
-            ),
-            auto=SimpleNamespace(active=False, unmeasured=lambda: None, hidden=lambda i: '1.2.3.4'),
-            network=lambda: 'net1',
-            options=lambda: {'device': False},
-        )
-        t = service_truth.Truth(svc)
-        with mock.patch.object(service_purpose, 'apply_after_connect') as apply_mock:
-            asyncio.run(t.tick())
-        apply_mock.assert_not_called()
+    def take_faster(self, ident):
+        self.offer = None
+        return self.prefer({ident: 1})
+
+
+class ChoiceTests(base.Case):
+    """The whole service with a fake session."""
+
+    def setUp(self):
+        self.enterContext(mock.patch.object(base, 'Session', Session))
+        super().setUp()
+        self.enterContext(mock.patch.object(base.Session, 'alive', {'A', 'B', 'C'}))
+        self.enterContext(mock.patch.object(base.Session, 'numbers', dict(
+            A=dict(kbps=900, udp_ms=20, spread_ms=5, loss_pct=40), B=dict(kbps=9000, udp_ms=300, spread_ms=5, loss_pct=0),
+            C=dict(kbps=3000, udp_ms=60, spread_ms=9, loss_pct=0))))
+        self.talks = False
+
+        async def talking():
+            return self.talks
+        self.service.truth.talking = talking
+
+    def connect(self, **wishes):
+        self.ok('add', text='\n'.join(link(name, number) for number, name in enumerate('ABC', 1)))
+        self.ok('start', mode='all', **wishes)
+        until(lambda: self.view()['phase'] == 'connected')
+        return self.sessions[-1]
+
+    def page(self):
+        return self.ok('state')['truth']['purpose']
+
+    def name(self):
+        return self.view()['current']['name']
+
+    def test_without_a_choice_nobody_is_asked(self):
+        session = self.connect()
+        time.sleep(2.5)
+        self.assertEqual((session.visits, session.places), ([], []))
+        self.assertEqual(self.page(), dict(purpose='everything', busy=False, matched=None, note=None, numbers=None, faster_auto=False))
+
+    def test_each_choice_has_its_server(self):
+        session = self.connect()
+        for purpose, name in (('video', 'B'), ('calls', 'C'), ('games', 'C')):
+            row = self.job('purpose.apply', purpose=purpose)
+            self.assertEqual((row['state'], row['result']['matched'], self.name()), ('done', True, name), row)
+            self.assertEqual({key: self.page()[key] for key in ('purpose', 'matched', 'note')}, dict(purpose=purpose, matched=True, note=None))
+            self.assertEqual(self.page()['numbers'], session.numbers[name])
+        self.assertEqual(session.places[0], dict(B=1, C=2))
+        self.ok('purpose.set', purpose='everything')
+        self.assertEqual((session.places[-1], self.name()), ({}, 'C'), 'nothing is cut off')
+        self.assertEqual(self.service.private.get('purpose'), None)
+
+    def test_the_next_connection_follows_the_saved_choice(self):
+        self.ok('purpose.set', purpose='calls')
+        session = self.connect()
+        until(lambda: session.places == [dict(C=1)])
+        until(lambda: self.page()['matched'] is True)
+        time.sleep(2.5)
+        self.assertEqual(len(session.visits), 1, 'once for a connection')
+
+    def test_nobody_fits(self):
+        self.enterContext(mock.patch.object(base.Session, 'numbers', {name: dict(kbps=5, udp_ms=0, spread_ms=-1, loss_pct=100) for name in 'ABC'}))
+        session = self.connect()
+        before = self.name()
+        result = self.job('purpose.apply', purpose='games')['result']
+        self.assertEqual((result['matched'], result['note'], self.name(), session.places), (False, 'fallback', before, [{}]))
+        self.assertEqual((self.page()['matched'], self.page()['note']), (False, 'fallback'))
+
+    def test_who_is_held_stays(self):
+        session = self.connect()
+        self.ok('select', id=next(row['id'] for row in self.ok('state')['nodes'] if row['name'] == 'A'))
+        until(lambda: session.chosen)
+        result = self.job('purpose.apply', purpose='calls')['result']
+        self.assertEqual((result['note'], self.name(), session.visits, session.places), ('held', 'A', [], []))
+        self.assertEqual(self.page()['note'], 'held')
+
+    def test_an_order_of_the_person_stays(self):
+        session = self.connect(strategy='fallback')
+        self.assertEqual(self.job('purpose.apply', purpose='calls')['result']['note'], 'held')
+        self.assertEqual(session.visits, [])
+
+    def test_where_every_megabyte_costs(self):
+        self.enterContext(mock.patch.object(base.Session, 'metered', True))
+        session = self.connect()
+        self.assertEqual((self.job('purpose.apply', purpose='video')['result']['note'], session.visits), ('metered', []))
+        self.assertEqual(self.page()['matched'], None)
+        self.assertEqual(self.job('purpose.apply', purpose='calls')['result']['matched'], True, 'a few questions cost nothing')
+
+    def test_a_talk_is_not_cut_by_a_new_connection(self):
+        self.talks = True
+        self.ok('purpose.set', purpose='calls')
+        session = self.connect()
+        until(lambda: self.page()['note'] == 'talking')
+        self.assertEqual((session.places, self.name() != 'C'), ([], True))
+        self.assertEqual(self.job('purpose.apply', purpose='calls')['result']['moved'], True, 'but a press is a press')
+
+    def test_a_forbidden_country_never_gets_the_traffic(self):
+        self.service.exits.lately = lambda node: SimpleNamespace(country={'A': 'DE', 'B': 'DE', 'C': 'FR'}[node.name])
+        session = self.connect()
+        self.ok('save_options', avoid_countries=['FR'])
+        result = self.job('purpose.apply', purpose='calls')['result']
+        self.assertEqual((result['matched'], session.visits[-1]), (False, ['A', 'B']))
+
+    def test_a_hidden_address_stays_hidden(self):
+        """Only who has shown another address may be compared, as everywhere."""
+        session = self.connect()
+        asked = []
+
+        async def proven(nodes, options, *, cached_address=False):
+            asked.append(cached_address)
+            return [node for node in nodes if node.name != 'C']
+        with mock.patch.object(self.service.exits, 'needed', lambda settings: True), \
+                mock.patch.object(self.service.connection, '_proven', proven):
+            result = self.job('purpose.apply', purpose='calls')
+        self.assertEqual((result['state'], asked, session.visits[-1]), ('done', [True], ['A', 'B']), result)
+
+    def test_the_connection_changes_meanwhile(self):
+        session = self.connect()
+        session.beside = lambda *args: None
+        self.assertEqual(self.job('purpose.apply', purpose='calls')['result']['note'], 'changed')
+        self.assertEqual(session.places, [])
+
+    def test_only_known_choices(self):
+        for wrong in ('downloads', 5, None):
+            self.assertFalse(self.act('purpose.set', purpose=wrong)['ok'])
+        self.service.private.set(purpose='of a later version')
+        self.assertEqual(self.page()['purpose'], 'everything')
+
+    def test_a_better_one_is_looked_for_only_when_this_one_does_not_fit(self):
+        session = self.connect()
+        self.job('purpose.apply', purpose='calls')
+        chosen = self.service.truth.chosen
+        for later, fits, again in ((10, False, False), (901, False, True), (90000, True, False)):
+            session.now = next(node for node in session.nodes if node.name == ('C' if fits else 'A'))
+            with mock.patch.object(service_purpose.time, 'monotonic', lambda now=chosen.at: now + later):
+                self.assertIs(chosen.due(self.service, session, 'calls'), again, (later, fits))
+
+    def test_a_faster_server(self):
+        session = self.connect()
+        ids = {node.name: node.key[:16] for node in session.nodes}
+        before = self.name()
+        session.offer = dict(id=ids['C'], name='C', current_kbps=900, spare_kbps=9000)
+        self.assertEqual(self.ok('state')['truth']['faster'], session.offer)
+        time.sleep(2.5)
+        self.assertEqual((self.name(), session.offer is not None), (before, True), 'nothing changes by itself')
+        self.ok('faster.dismiss')
+        self.assertEqual((self.ok('state')['truth']['faster'], session.dismissed), (None, 1))
+        self.assertEqual(self.job('faster.switch')['code'], 'no_working_node')
+        session.offer = dict(id=ids['C'], name='C', current_kbps=900, spare_kbps=9000)
+        self.assertEqual((self.job('faster.switch')['state'], self.name()), ('done', 'C'))
+
+    def test_a_faster_server_by_itself_only_after_a_word_and_never_in_a_talk(self):
+        session, self.talks = self.connect(), True
+        ids = {node.name: node.key[:16] for node in session.nodes}
+        self.ok('faster.auto', enabled=True)
+        self.assertTrue(self.page()['faster_auto'])
+        session.offer = dict(id=ids['B'], name='B', current_kbps=900, spare_kbps=9000)
+        time.sleep(2.5)
+        self.assertNotEqual(self.name(), 'B')
+        self.talks = False
+        until(lambda: self.name() == 'B')
+        self.ok('faster.auto', enabled=False)
+        self.assertEqual(self.service.private.get('faster_auto'), None)
+
+    def test_a_faster_server_that_is_not_allowed_any_more(self):
+        session = self.connect()
+        ids = {node.name: node.key[:16] for node in session.nodes}
+        before = self.name()
+        session.offer = dict(id=ids['C'], name='C', current_kbps=900, spare_kbps=9000)
+        self.service.exits.lately = lambda node: SimpleNamespace(country='FR')
+        self.ok('save_options', avoid_countries=['FR'])
+        self.assertEqual(self.job('faster.switch')['code'], 'no_working_node')
+        self.assertEqual((self.name(), session.offer), (before, None))
 
 
 if __name__ == '__main__':
