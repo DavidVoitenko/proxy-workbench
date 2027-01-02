@@ -44583,17 +44583,19 @@ function setupDiagnosticsListeners() {
   }
 
   // After a break the button with the focus is gone, and the next Tab would begin at the top of the page.
-  // The place of the person is then at the way out of it.
+  // The place of the person is then at the way out of it, and that button also says what has happened.
   function setupConnectFocusKeeper() {
     const hero = $('ob-hero');
     const btn = $('ob-connect');
     if (!hero || !btn) return;
+    $('ob-again')?.setAttribute('aria-describedby', 'ob-note');
     const seen = node => Boolean(node) && (typeof node.checkVisibility === 'function' ? node.checkVisibility() : !node.closest('[hidden]'));
     let had = false;
     document.addEventListener('focusin', event => { had = event.target === btn; });
     btn.addEventListener('blur', () => { if (seen(btn)) had = false; });
     new MutationObserver(() => {
-      if (!had || seen(btn) || document.activeElement !== document.body) return;
+      // The browser takes the focus from a hidden button only with the next picture, so it may still have it here.
+      if (!had || seen(btn) || ![btn, document.body].includes(document.activeElement)) return;
       const next = ['ob-again', 'ob-open-anyway', 'ob-cancel'].map($).find(seen);
       if (!next) return;
       had = false;

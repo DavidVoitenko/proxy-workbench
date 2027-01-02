@@ -25,6 +25,7 @@ PORT = 17890                                # The usual port of the program, so 
 LANGUAGES = ('en', 'ru')
 PROXIES = 'x-apple.systempreferences:com.apple.Network-Settings.extension?Proxies'
 ADVANCED = dict(en='Advanced', ru='Дополнения')
+ROWS = dict(en=366, ru=383)                 # Where the last rows of this window begin. Under them is the Dock.
 NAMES = ('safari-proxy-on', 'safari-proxy-off', 'safari-settings')
 
 
@@ -118,13 +119,20 @@ def run(out):
 
 
 def webp(folder):
-    """`name.en.png` becomes `name.webp` and `name.ru.png` becomes `name.ru.webp`, as the guides want it."""
+    """`name.en.png` becomes `name.webp` and `name.ru.png` becomes `name.ru.webp`, as the guides want it.
+
+    The window of Safari is wider than the screen of the machine, and only its last rows matter.
+    """
     from PIL import Image
     target = ROOT / 'docs/assets/screenshots/open'
     for name in NAMES:
         for language in LANGUAGES:
-            Image.open(folder / f'{name}.{language}.png').convert('RGB').save(
-                target / f'{name}{"" if language == "en" else "." + language}.webp', quality=88, method=6)
+            image = Image.open(folder / f'{name}.{language}.png').convert('RGB')
+            if name == 'safari-settings':
+                image = image.crop((0, ROWS[language], 640, ROWS[language] + 160))
+            image.save(
+                target / f'{name}{"" if language == "en" else "." + language}.webp', method=6,
+                quality=97 if name == 'safari-settings' else 88)      # It is small already, and its copy has to be smaller.
 
 
 def main(argv=None):

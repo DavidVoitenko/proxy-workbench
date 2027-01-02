@@ -58,6 +58,12 @@ and the smaller copy of a screenshot for phones and slow networks (small.html).
       {%- assign img_w = 1136 -%}{%- assign img_h = 1502 -%}
     {%- elsif img_src contains "open/phone-qr." -%}
       {%- assign img_w = 1136 -%}{%- assign img_h = 2116 -%}
+    {%- elsif img_src contains "open/safari-proxy-on.ru.webp" or img_src contains "open/safari-proxy-off.ru.webp" -%}
+      {%- assign img_w = 835 -%}{%- assign img_h = 625 -%}
+    {%- elsif img_src contains "open/safari-proxy-on." or img_src contains "open/safari-proxy-off." -%}
+      {%- assign img_w = 715 -%}{%- assign img_h = 625 -%}
+    {%- elsif img_src contains "open/safari-settings." -%}
+      {%- assign img_w = 640 -%}{%- assign img_h = 160 -%}
     {%- elsif img_src contains "open/telegram-on." -%}
       {%- assign img_w = 1136 -%}{%- assign img_h = 552 -%}
     {%- elsif img_src contains "open/why-result." -%}

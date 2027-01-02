@@ -105,7 +105,8 @@ class Compare(unittest.TestCase):
             self.assertIn('(nothing)', (Path(folder) / 'out/heard.md').read_text('utf-8'))
 
     def test_every_expected_word_is_in_both_dictionaries(self):
-        needed = ('first.title', 'first.open', 'phase.stopped', 'connect', 'phase.auto', 'phase.connected', 'countries.title', 'home.troubleWhy')
+        needed = ('first.title', 'first.open', 'phase.stopped', 'connect', 'phase.auto', 'phase.connected', 'countries.title', 'home.troubleWhy',
+                  'home.again', 'home.helloHint')
         for language in screen_reader.LANGUAGES:
             texts = screen_reader.words(language)
             self.assertEqual([key for key in needed if not texts.get(key)], [])

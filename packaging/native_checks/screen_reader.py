@@ -72,7 +72,7 @@ class Record:
             elif times > 1 and phrase in once:
                 self.wrong.append(f'{self.language}, {name}: "{phrase}" is said {times} times')
 
-    def find(self, name, phrase, key):
+    def find(self, name, phrase, key, *, hear=()):
         """Go on with the key for the next element until the reader names this one. A lost place is a fault too."""
         spoken = []
         for _ in range(MOST_TABS):
@@ -81,23 +81,30 @@ class Record:
             spoken += now
             if count(now, phrase):
                 break
-        self.judge(name, spoken, hear=(phrase,))
+        self.judge(name, spoken, hear=(phrase, *hear))
 
 
 def go(reader, way, language, *, tab='tab', enter='enter'):
     """The whole way. `reader` has `press(key)` and `heard(seconds of silence)`, and the browser is open and in front."""
     record = Record(reader, way, language)
     texts, (fastest, other), button = record.texts, COUNTRIES[language], ' ' + BUTTON[language]
-    record.judge('the first start', reader.heard(3), hear=(texts['first.title'],))
+    start = []
+    for _ in range(10):                         # A slow machine needs a while until the page is there.
+        start += reader.heard(3)
+        if count(start, texts['first.title']):
+            break
+    record.judge('the first start', start, hear=(texts['first.title'],))
     record.find('the first answer', texts['first.open'], tab)
-    record.step('the page Internet', enter, hear=(way_title(language), texts['phase.stopped']), phase='loaded')
-    record.find('the button', texts['connect'] + button, tab)
+    record.step('the page Internet', enter, hear=(way_title(language),), phase='loaded')
+    record.find('the button', texts['connect'] + button, tab, hear=(texts['phase.stopped'], texts['home.helloHint']))
     record.step('connect', enter, once=(texts['phase.auto'], texts['phase.connected']), phase='connected')
     record.find('the country', fastest, tab)
     record.step('the countries', enter, hear=(texts['countries.title'],))
     record.find('a country', other, tab)
-    record.step('another country', enter, once=(texts['phase.connected'],), hear=(other,), phase='connected')
-    record.step('the network closes every server', way.cut, once=(texts['phase.stopped'], texts['home.troubleWhy']), phase='stopped')
+    # When the list closes, the place goes back to the button that opened it, so the old state may be read once more.
+    record.step('another country', enter, hear=(texts['phase.connected'], other), phase='connected')
+    record.step('the network closes every server', way.cut, once=(texts['phase.stopped'], texts['home.troubleWhy'], texts['home.again']),
+                phase='stopped')
     way.repair()
     # Without a search for the button: after a break the place of the person is at the way out of it.
     record.step('try again', enter, once=(texts['phase.connected'],), phase='connected')

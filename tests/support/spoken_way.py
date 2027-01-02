@@ -60,9 +60,10 @@ class Way(ExitStack):
 
     def _start(self, body):
         """Look for a way, as the button does it. It takes two looks of the page at the state."""
-        state, wanted = self.stub.state, self.stub.state['options'].get('country', '')
+        state = self.stub.state
+        wanted = body.get('country') or state['options'].get('country', '')
         steps = [dict(way='public', state='trying', code=None)]
-        state['auto'].update(asked=True, running=True, steps=steps, code=None)
+        state['auto'].update(asked=True, running=True, steps=steps, code=None, country=dict(country=wanted) if wanted else None)
         state['session'].update(running=True, phase='checking', code=None, current=None)
 
         def done():
@@ -88,9 +89,9 @@ class Way(ExitStack):
         self.broken = False
 
     def loaded(self, seconds=30):
-        """The page has asked for the state twice, so what it shows now is the real beginning."""
+        """The page has asked for the state, so what it shows now is the real beginning."""
         deadline = time.monotonic() + seconds
-        while sum(call['action'] == 'state' for call in self.stub.calls) < 2:
+        while not any(call['action'] == 'state' for call in self.stub.calls):
             if time.monotonic() > deadline:
                 raise TimeoutError('the page does not ask for the state')
             time.sleep(.05)
