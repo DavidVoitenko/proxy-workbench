@@ -15,6 +15,7 @@ from contextlib import ExitStack
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -42,11 +43,13 @@ def serve(stack, core, name, allowed):
 class Program:
     def __init__(self, path, home):
         from verify_delivery import child_environment
-        self.command, self.home = [str(path)], home
-        self.env = child_environment(home, {'APPIMAGE_EXTRACT_AND_RUN': '1'} if path.suffix == '.AppImage' else {})
+        self.home, self.data, more = home, ['--data', str(home / 'data')], {}
+        if path.suffix == '.AppImage':          # It keeps everything beside itself and takes no other folder.
+            path, self.data, more = shutil.copy(path, home / path.name), [], {'APPIMAGE_EXTRACT_AND_RUN': '1'}
+        self.command, self.env = str(path), child_environment(home, more)
 
     def start(self, *args):
-        return [*self.command, 'unblock', *args, '--data', str(self.home / 'data')]
+        return [self.command, 'unblock', *args, *self.data]
 
     def __call__(self, *args, text=None, codes=(0,)):
         done = subprocess.run(self.start(*args, '--json'), input=text, capture_output=True, text=True, encoding='utf-8',
