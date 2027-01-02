@@ -251,13 +251,14 @@ def single(code, folder):
 
 
 def steady(page):
-    """A busy computer now and then gives a picture made of repeated pieces. Two equal ones in a row are right."""
-    last = None
-    for _ in range(8):
+    """A busy computer now and then gives a picture made of repeated pieces. One that comes a second time is right."""
+    seen = set()
+    for _ in range(24):
         shot = page.screenshot(omit_background=True)
-        if shot == last:
+        if shot in seen:
             return shot
-        last = shot
+        seen.add(shot)
+        page.wait_for_timeout(100)
     raise RuntimeError('The picture is a different one each time.')
 
 
