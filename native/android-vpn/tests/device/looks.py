@@ -35,7 +35,7 @@ def looks(phone, language, theme, name):
     phone.shell("am", "force-stop", APP)
     now = int(time.time() * 1000)
     minute, day = 60_000, 86_400_000
-    phone.write("screen", {"language": language, "theme": theme, "welcome": True, "strangers": False, "away": "DE,US,NL"})
+    phone.write("screen", {"language": language, "theme": theme, "welcome": True, "strangers": True, "away": "DE,US,NL"})
     lines = [(3 * day, "CONNECTED NONE PL"), (3 * day - 50 * minute, "OFF NONE"), (95 * minute, "CONNECTED NONE PL"), (80 * minute, "NETWORK MOBILE"),
              (70 * minute, "CLOSED NONE"), (68 * minute, "CHANGED SILENT FR"), (50 * minute, "CHANGED HAND PL"), (40 * minute, "OPEN NONE"), (35 * minute, "HIDDEN NONE"),
              (30 * minute, "NO_NETWORK NONE"), (20 * minute, "NETWORK WIFI"), (15 * minute, "CHANGED UNSAFE SE"), (12 * minute, "CHANGED AWAY FI"), (10 * minute, "PAUSED NONE"),
