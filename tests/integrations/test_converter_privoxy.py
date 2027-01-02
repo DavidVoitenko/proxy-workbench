@@ -61,6 +61,7 @@ class PrivoxyConverterTest(unittest.TestCase):
             "http://192.0.2.10:nope", "http://192.0.2.10:8080/path",
             "http://192.0.2.10:8080?x=1", "http://[2001:db8::1]bad:8080",
             "http://-proxy.example:8080", "http://999.0.0.1:8080",
+            "http://proxy.example..:8080", "http://0.0.0.0:8080",
             "http://192.0.2.10:8080",
         ]
         self.assertEqual(convert(lines), HEADER + "forward / 192.0.2.10:8080")
@@ -78,6 +79,7 @@ class PrivoxyConverterTest(unittest.TestCase):
             "socks5://user:p%23ss@proxy.example:1080",
             "socks5://user:p%5Css@proxy.example:1080",
             "socks5://:pass@proxy.example:1080",
+            "socks5://" + "u" * 256 + ":pass@proxy.example:1080",
             "http://192.0.2.10:8080",
         ]
         self.assertEqual(convert(lines), HEADER + "forward / 192.0.2.10:8080")
