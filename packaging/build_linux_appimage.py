@@ -138,8 +138,9 @@ def frozen_appdir(path, stage, arch, *, gnome=False, publishers=None):
                '--hidden-import', 'keyring.backends.null',
                '--collect-data', 'tzdata',
                *(part for name in package_files.UNUSED for part in ('--exclude-module', name)),
-               # The source builder admits UI files through SOURCE, outside STATIC.
-               '--add-data', f'{payload / "proxy_workbench/ui"}:proxy_workbench/ui']
+               # The source builder admits UI and offline guide files through SOURCE, outside STATIC.
+               '--add-data', f'{payload / "proxy_workbench/ui"}:proxy_workbench/ui',
+               '--add-data', f'{payload / "proxy_workbench/guides"}:proxy_workbench/guides']
     if gnome:
         # Activate PyInstaller's GI hooks for native libraries, overrides,
         # typelibs, GIO modules and compiled schemas, even for lazy imports.

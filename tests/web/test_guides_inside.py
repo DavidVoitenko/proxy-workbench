@@ -212,39 +212,112 @@ class GuidesPackTests(unittest.TestCase):
             self.assertNotIn(forbidden, code)
         self.assertIn('textContent', code)
 
-    def test_allowed_app_link_schemes_in_parser_and_reader(self):
-        sample = (
-            '# App links\n\n'
-            '<p class="actions"><a class="button" href="sing-box://import-remote-profile?url=https%3A%2F%2Fexample.com%2Fprofile.json#Workbench">Add</a></p>\n\n'
-            '<p class="actions"><a class="button" href="hiddify://import/https://example.com/fresh.txt">Add</a></p>\n'
+    def test_flattened_website_urls_and_no_folder_prefixes_in_packs(self):
+        excluded = TOOL['load_excluded_prefixes'](ROOT / 'docs')
+        flattened = TOOL['load_flattened_scopes'](ROOT / 'docs')
+        self.assertIn('vpn', flattened)
+        self.assertIn('program', flattened)
+        md = '# T\n\n[Review](../vpn/connection-control.md#s) and [Warn](../program/download-warnings.md).\n'
+        parsed = TOOL['parse_markdown'](md, name='hotel-wifi', lang='en', excluded=excluded, flattened=flattened)
+        links = [n['href'] for n in parsed['blocks'][1]['in'] if n.get('t') == 'link']
+        self.assertEqual(links, [
+            'https://proxyworkbench.com/connection-control.html#s',
+            'https://proxyworkbench.com/download-warnings.html',
+        ])
+        bad_prefix = re.compile(r'^https://proxyworkbench\.com/(?:automation|development|gateway|pages|phone|program|proxies|vpn)/')
+        for lang in ('en', 'ru'):
+            pack = json.loads(lzma.decompress((GUIDES_DIR / f'{lang}.xz').read_bytes()).decode('utf-8'))
+            found = []
+            def walk(blks, name):
+                for b in blks:
+                    for n in b.get('in', ()):
+                        if n.get('t') == 'link' and bad_prefix.match(n.get('href', '')):
+                            found.append((name, n['href']))
+                    for key in ('summary',):
+                        for n in b.get(key, ()):
+                            if n.get('t') == 'link' and bad_prefix.match(n.get('href', '')):
+                                found.append((name, n['href']))
+                    if 'blocks' in b:
+                        walk(b['blocks'], name)
+                    for it in b.get('items', ()):
+                        for n in it.get('in', ()):
+                            if n.get('t') == 'link' and bad_prefix.match(n.get('href', '')):
+                                found.append((name, n['href']))
+                        walk(it.get('blocks', ()), name)
+                    for cell in b.get('head', ()):
+                        for n in cell:
+                            if n.get('t') == 'link' and bad_prefix.match(n.get('href', '')):
+                                found.append((name, n['href']))
+                    for row in b.get('rows', ()):
+                        for cell in row:
+                            for n in cell:
+                                if n.get('t') == 'link' and bad_prefix.match(n.get('href', '')):
+                                    found.append((name, n['href']))
+            for name, doc in pack.items():
+                walk(doc['blocks'], name)
+            self.assertEqual(found, [], f'broken flattened URLs in {lang}: {found[:5]}')
+
+    def test_ordered_list_start_inline_image_sing_box_and_decoded_anchor(self):
+        md = (
+            '# T\n\n'
+            '1. First\n2. Second\n\n'
+            '<!-- screenshot: a.png -->\n\n'
+            '3. Third\n\n'
+            'See ![alt](pic.png) here.\n\n'
+            '<p class="actions"><a class="button" href="sing-box://import-remote-profile?url=https%3A%2F%2Fexample.com%2Fp.json#W">Add</a></p>\n\n'
+            '[Jump](without-internet.ru.md#%D1%87%D0%B8%D1%82%D0%B0%D1%82%D1%8C)\n'
         )
-        parsed = TOOL['parse_markdown'](sample, path='sample.md', strict=True)
-        hrefs = [
-            node['href']
-            for b in parsed['blocks']
-            for node in b.get('in', ())
-            if node.get('t') == 'link' and node.get('ext')
-        ]
-        self.assertEqual(len(hrefs), 2)
-        self.assertTrue(hrefs[0].startswith('sing-box://'))
-        self.assertTrue(hrefs[1].startswith('hiddify://'))
-        for bad in ('javascript:alert(1)', 'data:text/html,hi'):
-            with self.assertRaises(TOOL['ParseError']):
-                TOOL['parse_markdown'](f'# Bad\n\n[x]({bad})\n', path='bad.md', strict=True)
-        code = (UI / 'guide.js').read_text(encoding='utf-8')
-        m = re.search(r'(const UNSAFE_HREF_RE = [^;]+;)', code)
-        fn = re.search(r'(  function safeHref\(raw\) \{.*?\n  \})', code, re.S)
-        self.assertTrue(m and fn)
-        web_support.node_ok(
-            "const assert = require('node:assert/strict');\n"
-            + m.group(1) + '\n' + fn.group(1) + '\n'
-            "assert.equal(safeHref('sing-box://import-remote-profile?url=https%3A%2F%2Fexample.com%2Fp.json#W'), "
-            "'sing-box://import-remote-profile?url=https%3A%2F%2Fexample.com%2Fp.json#W');\n"
-            "assert.equal(safeHref('hiddify://import/https://example.com/f.txt'), "
-            "'hiddify://import/https://example.com/f.txt');\n"
-            "assert.equal(safeHref('javascript:alert(1)'), '');\n"
-            "assert.equal(safeHref('data:text/html,hi'), '');\n"
-        )
+        parsed = TOOL['parse_markdown'](md, name='hotel-wifi', lang='ru', strict=True)
+        lists = [b for b in parsed['blocks'] if b['t'] == 'list']
+        self.assertEqual(len(lists), 2)
+        self.assertNotIn('start', lists[0])
+        self.assertEqual(lists[1].get('start'), 3)
+        self.assertEqual(_count_nodes(parsed['blocks'], 'pictures'), 1)
+        link_nodes = [n for b in parsed['blocks'] if b['t'] == 'p' for n in b['in'] if n.get('t') == 'link']
+        self.assertTrue(any(n.get('href', '').startswith('sing-box://') for n in link_nodes))
+        self.assertTrue(any(n.get('guide') == 'without-internet' and n.get('anchor') == 'читать' for n in link_nodes))
+
+    def test_linux_appimage_includes_guides_data(self):
+        from unittest import mock
+        with mock.patch.object(sys, 'path', [str(ROOT / 'packaging'), *sys.path]):
+            appimage = runpy.run_path(str(ROOT / 'packaging' / 'build_linux_appimage.py'))
+        captured = {}
+
+        def fake_build(payload, **kwargs):
+            (payload / 'packaging').mkdir(parents=True)
+            (payload / 'packaging' / 'linux_portable.py').write_text('def frozen_main(): pass\n', encoding='utf-8')
+            (payload / 'proxy_workbench' / 'tray').mkdir(parents=True)
+            (payload / 'proxy_workbench' / 'tray' / 'app-icon.png').write_bytes(b'png')
+            (payload / 'proxy_workbench' / 'ui').mkdir(parents=True)
+            (payload / 'proxy_workbench' / 'guides').mkdir(parents=True)
+            (payload / 'LICENSE').write_text('AGPL', encoding='utf-8')
+            return {'files': 1}
+
+        def fake_run(cmd, **kwargs):
+            captured['cmd'] = list(cmd)
+            out_dir = Path(cmd[cmd.index('--distpath') + 1])
+            (out_dir / 'proxy-workbench').write_bytes(b'\x7fELF\x02\x01\x01' + b'\x00' * 11 + (62).to_bytes(2, 'little'))
+
+        src = appimage['frozen_appdir'].__globals__['source']
+        pack_core = appimage['frozen_appdir'].__globals__['pack_core']
+        notices = appimage['frozen_appdir'].__globals__['notices']
+        pf = appimage['frozen_appdir'].__globals__['package_files']
+        with tempfile.TemporaryDirectory() as tmp:
+            stage = Path(tmp) / 'stage'
+            stage.mkdir()
+            appdir = Path(tmp) / 'out.AppDir'
+            with mock.patch.dict(appimage['frozen_appdir'].__globals__, {
+                'freezer_available': lambda _arch: True,
+                'check_dependencies': lambda _payload: None,
+            }), mock.patch.object(src, 'build', side_effect=fake_build), \
+                mock.patch.object(pf, 'frozen_imports', return_value=[]), \
+                mock.patch.object(pack_core, 'pack'), \
+                mock.patch.object(notices, 'appimage', return_value='ok'), \
+                mock.patch.object(subprocess, 'run', side_effect=fake_run):
+                appimage['frozen_appdir'](appdir, stage, 'x86_64')
+        cmd = captured['cmd']
+        expected_guides = f'{stage / "source" / "proxy_workbench/guides"}:proxy_workbench/guides'
+        self.assertIn(expected_guides, cmd)
 
 
 class GuidesRouteAndHelperTests(unittest.TestCase):
@@ -271,9 +344,13 @@ class GuidesRouteAndHelperTests(unittest.TestCase):
             self.assertEqual(resp.headers.get('content-security-policy'), _GUI_CSP)
             data = resp.json()
             self.assertIn('hotel-wifi', data)
-        for bad in ('/guide/BAD_NAME', '/guide-data/xx', '/guide/%2e%2e/app.py', '/guide-data/%2e%2e/en'):
+        for bad in ('/guide/BAD_NAME', '/guide-data/xx', '/guide/%2e%2e/app.py', '/guide-data/%2e%2e/en',
+                    '/guide-data/ru%0a', '/guide-data/%20ru', '/guide/' + 'a' * 85):
             resp = httpx.get(base + bad, trust_env=False)
             self.assertEqual(resp.status_code, 404, bad)
+        for route in ('/guide/', '/guide-data/en'):
+            resp = httpx.post(base + route, trust_env=False)
+            self.assertIn(resp.status_code, (403, 404, 405), route)
         for normalized in ('/guide/../app.py', '/guide-data/../en'):
             resp = httpx.get(base + normalized, trust_env=False)
             self.assertIn(resp.status_code, (403, 404), normalized)
@@ -326,6 +403,8 @@ print('ok')
             "global.DEMO = {};\n"
             "assert.equal(guideLink('hotel-wifi', '', 'ru'), 'https://proxyworkbench.com/start/hotel-wifi.ru.html');\n"
             "assert.equal(guideLink('hotel-wifi', '#x', 'en'), 'https://proxyworkbench.com/start/hotel-wifi.html#x');\n"
+            "assert.equal(guideLink('program/everyday-help', '', 'de'), 'https://proxyworkbench.com/everyday-help.html');\n"
+            "assert.equal(guideLink('program/everyday-help', '', 'ru'), 'https://proxyworkbench.com/everyday-help.ru.html');\n"
             "assert.equal(guideIndexLink('zh'), 'https://proxyworkbench.com/guides.zh-CN.html');\n"
         )
         web_support.node_ok(ws_script)

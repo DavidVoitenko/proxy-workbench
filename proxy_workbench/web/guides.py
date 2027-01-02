@@ -13,8 +13,8 @@ LANGS = frozenset((
     'en', 'ru', 'uk', 'de', 'es', 'fr', 'pt', 'it', 'pl', 'tr', 'zh', 'ja',
     'fa', 'ar', 'hi', 'id', 'vi', 'ko', 'ur', 'bn', 'uz', 'kk', 'az', 'my',
 ))
-NAME_RE = re.compile(r'^(?:program/)?[a-z0-9-]+$')
-LANG_RE = re.compile(r'^[a-z]{2}$')
+NAME_RE = re.compile(r'^(?:program/)?[a-z0-9-]{1,80}\Z')
+LANG_RE = re.compile(r'^[a-z]{2}\Z')
 
 GUIDE_HTML = (
     '<!doctype html>\n'
@@ -81,7 +81,7 @@ def serve(handler, path) -> None:
     route = path.path
     if route.startswith('/guide-data/'):
         lang_part = route[len('/guide-data/'):]
-        if '/' in lang_part:
+        if '/' in lang_part or lang_part != lang_part.strip():
             return handler.respond(404, dict(error='Guide pack not found.'))
         loaded = load_pack(lang_part)
         if loaded is None:

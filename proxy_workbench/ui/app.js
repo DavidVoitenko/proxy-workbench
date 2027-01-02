@@ -27269,6 +27269,13 @@ function toast(message, error=false) {
 
 const UNCHANGED = Symbol('unchanged'); // a 304 from a conditional request: the answer is the one already on screen
 
+// AbortController + timer works in older embedded browsers without timed signals.
+function abortAfter(ms) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  return {signal: controller.signal, clear: () => clearTimeout(timer)};
+}
+
 // The browser supplies Origin and Fetch Metadata. Keep the grant in this
 // closure only, never on a URL, in the DOM, in storage or in a cookie.
 const guiFetch = (() => {
@@ -27283,12 +27290,17 @@ const guiFetch = (() => {
   });
 
   async function openSession() {
-    const response = await ask('/api/session', {
-      ...local, method: 'POST', headers: marker, signal: AbortSignal.timeout(10000)
-    });
-    const data = response.ok && await response.json();
-    if (!data.session) throw Object.assign(new Error(t('error.session')), {code: 'session_required'});
-    return data.session;
+    const timeout = abortAfter(10000);
+    try {
+      const response = await ask('/api/session', {
+        ...local, method: 'POST', headers: marker, signal: timeout.signal
+      });
+      const data = response.ok && await response.json();
+      if (!data.session) throw Object.assign(new Error(t('error.session')), {code: 'session_required'});
+      return data.session;
+    } finally {
+      timeout.clear();
+    }
   }
 
   return async (path, options = {}) => {
@@ -27339,12 +27351,13 @@ async function requestApi(path, body, opts) {
   const headers = {'Content-Type': 'application/json'};
   if (wantsEtag && opts.etag) headers['If-None-Match'] = opts.etag;
   let response;
+  const timeout = abortAfter(timeoutMs);
   try {
     response = await guiFetch(path, {
       method: body === undefined ? 'GET' : 'POST',
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(timeoutMs)
+      signal: timeout.signal
     });
   } catch (error) {
     const reason = error?.name === 'TimeoutError' || error?.name === 'AbortError' ? 'LOCAL_TIMEOUT'
@@ -27355,6 +27368,8 @@ async function requestApi(path, body, opts) {
     if (error instanceof TypeError) throw new Error(t('error.network'));
     if (error?.code === 'session_required') throw Object.assign(new Error(t('error.session')), {code:'session_required'});
     throw new Error(t('error.unexpected'));
+  } finally {
+    timeout.clear();
   }
   if (opts?.download) {
     if (!response.ok) globalThis.pwbErrorHelp?.record(path, '', response.status);
@@ -30533,8 +30548,9 @@ function inDemoMode() {
 function guideSiteUrl(name, anchor = '', code = lang) {
   const siteCode = code === 'zh' ? 'zh-CN' : code;
   const suffix = !code || code === 'en' ? '' : '.' + siteCode;
+  const programSuffix = code === 'ru' ? '.ru' : '';
   const path = name.startsWith('program/')
-    ? '/' + name.slice('program/'.length) + suffix + '.html'
+    ? '/' + name.slice('program/'.length) + programSuffix + '.html'
     : '/start/' + name + suffix + '.html';
   return 'https://proxyworkbench.com' + path + (anchor || '');
 }
@@ -31732,7 +31748,9 @@ function createHomeDoor({el, label, node, button, tools, task, work, notice, cop
   function render() {
     renderHome();
     renderVisit();
-    part('guide').href = 'https://proxyworkbench.com/start/home-pc-remote' + (lang === 'en' ? '' : lang === 'zh' ? '.zh-CN' : '.' + lang) + '.html';
+    part('guide').href = typeof guideLink === 'function'
+      ? guideLink('home-pc-remote')
+      : 'https://proxyworkbench.com/start/home-pc-remote' + (lang === 'en' ? '' : lang === 'zh' ? '.zh-CN' : '.' + lang) + '.html';
   }
   return {render, clear};
 }
@@ -49733,10 +49751,12 @@ const programClosed = (() => {
 
   // Our program, an older or a newer start of it. Another program on this port is not meant.
   async function answers() {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4000);
     try {
-      const reply = await fetch('/bootstrap.js', {cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(4000)});
+      const reply = await fetch('/bootstrap.js', {cache: 'no-store', credentials: 'omit', signal: controller.signal});
       return String(reply.headers.get('Server')).startsWith('ProxyWorkbench/');
-    } catch { return false; }
+    } catch { return false; } finally { clearTimeout(timer); }
   }
   const rest = time => new Promise(resolve => { wake = resolve; setTimeout(resolve, time); });
 
@@ -49794,7 +49814,7 @@ const programClosed = (() => {
   // The rules of the page itself, so that there is one style and not two.
   function style() {
     const found = [], walk = rules => {
-      for (const rule of rules) if (/\.gone\b|@keyframes gone-/.test(rule.cssText)) rule instanceof CSSLayerBlockRule ? walk(rule.cssRules) : found.push(rule.cssText);
+      for (const rule of rules) if (/\.gone\b|@keyframes gone-/.test(rule.cssText)) (typeof CSSLayerBlockRule === 'function' && rule instanceof CSSLayerBlockRule) ? walk(rule.cssRules) : found.push(rule.cssText);
     };
     for (const sheet of document.styleSheets) try { walk(sheet.cssRules); } catch { /* Not a sheet of ours. */ }
     return found.join('\n');

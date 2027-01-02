@@ -16,7 +16,8 @@
     ['uz', 'Oʻzbekcha'], ['kk', 'Қазақша'], ['az', 'Azərbaycanca'], ['my', 'မြန်မာ'],
   ];
   const LANG_CODES = new Set(LANGS.map(entry => entry[0]));
-  const NAME_RE = /^(?:program\/)?[a-z0-9-]+$/;
+  const NAME_RE = /^(?:program\/)?[a-z0-9-]{1,80}$/;
+  const INTERNAL_HREF_RE = /^\/guide\/(?:(?:program\/)?[a-z0-9-]{1,80})?(?:\?lang=[a-z]{2})?(?:#[^"'<>\s\\]*)?$/;
   const UNSAFE_HREF_RE = /[\x00-\x1f\x7f\s"'<>\\]/;
 
   const WORDS = {
@@ -199,7 +200,8 @@
 
   function safeHref(raw) {
     if (typeof raw !== 'string' || !raw || UNSAFE_HREF_RE.test(raw)) return '';
-    if (raw.startsWith('/guide/') || raw.startsWith('#')) return raw;
+    if (raw.startsWith('#')) return raw;
+    if (INTERNAL_HREF_RE.test(raw)) return raw;
     if (raw.startsWith('https://') || raw.startsWith('http://') || raw.startsWith('hiddify://') || raw.startsWith('sing-box://')) return raw;
     return '';
   }
@@ -245,7 +247,7 @@
     });
     if (!response.ok) throw new Error('pack_unavailable');
     const data = await response.json();
-    if (!data || typeof data !== 'object') throw new Error('pack_invalid');
+    if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('pack_invalid');
     cache.set(code, data);
     return data;
   }
@@ -340,6 +342,7 @@
         container.append(p);
       } else if (t === 'list') {
         const listEl = el(blk.ordered ? 'ol' : 'ul');
+        if (blk.ordered && Number.isInteger(blk.start) && blk.start > 1) listEl.start = blk.start;
         for (const item of Array.isArray(blk.items) ? blk.items : []) {
           if (!item || typeof item !== 'object') continue;
           const li = el('li');
@@ -471,7 +474,11 @@
     select.addEventListener('change', () => {
       lang = resolveLang(select.value) || 'en';
       try { localStorage.setItem(LANG_KEY, lang); } catch { /* ignore */ }
-      navigate(internalHref(guideName, lang, location.hash ? location.hash.slice(1) : ''));
+      let hash = '';
+      if (location.hash && location.hash.length > 1) {
+        try { hash = decodeURIComponent(location.hash.slice(1)); } catch { hash = ''; }
+      }
+      navigate(internalHref(guideName, lang, hash));
     });
 
     const printBtn = el('button', 'g-btn', labelWords.print);
@@ -522,9 +529,9 @@
     const list = el('ul', 'g-list');
     list.id = 'guide-list';
     const entries = Object.keys(pack).sort((a, b) => {
-      const ta = (pack[a].title || a).toLowerCase();
-      const tb = (pack[b].title || b).toLowerCase();
-      return ta < tb ? -1 : ta > tb ? 1 : 0;
+      const ta = pack[a].title || a;
+      const tb = pack[b].title || b;
+      return ta.localeCompare(tb, lang);
     }).map(name => ({
       name,
       title: pack[name].title || name,
@@ -532,7 +539,13 @@
     }));
 
     function normSearch(text) {
-      return text.toLowerCase().replace(/ё/g, 'е');
+      return text.toLowerCase()
+        .replace(/ё/g, 'е')
+        .replace(/[\u064b-\u065f\u0670]/g, '')
+        .replace(/[\u0622\u0623\u0625\u0671]/g, '\u0627')
+        .replace(/\u0629/g, '\u0647')
+        .replace(/[\u0649\u06cc]/g, '\u064a')
+        .replace(/\u06a9/g, '\u0643');
     }
 
     function matchTerm(haystack, term) {
@@ -612,6 +625,7 @@
     drawList();
     wrap.append(list);
     main.replaceChildren(wrap);
+    if (!location.hash) window.scrollTo(0, 0);
   }
 
   function renderArticle(main, doc, docName, docLang, isFallback, labelWords) {
@@ -628,7 +642,8 @@
     renderBlocks(content, doc.blocks, labelWords, docName, docLang);
     article.append(content);
     main.replaceChildren(article);
-    scrollToHash();
+    if (location.hash) scrollToHash();
+    else window.scrollTo(0, 0);
   }
 
   async function render() {
@@ -680,7 +695,6 @@
     lang = detectLang();
     guideName = currentName();
     render();
-    if (!location.hash) window.scrollTo(0, 0);
   }
 
   window.addEventListener('popstate', () => {
@@ -689,5 +703,20 @@
     render();
   });
   window.addEventListener('hashchange', scrollToHash);
+  window.addEventListener('storage', event => {
+    if (event.key === THEME_KEY) applyTheme();
+  });
+  window.addEventListener('beforeprint', () => {
+    for (const det of document.querySelectorAll('details.g-details:not([open])')) {
+      det.open = true;
+      det.dataset.printOpened = '1';
+    }
+  });
+  window.addEventListener('afterprint', () => {
+    for (const det of document.querySelectorAll('details.g-details[data-print-opened="1"]')) {
+      det.open = false;
+      delete det.dataset.printOpened;
+    }
+  });
   render();
 })();
