@@ -132,7 +132,7 @@ _ALONE = (
     '--disable-features=HttpsUpgrades,HttpsFirstModeIncognito,HttpsFirstBalancedMode,HttpsFirstBalancedModeAutoEnable,'
     'HttpsFirstModeV2,OptimizationHints,MediaRouter,DialMediaRouteProvider,Translate',
     # It keeps no passwords, so neither the keychain of macOS nor that of a Linux desktop is asked for anything.
-    '--password-store=basic', '--use-mock-keychain')
+    '--password-store=basic', '--use-mock-keychain', '--window-size=900,760')
 _SIGN_IN = 'workbench-signin-'
 #: No bubbles over the page: no translation, no offer to keep the number of a room as a password.
 _CHOICES = {'translate': {'enabled': False}, 'credentials_enable_service': False, 'profile': {'password_manager_enabled': False},

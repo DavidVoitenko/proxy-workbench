@@ -45,13 +45,6 @@ jobs:
           sudo apt-get install --yes --no-install-recommends xvfb openbox imagemagick iproute2
           sudo -E "$(command -v python)" -B -m proxy_workbench.vpn.distribution --data "$RUNNER_TEMP/core" --download
           xvfb-run --auto-servernum --server-args='-screen 0 1100x800x24' sh -c 'openbox & sleep 2; sudo -E "$(command -v python)" -B packaging/native_checks/hotel_linux.py --core "$RUNNER_TEMP/core" --pictures "$RUNNER_TEMP/pictures"'
-      - name: The pages in Chrome
-        if: ${{ runner.os == 'Linux' && !cancelled() }}
-        timeout-minutes: 15
-        run: |
-          python -m pip install --only-binary=:all: playwright==1.66.0
-          mkdir -p "$RUNNER_TEMP/pages"
-          PROXY_WORKBENCH_TEST_CHROME=1 PW_PICTURES="$RUNNER_TEMP/pages" python -B -W ignore -m unittest tests.web.test_health_browser tests.web.test_help_tree_browser tests.unblock.servers.test_unblock_ui
       - name: The tests of this part on this system
         if: ${{ !cancelled() }}
         run: python -B -m unittest tests.unblock.service.test_breaking tests.unblock.service.test_health tests.unblock.service.test_outside tests.unblock.service.test_sign_in
@@ -65,9 +58,35 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: window
-          path: |
-            ${{ runner.temp }}/pictures
-            ${{ runner.temp }}/pages
+          path: ${{ runner.temp }}/pictures
+          retention-days: 3
+
+  pages:
+    name: The pages in Chrome
+    needs: faults
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install --only-binary=:all: --requirement requirements.txt playwright==1.66.0
+      - name: The self-check and the three pages behind it
+        run: |
+          mkdir pages
+          PROXY_WORKBENCH_TEST_CHROME=1 PW_PICTURES=pages python -B -W ignore -m unittest -v tests.web.test_health_browser tests.web.test_help_tree_browser
+      - name: The neighbours on the same page
+        if: ${{ !cancelled() }}
+        run: PROXY_WORKBENCH_TEST_CHROME=1 python -B -W ignore -m unittest -v tests.unblock.servers.test_unblock_ui
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: pages
+          path: pages
           retention-days: 3
 
   phone:

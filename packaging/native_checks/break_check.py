@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 from contextlib import ExitStack, contextmanager, suppress
+import ipaddress
 import json
 import os
 from pathlib import Path
@@ -104,6 +105,7 @@ class Counter:
     """Counts on the real network card what the check asks for: the site by its address, and questions for names."""
 
     SITES, NAMES = (b'\x01\x01\x01\x01', bytes.fromhex('260647004700') + bytes(8) + b'\x11\x11'), b'\x06github\x02io'
+    others = frozenset()                        # Whatever else has left meanwhile, for the log: (protocol, address, port).
 
     def __enter__(self):
         self.sites = self.names = 0
@@ -137,10 +139,16 @@ class Counter:
         while not self._stop.is_set():
             with suppress(TimeoutError):
                 data, (link, _, kind, *_) = self._sock.recvfrom(65535)
-                if kind == 4 and link not in ('lo', 'pwbopen0', ''):    # 4 is outgoing.
-                    place = data[16:20] if data[0] >> 4 == 4 else data[24:40]
-                    self.sites += place in self.SITES
-                    self.names += self.NAMES in data.lower()
+                if kind == 4 and link not in ('lo', 'pwbopen0', '') and len(data) > 44:     # 4 is outgoing.
+                    four = data[0] >> 4 == 4
+                    start, proto, to = ((data[0] & 15) * 4, data[9], data[16:20]) if four else (40, data[6], data[24:40])
+                    port = int.from_bytes(data[start + 2:start + 4], 'big')
+                    if proto == 6 and port == 80 and to in self.SITES:
+                        self.sites += 1
+                    elif proto == 17 and port == 53 and self.NAMES in data.lower():
+                        self.names += 1
+                    elif (known := ipaddress.ip_address(to)).is_global:
+                        self.others |= {(proto, str(known), port)}
 
     def _mac(self):
         for row in self._tool.stdout:
@@ -240,7 +248,7 @@ def check_break(found, before, world):
         reached = len(world.targets)
         with Counter(before['source4']) as counter:
             result = act(found, 'check.break', confirm=True)
-        say(f'{result} sites={counter.sites} names={counter.names} in {time.monotonic() - began:.1f} s')
+        say(f'{result} sites={counter.sites} names={counter.names} others={sorted(counter.others)} in {time.monotonic() - began:.1f} s')
         told[name] = dict(status=result['status'], channels=result['channels'], fixes=result['fixes'], sites=counter.sites, names=counter.names,
                           restored=result['restored'])
         require((result['status'], result['fixes']) == (status, fixes), f'wrong_answer_{name}', json.dumps(told[name]))
