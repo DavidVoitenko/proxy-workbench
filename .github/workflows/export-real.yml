@@ -75,6 +75,23 @@ jobs:
           unzip -q zeroomega.zip -d zeroomega
           test -f zeroomega/manifest.json
 
+      - name: TEMPORARY what the programs say to the files of the first version
+        shell: bash
+        run: |
+          set +e
+          cd "$(mktemp -d)"
+          printf 'listen=127.0.0.1:3128\nstrategy=rr\nforward=http://127.0.0.1:1\nforward=https://127.0.0.1:2\n' > g.conf
+          echo '--- glider, an https proxy'; timeout 4 glider -config g.conf; echo "exit $?"
+          printf 'nscache 65536\nauth iponly\nallow *\nparent 500 http 127.0.0.1 1\nparent 500 http gone.invalid 80\nproxy -p3128 -i127.0.0.1\n' > 3.cfg
+          echo '--- 3proxy, a dead name'; timeout 4 3proxy 3.cfg; echo "exit $?"
+          printf 'load_module /usr/lib/nginx/modules/ngx_stream_module.so;\nevents {}\nstream { upstream u { server 127.0.0.1:1; server gone.invalid:80; } server { listen 127.0.0.1:8899; proxy_pass u; } }\n' > n.conf
+          echo '--- nginx, a dead name'; nginx -t -c "$PWD/n.conf"; echo "exit $?"
+          printf 'round_robin_chain\nchain_len = 1\nproxy_dns\n[ProxyList]\nhttp 127.0.0.1 1\nhttp gone.invalid 80\n' > p.conf
+          echo '--- proxychains, a dead name'; proxychains4 -f p.conf curl -sS -m 5 http://127.0.0.1:9/; echo "exit $?"
+          for a in 'Mozilla/5.0' 'proxy-workbench' ''; do for u in https://www.whatsapp.com/ https://www.linkedin.com/; do
+            curl -s -o /dev/null -m 20 -A "$a" -w "$u [$a] %{http_code} %{redirect_url}\n" "$u"; done; done
+          exit 0
+
       - name: Install Python dependencies and browsers
         run: |
           python -m pip install -r requirements.txt playwright==1.66.0
