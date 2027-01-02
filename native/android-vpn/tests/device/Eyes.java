@@ -47,7 +47,9 @@ public final class Eyes {
         out.append("</node>");
     }
 
+    @SuppressWarnings("deprecation")
     public static void main(String[] args) throws Exception {
+        Looper.prepareMainLooper(); // newer versions of Android look for it
         HandlerThread thread = new HandlerThread("eyes");
         thread.start();
         // The same two hidden classes that the program uiautomator of Android uses.
