@@ -214,8 +214,8 @@ class MenuTests(unittest.TestCase):
             self.tell(phase, places=places)
             self.assertEqual(self.entries('Country'), [
                 ('The fastest one', 'open-internet-country:', False), ('Germany', 'open-internet-country:DE', False),
-                ('Netherlands', 'open-internet-country:NL', True), ('Japan', 'open-internet-country:JP', False),
-                ('Finland', 'open-internet-country:FI', False), ('All countries…', 'open-internet-countries', None),
+                ('Netherlands', 'open-internet-country:NL', True), ('Finland', 'open-internet-country:FI', False),
+                ('Japan', 'open-internet-country:JP', False), ('All countries…', 'open-internet-countries', None),
                 ('Clear the last countries', 'open-internet-forget', None)])
         for value in ('DE', ''):
             self.host.handle(dict(action='open-internet-country:' + value))

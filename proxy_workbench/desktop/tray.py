@@ -951,10 +951,11 @@ def _places(state, say):
         return []
     chosen = places['chosen']
 
-    def rows(codes):
+    def rows(codes, by_name=False):
         named = [(country_name(code, say.language), code) for code in codes]
+        named = sorted(named, key=lambda row: row[0].casefold()) if by_name else named
         return [dict(label=name, action='open-internet-country:' + code, checked=code == chosen) for name, code in named]
-    recent, others = rows(places['recent']), rows(places['others'])
+    recent, others = rows(places['recent']), rows(places['others'], by_name=True)     # Every test changes who is the fastest.
     items = [dict(label=say('countryFastest'), action='open-internet-country:', checked=not chosen)]
     for group in (recent, others):
         items += [dict(separator=True), *group] if group else []
