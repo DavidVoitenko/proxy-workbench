@@ -2,7 +2,7 @@
 layout: guide
 lang: ja
 title: "旅行先で自宅の回線を使う"
-description: "自宅のパソコンの電源を入れたままにし、HOST を外部から接続できるアドレスに置き換えます。プレビューでポートは開きません。CGNAT では中継が必要な場合があります。"
+description: "旅行先で自宅の回線を使う。IPv4 は自宅を経由します。IPv6 は直接通信することがあります。自宅で転送、NAT、DNS を設定してください。"
 entrance: open
 order: 34.3
 ---

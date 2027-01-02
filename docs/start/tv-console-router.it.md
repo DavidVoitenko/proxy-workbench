@@ -16,7 +16,7 @@ Non sempre puoi installare una VPN su una console o una TV. Un proxy è un indir
 | Dispositivo | Cosa serve | Il computer deve restare acceso? |
 | --- | --- | --- |
 | [PlayStation (PS5, PS4)](playstation.it.md), [Nintendo Switch e Switch 2](nintendo-switch.it.md), una TV con impostazione proxy | Un indirizzo e una porta del telefono Android o del computer | Sì (o un telefono) |
-| [Un telefono Android precedente alla versione 10](#old-phone) | Un indirizzo e una porta del computer | Sì |
+| [Un telefono Android precedente alla versione 8](#old-phone) | Un indirizzo e una porta del computer | Sì |
 | [Android TV, Google TV, box, Fire TV](android-tv.it.md) | La nostra app direttamente sulla TV | No |
 | [Xbox (Series X, Series S, One)](xbox.it.md) | Un hotspot Windows, un cavo Ethernet da Windows, un router o un [gateway Linux cablato](home-gateway.it.md) | Sì, oppure un router / Linux |
 | [Apple TV (tvOS)](apple-tv.it.md) | Un’app gratuita dell’App Store (tvOS 17+), un [gateway Linux cablato](home-gateway.it.md), un router, il mirroring AirPlay o un cavo HDMI | No (app/router) / Linux |
@@ -40,7 +40,7 @@ Il negozio, i video e i download passano quindi dal computer. I giochi online ag
 
 <a id="old-phone"></a>
 
-## Un telefono Android precedente alla versione 10
+## Un telefono Android precedente alla versione 8
 
 1. Segui i passaggi da 1 a 3 qui sopra sul computer per ottenere **Indirizzo** e **Porta**.
 2. Sul telefono apri **Impostazioni → Wi-Fi** (oppure **Rete e internet → Wi-Fi**). Tieni premuta la rete Wi-Fi di casa, oppure tocca l’icona delle impostazioni, e scegli **Modifica rete**.

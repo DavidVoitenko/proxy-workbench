@@ -41,6 +41,7 @@ Mac 版本目前还没有付费的 Apple Developer 签名，因此即使是正�
 
 - **Safari 仍显示原来的国家。** 请在 macOS 设置中暂停 iCloud 专用代理，或开启[**整台电脑**](whole-computer.zh-CN.md)（[Safari 指南](safari-mac.zh-CN.md)）。
 - **看不到“仍要打开”按钮。** 请先尝试启动一次应用，让 macOS 记录这次操作；该按钮会在约一小时内显示。
+- **没有“完成”按钮。** 您的系统是 macOS 14 或更早版本。点击 **取消**，在 **应用程序** 中按住 Control 键点击应用，选择 **打开**，然后再次点击 **打开**。
 - **另一个 VPN 正在运行。** 请先断开其他 VPN，或查看[已连接，但什么都打不开](connected-but-nothing-opens.zh-CN.md)。
 - **程序崩溃后无法上网。** 重新打开 Proxy Workbench 以恢复代理设置，或按[使用 VPN 后修复网络](fix-internet.zh-CN.md)操作。
 

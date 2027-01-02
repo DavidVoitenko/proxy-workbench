@@ -13,13 +13,13 @@ order: 20
 
 Android TV、Google TV、テレビボックス、Fire TV（APKファイルをインストールできる場合）では、アプリをテレビに直接インストールできます。Android非搭載のテレビやApple TVでは、ルーター、画面全体のミラーリング、HDMIケーブル、または利用できる場合はプロキシ設定を使います。
 
-お使いのテレビのシステムがわからない場合は、[自分のテレビに合う方法](tv-brands.ja.md)を確認してください。Fire TV Stickは[Fire TV](fire-tv.ja.md)（Fire OS 8以降が必要です）、TizenとwebOSは[SamsungとLG](tv-samsung-lg.ja.md)を見てください。
+お使いのテレビのシステムがわからない場合は、[自分のテレビに合う方法](tv-brands.ja.md)を確認してください。Fire TV Stickは[Fire TV](fire-tv.ja.md)（Fire OS 7以降が必要です）、TizenとwebOSは[SamsungとLG](tv-samsung-lg.ja.md)を見てください。
 
 **使うボタン：接続**
 
 ## Android TV、Google TV、テレビボックス、Fire TVで使う
 
-Android 10以降が必要です。`android-arm64.apk` を使います。テレビが受け付けない場合は `android-armv7.apk` を使います。[ダウンロードするファイルの選び方](../phone/personal-vpn-android.md#which-file-to-take)を確認してください。
+Android 8以降が必要です。`android-arm64.apk` を使います。テレビが受け付けない場合は `android-armv7.apk` を使います。[ダウンロードするファイルの選び方](../phone/personal-vpn-android.md#which-file-to-take)を確認してください。
 
 ### APKをテレビに移す
 
@@ -56,7 +56,7 @@ Android 10以降が必要です。`android-arm64.apk` を使います。テレ�
 
 ## うまくいかないとき
 
-- **APKをインストールできない。** `android-armv7.apk` を試し、端末がAndroid 10以降か確認してください。
+- **APKをインストールできない。** `android-armv7.apk` を試し、端末がAndroid 8以降か確認してください。
 - **テレビボックスにAndroidのVPN許可画面が表示されない。** 一部のテレビボックスではこの画面が省かれており、アプリがそのことを知らせます。代わりにHDMIケーブルまたはルーターを使ってください。
 - **Samsung、LG、Apple TVにプロキシメニューがない。** 一般向けのTizen、webOS、tvOSモデルでは通常のことです。ルーター、画面全体のミラーリング、またはHDMIケーブルを使います。
 - **共有を止めたあとテレビがインターネットにつながらない。** テレビのネットワーク設定で手動プロキシをオフにしてください。

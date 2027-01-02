@@ -1,0 +1,12 @@
+{%- comment -%}
+srcset and sizes for a screenshot that has a smaller copy from packaging/site/pictures.py, nothing for another picture.
+`src` is its path, `full` and `tall` are the size of the file, `shown` says how many points wide a computer shows it.
+A screen of a phone has three dots in a point. Two are sharp enough for a screenshot, so its `sizes` asks for the small copy.
+{%- endcomment -%}
+{%- assign small_src = include.src | replace_first: "/assets/", "/assets/small/" -%}
+{%- capture small_mark -%}|{{ small_src }}|{%- endcapture -%}
+{%- if shots contains small_mark -%}
+  {%- assign small_full = include.full | plus: 0 -%}{%- assign small_tall = include.tall | plus: 0 -%}
+  {%- assign small_width = 640 -%}{%- if small_full > small_tall -%}{%- assign small_width = 720 -%}{%- endif -%}
+  {{- " " -}}srcset="{{ small_src | relative_url }} {{ small_width }}w, {{ include.src | relative_url }} {{ small_full }}w" sizes="(max-width: 48rem) {{ small_width | divided_by: 3 }}px, {{ include.shown }}px"
+{%- endif -%}

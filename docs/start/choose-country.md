@@ -23,7 +23,7 @@ Some sites open only for visitors from certain countries. Choose one, and the ap
 4. Press it. The app checks servers there, which takes up to a minute. Your present connection stays on until then.
 5. When you see **You are connected**, open the site.
 
-The arrow beside a country opens its page: up to 50 servers that were found, each with its speed and the time of its last check. Press a server to change to it, the star to have it tried first, or the crossed circle to never use it again. **Find more servers here** does not interrupt your connection.
+The arrow beside a country opens its page: up to 50 servers that were found, each with its speed and the time of its last check. Press a server to change to it, the star to have it tried first, or the crossed circle to never use it again. **Find more servers here** does not interrupt your connection. The proxies icon beside a country and **Proxies of this country** on its page open **Proxies** with that country selected; if the list is empty, the app offers to start a search.
 
 <img src="../assets/screenshots/open/countries.webp" alt="The list of countries with the speed of each one" width="440">
 

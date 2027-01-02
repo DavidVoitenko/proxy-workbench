@@ -2,7 +2,7 @@
 layout: guide
 lang: az
 title: "Smart TV və TV pristavkalar üçün pulsuz VPN"
-description: "Workbench VPN-i birbaşa Android TV, Google TV və Fire TV (Fire OS 8+) cihazlarına quraşdırın. Samsung, LG və Apple TV üçün real seçimlər."
+description: "Workbench VPN-i birbaşa Android TV, Google TV və Fire TV (Fire OS 7+) cihazlarına quraşdırın. Samsung, LG və Apple TV üçün real seçimlər."
 entrance: open
 order: 65
 ---
@@ -11,13 +11,13 @@ order: 65
 
 [English](free-vpn-tv.md)
 
-Android TV, Google TV (Android 10+) və Fire TV (Fire OS 8+) cihazlarında **Workbench VPN** tətbiqini hesabsız və pulsuz olaraq birbaşa televizora quraşdıra bilərsiniz. Samsung (Tizen), LG (webOS), Apple TV (tvOS) və Roku cihazlarında tətbiqimiz quraşdırılmır, ona görə HDMI ekran əks etdirmə, ruter və ya aşağıdakı başqa seçimdən istifadə edin.
+Android TV, Google TV (Android 8+) və Fire TV (Fire OS 7+) cihazlarında **Workbench VPN** tətbiqini hesabsız və pulsuz olaraq birbaşa televizora quraşdıra bilərsiniz. Samsung (Tizen), LG (webOS), Apple TV (tvOS) və Roku cihazlarında tətbiqimiz quraşdırılmır, ona görə HDMI ekran əks etdirmə, ruter və ya aşağıdakı başqa seçimdən istifadə edin.
 
 <p class="actions"><a class="button" href="https://proxyworkbench.com/download.az.html">Proxy Workbench-i yükləyin</a></p>
 
 ## Android TV, Google TV və ya Fire TV-yə necə quraşdırmalı
 
-1. Televizorunuzun sistemini **Ayarlar → Haqqında** (`Settings → About`) bölməsində yoxlayın ([marka təlimatı](tv-brands.az.md)). Android 10 və ya daha yeni, yaxud Fire OS 8 və ya daha yeni versiya lazımdır ([Fire TV təlimatı](fire-tv.az.md)).
+1. Televizorunuzun sistemini **Ayarlar → Haqqında** (`Settings → About`) bölməsində yoxlayın ([marka təlimatı](tv-brands.az.md)). Android 8 və ya daha yeni, yaxud Fire OS 7 və ya daha yeni versiya lazımdır ([Fire TV təlimatı](fire-tv.az.md)).
 2. APK faylını (`android-arm64.apk`, rədd edilərsə `android-armv7.apk`) TV brauzeri/Downloader vasitəsilə [yükləmə səhifəsindən](https://proxyworkbench.com/download.az.html), USB yaddaş kartı ilə və ya Android telefondan **Wi-Fi ilə paylaşın** seçimi ilə televizora göndərin ([ətraflı](android-tv.az.md)).
 3. Tərtibatçı seçimlərini açın (Build/cihaz adına 7 dəfə OK basın) və brauzeriniz, Downloader və ya fayl meneceri üçün naməlum tətbiqlərin quraşdırılmasına icazə verin.
 4. **Workbench VPN** tətbiqini quraşdırıb açın. Fokus **Qoşul** düyməsindədir: **OK** basın, **Aydındır, qoşul** və ya **Başqalarının serverləri olmadan** seçin və Android VPN sorğusunu təsdiqləyin.
@@ -39,7 +39,7 @@ Adətən yox. Video pleyerdəki Cast və ya AirPlay düyməsi televizora videonu
 
 ## İşləmirsə
 
-- **APK quraşdırılmır.** Android 10 və ya daha yeni olduğunu yoxlayın və `android-armv7.apk` sınayın.
+- **APK quraşdırılmır.** Android 8 və ya daha yeni olduğunu yoxlayın və `android-armv7.apk` sınayın.
 - **Android VPN sorğusu çıxmır.** Bəzi TV pristavkalarda sistem VPN dialoqu çıxarılıb. Bunun əvəzinə HDMI kabeli və ya ruterdən istifadə edin.
 - **Əl ilə proksi paylaşımı dayanandan sonra televizorda internet itdi.** Televizorun şəbəkə ayarlarında əl ilə proksini söndürün.
 - **Pulsuz serverlərdə video donur və ya dayanır.** Başqa ölkəyə keçin və ya [öz serverinizdən](own-server.az.md) istifadə edin.

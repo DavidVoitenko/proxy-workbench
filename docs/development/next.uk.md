@@ -10,7 +10,6 @@
 - Підписати інсталятори для Windows і Mac та перевірити, чи зберігаються налаштування після оновлення.
 - Опублікувати Workbench VPN у Google Play та F-Droid.
 - Перевірити онлайн-ігри й голосовий чат на консолі, коли телефон роздає інтернет через VPN.
-- Спростити зміну адреси спільного сервера для всієї родини.
 - Організувати незалежну перевірку безпеки VPN і застосунку для Android та опублікувати результати.
 
 [Проголосувати за пріоритети](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas) · [Запропонувати ідею](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) · [Інтерактивна карта російською](https://proxyworkbench.com/roadmap.html)

@@ -56,7 +56,7 @@ home:
   more_items: "مزید {n} دکھائیں"
   caution_short: "مفت سرور اجنبیوں کے ہیں: پاس ورڈ اور بینک کے لیے نہیں"
   cartridge_linux: "ایک AppImage فائل · یا Python پیکیج"
-  cartridge_android: "Workbench VPN ایپ · Android 10+ اور TV"
+  cartridge_android: "Workbench VPN ایپ · Android 8+ اور TV"
   copy_curl: "curl کمانڈ کاپی کریں"
   copy_cli: "proxy-workbench کمانڈ کاپی کریں"
   show:
@@ -341,12 +341,12 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "الگ ایپ، Workbench VPN، اسی بٹن کے ساتھ۔ Android 10 اور نئے ورژن، اور Android TV، Google TV اور Fire TV کے لیے۔ اس پر پروجیکٹ کی کلید کے دستخط ہیں۔"
+    text: "الگ ایپ، Workbench VPN، اسی بٹن کے ساتھ۔ Android 8 اور نئے ورژن، اور Android TV، Google TV اور Fire TV کے لیے۔ اس پر پروجیکٹ کی کلید کے دستخط ہیں۔"
     permission: "Android پوچھے گا کہ کیا براؤزر ایپس انسٹال کر سکتا ہے۔ اجازت دیں، پھر واپس لے لیں۔"
     apk: "Android کے لیے ڈاؤن لوڈ"
     most: "تقریباً سبھی فون"
     trouble: "فائل انسٹال نہیں ہوتی؟"
-    old: "اس فون پر Android {version} ہے۔ ایپ کو Android 10 یا نیا ورژن چاہیے، اس لیے فائل انسٹال نہیں ہوگی۔ اس کے بجائے فون کمپیوٹر کے ذریعے چل سکتا ہے۔"
+    old: "اس فون پر Android {version} ہے۔ ایپ کو Android 8 یا نیا ورژن چاہیے، اس لیے فائل انسٹال نہیں ہوگی۔ اس کے بجائے فون کمپیوٹر کے ذریعے چل سکتا ہے۔"
     old_link: "کیسے کریں"
     tv_setup: "Android TV رہنما"
     other_summary: "پرانا فون، TV باکس یا Chromebook؟"
@@ -386,7 +386,7 @@ download:
     open:
       title: "کھولیں"
       windows: "فائل چلائیں۔ نیلی ونڈو میں **More info** اور پھر **Run anyway** چنیں۔ انسٹالر میں **Next**، **Install** اور **Finish** دبائیں۔ ایپ آپ کے براؤزر میں ایک صفحے کے طور پر کھلے گی۔ بعد میں یہ Start مینو میں ملے گی۔ Smart App Control کی وجہ سے **Run anyway** کا بٹن نہیں آ رہا؟ نیچے دیا لنک دیکھیں۔"
-      mac: "ڈاؤن لوڈ کیا ہوا امیج کھولیں اور Proxy Workbench کو **Applications** میں کھینچ دیں۔ وہیں سے اسے کھولیں۔ تنبیہ میں **Move to Trash** نہیں بلکہ **Done** دبائیں۔ پھر **System Settings → Privacy & Security** کھولیں، نیچے جا کر **Open Anyway** چنیں۔ پاس ورڈ آپ کا Mac مانگتا ہے، ایپ اسے نہیں دیکھتی۔"
+      mac: "ڈاؤن لوڈ کیا ہوا امیج کھولیں اور Proxy Workbench کو **Applications** میں کھینچ دیں۔ وہیں سے اسے کھولیں۔ تنبیہ میں **Move to Trash** نہیں بلکہ **Done** دبائیں۔ پھر **System Settings → Privacy & Security** کھولیں، نیچے جا کر **Open Anyway** چنیں۔ macOS 14 یا اس سے پرانے ورژن میں اس کے بجائے **Cancel** دبائیں، پھر Control دبائے رکھ کر ایپ پر کلک کریں اور **Open** چنیں۔ پاس ورڈ آپ کا Mac مانگتا ہے، ایپ اسے نہیں دیکھتی۔"
       android: "ڈاؤن لوڈ کی ہوئی .apk فائل کھولیں۔ پوچھے جانے پر براؤزر کو ایپس انسٹال کرنے کی اجازت دیں، Workbench VPN انسٹال کریں اور پھر یہ اجازت بند کر دیں۔ اگر فون فائل کو وائرس کہے تو رک جائیں۔"
       linux: "فائل کی خصوصیات میں AppImage کو چلانے کی اجازت دیں، پھر اسے کھولیں۔ ایپ آپ کے براؤزر میں ایک صفحے کے طور پر کھلے گی۔"
       more: "ہر مرحلہ تفصیل سے، اور نظام پھر بھی روکے تو کیا کریں"

@@ -2,7 +2,7 @@
 layout: guide
 lang: vi
 title: "Truy cập máy tính ở nhà từ xa"
-description: "Để máy tính ở nhà hoạt động. Thay HOST bằng địa chỉ truy cập được từ bên ngoài. Xem trước không mở cổng. Nếu dùng CGNAT, bạn có thể cần máy chủ trung gian."
+description: "Truy cập máy tính ở nhà từ xa: Moonlight, Steam Link, TCP. Để máy tính ở nhà hoạt động. Nếu dùng CGNAT, bạn có thể cần máy chủ trung gian."
 entrance: open
 order: 34.4
 ---

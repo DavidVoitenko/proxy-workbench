@@ -1,6 +1,6 @@
 # Webshare Dedicated
 
-**Source checkout.** Connect one existing static [Webshare Dedicated
+Connect one existing static [Webshare Dedicated
 datacenter plan](https://help.webshare.io/en/articles/8627490-what-are-the-proxy-servers)
 per storage mode. This connection has its own schedule and managed entries.
 The separate **Webshare** connection still reads the default plan. If

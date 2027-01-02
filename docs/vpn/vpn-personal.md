@@ -103,7 +103,7 @@ accepting a timer. It never uses a device URL to authorize a check.
 
 ### Recheck only during this link’s lifetime
 
-**After 3.2.0, from source.** For a shorter interval, select **Review
+**Since 3.3.0.** For a shorter interval, select **Review
 schedules in My proxies** on an active device and choose **Check every
 10 minutes for this link** beside an approved profile. The profile's own
 cooldown must be at most ten minutes. The oldest eligible check in the

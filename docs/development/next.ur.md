@@ -10,7 +10,6 @@
 - Windows اور Mac کے انسٹالرز پر ڈیجیٹل دستخط کرنا اور دیکھنا کہ اپ ڈیٹ کے بعد ترتیبات برقرار رہتی ہیں یا نہیں۔
 - Workbench VPN کو Google Play اور F-Droid پر شائع کرنا۔
 - فون سے شیئر کیے گئے VPN کنکشن کے ذریعے گیم کنسول پر آن لائن گیمز اور وائس چیٹ آزمانا۔
-- پورے خاندان کے لیے مشترکہ سرور کا پتہ بدلنا آسان بنانا۔
 - آزاد ماہرین سے VPN اور Android ایپ کی سکیورٹی کا جائزہ لے کر نتائج شائع کرنا۔
 
 [ترجیحات کے لیے ووٹ دیں](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas) · [تجویز دیں](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) · [روسی زبان میں تفصیلی نقشہ](https://proxyworkbench.com/roadmap.html)

@@ -2,7 +2,7 @@
 layout: guide
 lang: ko
 title: "가입 없는 안드로이드 무료 VPN"
-description: "계정, 광고 없이 최소 권한만으로 Android 10 이상에 APK로 Workbench VPN을 직접 설치하세요."
+description: "계정, 광고 없이 최소 권한만으로 Android 8 이상에 APK로 Workbench VPN을 직접 설치하세요."
 entrance: open
 order: 63
 ---
@@ -11,7 +11,7 @@ order: 63
 
 [English](free-vpn-android.md)
 
-**Workbench VPN**은 Android 10 이상 휴대전화와 태블릿용 무료 오픈 소스 앱(GPL-3.0)이에요. 계정을 요구하지 않고, 광고가 없으며, 컴퓨터 없이 탭 한 번으로 연결할 수 있어요.
+**Workbench VPN**은 Android 8 이상 휴대전화와 태블릿용 무료 오픈 소스 앱(GPL-3.0)이에요. 계정을 요구하지 않고, 광고가 없으며, 컴퓨터 없이 탭 한 번으로 연결할 수 있어요.
 
 <p class="actions"><a class="button" href="https://proxyworkbench.com/download.ko.html">Proxy Workbench 다운로드</a></p>
 
@@ -31,7 +31,7 @@ order: 63
 
 ## 필요한 Android 버전과 권한
 
-Android 10 이상이 필요해요. VPN 권한, QR 코드를 스캔할 때만 쓰는 카메라 권한, 자체 업데이트 설치 권한만 요청해요. 연락처, 위치, 파일, 메시지는 절대 요청하지 않아요([권한 설명](android-permissions.ko.md)).
+Android 8 이상이 필요해요. VPN 권한, QR 코드를 스캔할 때만 쓰는 카메라 권한, 자체 업데이트 설치 권한만 요청해요. 연락처, 위치, 파일, 메시지는 절대 요청하지 않아요([권한 설명](android-permissions.ko.md)).
 
 ## 은행 앱을 VPN 밖으로 빼는 방법
 
@@ -40,7 +40,7 @@ Android 10 이상이 필요해요. VPN 권한, QR 코드를 스캔할 때만 쓰
 ## 작동하지 않을 때
 
 - **Samsung이 설치를 차단해요.** 설치하는 동안 **설정 → 보안 및 개인정보 보호**에서 **자동 차단**을 껐다가 설치 후 다시 켜세요.
-- **"패키지를 구문 분석하는 중 문제가 발생했습니다."** **설정 → 휴대전화 정보**를 확인하세요. Android 10 이상이 필요해요. 오래된 휴대전화는 컴퓨터에서 공유한 VPN을 쓸 수 있어요([자세히 보기](tv-console-router.ko.md)).
+- **"패키지를 구문 분석하는 중 문제가 발생했습니다."** **설정 → 휴대전화 정보**를 확인하세요. Android 8 이상이 필요해요. 오래된 휴대전화는 컴퓨터에서 공유한 VPN을 쓸 수 있어요([자세히 보기](tv-console-router.ko.md)).
 - **"앱이 호환되지 않습니다."** 다운로드 페이지의 `ARMv7` APK를 시도하세요(Chromebook이나 에뮬레이터는 `x86-64`).
 - **다른 VPN이 실행 중이에요.** Android는 한 번에 하나의 VPN만 허용해요. 다른 앱의 연결을 먼저 끊으세요.
 

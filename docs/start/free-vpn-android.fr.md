@@ -2,7 +2,7 @@
 layout: guide
 lang: fr
 title: "VPN gratuit pour Android sans inscription"
-description: "Installez Workbench VPN sur Android 10 ou plus récent sans compte, sans pub et avec un minimum d’autorisations, directement depuis un fichier APK."
+description: "Installez Workbench VPN sur Android 8 ou plus récent sans compte, sans pub et avec un minimum d’autorisations, directement depuis un fichier APK."
 entrance: open
 order: 63
 ---
@@ -11,7 +11,7 @@ order: 63
 
 [English](free-vpn-android.md)
 
-**Workbench VPN** est une application gratuite et open source (GPL-3.0) pour les téléphones et tablettes Android 10 ou plus récents. Elle ne demande aucun compte, n’affiche aucune publicité, ne nécessite pas d’ordinateur et se connecte d’un simple appui.
+**Workbench VPN** est une application gratuite et open source (GPL-3.0) pour les téléphones et tablettes Android 8 ou plus récents. Elle ne demande aucun compte, n’affiche aucune publicité, ne nécessite pas d’ordinateur et se connecte d’un simple appui.
 
 <p class="actions"><a class="button" href="https://proxyworkbench.com/download.fr.html">Télécharger Proxy Workbench</a></p>
 
@@ -31,7 +31,7 @@ L’application est publiée sur GitHub Releases sous forme d’APK signé avec 
 
 ## Quelle version d’Android et quelles autorisations sont nécessaires ?
 
-Il faut Android 10 ou plus récent. Elle demande uniquement l’autorisation VPN, l’appareil photo seulement quand vous scannez un code QR, et l’autorisation d’installer ses propres mises à jour. Elle ne demande jamais les contacts, la position, les fichiers ni les messages ([autorisations expliquées](android-permissions.fr.md)).
+Il faut Android 8 ou plus récent. Elle demande uniquement l’autorisation VPN, l’appareil photo seulement quand vous scannez un code QR, et l’autorisation d’installer ses propres mises à jour. Elle ne demande jamais les contacts, la position, les fichiers ni les messages ([autorisations expliquées](android-permissions.fr.md)).
 
 ## Comment garder mon application bancaire hors du VPN ?
 
@@ -40,7 +40,7 @@ Ouvrez **Plus → Applications utilisant le VPN** et désactivez votre applicati
 ## Si ça n’a pas marché
 
 - **Samsung bloque l’installation.** Désactivez **Auto Blocker** (Bloqueur automatique) dans **Paramètres → Sécurité et confidentialité** pendant l’installation, puis réactivez-le ensuite.
-- **« Un problème est survenu lors de l’analyse du package. »** Vérifiez **Paramètres → À propos du téléphone** : Android 10 ou plus récent est requis. Les téléphones plus anciens peuvent utiliser un VPN partagé depuis un ordinateur ([détails](tv-console-router.fr.md)).
+- **« Un problème est survenu lors de l’analyse du package. »** Vérifiez **Paramètres → À propos du téléphone** : Android 8 ou plus récent est requis. Les téléphones plus anciens peuvent utiliser un VPN partagé depuis un ordinateur ([détails](tv-console-router.fr.md)).
 - **« L’application n’est pas compatible. »** Essayez l’APK `ARMv7` sur la page de téléchargement (ou `x86-64` pour un Chromebook ou un émulateur).
 - **Un autre VPN est actif.** Android autorise un seul VPN à la fois. Déconnectez d’abord l’autre application.
 

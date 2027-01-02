@@ -49,7 +49,7 @@ Escolha a opção que combina com você. Cada página tem alguns passos curtos.
 
 - **Só alguns sites funcionam, como os bancos:** [só sites permitidos abrem](allowed-sites-only.pt.md).
 - **Um site não abre:** [descobrir o motivo](site-does-not-open.pt.md).
-- **O aplicativo não funciona:** [encontrar a mensagem](it-does-not-work.pt.md).
+- **O aplicativo não funciona:** [encontrar a mensagem](messages.pt.md) · [Três perguntas, um passo](it-does-not-work.pt.md#tree)
 - **Conectado, mas nada abre:** [cinco motivos](connected-but-nothing-opens.pt.md).
 
 ## Outra VPN

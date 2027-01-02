@@ -41,6 +41,7 @@ Não. O macOS não informa de forma confiável ao app qual programa abriu uma co
 
 - **O Safari ainda mostra seu país antigo.** Pause a Retransmissão Privada do iCloud nos ajustes do macOS ou ative [**Todo o computador**](whole-computer.pt.md) ([guia do Safari](safari-mac.pt.md)).
 - **O botão Abrir Mesmo Assim não aparece.** Abra o app uma vez primeiro para o macOS registrar a tentativa; o botão aparece por cerca de uma hora.
+- **Não há botão Concluído.** Você tem o macOS 14 ou anterior. Clique em **Cancelar**, depois clique no app em **Aplicativos** com a tecla Control pressionada, escolha **Abrir** e de novo **Abrir**.
 - **Outra VPN está ativa.** Desconecte a outra VPN primeiro ou veja [Conectado, mas nada abre](connected-but-nothing-opens.pt.md).
 - **Sem internet após uma falha.** Abra o Proxy Workbench novamente para restaurar os ajustes de proxy ou siga [Corrigir a internet após uma VPN](fix-internet.pt.md).
 

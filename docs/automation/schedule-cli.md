@@ -1,6 +1,6 @@
 # Preview and manage a check schedule
 
-**Source checkout.** Run these commands from the project directory. A preview uses the current time and an empty schedule in memory. It works with no workspace, does not read a schedule with the same name and creates no files, jobs or run history.
+In an installed copy write `proxy-workbench` instead of `python -m proxy_workbench`. A preview uses the current time and an empty schedule in memory. It works with no workspace, does not read a schedule with the same name and creates no files, jobs or run history.
 
 ```sh
 python -m proxy_workbench schedule preview --interval 60 --timezone Europe/Berlin --window 09:00-18:00 --limit 3

@@ -6,19 +6,19 @@
 
 **[Все функции](program/functions.ru.md) · [All functions](program/functions.md)** · [VPN и устройства](development/vpn-preview.ru.md)
 
-[Proxy Workbench 4.6.1](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.6.1) · [Roadmap](development/next.md#en) · [Будущие обновления](development/next.md#ru) · [Состояние всех требований](development/implementation.ru.md)
+[Proxy Workbench 4.7.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.7.0) · [Roadmap](development/next.md#en) · [Будущие обновления](development/next.md#ru) · [Состояние всех требований](development/implementation.ru.md)
 
 Native clients, optional dependencies and system services have separate installation guides.
 
-**The 4.6.1 installers have no publisher signature.** [Check SHA-256](program/download-warnings.md#if-your-system-warns-about-a-download) ([RU](program/download-warnings.ru.md)) before opening a file. Back up your workspace before installing.
+**The 4.7.0 installers have no publisher signature.** [Check SHA-256](program/download-warnings.md#if-your-system-warns-about-a-download) ([RU](program/download-warnings.ru.md)) before opening a file. Back up your workspace before installing.
 
-- **Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-macos-arm64.zip)
-- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-macos-x86_64.zip)
-- **Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-windows-x64-portable.zip)
-- **Linux** · [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-4.6.1-linux-arm64.AppImage)
-- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy_workbench-4.6.1-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/proxy-workbench-v4.6.1.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/SHA256SUMS)
+- **Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-macos-arm64.zip)
+- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-macos-x86_64.zip)
+- **Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-windows-x64-portable.zip)
+- **Linux** · [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-arm64.AppImage)
+- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy_workbench-4.7.0-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-v4.7.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/SHA256SUMS)
 
-## Версия 4.6 · Version 4.6
+## Версия 4.7 · Version 4.7
 
 ### iPhone и iPad · iPhone and iPad
 
@@ -29,6 +29,7 @@ Native clients, optional dependencies and system services have separate installa
 - [VPN на iPhone через Telegram](start/iphone-telegram.ru.md) · [VPN on iPhone through Telegram](start/iphone-telegram.md)
 - [Рабочий бесплатный прокси для Telegram](start/free-telegram-proxy.ru.md) · [Working free proxy for Telegram](start/free-telegram-proxy.md)
 - [Если VPN не включается](start/it-does-not-work.ru.md) · [If the VPN won’t connect](start/it-does-not-work.md)
+- [Все сообщения программы](start/messages.ru.md) · [Every message of the app](start/messages.md)
 
 ### Проверенное соединение · Check your connection
 
@@ -41,6 +42,7 @@ Native clients, optional dependencies and system services have separate installa
 ### Свои серверы и доступ · Your servers and access
 
 - [Настроить свой сервер](start/own-server.ru.md) · [Set up your own server](start/own-server.md)
+- [WireGuard на Linux с окном](start/wireguard-linux-window.ru.md) · [WireGuard on Linux with a window](start/wireguard-linux-window.md)
 - [Шифрование и маскировка VPN](vpn/encryption.ru.md) · [VPN encryption and traffic masking](vpn/encryption.md)
 - [Страница «Инструменты»](program/all-tools.ru.md) · [The Tools page](program/all-tools.md)
 - [Двойная защита: два сервера вместо одного](vpn/double-protection.ru.md) · [Double protection: two servers instead of one](vpn/double-protection.md)
@@ -61,11 +63,13 @@ Native clients, optional dependencies and system services have separate installa
 - [Установить Proxy Workbench на Mac](start/mac.ru.md) · [Install Proxy Workbench on a Mac](start/mac.md)
 - [Дистрибутивы Linux](start/linux-distributions.ru.md) · [Linux distributions](start/linux-distributions.md)
 - [Передать программу без интернета](start/without-internet.ru.md) · [Pass the app on without internet](start/without-internet.md)
+- [Подготовка перед поездкой](start/before-a-trip.ru.md) · [Prepare before a trip](start/before-a-trip.md)
 - [Настройки подключения к интернету](vpn/internet-connection.ru.md) · [Settings of the Internet connection](vpn/internet-connection.md)
 - [Автоматические обновления](program/auto-update.ru.md) · [Automatic updates](program/auto-update.md)
 
 ### Прокси и данные · Proxies and data
 
+- [Найти рабочие бесплатные прокси](start/find-free-proxies.ru.md) · [Find free proxies that work](start/find-free-proxies.md)
 - [Много своих прокси](proxies/own-proxies.ru.md) · [Many proxies of your own](proxies/own-proxies.md)
 - [Одна страница из разных стран](proxies/page-from-countries.ru.md) · [One page from many countries](proxies/page-from-countries.md)
 - [Свой прокси для WhatsApp или Signal](gateway/whatsapp-proxy.ru.md) · [Your own proxy for WhatsApp or Signal](gateway/whatsapp-proxy.md)
@@ -269,6 +273,7 @@ Native clients, optional dependencies and system services have separate installa
 | Check an IP or provider | [Offline pause](vpn/connection-review.md#pause-a-measured-exit-offline) · [Scheduled Webshare proposals](proxies/provider-replacement.md#schedule-offline-reviews-in-desktop) |
 | Work with trusted devices | [Return on unfamiliar Wi-Fi](gateway/trusted-networks.md#return-on-unfamiliar-wi-fi-on-linux) · [USB modem supervision](phone/usb-modems.md) · [Telegram from files](gateway/telegram-profile.md#telegram-from-files) |
 | Prepare packages locally | [Intel Mac](development/macos-intel.md) · [Partial package catalogs](development/package-managers.md#prepare-a-private-catalog-from-a-partial-release) |
+| Build a published file yourself and compare it · Собрать файл выпуска самому и сравнить | [Guide](development/repeat-build.md) · [Инструкция](development/repeat-build.ru.md) |
 | Verify the 22 files in 3.3.0 | [Release checksums and build attestations](development/signing.md#release-330) |
 | Verify the 12 files in 3.2.0 | [Release checksums](development/signing.md#release-320) |
 | Resume without losing an update | [Acknowledge Python results](automation/watch-jobs.md#acknowledge-processed-updates-in-python) · [Recover a completed node report](proxies/personal-nodes.md#resume-a-named-cli-check) |
@@ -326,7 +331,7 @@ Native clients, optional dependencies and system services have separate installa
 | Connect IPRoyal | [Residential API](proxies/iproyal.md#connect-iproyal-residential-by-api) · [Datacenter export](proxies/iproyal.md#connect-a-local-export) |
 | Resume and diagnose | [Next service on a node](proxies/personal-nodes.md#resume-at-the-next-service) · [DNS and HTTPS evidence](vpn/target-health.md#compare-a-job-with-saved-dns-replies) · [Two IPv6 runs](proxies/personal-history.md#download-rows-confirmed-in-the-last-two-runs) · [HTTP judge results](automation/proxybroker.md#filter-by-saved-http-level) |
 | Choose local settings | [Android apps](phone/personal-vpn-android.md#choose-apps-for-one-session) · [Country mirror order](proxies/region-presets.md#compare-and-replace-mirrors-in-desktop) · [Prepare downloads](development/asset-catalog.md#prepare-updates-in-desktop) |
-| Upgrade to 4.6.1 | [Install 4.6.1](program/manual.en.md#install) · [Resume a provider list](proxies/provider-adapters.md#resume-an-interrupted-proxy-cheap-or-proxy-seller-list) · [Compare exchanges](proxies/owner-fetch.md#inspect-saved-exchanges-in-desktop) · [Telegram export](gateway/telegram-profile.md#add-mtproto-to-the-desktop-page) |
+| Upgrade to 4.7.0 | [Install 4.7.0](program/manual.en.md#install) · [Resume a provider list](proxies/provider-adapters.md#resume-an-interrupted-proxy-cheap-or-proxy-seller-list) · [Compare exchanges](proxies/owner-fetch.md#inspect-saved-exchanges-in-desktop) · [Telegram export](gateway/telegram-profile.md#add-mtproto-to-the-desktop-page) |
 | Update personal VPN clients | [Import sing-box](proxies/personal-nodes.md#import-a-sing-box-json-list) · [Reissue selected profiles](phone/device-bundle.md#reissue-different-selections-after-an-update) · [Switch Android servers](phone/personal-vpn-android.md#switch-servers-without-disconnecting) |
 | Check a private Desktop build | [Verify both publisher fingerprints](development/asset-catalog.md#verify-the-publishers-in-a-desktop-build) |
 | Require a running VPN for updates | [Bind to the existing personal tunnel](development/asset-catalog.md#require-an-existing-personal-tunnel-for-the-last-mirror) |
@@ -506,6 +511,7 @@ Native clients, optional dependencies and system services have separate installa
 - [Комплекты без интернета и безопасность страницы](program/kits-and-safety.ru.md) · [Kits without internet and the safety of the page](program/kits-and-safety.md)
 - [Свои серверы на телефоне](phone/phone-servers.ru.md) · [Your servers on the phone](phone/phone-servers.md)
 - [Сети, правила и уведомления на телефоне](phone/phone-networks.ru.md) · [Networks, rules and messages on the phone](phone/phone-networks.md)
+- [Android 8 и 9: старые телефоны и ТВ-приставки](phone/old-android.ru.md) · [Android 8 and 9: old phones and TV boxes](phone/old-android.md)
 
 ## New in this checkout
 
@@ -711,7 +717,7 @@ See the [newest release](https://github.com/DavidVoitenko/proxy-workbench/releas
 
 ## Recover and measure
 
-[Time to first result](automation/run-overlap.md) · [Resume the CLI](automation/resume-collection.md) · [Resume an API job](automation/api-checkpoints.md) · [Read API load test](development/api-soak.md) · [Combined job load](automation/run-load.md)
+[Time to first result](automation/run-overlap.md) · [Resume the CLI](automation/resume-collection.md) · [Resume an API job](automation/api-checkpoints.md) · [Read API load test](development/api-soak.md) · [A day without slowing down](development/day-check.md) ([на русском](development/day-check.ru.md)) · [Combined job load](automation/run-load.md)
 
 ## Find a problem
 

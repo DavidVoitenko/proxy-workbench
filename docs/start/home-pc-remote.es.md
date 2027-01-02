@@ -2,7 +2,7 @@
 layout: guide
 lang: es
 title: "Acceso al ordenador de casa"
-description: "Deje el equipo encendido y sustituya HOST por una dirección accesible desde fuera. La vista previa no abre puertos. Con CGNAT puede necesitar un intermediario."
+description: "Acceso al ordenador de casa: Moonlight, Steam Link, TCP. Deje el equipo encendido. Con CGNAT puede necesitar un intermediario."
 entrance: open
 order: 34.4
 ---

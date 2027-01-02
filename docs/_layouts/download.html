@@ -317,7 +317,7 @@ layout: base
       } catch {}
       // Chrome hides the kind of the processor, and then the big button stays: it fits nearly every phone.
       const other = /armv7/.test(navigator.platform) ? 'android-armv7' : /x86|i686/.test(navigator.platform) ? 'android-x86' : '';
-      if (old && version < 10) {
+      if (old && version < 8) {
         old.querySelector('span').textContent = version;
         old.hidden = false;
         main.classList.add('quiet');
