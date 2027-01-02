@@ -8,7 +8,8 @@ from __future__ import annotations
 from contextlib import contextmanager
 import os
 from pathlib import Path
-import shutil
+
+from .held import remove_tree
 
 
 RUNTIME_FILES = (
@@ -92,6 +93,6 @@ def clear_runtime(data, *, keep_lock=False):
     for name in RUNTIME_DIRS:
         path = data / name
         if path.exists():
-            shutil.rmtree(path)
+            remove_tree(path)
             removed.append(name + "/")
     return removed

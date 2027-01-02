@@ -45,8 +45,9 @@ An AppImage keeps its data beside itself, in a folder with the name of the file 
 ## Go back to an earlier version
 
 1. Turn off automatic updates: **How it works → Updates → Update automatically**. Otherwise the earlier version updates again. If you use the ZIP for Windows, turn off start at login too: it leads to the new folder. Turn it on again in the earlier version.
-2. Quit the app from the menu of its icon near the clock, or with the button in the app.
-3. Download the release that you want from the [releases page](https://github.com/DavidVoitenko/proxy-workbench/releases) and install it in the same way as a new version.
+2. Did you lock your keys with the key store of the system, and go back to a version before 4.6? Turn the lock off first: those versions cannot read such a list. Forgot it? The servers return when you update again.
+3. Quit the app from the menu of its icon near the clock, or with the button in the app.
+4. Download the release that you want from the [releases page](https://github.com/DavidVoitenko/proxy-workbench/releases) and install it in the same way as a new version.
 
 The earlier version opens the same data. It does not show what it does not know, and it does not delete it: when you update again, the choices of the new version are still there.
 

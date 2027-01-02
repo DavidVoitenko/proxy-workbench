@@ -33,7 +33,7 @@ import zipfile
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from desktop import (  # noqa: E402
-    ROOT, SYSTEM, Linux, Lost, Windows, fetched, published, require, run, say, wait,
+    ROOT, SYSTEM, Linux, Lost, Windows, fetched, published, remove_tree, require, run, say, wait,
 )
 import person  # noqa: E402
 
@@ -111,7 +111,12 @@ class Updater:
         else:
             with suppress(OSError):
                 os.killpg(self.process.pid, signal.SIGKILL)
-            run('pkill', '-KILL', '-f', 'proxy-workbench-.*AppImage', check=False)
+            # The mounted program of an AppImage lives in a folder of its own, and this check has the name of the file in its words too.
+            for line in run('ps', '-axo', 'pid=,args=').stdout.splitlines():
+                pid, _, words = line.strip().partition(' ')
+                if words.startswith((str(self.place.program.parent), '/tmp/.mount_')):
+                    with suppress(OSError):
+                        os.kill(int(pid), signal.SIGKILL)
         with suppress(subprocess.TimeoutExpired):
             self.process.wait(30)
 
@@ -149,7 +154,7 @@ def used(place, version, files):
     before = person.see(page)
     place.quit()
     copy = place.work / 'folder-of-before'
-    shutil.rmtree(copy, ignore_errors=True)
+    remove_tree(copy, ignore_errors=True)
     shutil.copytree(place.data, copy, symlinks=True)
     return before, copy
 
@@ -158,7 +163,7 @@ def again(place, version, files, copy):
     """The same computer as before the update."""
     place.put(published(version, files))
     for item in list(place.data.iterdir()):
-        shutil.rmtree(item) if item.is_dir() and not item.is_symlink() else item.unlink()
+        remove_tree(item) if item.is_dir() and not item.is_symlink() else item.unlink()
     shutil.copytree(copy, place.data, symlinks=True, dirs_exist_ok=True)
 
 
@@ -168,7 +173,7 @@ def small_disk(folder, megabytes):
     kept = Path(tempfile.mkdtemp(prefix='kept-'))
     shutil.copytree(folder, kept / 'it', symlinks=True)
     for item in list(folder.iterdir()):
-        shutil.rmtree(item) if item.is_dir() and not item.is_symlink() else item.unlink()
+        remove_tree(item) if item.is_dir() and not item.is_symlink() else item.unlink()
     if SYSTEM == 'windows':
         disk = kept / 'small.vhdx'
         script = kept / 'on.txt'
@@ -180,7 +185,7 @@ def small_disk(folder, megabytes):
     try:
         shutil.copytree(kept / 'it', folder, symlinks=True, dirs_exist_ok=True)
         yield
-        shutil.rmtree(kept / 'it')
+        remove_tree(kept / 'it')
         shutil.copytree(folder, kept / 'it', symlinks=True, ignore=shutil.ignore_patterns('System Volume Information', '$RECYCLE.BIN', 'filler'))
     finally:
         if SYSTEM == 'windows':

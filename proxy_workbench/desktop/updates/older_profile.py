@@ -20,18 +20,32 @@ from types import SimpleNamespace
 
 from .. import control, host as desktop
 from proxy_workbench.base.branding import PRODUCT_VERSION
+from proxy_workbench.base.held import remove_tree
 from proxy_workbench.base.i18n import tr
 
 _IMAGE = re.compile(r'proxy-workbench-(\d+\.\d+\.\d+)-linux-(?:x86_64|arm64)(?: ?\(\d+\))?\.AppImage\.profile')
-_KIT = re.compile(r'proxy-workbench-(\d+\.\d+\.\d+)-windows-(?:x64|arm64)-portable-kit(?: ?\(\d+\))?', re.I)
+#: "Extract all" makes a folder with the name of the ZIP, and this one lies inside. Other programs unpack it alone.
+_KIT = re.compile(r'proxy-workbench-(\d+\.\d+\.\d+)-windows-(?:x64|arm64)-portable(?: ?\(\d+\))?', re.I)
+_ZIP = re.compile(r'proxy-workbench-(\d+\.\d+\.\d+)-windows-(?:x64|arm64)-portable-kit(?: ?\(\d+\))?', re.I)
+#: The first start of a copy makes them. Where none of them is, nobody has worked with it yet.
+_STORES = 'proxies.sqlite3', 'gui-settings.json', 'personal.sqlite3', 'personal.pwv', 'unblock/nodes.json', 'unblock/service.json'
 #: Made anew by every start, or only about one run.
 LEFT_OUT = frozenset(('cache', 'logs', 'tmp', 'desktop-control.sock', 'gui-progress.json'))
 ROOM = 64 * 1024 ** 2                   # What has to stay free after the copy.
 
 
-def _unused(data, mark):
+def _unused(data):
     """Nobody has worked with this copy yet: no folder, or only what the question for its version has made."""
-    return not any(path.is_file() and path.name != mark for path in data.rglob('*')) if data.is_dir() else not os.path.lexists(data)
+    return not any(os.path.lexists(data / name) for name in _STORES) if data.is_dir() else not os.path.lexists(data)
+
+
+def _neighbours(base, linux):
+    """The folders in which the profile of another copy can be."""
+    yield from base.parent.iterdir()
+    if not linux and _ZIP.fullmatch(base.parent.name):
+        for folder in base.parent.parent.iterdir():
+            if folder != base.parent and _ZIP.fullmatch(folder.name) and folder.is_dir():
+                yield from folder.iterdir()
 
 
 def _version(path, pattern):
@@ -46,13 +60,13 @@ def find(base, *, linux, version=PRODUCT_VERSION):
         return None
     found = []
     with suppress(OSError):
-        for path in base.parent.iterdir():
+        for path in _neighbours(base, linux):
             older = None if path == base else _version(path, pattern)
             data = path / 'data'
             if older is None or desktop.compare_versions(version, older) <= 0:
                 continue
             with suppress(OSError, ValueError):
-                if _ours(path) and _ours(data) and not _unused(data, desktop.PORTABLE_PROFILE_ID):
+                if _ours(path) and _ours(data) and not _unused(data):
                     used = data / 'gui-address.json'
                     found.append(((used if used.is_file() else data).stat().st_mtime, data, older))
     return max(found, default=(0, None))[1:] if found else None
@@ -97,7 +111,7 @@ def bring(base, argv, *, linux, version=PRODUCT_VERSION):
             '--migrate-preview', '--new-gateway-password'):
         return None
     target = base / 'data'
-    if not _unused(target, desktop.PORTABLE_PROFILE_ID) or not (source := find(base, linux=linux, version=version)):
+    if not _unused(target) or not (source := find(base, linux=linux, version=version)):
         return None
     data, older = source
     lock = _closed(data, older)
@@ -112,19 +126,19 @@ def bring(base, argv, *, linux, version=PRODUCT_VERSION):
                 'и откройте программу снова.',
                 f'The data of version {older} are here, but there is no room for a copy of them. Free '
                 f'{(needed + ROOM) // 1024 ** 2 + 1} MB and open the program again.'))
-        shutil.rmtree(stage, ignore_errors=True)
+        remove_tree(stage, ignore_errors=True)
         try:
             shutil.copytree(data, stage, ignore=lambda folder, names: [
                 name for name in names if name.endswith('.lock') or Path(folder) == data and name in LEFT_OUT])
         except (OSError, shutil.Error) as exc:
-            shutil.rmtree(stage, ignore_errors=True)
+            remove_tree(stage, ignore_errors=True)
             raise ValueError(tr(f'Не удалось скопировать данные версии {older}. Они целы. Проверьте место на диске и откройте '
                                 'программу снова.', f'Could not copy the data of version {older}. They are whole. Check the free '
                                 'disk space and open the program again.')) from exc
         if os.name == 'posix':
             stage.chmod(0o700)
         base.mkdir(mode=0o700, exist_ok=True)
-        shutil.rmtree(target, ignore_errors=True)       # Only our mark and empty folders, see `_unused`.
+        remove_tree(target, ignore_errors=True)         # Nothing of the person's, see `_unused`.
         os.replace(stage, target)
     finally:
         lock.release()

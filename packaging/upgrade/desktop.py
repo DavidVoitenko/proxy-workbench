@@ -39,6 +39,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / 'packaging'), str(ROOT / 'packaging' / 'native_checks'), str(Path(__file__).resolve().parent)]
 
 import person  # noqa: E402
+from proxy_workbench.base.held import remove_tree  # noqa: E402
 
 RELEASES = 'https://github.com/DavidVoitenko/proxy-workbench/releases/download'
 STARTS = 120                    # seconds for a page to appear. A first start unpacks itself.
@@ -204,7 +205,7 @@ class Place:
         self.leave()
         for folder in (self.data, self.home / 'Library/Caches/proxy-workbench', self.home / 'Library/Logs/proxy-workbench'):
             try:
-                wait(lambda: shutil.rmtree(folder, ignore_errors=True) or not folder.exists(), f'{folder} stays', 30)
+                wait(lambda: remove_tree(folder, ignore_errors=True) or not folder.exists(), f'{folder} stays', 30)
             except Lost as exc:
                 raise Lost(f'{exc}: {[path.relative_to(folder).as_posix() for path in folder.rglob("*")][:12]}; programs: '
                            + self.programs()) from None
@@ -255,14 +256,15 @@ class Kit(Windows):
         folder = self.shelf / file.stem
         with zipfile.ZipFile(file) as archive:
             archive.extractall(folder)
-        self.program, self.terminal = (folder / f'proxy-workbench-{kind}.exe' for kind in ('gui', 'cli'))
+        self.program, = folder.glob('*/proxy-workbench-gui.exe')
+        self.terminal = self.program.with_name('proxy-workbench-cli.exe')
 
     def login(self):
         return None
 
     def clean(self):
         for folder in [*self.shelf.glob('proxy-workbench-*'), *self.shelf.glob('.proxy-workbench-*')]:
-            shutil.rmtree(folder)
+            remove_tree(folder)
 
 
 class Mac(Place):
@@ -320,7 +322,7 @@ class Linux(Place):
 
     def clean(self):
         for file in [*self.folder.glob('proxy-workbench-*'), *self.folder.glob('.proxy-workbench-*')]:
-            shutil.rmtree(file) if file.is_dir() else file.unlink()
+            remove_tree(file) if file.is_dir() else file.unlink()
 
 
 # -- the data folder itself ----------------------------------------------------
@@ -550,11 +552,15 @@ def own(place, _, version, files):
     page = place.start()
     person.fill(page)
     page.post('/api/version-notice', action='self-configure', enabled=True)
-    before = person.see(page)
+    # With a hidden address the program asks GitHub only through its connection, and here is none.
+    for wish in (dict(shield='one'), dict(strict_network=False), dict(hide_address=False), dict(kill_switch=False)):
+        with suppress(person.Refused):
+            page.act('save_options', **wish)
     place.quit()
     env = place.environment()
     env.pop('PROXY_WORKBENCH_UPDATES')
     page = place.start(env=env)
+    before = person.see(page)
     address = (place.data / 'gui-address.json').read_bytes()
     with suppress(person.Refused):                  # It may have found the version by itself already.
         page.post('/api/version-notice', action='self-check')

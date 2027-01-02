@@ -13,6 +13,7 @@ Only for a fresh emulator of Google without the store: it lets `adb root` read w
 from __future__ import annotations
 
 import argparse
+from contextlib import suppress
 import hashlib
 import json
 import os
@@ -54,7 +55,7 @@ CHOICES = {
 #: Since when a file exists. Everything else is as old as the oldest version here.
 SINCE = {'phone': '4.5.0'}
 #: What the app itself writes anew: counters, moments, what it has seen of servers.
-PASSING = re.compile(r'(traffic|lists_http|servers|networks|met|reserve)/|service/(seen|crash_new|notice|last|on|recovery)|update/(at|noted|notice_token|version|'
+PASSING = re.compile(r'(traffic|lists_http|servers|networks|met|reserve)/|service/(seen|exit_seen|crash_new|notice|last|on|recovery)|update/(at|noted|notice_token|version|'
                      r'source|since|ready|ready_sha256|refused)|screen/(permitted|auto_pick)|project/|quick/recent$|safety/(resume|proven|bad)')
 OWN = [line for line in person.KEYS.splitlines() if line.startswith(('vless', 'vmess', 'trojan', 'hysteria2'))]
 NAMES = ('Home Reality', 'Trojan', 'Hysteria')
@@ -215,7 +216,8 @@ def during_a_connection(device, old, new, report):
         lost = missing(before, device.saved())
         device.open()
         time.sleep(3)
-        report['page'] = device.words()[:12]
+        with suppress(SystemExit):                  # A page with a running clock is not always still enough to be read.
+            report['page'] = device.words()[:12]
         report['carries_with_open_page'] = device.carries(own, 30)
         device.shell('am', 'startservice', '-n', f'{APP}/org.proxyworkbench.vpn.TunnelService', '-a', 'vpn.stop')
         wait(lambda: 'InterfaceName: tun' not in device.shell('dumpsys', 'connectivity'), 'the VPN stays after Stop', 40)
@@ -266,7 +268,7 @@ def every_choice(device, old, new, version, report):
     device.shell('am', 'start', '-W', '-n', f'{APP}/{MAIN}')
     time.sleep(4)
     shown = own_servers(device)
-    report['shown'] = [word for word in shown if word in NAMES]
+    report['shown'] = [name for name in NAMES if any(name in word for word in shown)]
     lost += [f'the server {name} is not in the list: {shown[:30]}' for name in NAMES if not any(name in word for word in shown)]
     if device.launcher() != icon:
         lost.append(f'the icon on the start screen: {icon} -> {device.launcher()}')
@@ -275,6 +277,9 @@ def every_choice(device, old, new, version, report):
 
 def own_servers(device):
     """The list of own servers: More, My own server or proxy. Returns the words of its pages."""
+    # The simple look has one button, and this row leads to everything else.
+    if any(word in texts('phone_full') for word in device.words()):
+        device.tap(*texts('phone_full'))
     device.tap(*texts('more'))
     found = []
     for _ in range(8):

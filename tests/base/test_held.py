@@ -16,6 +16,62 @@ from proxy_workbench.vpn.ssh import port_saved
 from proxy_workbench.web import documents
 
 
+class ReadOnly(unittest.TestCase):
+    """Published results are read-only. Windows does not delete such a file, a folder without rights does the same elsewhere."""
+
+    def tree(self):
+        outside = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve() / 'outside'
+        root = outside / 'exports'
+        (root / 'generation').mkdir(parents=True)
+        for name in ('ranked.json', 'status.json'):
+            (root / 'generation' / name).write_text('{}', encoding='utf-8')
+            (root / 'generation' / name).chmod(0o444)
+        (root / 'generation').chmod(0o555)
+        return root
+
+    def test_a_folder_with_read_only_files_goes(self):
+        for options in ({}, dict(ignore_errors=True)):
+            root = self.tree()
+            held.remove_tree(root, **options)
+            self.assertFalse(root.exists())
+            self.assertTrue(root.parent.is_dir())
+
+    @unittest.skipUnless(os.name == 'posix' and os.geteuid(), 'the rights of a folder')
+    def test_what_lies_around_keeps_its_rights(self):
+        root = self.tree()
+        root.parent.chmod(0o555)
+        self.addCleanup(root.parent.chmod, 0o755)
+        with self.assertRaises(PermissionError):
+            held.remove_tree(root)
+        held.remove_tree(root, ignore_errors=True)
+        self.assertEqual(root.parent.stat().st_mode & 0o777, 0o555)
+        self.assertEqual(list(root.iterdir()), [])
+
+    def test_a_missing_folder_is_told_or_not(self):
+        missing = Path(tempfile.gettempdir()) / 'pwb-nothing-here'
+        held.remove_tree(missing, ignore_errors=True)
+        with self.assertRaises(FileNotFoundError):
+            held.remove_tree(missing)
+
+    def test_every_place_that_deletes_results_uses_it(self):
+        from proxy_workbench.base import maintenance
+        from proxy_workbench.desktop import removal
+        from proxy_workbench.proxies.export import files
+        root = self.tree()
+        maintenance.clear_runtime(root.parent)
+        self.assertFalse(root.exists())
+        self.assertTrue(removal._delete(self.tree()))
+        root = self.tree()
+        for number in range(5):
+            made = root / 'generations' / f'.generation-{number}'
+            made.mkdir(parents=True)
+            (made / 'ranked.json').write_text('{}', encoding='utf-8')
+            (made / 'ranked.json').chmod(0o444)
+            made.chmod(0o555)
+        self.assertEqual([len(part) if type(part) is list else part for part in files.prune_export_generations(root)], [2, 0, 3])
+        held.remove_tree(root)
+
+
 class Held(unittest.TestCase):
     """As on Windows: the first look at the file is refused, because somebody replaces it or an antivirus reads it."""
 

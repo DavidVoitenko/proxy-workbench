@@ -26,7 +26,7 @@ class OlderProfile(unittest.TestCase):
 
     def base(self, version, extra=''):
         return self.folder / (f'proxy-workbench-{version}-linux-x86_64{extra}.AppImage.profile' if self.linux
-                              else f'proxy-workbench-{version}-windows-x64-portable-kit{extra}')
+                              else f'proxy-workbench-{version}-windows-x64-portable{extra}')
 
     def used(self, version, text='mine', at=None, extra=''):
         """A profile after some weeks."""
@@ -89,6 +89,7 @@ class OlderProfile(unittest.TestCase):
         data = self.base(NEW) / 'data'
         (data / 'home').mkdir(parents=True, mode=0o700)
         (data / desktop.PORTABLE_PROFILE_ID).write_bytes(portable_profile.PROFILE_CONTENT)
+        (data / 'home' / 'something').write_text('made by the question', 'utf-8')
         self.assertEqual(self.bring('--no-browser'), '4.7.0')
         self.assertEqual(self.read(self.base(NEW)), 'mine')
 
@@ -165,6 +166,20 @@ class OlderProfile(unittest.TestCase):
 
 class OlderKit(OlderProfile):
     linux = False
+
+    def test_each_kit_in_the_folder_of_its_zip(self):
+        """As "Extract all" of Windows leaves them."""
+        old = self.used('4.7.0').parent
+        shelf = self.folder / 'proxy-workbench-4.7.0-windows-x64-portable-kit'
+        shelf.mkdir()
+        old.rename(shelf / old.name)
+        base = self.folder / f'proxy-workbench-{NEW}-windows-x64-portable-kit' / self.base(NEW).name
+        base.mkdir(parents=True)
+        (base / 'proxy-workbench-gui.exe').write_bytes(b'MZ')
+        self.assertEqual(self.bring(base=base), '4.7.0')
+        self.assertEqual(self.read(base), 'mine')
+        self.assertTrue((base / 'proxy-workbench-gui.exe').is_file())
+        self.assertEqual(sorted(path.name for path in base.parent.iterdir()), [base.name])
 
 
 @unittest.skipUnless(os.name == 'posix', 'the folders of an AppImage')
