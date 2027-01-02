@@ -55,7 +55,7 @@ Appuyez sur le bouton pour arrêter, puis appuyez de nouveau dessus.<br>[Ouvrir 
 **Quel réseau ?**
 
 - **À la maison ou en internet mobile**<br>Activez le partage de connexion du téléphone, choisissez-le dans la liste Wi‑Fi de l’ordinateur et réessayez.<br>[Ouvrir les sites bloqués en appuyant sur un bouton](connect.fr.md)
-- **À l’hôtel, au café ou à l’aéroport**<br>Ce réseau vous demande d’abord de vous connecter ou de payer. Ouvrez un site dans le navigateur et faites-le : la recherche reprendra automatiquement.<br>[Wi-Fi d’hôtel, de café ou d’aéroport](hotel-wifi.fr.md)
+- **À l’hôtel, au café ou à l’aéroport**<br>Ce réseau vous demande d’abord de vous connecter ou de payer. Appuyez sur « Ouvrir la page de connexion » : ensuite, la recherche reprendra toute seule.<br>[Wi-Fi d’hôtel, de café ou d’aéroport](hotel-wifi.fr.md)
 - **Au travail ou à l’école**<br>Sur un ordinateur du travail ou de l’école, demandez à l’administrateur. Sur votre propre appareil, passez à l’internet mobile.<br>[Un site est bloqué sur le réseau de l’école ou de l’université](school-or-university-block.fr.md)
 - **Ici, seuls quelques sites s’ouvrent**<br>Sur ce réseau, seuls les sites autorisés s’ouvrent en ce moment. Essayez un autre réseau, par exemple le Wi-Fi chez vous, ou une clé prévue pour ces restrictions.<br>[Seuls les sites autorisés s’ouvrent](allowed-sites-only.fr.md)
 
@@ -69,7 +69,7 @@ Appuyez sur le bouton pour arrêter, puis appuyez de nouveau dessus.<br>[Ouvrir 
 **Quel réseau ?**
 
 - **À la maison ou en internet mobile**<br>Pas d’internet. Vérifiez le Wi-Fi ou le câble et réessayez.<br>[Connecté, mais rien ne s’ouvre](connected-but-nothing-opens.fr.md)
-- **À l’hôtel, au café ou à l’aéroport**<br>Ce réseau demande d’abord de vous connecter ou de payer, et l’accès à internet est bloqué pour masquer votre adresse. Appuyez sur « Déconnecter », connectez-vous au réseau, puis reconnectez-vous.<br>[Wi-Fi d’hôtel, de café ou d’aéroport](hotel-wifi.fr.md)
+- **À l’hôtel, au café ou à l’aéroport**<br>Ce réseau demande d’abord de vous connecter ou de payer, et l’accès à internet est bloqué pour masquer votre adresse. Appuyez sur « Ouvrir la page de connexion » : seule cette page s’ouvrira, puis l’application continuera toute seule.<br>[Wi-Fi d’hôtel, de café ou d’aéroport](hotel-wifi.fr.md)
 - **Au travail ou à l’école**<br>Sur un ordinateur du travail ou de l’école, demandez à l’administrateur. Sur votre propre appareil, passez à l’internet mobile.<br>[Un site est bloqué sur le réseau de l’école ou de l’université](school-or-university-block.fr.md)
 
 </details>
@@ -106,7 +106,7 @@ La connexion est déjà active. Rechargez la page du site.<br>[Un site ou une me
 <details markdown="1">
 <summary>Connecté, mais rien ne s’ouvre</summary>
 
-Le serveur ne fonctionne pas pour l’instant. Vérifiez plus tard ou prenez-en un autre.<br>[Connecté, mais rien ne s’ouvre](connected-but-nothing-opens.fr.md)
+Prenez un autre serveur. Si rien ne s’ouvre encore, appuyez sur « Se déconnecter » et vérifiez internet, la date, l’heure et si un autre VPN est actif.<br>[Connecté, mais rien ne s’ouvre](connected-but-nothing-opens.fr.md)
 
 </details>
 
@@ -160,7 +160,7 @@ Consultez [comment l’ouvrir en toute sécurité](../program/download-warnings.
 - **À la maison ou en internet mobile**<br>Choisir un autre réseau<br>[Ouvrir les sites bloqués sur un téléphone Android](phone-android.fr.md)
 - **À l’hôtel, au café ou à l’aéroport**<br>Ce réseau vous demande d’abord de vous connecter sur sa propre page. La recherche reprendra automatiquement.<br>[Wi-Fi d’hôtel, de café ou d’aéroport](hotel-wifi.fr.md)
 - **Au travail ou à l’école**<br>Sur un ordinateur du travail ou de l’école, demandez à l’administrateur. Sur votre propre appareil, passez à l’internet mobile.<br>[Un site est bloqué sur le réseau de l’école ou de l’université](school-or-university-block.fr.md)
-- **Ici, seuls quelques sites s’ouvrent**<br>Sur ce réseau, seuls les sites autorisés s’ouvrent pour l’instant.<br>[Seuls les sites autorisés s’ouvrent](allowed-sites-only.fr.md)
+- **Ici, seuls quelques sites s’ouvrent**<br>Sur ce réseau, seuls les sites autorisés s’ouvrent pour l’instant. En données mobiles, activer puis désactiver une fois le mode avion peut aider.<br>[Seuls les sites autorisés s’ouvrent](allowed-sites-only.fr.md)
 
 </details>
 

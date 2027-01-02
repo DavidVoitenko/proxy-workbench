@@ -32,9 +32,7 @@
 
 </td></tr></table>
 
-**Что нового в 4.7**<br>[Выход через свой дом в поездке](https://proxyworkbench.com/start/home-exit.ru.html) · [Набор перед поездкой](https://proxyworkbench.com/start/before-a-trip.ru.html) · [Поделиться сервером с близкими](https://proxyworkbench.com/start/family.ru.html)
-
-**[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.ru.html)** Установите бесплатное приложение sing-box из App Store. Откройте нашу страницу в Safari, добавьте наш профиль и включите VPN в sing-box.<br>**[Встроенный VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.ru.html)** В Safari скачайте неподписанный профиль VPN Gate. Проверьте и установите его в настройках. Сервер выбирайте и меняйте вручную.<br>[Настроить через бота в Telegram](https://t.me/ProxyWorkbenchBot)<br>Своего приложения в App Store у нас нет. За чужие серверы мы не отвечаем.
+**Что нового в 4.8**<br>[Что открывается сейчас](../vpn/site-fit.ru.md) · [Пауза и значок у часов](https://proxyworkbench.com/start/connect.ru.html#pause) · [Весь компьютер без лишних вопросов](https://proxyworkbench.com/start/whole-computer.ru.html#подключаться-без-вопроса-каждый-раз) · [Для видео, звонков или игр](../vpn/test-call.ru.md) · [Сайт не открылся на телефоне](https://proxyworkbench.com/start/phone-android.ru.html#share-a-site) · [Телевизор и приставка через компьютер](https://proxyworkbench.com/start/home-gateway.ru.html) · [Игра с другом по одному приглашению](https://proxyworkbench.com/start/minecraft-with-friend.ru.html) · [Файл VPN, который у вас уже есть](https://proxyworkbench.com/start/i-have-a-key.ru.html#openvpn) · [Новая версия с флешки](https://proxyworkbench.com/start/without-internet.ru.html#один-файл-для-четырёх-систем) · [Все изменения](../../CHANGELOG.md)
 
 <a id="free-vpn"></a>
 
@@ -48,7 +46,7 @@
 2. Нажмите **Подключить** (на телефоне сначала **Начать**), согласитесь на бесплатные серверы и подтвердите запрос VPN.
 3. Дождитесь надписи **Подключено** на телефоне или **Вы подключены** на компьютере и откройте нужный сайт.
 
-**[Как подключиться, по шагам](https://proxyworkbench.com/start/connect.ru.html)**<br><sub>Та же кнопка на телефоне Android. Настоящая запись версии 4.1.1 на Android, поиск сокращён.</sub>
+**[Как подключиться, по шагам](https://proxyworkbench.com/start/connect.ru.html)**<br><sub>Та же кнопка на телефоне Android. Настоящее приложение, данные для примера.</sub>
 
 <a id="free-proxies"></a>
 
@@ -98,7 +96,7 @@
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Как нас проверить</b></summary>
 
 - Файлы собирает GitHub из этого кода и подписывает запись об этом: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
-- Больше 21 000 автоматических тестов идут на Windows, macOS и Linux. [Посмотреть запуски](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- Больше 22 000 автоматических тестов идут на Windows, macOS и Linux. [Посмотреть запуски](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - Нашли уязвимость? Сообщите о ней [закрыто](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new), а не в открытом обсуждении.
 
 Внутри уже лежит [Mihomo v1.19.36](https://github.com/MetaCubeX/mihomo), открытая программа, через которую работает VPN. При установке через pip и в Docker она скачается при первом подключении, около 25 МБ.
@@ -138,6 +136,8 @@ Linux · `sha256sum 'FILE'`
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/prompt-dark.svg"><img src="../assets/readme/signs/prompt-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Linux**<br><sub>разрешите запуск файла в его свойствах, потом откройте</sub> | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-arm64.AppImage) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/box-dark.svg"><img src="../assets/readme/signs/box-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; Любая система с Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy_workbench-4.7.0-py3-none-any.whl) · [Установка](https://proxyworkbench.com/manual.ru.html#install) |
 
+**[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.ru.html)** Установите бесплатное приложение sing-box из App Store. Откройте нашу страницу в Safari, добавьте наш профиль и включите VPN в sing-box.<br>**[Встроенный VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.ru.html)** В Safari скачайте неподписанный профиль VPN Gate. Проверьте и установите его в настройках. Сервер выбирайте и меняйте вручную.<br>[Настроить через бота в Telegram](https://t.me/ProxyWorkbenchBot)<br>Своего приложения в App Store у нас нет. За чужие серверы мы не отвечаем.
+
 [Все файлы](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.7.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/SHA256SUMS) · [Исходный код](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-v4.7.0.tar.gz)
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/star-dark.svg"><img src="../assets/readme/signs/star-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; Программа помогла? Со звездой на [странице проекта](https://github.com/DavidVoitenko/proxy-workbench) её легче найти другим. Кто поставил звезду, видят все.<br>Просят программу? Отправьте ссылку на эту страницу, а не файл. [Если там не открывается GitHub](https://proxyworkbench.com/start/without-internet.ru.html)
@@ -148,10 +148,10 @@ Linux · `sha256sum 'FILE'`
 
 <h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-grid-dark.svg"><img src="../assets/readme/signs/chapter-grid-light.svg" width="48" alt=""></picture><br>Всё, что умеет программа</h2>
 
-<a href="https://proxyworkbench.com/features.ru.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/ru/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/ru/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/ru/more-dark.webp"><img src="../assets/readme/ru/more-light.webp" alt="Проверить скорость, чёрные списки и не виден ли ваш настоящий адрес, Выбрать страну из бесплатных списков, Найти адрес, который принимают нейросети" width="100%"></picture></a><br><sub>Данные для примера.</sub>
+<a href="https://proxyworkbench.com/features.ru.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/ru/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/ru/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/ru/more-dark.webp"><img src="../assets/readme/ru/more-light.webp" alt="Увидеть, какие популярные сайты открываются сейчас, Выбрать страну из бесплатных списков, Проверить скорость, чёрные списки и не виден ли ваш настоящий адрес" width="100%"></picture></a><br><sub>Данные для примера.</sub>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/grid-dark.svg"><img src="../assets/readme/signs/grid-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Основные возможности</b>&nbsp;·&nbsp;22</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/grid-dark.svg"><img src="../assets/readme/signs/grid-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Основные возможности</b>&nbsp;·&nbsp;26</summary>
 
 | Функция | <sub>ПК</sub> | <sub>Android</sub> |
 | --- | :---: | :---: |
@@ -159,18 +159,22 @@ Linux · `sha256sum 'FILE'`
 | Выбрать страну из бесплатных списков | ✓ | ✓ |
 | Проверить скорость, чёрные списки и не виден ли ваш настоящий адрес | ✓ | ✓ |
 | Подключиться через свой прокси | ✓ | ✓ |
+| Подключиться файлом OpenVPN или WireGuard | ✓ | ✓ |
 | Найти адрес, который принимают нейросети | ✓ | ✓ |
 | Найти бесплатные прокси по странам и подключиться через них | ✓ | ✓ |
+| Увидеть, какие популярные сайты открываются сейчас | ✓ | ✓ |
 | Узнать, почему не открывается сайт | ✓ | ✓ |
 | Оставить банк и другие программы вне VPN | ✓ | ✓ |
 | Подключиться только через сервер, который открывает названные сайты | ✓ | ✓ |
 | Два сервера подряд: никто не знает и вас, и ваши сайты | ✓ | ✓ |
 | Отключить чужой сервер, который подделывает сайты | ✓ | ✓ |
 | Блокировать рекламу и слежку | ✓ | ✓ |
+| Взять сервер, который подходит для видео, звонков или игр | ✓ | ✓ |
 | Узнать, проходят ли звонки и игры | ✓ | ✓ |
 | Держать запас рабочих серверов для сетей, где открываются не все сайты | ✓ | ✓ |
 | Передать программу без интернета | ✓ | ✓ |
 | Включиться после перезагрузки | ✓ | ✓ |
+| Поставить VPN на паузу, он вернётся сам | ✓ | ✓ |
 | Подключить приставку или телевизор | ✓ | ✓ |
 | Наше приложение на Android TV, Google TV и Fire TV | – | ✓ |
 | Вернуть Telegram без сервера VPN | ✓ | – |
@@ -181,13 +185,17 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>VPN на компьютере</b>&nbsp;·&nbsp;23</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>VPN на компьютере</b>&nbsp;·&nbsp;27</summary>
 
 - [Одна кнопка](https://proxyworkbench.com/start/connect.ru.html). Программа сама ищет способ: без сервера, через бесплатные серверы или через проверенные бесплатные прокси.
 - [Страна](https://proxyworkbench.com/start/choose-country.ru.html). Самая быстрая или любая из бесплатных списков: программа поищет там сервер и проверит, что сайты действительно видят эту страну.
 - [Исключить страны](../vpn/internet-connection.ru.md). Укажите страны, в которых вы не хотите оказываться, например свою.
 - [Скорость и чистота адреса](https://proxyworkbench.com/start/check-connection.ru.html). Одна кнопка покажет скорость, каким сайты видят адрес и не идёт ли что-то мимо VPN.
+- [Что открывается](../vpn/site-fit.ru.md). Одна кнопка проверит популярные сайты, нейросети и ваши сайты. Для закрытого назовёт причину и поищет другой сервер.
+- [Для чего](../vpn/test-call.ru.md). Видео, звонки, игры или нейросети: программа сравнит несколько серверов и возьмёт подходящий. Пробный звонок покажет, дойдёт ли голос.
+- [Пауза](https://proxyworkbench.com/start/connect.ru.html#pause). На 5, 15 или 60 минут, либо отключение через час. То же самое умеет значок у часов в Windows, на Mac и в Linux.
 - [Свой прокси](https://proxyworkbench.com/start/own-proxy.ru.html). Вставьте строку от продавца и нажмите **Проверить и подключить**.
+- [Свой файл VPN](https://proxyworkbench.com/start/i-have-a-key.ru.html#openvpn). OpenVPN (.ovpn), WireGuard и AmneziaWG (.conf): выберите файл, проверьте сервер и подключитесь.
 - [Сервер перестал отвечать](https://proxyworkbench.com/start/connect.ru.html)? Программа перейдёт на следующий рабочий. Если не отвечает ни один ваш сервер, она спросит, прежде чем взять чужой.
 - [Весь компьютер или браузер](https://proxyworkbench.com/start/whole-computer.ru.html). Один переключатель берёт с собой все программы. Без него через VPN идут браузер и большинство программ.
 - [Приставка, телевизор или роутер](https://proxyworkbench.com/start/tv-console-router.ru.html). Телефон или компьютер раздаёт VPN на PlayStation и Switch; Xbox — через точку доступа Windows или кабель; Apple TV, Samsung и LG — через роутер, повтор экрана или HDMI.
@@ -202,7 +210,7 @@ Linux · `sha256sum 'FILE'`
 - [Двойная защита](../vpn/double-protection.ru.md). Два сервера подряд в двух странах: никто по пути не знает и вас, и ваши сайты. Работает медленнее.
 - [Не выходить в сеть без VPN](https://proxyworkbench.com/start/whole-computer.ru.html). Сначала выключено. Если связь оборвалась, сайты в браузере ждут её возвращения. Для всех программ включите ещё и **Весь компьютер**.
 - [Сообщение, если подключение пропало](../vpn/internet-connection.ru.md), даже когда страница закрыта.
-- [Подключение после перезагрузки](https://proxyworkbench.com/start/connect.ru.html) вернётся само, если отметить **Подключаться при включении компьютера**. Если включён **Весь компьютер**, нажмите **Подключить** сами: система каждый раз спрашивает разрешение.
+- [Подключение после перезагрузки](https://proxyworkbench.com/start/connect.ru.html) вернётся само, если отметить **Подключаться при включении компьютера**. Если включён **Весь компьютер**, разрешите это один раз или каждый раз нажимайте **Подключить** сами.
 - [Telegram](https://proxyworkbench.com/start/telegram.ru.html). Переписка возвращается без сервера и без новых учётных записей.
 - [Почему сайт не открывается](https://proxyworkbench.com/start/site-does-not-open.ru.html). Впишите адрес и получите причину простыми словами и кнопку, которая может помочь.
 - [Расширение для браузера](https://proxyworkbench.com/start/extension.ru.html). Одна кнопка для Chrome, Edge, Brave, Opera и Firefox, когда нельзя ставить программы. Архив лежит на сайте (в Firefox нужно загружать заново после перезапуска).
@@ -224,7 +232,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;28</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;29</summary>
 
 - [Та же кнопка на телефоне](https://proxyworkbench.com/start/phone-android.ru.html). Своё приложение, без компьютера и регистрации, на 24 языках.
 - [Установка по кабелю](https://proxyworkbench.com/start/phone-android.ru.html#by-cable). Программа на компьютере сама выберет нужный файл, проверит его и поставит на телефон по USB.
@@ -239,6 +247,7 @@ Linux · `sha256sum 'FILE'`
 - [Двойная защита](../vpn/double-protection.ru.md). Два сервера в двух странах: первый знает вас, но не сайты, второй наоборот.
 - [Защита от чужих серверов](../vpn/strangers-servers.ru.md). Пока вы подключены, приложение снова проверяет сертификаты известных сайтов и отключает сервер, который их подделал.
 - [Сайт не открывается?](https://proxyworkbench.com/start/site-does-not-open.ru.html) Телефон сам найдёт причину.
+- [Поделиться закрытым сайтом](https://proxyworkbench.com/start/phone-android.ru.html#share-a-site). Нажмите в браузере «Поделиться» и выберите Workbench VPN: приложение узнает причину или найдёт сервер, который откроет сайт.
 - [Всё ли в порядке](https://proxyworkbench.com/start/it-does-not-work.ru.html). Одна кнопка проверяет телефон, сеть и приложение, подсказывает первый шаг и копирует отчёт без личных данных.
 - [Закрытые сети](https://proxyworkbench.com/start/allowed-sites-only.ru.html). Видит, когда открываются только разрешённые сайты, и держит запас до 100 серверов на этот случай.
 - [Сайты, которые должны открываться](../phone/phone-extras.ru.md). Назовите до четырёх, и приложение возьмёт только сервер, который открывает их все.
@@ -435,7 +444,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 </details>
 
-[Каждая функция одной строкой · 1401](https://proxyworkbench.com/functions.ru.html)
+[Каждая функция одной строкой · 1449](https://proxyworkbench.com/functions.ru.html)
 
 <a id="guides"></a>
 
