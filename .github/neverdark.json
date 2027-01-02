@@ -1,3 +1,1 @@
-[{"os": "ubuntu-24.04", "way": "browser", "only": "^connected"},
- {"os": "windows-2025", "way": "browser", "only": "^connected"},
- {"os": "macos-15", "way": "browser", "only": "^connected"}]
+[{"os": "ubuntu-24.04", "way": "power", "only": "(connected|\\+0.8s)$"}]
