@@ -25,6 +25,33 @@ All five functions live in `proxy_workbench.proxies.export.service` and redact l
 
 Lines with invalid schemes, control characters, quotes, braces or semicolons are skipped.
 
+## Check generated configurations
+
+Run the optional standard-library verifier in a local Docker installation
+(using Linux containers):
+
+```sh
+python examples/converters/verify.py
+```
+
+The verifier generates a small example and an empty configuration using the
+standalone nginx, Squid and Xray converters. It runs each program's own
+configuration check in a version-pinned official image, without starting a
+proxy server. Only synthetic documentation-range addresses are used, only
+the generated file is mounted read-only, and every container uses
+`--network none`. Docker may download the pinned images if they are not yet
+available locally. The pinned images and check commands (with the usual
+container entrypoints overridden) are:
+
+- `nginx:1.30.9-trixie`: `/usr/sbin/nginx -t -c /tmp/proxy-workbench-check.conf`.
+- `ubuntu/squid:7.2-26.04_stable`: `/usr/sbin/squid -k parse -f /tmp/proxy-workbench-check.conf`.
+- `ghcr.io/xtls/xray-core:26.12.22`: `/usr/local/bin/xray run -test -config /tmp/proxy-workbench-check.json`.
+
+One result line reports both cases for each program: accepted, rejected
+(with the diagnostic), or skipped when Docker or its daemon is unavailable.
+A rejected check causes exit status 1. A skip is not a successful validation.
+This is an optional manual check, not part of CI or a proxy reachability test.
+
 ## Standalone converter scripts
 
 Each script in `examples/converters/` reads one proxy per line from a file and prints the converted config:
