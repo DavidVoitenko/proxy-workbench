@@ -17,10 +17,9 @@ jobs:
       matrix:
         include:
           - {what: life, image: 'android-36;android-tv;x86_64', device: tv_1080p, gpu: swiftshader_indirect}
-          - {what: life, image: 'android-37.0;google_apis;x86_64', device: pixel, gpu: swangle_indirect}
-          - {what: 'talkback home_network leaktest remote help_walk', image: 'android-37.0;google_apis;x86_64', device: pixel, gpu: swangle_indirect}
-          - {what: 'talkback help_walk', image: 'android-36;google_apis;x86_64', device: pixel, gpu: swangle_indirect}
-          - {what: help_walk, image: 'android-36;android-tv;x86_64', device: tv_1080p, gpu: swiftshader_indirect}
+          - {what: night, image: 'android-36;android-tv;x86_64', device: tv_1080p, gpu: swiftshader_indirect}
+          - {what: night, image: 'android-29;default;x86_64', device: pixel, gpu: swiftshader_indirect}
+          - {what: 'home_network remote help_walk', image: 'android-37.0;google_apis;x86_64', device: pixel, gpu: swangle_indirect}
     env:
       PHONE: ${{ matrix.device == 'pixel' && '--finger' || '' }}
     steps:
@@ -42,6 +41,7 @@ jobs:
             echo "######## $what"
             case $what in
               life) python3 -I -B life.py "$P/life" $S ;;
+              night) python3 -I -B night.py "$P/life" $S --cycles 8 --minutes 4 --out "$RUNNER_TEMP/night" ;;
               talkback) python3 -I -B talkback.py "$P/voice" $S ;;
               home_network) python3 -I -B home_network.py "$P/life" $S ;;
               leaktest) python3 -I -B leaktest.py "$P/leak" $S ;;

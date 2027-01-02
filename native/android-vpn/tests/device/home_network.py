@@ -13,6 +13,7 @@ from pathlib import Path
 import re
 import socket
 import sys
+import threading
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -55,18 +56,24 @@ def warned(device, first):
 
 def reaches(device, uid):
     """Whether Android lets a process of the app connect to the computer, which stands in the same network as the emulator."""
-    with socket.create_server(("127.0.0.1", 0)) as server:
-        server.settimeout(12)
-        port = server.getsockname()[1]
-        said = device.shell(f"su {uid} sh -c 'echo hello | nc -w 6 10.0.2.2 {port}' 2>&1", check=False)
+    got = []
+
+    def answer(server):
         try:
             peer, _ = server.accept()
-            peer.settimeout(5)
             with peer:
-                return peer.recv(5) == b"hello"
+                peer.settimeout(5)
+                got.append(peer.recv(5))        # and the end of the connection ends nc
         except OSError as error:
-            print(f"No connection: {type(error).__name__} {said[:120]}", flush=True)
-            return False
+            print(f"No connection: {type(error).__name__}", flush=True)
+
+    with socket.create_server(("127.0.0.1", 0)) as server:
+        server.settimeout(20)
+        waiting = threading.Thread(target=answer, args=(server,), daemon=True)
+        waiting.start()
+        device.shell(f"su {uid} sh -c 'echo hello | timeout 12 nc -w 6 10.0.2.2 {server.getsockname()[1]}' 2>&1", check=False)
+        waiting.join(25)
+    return got == [b"hello"]
 
 
 async def main(folder, serial):
