@@ -221,7 +221,7 @@ def free_port(kind=socket.SOCK_STREAM):
 
 class Lab:
     def __init__(self, folder, program, data, before=()):
-        self.folder, self.program, self.data, self.before = folder, program, data, before
+        self.folder, self.program, self.data, self.before, self.mute = folder, program, data, before, []
         self.core = str(resolve_pinned(data)[0])
         self.version = subprocess.run([program, '--version'], capture_output=True, text=True, timeout=60).stdout.split('\n')[0]
         self.ca = certificate('Example office CA')
@@ -247,6 +247,15 @@ class Lab:
         path.chmod(0o600)
         return path.as_posix()
 
+    def silent(self):
+        """A port that takes everything and answers nothing, like a network that throws such packets away."""
+        port = free_port()
+        for kind in (socket.SOCK_DGRAM, socket.SOCK_STREAM):
+            self.mute.append(socket.socket(socket.AF_INET, kind))
+            self.mute[-1].bind(('127.0.0.1', port))
+        self.mute[-1].listen(8)
+        return port
+
     def files(self, case, number, port):
         """(the configuration of the server, the client file as somebody would get it)."""
         net, static = f'10.{60 + number}.0', (self.folder / 'static.key').read_text()
@@ -256,7 +265,7 @@ class Lab:
                   'keepalive 5 60', 'verb 4', 'duplicate-cn', 'push "redirect-gateway def1"', f'push "dhcp-option DNS {net}.1"',
                   f'ca "{self.path("ca.pem", text_of(self.ca[0]))}"', f'cert "{self.path("server.pem", text_of(shown[0]))}"',
                   f'key "{self.path("server.key", text_of(shown[1]))}"', case.server]
-        places = [f'remote 127.0.0.1 {free_port()}'] if case.dead_first else []
+        places = [f'remote 127.0.0.1 {self.silent()}'] if case.dead_first else []
         client = ['client', 'dev tun', f'proto {case.proto}', *places, f'remote 127.0.0.1 {port}', 'resolv-retry infinite', 'nobind',
                   'persist-key', 'persist-tun', 'remote-cert-tls server', 'verb 3', f'dhcp-option DNS {net}.1', case.client,
                   f'<ca>\n{text_of(self.ca[0])}</ca>']
