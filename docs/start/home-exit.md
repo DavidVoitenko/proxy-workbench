@@ -81,7 +81,7 @@ Good to know:
 
 Then open **I have a meeting point of my own** in the same block and enter `YOUR_DOMAIN:8443` and the key. It works only over HTTPS. The key goes into every code, so do not use one that opens anything else.
 
-**The home does not answer on the way.** Open **Internet → All ways and settings → Family and friends → A home that does not answer**, choose the home and press **Find out why**. The app tells apart a home that is off, a network without UDP, a network that cannot meet your home and a meeting point that does not answer.
+**The home does not answer on the way.** Open **Internet → All ways and settings → Family and friends → A home that does not answer**, choose the home and press **Find out why**. The app tells apart a home that is off, a network without UDP, a network that cannot meet your home and a meeting point that does not answer. It also notices when you are still behind the router of your home: many routers let no such connection through, so turn off Wi-Fi and use mobile internet.
 
 ### If you have chosen to hide your address
 
