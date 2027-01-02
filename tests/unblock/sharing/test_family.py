@@ -183,6 +183,8 @@ class Actions(fixture.Case):
         shown = self.ok('family.preview', text=source)
         undo = self.ok('family.apply', confirm=shown['confirm'])['undo']
         key = item().key[:16]
+        with patch.object(self.service.connection, 'view', return_value=dict(phase='paused')):
+            self.assertEqual(self.ok('family.report')['phase'], 'paused')
         with patch.object(self.service.connection, 'view', return_value=dict(phase='connected')):
             self.assertEqual(self.act('family.undo', confirm=undo)['code'], 'stop_first')
         for patch_fields in (dict(selected=key), dict(names={key: 'Saved'})):
