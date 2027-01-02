@@ -61,7 +61,7 @@ class ClientRoutes(unittest.TestCase):
                 visits.append((marker, head))
                 self.wfile.write(b'HTTP/1.1 200 OK\r\n\r\n')
                 while data := self.connection.recv(4096):
-                    for _ in range(12 if data == b'slowly' else 0):
+                    for _ in range(20 if data == b'slowly' else 0):
                         self.wfile.write(marker)
                         time.sleep(.1)
                     self.wfile.write(marker + data)
@@ -132,14 +132,14 @@ class ClientRoutes(unittest.TestCase):
         self.assertNotIn('router', self.server.client.get('/api/group-ports').json())
 
     def test_a_long_download_outlasts_the_silence_of_its_client(self):
-        self.enterContext(patch.object(route_listener, '_IDLE', .5))
+        self.enterContext(patch.object(route_listener, '_IDLE', 1))
         self.start()
         sock = self.connect('second.example.test')
         sock.sendall(b'slowly')
         received = b''
-        while len(received) < 19 and (data := sock.recv(64)):
+        while len(received) < 27 and (data := sock.recv(64)):
             received += data
-        self.assertEqual(received, b'B' * 13 + b'slowly')
+        self.assertEqual(received, b'B' * 21 + b'slowly')
         self.assertEqual(sock.recv(1), b'')         # Nobody sends any more, so it ends.
 
     def test_approval_scope_restart_and_manager_shutdown(self):

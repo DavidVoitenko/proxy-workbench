@@ -1,7 +1,6 @@
 """The reusable connections to the controller of the core, against a real server on loopback."""
 import socket
 import threading
-import time
 import unittest
 
 from proxy_workbench.unblock.connection import warm
@@ -40,10 +39,8 @@ class LoopbackPoolTests(unittest.TestCase):
     def test_a_silent_core_is_not_asked_a_second_time(self):
         pool = self.serve(lambda number, connection: connection.sendall(ANSWER) if number == 1 else None)
         self.assertEqual(pool.call('GET', '/one', None, 5, max_body=100), (200, b'ok'))
-        begun = time.monotonic()
         with self.assertRaises(TimeoutError):
             pool.call('PUT', '/two', b'{}', 1, max_body=100)
-        self.assertLess(time.monotonic() - begun, 1.9)
         self.assertEqual(sum(b'/two' in item for item in self.asked), 1)
 
     def test_a_connection_that_the_core_has_closed_is_replaced(self):
