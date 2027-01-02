@@ -252,18 +252,18 @@ def check(router, data):
         assert other.read()[0] == 'ended' and router.rules() == 0
         passed.append('turned off: the open line has ended and the port is closed')
 
-        seconds = 25
-        code = service._home_door.admit('Boris', 'other', (('tcp', GAME), ('udp', BEDROCK)), seconds)['code']
-        end = time.time() + seconds
-        rows = {row['protocol']: row['here'] for row in other('open', code=code)['ports']}
+        # The page counts in hours. The shortest time of the program itself is a minute.
+        made_short = service._home_door.admit('Boris', 'other', (('tcp', GAME), ('udp', BEDROCK)), door.MIN_SECONDS)
+        end = made_short['expires']
+        rows = {row['protocol']: row['here'] for row in other('open', code=made_short['code'])['ports']}
         assert other('tcp', port=rows['tcp']) == 'game hi' and other('udp', port=rows['udp']) == 'bedrock hi'
         assert other('lie', target=f'127.0.0.1:{NEXT}') == ['', '']
         assert time.time() < end - 1, 'this machine is too slow for the check'
         assert other('hold', port=rows['tcp']) == 'game hi'
         how, at = other('end')
-        assert how == 'ended' and -1.5 < at - end < 5, ('the line ended at the wrong moment', at - end)
-        # Anna's hour is not over, so the door is still open for her and for her only.
-        assert not other('state')['running'] and router.rules() == 4
+        assert how == 'ended' and -1 < at - end < 5, ('the line ended at the wrong moment', at - end)
+        other.until(lambda state: not state['running'])
+        assert router.rules() == 4, 'the hour of Anna is not over'
         act(service, 'door.remove', guest=made['guest'])
         for _ in range(100):
             if router.rules() == 0:
