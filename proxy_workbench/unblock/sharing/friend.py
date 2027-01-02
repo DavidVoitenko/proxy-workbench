@@ -491,7 +491,7 @@ class Sharing:
     def __init__(self, data, *, ports=None, relay=None, core=None, clock=time.time, tick=2.0, door=meeting.Door):
         self.data, self.path = Path(data), Path(data) / 'unblock' / 'friend.json'
         self.ports = self._router = ports or portmap.PortMap(self.data / 'unblock' / 'ports.json', stun=STUN)
-        self._new_door = door
+        self._new_door, self._door = door, None
         self._new_relay, self._new_core = relay or Relay, core or _start_core
         self.clock, self._tick = clock, tick
         self._lock, self._ended, self._stopping = threading.RLock(), None, threading.Event()
@@ -628,7 +628,8 @@ class Sharing:
         except RuntimeError:
             raise UnblockError('already_running') from None
         try:
-            self.ports = self._router       # It also takes back a rule that a crash has left.
+            if self.ports is self._door:
+                self.ports = self._router       # It also takes back a rule that a crash has left.
             self._phase, self._relay = 'starting', self._new_relay()
             stack.callback(self._relay.close)
             self._relay.start()
@@ -660,7 +661,7 @@ class Sharing:
         """Ask the router for the ports, or the meeting point for a place."""
         wanted, plan = [], self.plan
         if self.meets:
-            self.ports = self._new_door(self.point)
+            self.ports = self._door = self._new_door(self.point)
             self._proceed()                     # A cancel in this moment has only reached the router.
         for protocol in ('udp',) if self.meets else ('tcp', 'udp') if self.settings.hysteria else ('tcp',):
             if self._core is None:              # A running core holds these ports itself.
@@ -1062,7 +1063,7 @@ class Sharing:
         return dict(
             running=running, phase=self._phase,
             address=(opened.address if self.meets and opened else self.plan.address) if running and self.plan else None,
-            ports=[rule.public() for rule in opened.mappings] if opened else [],
+            meeting=meeting.shown(self), ports=[rule.public() for rule in opened.mappings] if opened else [],
             notes=list(opened.notes) if opened else [], guests=guests,
             online=sum(bool(guest['devices']) for guest in guests),
             used=sum(guest['used_today'] for guest in guests), events=list(self._events))

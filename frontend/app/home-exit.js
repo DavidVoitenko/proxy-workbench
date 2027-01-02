@@ -7,7 +7,10 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
   const click = (id, run) => part(id).addEventListener('click', run);
   // The switch itself found out what the check would have said, so the check explains it.
   const closed = new Set(['carrier_nat', 'port_map_failed', 'no_public_address']);
-  let found = null, saved = null, confirm = '', code = null, codeLang = '', codeFresh = false, drawn = '', listed = '', noted = '', wasOn = false;
+  const meeting = createMeetingBox({box: part('meeting'), action: 'homeexit.meeting', label, node, button, write, task,
+    run: run => work('homeexit', run), ready: () => { forgetReview(); drawVerdict(); }});
+  let found = null, saved = null, confirm = '', code = null, codeLang = '', codeFresh = false, drawn = '', listed = '', noted = '', wasOn = false,
+    asked = false, questioned = '';
 
   function forgetReview() {
     confirm = '';
@@ -25,7 +28,7 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
     codeLang = lang;
     codeFresh = fresh;
     part('code').replaceChildren(...[node('strong', '', made.name), made.qr_svg && picture(made.qr_svg, label('family.qr')),
-      node('p', 'hint', text('codeHow'))].filter(Boolean));
+      node('p', 'hint', text(/^hysteria2\+realm:/.test(made.link || '') ? 'codeMet' : 'codeHow'))].filter(Boolean));
     const actions = node('div', 'ob-actions');
     actions.append(button('help.copy', () => copy('homeexit', made.invite)), button('phone.hide', hideCode));
     part('code').append(actions);
@@ -40,9 +43,13 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
     if (why === 'private') return [text('do.bridge'), port && computer && text('do.forward', {port, computer}), text('do.other')].filter(Boolean);
     return [text('do.provider'), text('do.other')];
   }
-  const byHand = () => found?.state === 'by_hand' || found?.why === 'private' || Boolean(saved?.forwarded);
+  const byHand = () => !meeting.usable && (found?.state === 'by_hand' || found?.why === 'private' || Boolean(saved?.forwarded));
+  /** The port comes first: this is offered when it cannot be opened, and it stays for a home that has gone this way before. */
+  const offered = () => found ? ['by_hand', 'ipv6', 'no'].includes(found.state) : Boolean(saved?.meeting?.on);
+  /** Whether the review is about the meeting point: the person has checked it, or has used it the last time. */
+  const met = () => offered() && (meeting.usable || !found && Boolean(saved?.meeting?.on));
   function drawVerdict() {
-    const signature = lang + JSON.stringify([found, saved]);
+    const signature = lang + JSON.stringify([found, saved, meeting.usable]);
     if (signature === drawn) return;
     drawn = signature;
     const box = part('verdict'), known = saved?.devices || [], usable = found && (['ready', 'by_hand', 'ipv6'].includes(found.state) || found.why === 'private');
@@ -57,14 +64,17 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
         box.append(actions);
       }
     }
-    part('form').hidden = found ? !usable : !known.length;
+    part('meeting').hidden = !offered();
+    meeting.draw();
+    part('form').hidden = found ? !usable && !met() : !known.length;
+    part('host-box').hidden = met();
     part('name-box').hidden = known.length > 0;
     part('name').required = !known.length;
     part('known').hidden = !known.length;
     write(part('known'), known.length ? text('devices', {names: known.join(', ')}) : '');
     part('myself-box').hidden = !byHand();
     // Without this the switch would only fail: the router has just said that it does not open the port.
-    part('myself').required = (found?.state === 'by_hand' || found?.state === 'no' && found.why === 'private') && !found.ipv6;
+    part('myself').required = !met() && (found?.state === 'by_hand' || found?.state === 'no' && found.why === 'private') && !found.ipv6;
   }
   const check = async () => {
     found = await task('homeexit.check');
@@ -73,37 +83,67 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
 
   click('check', () => {
     forgetReview();
+    meeting.forget();
     return work('homeexit', check);
   });
   submit('form', () => {
     forgetReview();
     return work('homeexit', async () => {
       const shown = await task('homeexit.preview', {name: part('name').value.trim() || label('devices.aPhone'), title: text('place'),
-        forwarded: byHand() && part('myself').checked, autostart: part('auto').checked, host: part('host').value.trim()});
+        forwarded: byHand() && part('myself').checked, autostart: part('auto').checked, host: met() ? '' : part('host').value.trim(),
+        ...(met() && {meeting: true, ...meeting.fields()})});
       confirm = shown.confirm;
-      write(part('ports'), [shown.computer.length && label('help.computer', {ports: '\u2066' + shown.computer.join(', ') + '\u2069'}),
+      asked = Boolean(shown.open);
+      drawOpen(part('open'), shown.meeting || '');
+      part('open').hidden = !asked;
+      part('start').dataset.i18n = 'workspace.unblock.' + (asked ? 'homeexit.openAnyway' : 'turnOn');
+      write(part('start'), asked ? text('openAnyway') : label('turnOn'));
+      part('leave').hidden = !asked;
+      write(part('ports'), shown.meeting ? text('meetingPorts', {ports: '\u2066' + shown.computer.join(', ') + '\u2069'}) : [shown.computer.length && label('help.computer', {ports: '\u2066' + shown.computer.join(', ') + '\u2069'}),
         shown.router.length && label('help.router', {ports: '\u2066' + shown.router.join(', ') + '\u2069'})].filter(Boolean).join(' '));
       part('review').hidden = false;
       part('start').focus({preventScroll: true});
     });
   });
   part('form').addEventListener('input', forgetReview);
+  click('leave', forgetReview);
+  /** Who will see the address of the home, for somebody who has chosen to hide it. */
+  function drawOpen(box, host) {
+    const rows = node('ul');
+    rows.append(...[text('openDevices'), text('openSites'), host ? text('openMeeting', {host}) : text('openStun')].map(line => node('li', '', line)));
+    box.replaceChildren(node('p', '', text('openAsk')), rows, node('p', '', text('openRest')));
+  }
+  /** The same choice after the fact: the wish came later, or the computer has started again. */
+  function drawQuestion(home) {
+    const waits = !home.running && home.waiting && saved?.asks, kind = home.running && home.asks ? 'openLater' : waits ? 'openWaits' : '';
+    if (questioned === lang + kind) return;
+    questioned = lang + kind;
+    part('question').hidden = !kind;
+    if (!kind) return part('question').replaceChildren();
+    const actions = node('div', 'ob-actions');
+    actions.append(button(waits ? 'homeexit.openAnyway' : 'homeexit.leaveOpen', () => work('homeexit', async () => {
+      await task('homeexit.answer', {open: true});
+      await remember();
+    })), button(waits ? 'homeexit.leaveClosed' : 'turnOff', turnOff));
+    part('question').replaceChildren(node('p', '', text(kind)), actions);
+  }
   click('start', () => work('homeexit', async () => {
     const offer = confirm;
     forgetReview();
     try {
-      const reply = await task('homeexit.start', {confirm: offer});
+      const reply = await task('homeexit.start', {confirm: offer, ...(asked && {agree: true})});
       if (reply.code) showCode(reply.code);
     } catch (error) {
       if (closed.has(error.code)) await check();
       throw error;
     }
   }));
-  click('stop', () => work('homeexit', async () => {
+  const turnOff = () => work('homeexit', async () => {
     hideCode();
     await task('homeexit.stop');
     await remember();
-  }));
+  });
+  click('stop', turnOff);
   submit('add', () => work('homeexit', async () => {
     const name = part('more').value.trim();
     if (!name) return;
@@ -117,7 +157,9 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
     part('auto').checked = saved.autostart;
     part('myself').checked = saved.forwarded;
     part('host').value = saved.host || '';
+    meeting.fill(saved.meeting);
     drawVerdict();
+    render();
   }
   panel.addEventListener('toggle', () => {
     if (panel.open) {
@@ -128,6 +170,7 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
     hideCode();
     forgetReview();
     found = null;
+    meeting.forget();
     drawVerdict();
     notice('homeexit');
   });
@@ -140,7 +183,8 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
       const line = node('li', 'ob-guest'), name = node('strong', 'ob-name', device.name);
       const show = button('phone.show', () => work('homeexit', async () => showCode(await task('homeexit.code', {device: device.id}))), 'button light compact');
       const remove = button('devices.remove', () => {
-        if (!window.confirm(text('confirmRemove', {name: device.name}))) return;
+        const last = [text('confirmRemove', {name: device.name}), tools().homeexit?.meeting && text(devices.length > 1 ? 'removeMet' : 'removeLast')];
+        if (!window.confirm(last.filter(Boolean).join(' '))) return;
         return work('homeexit', async () => {
           await task('homeexit.remove', {device: device.id});
           if (code?.device === device.id) hideCode();
@@ -161,8 +205,11 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
     part('setup').hidden = on || home.waiting === true;
     part('live').hidden = !part('setup').hidden;
     part('add').hidden = !on;
-    write(part('now'), on ? home.phase === 'running' ? text('on', {count: home.online || 0}) : text('restoring') : home.waiting ? text('waiting') : '');
-    const notes = !on ? [] : [home.vpn && text('vpnOn'), home.only_ipv6 && text('s.ipv6'), text(home.away ? 'away' : 'notAway')].filter(Boolean);
+    write(part('now'), on ? home.phase === 'running' ? text('on', {count: home.online || 0}) : text('restoring') : home.waiting && !saved?.asks ? text('waiting') : '');
+    const point = home.meeting, notes = !on ? [] : [home.vpn && text('vpnOn'),
+      point && text(point.silent ? 'meetingSilent' : 'meetingOn', {host: point.host}), home.only_ipv6 && text('s.ipv6'),
+      text(home.away ? 'away' : 'notAway'), point && !home.away && text('notMet'), home.hidden && !home.asks && text('openKnown')].filter(Boolean);
+    drawQuestion(home);
     if (noted !== notes.join('\n')) {
       noted = notes.join('\n');
       part('notes').replaceChildren(...notes.map(line => node('p', 'hint', line)));

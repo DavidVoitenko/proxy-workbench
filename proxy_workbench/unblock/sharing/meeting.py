@@ -306,6 +306,22 @@ def look(point):
                 only_ipv6=code is None and ':' in found.usable)
 
 
+def why(node):
+    """The other side: what a saved home that does not answer has to say. Asks the servers that its code names."""
+    realm = node.options.get('realm-opts') or {}
+    if not realm.get('enable'):
+        raise UnblockError('unsupported_link')
+    point = Point(realm.get('server-url', ''), realm.get('token', ''), realm.get('realm-id', ''),
+                  tuple(realm.get('stun-servers') or ()))
+    code = network(point.stun).refusal
+    if code in (None, 'meeting_random'):
+        try:
+            code = code if knock(point) == 'here' else 'home_away'
+        except UnblockError as exc:
+            code = exc.code
+    return dict(state=code or 'ready', host=point.place[0])
+
+
 def shown(sharing):
     """For the state of the service: where a running home or a running share waits, None while it has a port."""
     if not sharing.meets:

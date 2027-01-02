@@ -4,6 +4,7 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
   const part = id => el('family-' + id), panel = el('family'), source = part('source');
   el('ways').querySelector('[data-ob-open="phone"]').after(part('open'));
   el('help').before(panel);
+  el('help-form').after(el('help-met'), el('help-meeting'));
   const text = (key, values) => label('family.' + key, values);
   const clear = box => { box.replaceChildren(); box.hidden = true; };
   const show = (box, ...items) => { box.replaceChildren(...items); box.hidden = false; };
@@ -165,6 +166,36 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
       if (made.limits) showLimits(made);
     });
   });
+  // Sharing without an open port. The form above stays the same, only its next review is about the meeting point.
+  const meeting = createMeetingBox({box: el('help-meeting-box'), action: 'sharing.meeting', label, node, button,
+    write: (item, value) => { if (item.textContent !== value) item.textContent = value; }, task, run: fn => work('help', fn), ready: showWay});
+  async function showWay() {
+    const way = await task('sharing.way');
+    meeting.fill(way);
+    el('help-form').dispatchEvent(new Event('input'));      // A review of the other way is out of date.
+    el('help-meeting-next').textContent = way.next ? label('meeting.next', {host: way.next.host}) : '';
+    el('help-meeting-back').hidden = !way.next;
+  }
+  el('help-meeting').addEventListener('toggle', () => {
+    if (el('help-meeting').open) work('help', showWay);
+    else meeting.forget();
+  });
+  el('help-meeting-back').addEventListener('click', () => work('help', async () => {
+    await task('sharing.router');
+    meeting.forget();
+    await showWay();
+  }));
+  function renderWay() {
+    const {running, meeting: point, hidden} = tools().sharing || {};
+    const lines = !running ? [] : [point && label('homeexit.' + (point.silent ? 'meetingSilent' : 'meetingOn'), {host: point.host}),
+      hidden && label('help.addressOpen')].filter(Boolean);
+    el('help-meeting').hidden = Boolean(running);
+    el('help-met').hidden = !lines.length;
+    if (el('help-met').textContent !== lines.join(' ')) el('help-met').textContent = lines.join(' ');
+    part('move').hidden = Boolean(point);       // The address is not in such a link, so there is nothing to tell.
+    part('move-hint').hidden = Boolean(point);
+  }
+
   submit('limits', () => {
     const selected = guest();
     if (!selected || !window.confirm(text('confirmLimits', {name: named(selected.name)}))) return;
@@ -279,6 +310,7 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     notice('family');
   });
   function render() {
+    renderWay();
     if (!panel.open) return;
     const guests = tools().sharing?.list || [];
     const items = [...guests.map(row => ['guest:' + row.id, named(row.name)]),

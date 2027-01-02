@@ -346,7 +346,7 @@ def _invites(friend):
 
 @job('sharing.start', wait=True, key='sharing', confirm=(str, None), agree=(bool, False))
 async def sharing_start(service, job, confirm, agree):
-    from ..sharing import meeting, meeting_actions
+    from ..sharing import meeting_actions
     meeting_actions.ask_open(service, agree)
     offer, limits, names = service.confirm.take('sharing', confirm)
     friend, revoked = service.friend(), []
@@ -369,7 +369,8 @@ async def sharing_start(service, job, confirm, agree):
     def view():
         found = friend.state()
         return dict(guests=len(found['guests']), online=found['online'], used=found['used'], phase=found['phase'],
-                    meeting=meeting.shown(friend), hidden=meeting_actions.conflict(service), notes=found['notes'], events=found['events'][-10:], revoked=list(revoked),
+                    meeting=found.get('meeting'), hidden=meeting_actions.conflict(service), notes=found['notes'],
+                    events=found['events'][-10:], revoked=list(revoked),
                     list=[dict(id=row['id'], name=row['name'], used=row['used_total'], expires=row['expires'],
                                status=row['status'], outdated=row['invite_outdated']) for row in found['guests']])
 

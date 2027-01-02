@@ -11,7 +11,7 @@ from pathlib import Path
 
 from ..nodes.model import UnblockError
 from ..servers import portmap
-from . import friend, meeting
+from . import friend
 from .friend import Limits, Settings
 
 
@@ -111,6 +111,10 @@ class HomeExit(friend.Sharing):
         super().__init__(_folder(data), **more)
         self._by_hand = by_hand or Forwarded()
 
+    def _start(self):
+        self.ports = self._router           # It also takes back a rule that a crash has left.
+        return super()._start()
+
     def _open(self):
         if self.settings.forwarded and not self.meets:
             self.ports = self._by_hand
@@ -159,7 +163,7 @@ class HomeExit(friend.Sharing):
             phase=found['phase'], online=found['online'], used=sum(row['used_total'] for row in found['guests']),
             only_ipv6=bool(rule and ':' in rule.address),
             by_hand=bool(self.settings and self.settings.forwarded and not self.meets),
-            meeting=meeting.shown(self),
+            meeting=found['meeting'],
             autostart=bool(self.settings and self.settings.autostart),
             vpn=bool(rule and portmap.tunnelled(rule.handle.get('local') or (rule.address if ':' not in rule.address else None))),
             away=any(row['away'] for row in found['guests']),

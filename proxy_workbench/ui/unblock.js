@@ -207,6 +207,7 @@
     cloudFailed: 'cloud_action_failed cloud_rejected cloud_bad_response no_reachable_address allocation_unknown configure_failed precheck_failed ' +
       'address_lost_after_switch old_address_gone address_attached plan_outdated',
     hours: 'both_hours', limits: 'invalid_settings',
+    meetingRandom: 'meeting_random', meetingUdp: 'meeting_udp', meetingSilent: 'meeting_silent', meetingDenied: 'meeting_denied', meetingFull: 'meeting_full', meetingTaken: 'meeting_taken', invalidMeeting: 'invalid_meeting', homeAway: 'home_away',
     reload: 'session_required', slow: 'core_timeout', noDialog: 'file_dialog_unavailable',
     addressUnknown: 'address_unknown', addressVisible: 'address_visible', ownSilent: 'own_silent', serverForged: 'server_forged',
     lost: 'job_lost job_missing', cancelled: 'cancelled', avoided: 'countries_avoided'
@@ -222,7 +223,7 @@
   for (const [code, key] of [['whitelist_unclear', 'why.whitelistUnclear'], ['public_sources_unavailable', 'pub.none'], ['domains_required', 'routes.needSite'],
     ['apps_required', 'programs.needOne'], ['apps_need_device', 'programs.needDevice'], ['apps_unsupported', 'programs.system'],
     ['tor_bootstrap_timeout', 'tor.bridges'], ['plan_not_found', 'own.hint'],
-    ['invalid_country', 'tripkit.err.invalidCountry'], ['tripkit_no_servers', 'tripkit.err.noServers'],
+    ['address_open', 'help.addressOpen'], ['invalid_country', 'tripkit.err.invalidCountry'], ['tripkit_no_servers', 'tripkit.err.noServers'],
     ['expired_or_incomplete_list', 'tripkit.err.noServers'], ['no_usable_servers', 'tripkit.err.noServers']]) errorKeys.set(code, key);
   // The service may answer with a wider code. These reasons say what to do about it.
   const precise = new Set(['sudo_without_password_required', 'pac_in_use', 'invalid_node']);
@@ -236,7 +237,7 @@
     restored: 'system_proxy_restored', offline: 'offline', siteStopped: 'site_stopped_opening', fewProxies: 'proxies_running_low', searching: 'looking_for_another_way',
     recovered: 'keys_recovered', helper: 'local_helper_needs_bypass', deviceLost: 'device_lost', addressOpen: 'address_open',
     serverForged: 'server_forged', ownForges: 'own_server_forges', ownSilent: 'own_silent', wayIn: 'way_in_open', onlyBrowser: 'only_browser', pastStopped: 'past_stopped',
-    networkOn: 'network_turned_on', networkOff: 'network_turned_off', networkStrange: 'network_strange'
+    doorOpen: 'door_open', networkOn: 'network_turned_on', networkOff: 'network_turned_off', networkStrange: 'network_strange'
   }).flatMap(([key, codes]) => codes.split(' ').map(code => [code, 'ev.' + key])));
   const codeText = value => typeof value === 'string' && /^[\w.:-]{1,64}$/.test(value) ? value : '';
 
@@ -348,7 +349,7 @@
       'err.entryNeeded': [['entry.title', () => openSection('entry')]],
       'err.avoided': [['avoid.change', () => openSection('avoid')]],
       'err.consent': [['pub.title', () => openSection('free', 'public-agree')]],
-      'err.carrierNat': area === 'buy' ? [] : [['buy.title', () => openSection('buy')]],
+      'err.carrierNat': area === 'buy' ? [] : [...(area === 'help' ? [['meeting.title', () => openSection('help', 'help-meeting-box')]] : []), ['buy.title', () => openSection('buy')]],
       'err.noPair': area === 'guard' ? [] : [['shield.title', () => openSection('guard')]],
       'err.terms': area === 'warp' ? [] : [['warp.title', () => openSection('warp')]],
       'err.tor': area === 'tor' ? [] : [['tor.title', () => openSection('tor')]],
