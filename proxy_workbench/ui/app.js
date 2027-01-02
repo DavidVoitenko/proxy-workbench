@@ -5773,9 +5773,9 @@ const messages = {
     'whatsNew.wifi.title': "Sign in to hotel or cafe Wi-Fi",
     'whatsNew.wifi.text': "Open the network sign-in page in a separate window that closes by itself once you sign in.",
     'whatsNew.keys.title': "OpenVPN files and server links by a click",
-    'whatsNew.keys.text': "Connect an .ovpn file from work or study, or turn on opening server links from a chat with one click.",
+    'whatsNew.keys.text': "Turn on opening server links from a chat with one click, while .ovpn files open from the .conf or .ovpn link on the Internet tab.",
     'whatsNew.spare.title': "Updates when GitHub is closed",
-    'whatsNew.spare.text': "Turn on spare update places verified by the project signature, or drop a .pwpack file from a USB stick.",
+    'whatsNew.spare.text': "Turn on backup update places verified by the project signature, while .pwpack files from a USB stick open via Tools.",
     'whatsNew.usual.title': "What you have changed and a closed app",
     'whatsNew.usual.text': "See every setting that differs from the usual ones and bring them back, while a closed app leaves a clear tab instead of a browser error.",
     'whatsNew.helper.title': "Whole computer without a password each time",
@@ -5806,7 +5806,7 @@ const messages = {
     'workspace.guidesInside.title': "Guides without internet",
     'workspace.guidesInside.lead': "The essential guides are inside the program and open even when websites are unreachable.",
     'workspace.guidesInside.open': "Open the guides",
-    'workspace.guidesInside.openText': "Search, large print and printing without internet",
+    'workspace.guidesInside.openText': "Search and printing without internet",
     'workspace.issue.title': "Report a problem",
     'workspace.issue.editor': "Review and edit your report",
     'workspace.issue.steps': "Steps to reproduce",
@@ -8198,11 +8198,11 @@ const messages = {
     'workspace.observeDesk.invalid': "Check your origin, policy, phase and evidence file. Use a fresh policy with a matching run and revision.",
     'workspace.observeDesk.failed': "Could not finish the measurement. Check your observer and start a fresh run.",
     'workspace.observeDesk.privacy': "The report contains counts and verdicts. Raw browser candidates stay in this tab. The policy and optional evidence are processed in the local app.",
-    'workspace.trayPrefs.show': "Show the system tray icon",
+    'workspace.trayPrefs.show': "Show icon next to the clock (tray)",
     'workspace.trayPrefs.gateway': "Start the local gateway at login (127.0.0.1)",
     'workspace.trayPrefs.quiet': "Login starts the app without a browser window. The gateway choice applies at the next login. Launch the app again to open the interface.",
-    'workspace.trayPrefs.off': "The tray icon is off.",
-    'workspace.trayPrefs.running': "Tray icon active. Green means the gateway is running, amber indicates a check and red indicates an error.",
+    'workspace.trayPrefs.off': "The icon next to the clock is off.",
+    'workspace.trayPrefs.running': "Icon next to the clock is active. Green means the gateway is running, amber indicates a check and red indicates an error.",
     'workspace.trayPrefs.starting': "Starting the tray icon…",
     'workspace.trayPrefs.disabled': "This launch disabled the tray. Start again without --no-tray.",
     'workspace.trayPrefs.display': "The tray needs a graphical desktop session.",
@@ -12778,7 +12778,7 @@ const messages = {
     'workspace.unblock.pause.until': "Paused until {time}",
     'workspace.unblock.pause.note': "Sites open directly and see your address. The VPN comes back by itself at {time}.",
     'workspace.unblock.pause.now': "Turn on now",
-    'workspace.unblock.pause.off60': "Turn off in an hour",
+    'workspace.unblock.pause.off60': "Turn off completely in an hour",
     'workspace.unblock.pause.offHint': "Or turn the VPN off after an hour and leave it off:",
     'workspace.unblock.pause.offAt': "Turns off at {time}",
     'workspace.unblock.pause.offCancel': "Cancel auto turn off",
@@ -19057,9 +19057,9 @@ const messages = {
     'whatsNew.wifi.title': "Вход в Wi-Fi отеля или кафе",
     'whatsNew.wifi.text': "Открывает страницу входа в сеть в отдельном окне, которое закрывается само после входа.",
     'whatsNew.keys.title': "Файлы OpenVPN и ссылки нажатием",
-    'whatsNew.keys.text': "Подключайте файл .ovpn от работы или учёбы и включайте открытие ссылок на серверы из чата одним нажатием.",
+    'whatsNew.keys.text': "Включайте открытие ссылок на серверы из чата одним нажатием, а файлы .ovpn открываются по ссылке .conf или .ovpn на вкладке «Интернет».",
     'whatsNew.spare.title': "Обновления, когда GitHub закрыт",
-    'whatsNew.spare.text': "Включайте запасные адреса обновлений с проверкой подписи проекта или перетаскивайте файл .pwpack с флешки.",
+    'whatsNew.spare.text': "Включайте запасные адреса обновлений с проверкой подписи проекта, а файлы .pwpack с флешки открываются через «Инструменты».",
     'whatsNew.usual.title': "Что вы меняли и закрытая программа",
     'whatsNew.usual.text': "Смотрите все отличия от обычных настроек и возвращайте их обратно, а закрытая программа оставляет понятную вкладку вместо ошибки браузера.",
     'whatsNew.helper.title': "Весь компьютер без пароля каждый раз",
@@ -19090,7 +19090,7 @@ const messages = {
     'workspace.guidesInside.title': "Инструкции без интернета",
     'workspace.guidesInside.lead': "Главные инструкции лежат внутри программы и открываются, даже когда сайты недоступны.",
     'workspace.guidesInside.open': "Открыть инструкции",
-    'workspace.guidesInside.openText': "Поиск, крупный шрифт и печать без интернета",
+    'workspace.guidesInside.openText': "Поиск и печать без интернета",
     'workspace.issue.title': "Сообщить о проблеме",
     'workspace.issue.editor': "Проверьте и отредактируйте отчёт",
     'workspace.issue.steps': "Как повторить проблему",
@@ -21482,11 +21482,11 @@ const messages = {
     'workspace.observeDesk.invalid': "Проверьте адрес, политику, фазу и файл замера. Нужна действующая политика с совпадающими запуском и ревизией.",
     'workspace.observeDesk.failed': "Замер не завершён. Проверьте измеритель и начните новый запуск.",
     'workspace.observeDesk.privacy': "В отчёте только счётчики и выводы. Адреса кандидатов остаются во вкладке. Политику и дополнительный файл обрабатывает локальное приложение.",
-    'workspace.trayPrefs.show': "Показывать значок в трее",
+    'workspace.trayPrefs.show': "Показывать значок у часов (в трее)",
     'workspace.trayPrefs.gateway': "Включать локальный шлюз при входе (127.0.0.1)",
     'workspace.trayPrefs.quiet': "При входе программа запускается без окна браузера. Выбор шлюза действует со следующего входа. Чтобы открыть интерфейс, запустите программу ещё раз.",
-    'workspace.trayPrefs.off': "Значок в трее выключен.",
-    'workspace.trayPrefs.running': "Значок в трее активен. Зелёный означает, что шлюз работает, жёлтый — идёт проверка, красный — ошибка.",
+    'workspace.trayPrefs.off': "Значок у часов выключен.",
+    'workspace.trayPrefs.running': "Значок у часов включён. Зелёный — работает шлюз, жёлтый — идёт проверка, красный — ошибка.",
     'workspace.trayPrefs.starting': "Значок загружается…",
     'workspace.trayPrefs.disabled': "В этом сеансе трей отключён. Перезапустите программу без --no-tray.",
     'workspace.trayPrefs.display': "Для трея нужен графический сеанс рабочего стола.",
@@ -26062,7 +26062,7 @@ const messages = {
     'workspace.unblock.pause.until': "Пауза до {time}",
     'workspace.unblock.pause.note': "Сайты открываются напрямую и видят ваш адрес. VPN включится сам в {time}.",
     'workspace.unblock.pause.now': "Включить сейчас",
-    'workspace.unblock.pause.off60': "Отключить через час",
+    'workspace.unblock.pause.off60': "Выключить совсем через час",
     'workspace.unblock.pause.offHint': "Или просто выключить VPN через час:",
     'workspace.unblock.pause.offAt': "Отключится в {time}",
     'workspace.unblock.pause.offCancel': "Отменить отключение",
@@ -35118,7 +35118,7 @@ function setupGameUi(refresh) {
   }
 
   function drawFaster() {
-    const offer = state().faster, busy = running('faster.switch'), failed = failure('faster.switch');
+    const offer = live() ? state().faster : null, busy = running('faster.switch'), failed = live() ? failure('faster.switch') : '';
     at('faster-bar').hidden = !offer && !failed;
     at('faster-switch').hidden = !offer;
     at('faster-switch').disabled = busy;
@@ -37247,9 +37247,64 @@ function findToolDestinations() {
         aliases: [], overview: true, target, guide: true});
     }
   }
-  // Not a page of its own: it opens over any of them, see github.js.
+  // Not a page of its own: it opens over any of them, see github.js and whats-new.js.
   entries.push({title: uiLabel('github.about'), page: 'GitHub', overview: true, open: () => aboutProject.open(),
     aliases: ['github.star', 'github.tell', 'github.ideas', 'github.words', 'github.lists', 'github.news', 'issue.title'].map(key => uiLabel(key))});
+  if (typeof whatsNew !== 'undefined' && $('wn-dialog')) {
+    entries.push({title: t('whatsNew.door'), page: uiLabel('github.about'), overview: true, open: () => whatsNew.open(),
+      aliases: [t('whatsNew.doorText'), t('whatsNew.allChanges')]});
+  }
+  const openControl = (control, narrow) => {
+    const pick = narrow && $(narrow)?.checkVisibility?.() ? $(narrow) : $(control);
+    if (!pick) return;
+    pick.focus({preventScroll: true});
+    pick.click();
+  };
+  if ($('lang-toggle')) {
+    entries.push({title: t('shell.langLabel'), page: t('shell.settings'), overview: true,
+      open: () => openControl('lang-toggle', 'shell-gear'),
+      aliases: [t('lang.currentName')]});
+  }
+  if ($('theme-toggle')) {
+    entries.push({title: t('shell.themeLabel'), page: t('shell.settings'), overview: true,
+      open: () => openControl('theme-toggle', 'shell-gear'),
+      aliases: [t('shell.themeDark'), t('shell.themeLight')]});
+  }
+  const unblockAvailable = Boolean(document.querySelector('.nav[data-tab="unblock"]:not([data-unavailable])'));
+  if (unblockAvailable) {
+    const unblockPage = t('shell.unblock');
+    const openSheet = (sheetId, focusId = '') => {
+      const section = $(sheetId);
+      const target = section ? (section.querySelector(':scope > summary') || section) : $('page-unblock');
+      document.dispatchEvent(new CustomEvent('pwb:tool', {detail: {tab: 'unblock', target, borrow: true}, cancelable: true}));
+      if (currentTab !== 'unblock') showTab('unblock');
+      if (focusId) setTimeout(() => {
+        const box = $(focusId);
+        if (!box) return;
+        if (!box.matches('summary, button, input, select, textarea, a[href], [tabindex]')) box.tabIndex = -1;
+        box.focus({preventScroll: true});
+        box.scrollIntoView({block: 'center', behavior: 'instant'});
+      }, 250);
+    };
+    if ($('ob-asked')) {
+      entries.push({title: t('workspace.unblock.asked.title'), page: unblockPage, overview: true,
+        open: () => openSheet('ob-asked'),
+        aliases: [t('workspace.unblock.asked.lead'), t('workspace.unblock.asked.reason.lists'),
+          t('workspace.unblock.asked.reason.updates'), t('workspace.unblock.asked.reason.check'),
+          t('workspace.unblock.asked.reason.address'), t('workspace.unblock.asked.reason.names'),
+          t('workspace.unblock.asked.reason.calls')]});
+    }
+    if ($('ob-usual')) {
+      entries.push({title: t('workspace.unblock.usual.title'), page: unblockPage, overview: true,
+        open: () => openSheet('ob-usual'),
+        aliases: [t('workspace.unblock.usual.lead'), t('workspace.unblock.usual.all')]});
+    }
+    if ($('ob-trial-call-card') && $('ob-check')) {
+      entries.push({title: t('purpose.trial.title'), page: unblockPage, overview: true,
+        open: () => openSheet('ob-check', 'ob-trial-call-card'),
+        aliases: [t('purpose.calls'), t('purpose.apps.title'), t('purpose.trial.hint'), 'Telegram', 'WhatsApp', 'Discord', 'Zoom']});
+    }
+  }
   for (const nav of document.querySelectorAll('.nav[data-tab]:not([data-unavailable])')) {
     const tab = nav.dataset.tab;
     const page = nav.querySelector('[data-i18n]')?.textContent || t('nav.' + tab);
@@ -37945,6 +38000,9 @@ function namesCountry(term) {
 function matchTools(entries, text) {
   const terms = toolSearchText(text).match(/[\p{L}\p{N}]+/gu) || [];
   if (!terms.length) return {exact: true, entries: []};
+  const whole = terms.join(' ');
+  const exactTitle = entries.filter(entry => toolSearchText(entry.title) === whole);
+  if (exactTitle.length) return {exact: true, entries: exactTitle};
   if (terms.some(namesCountry)) {
     const there = entries.filter(entry => ['country', 'bycountry'].includes(entry.name));
     if (there.length) return {exact: true, entries: /прокс|prox/.test(terms.join(' ')) ? there.reverse() : there};

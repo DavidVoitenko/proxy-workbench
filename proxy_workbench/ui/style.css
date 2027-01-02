@@ -27409,9 +27409,12 @@ html[data-theme="light"] #page-unblock .pw-health-mark { color: color-mix(in srg
   #page-unblock #ob-wifi-door { max-width: none; margin-bottom: 12px; justify-self: stretch; }
   #page-unblock #ob-helps { margin-bottom: 12px; }         /* The last card touched the choice of the country. */
 }
-.page .pw-health-way { display: flex !important; flex-flow: row wrap !important; gap: 14px 24px; align-items: center; justify-content: space-between; }
-.pw-health-way > div { flex: 1 1 280px; min-width: 0; }
-.pw-health-way :is(h2, p) { margin-bottom: 4px; }
+@layer tools {
+  #page-help #help-health.pw-health-way { display: flex !important; flex-direction: row !important; flex-wrap: wrap !important; gap: 14px 24px !important; align-items: center !important; justify-content: space-between !important; }
+  #page-help #help-health.pw-health-way > div { flex: 1 1 280px; min-width: 0; }
+  #page-help #help-health.pw-health-way > .button { align-self: center !important; }
+  #page-help #help-health.pw-health-way :is(h2, p) { margin-bottom: 4px; }
+}
 /* A TV or a console goes online through this computer */
 /* A kit from a USB stick: is it real, fresh and for these systems */
 #page-unblock #ob-receive.ob-kit-over { outline: 2px dashed var(--pw-accent); outline-offset: 4px; }
@@ -32358,8 +32361,8 @@ main:has(> #page-unblock.active) { position: relative; }
   .gh-share :is(.gh-main, .gh-quiet), .gh-small .gh-row > *, #gh-handoff { width: 100%; }
   #gh-invite .gh-row > .gh-main { flex: 2 1 160px; padding-inline: 12px; }
   #gh-invite .gh-row > .gh-quiet { flex: 1 1 108px; padding-inline: 12px; }
-  #gh-updated { flex-wrap: nowrap; }
-  #gh-updated .gh-thanks { display: none; }
+  #gh-updated { flex-wrap: wrap; border-radius: 20px; padding: 6px 8px 6px 14px; }
+  #gh-updated .gh-thanks:not(.wn-updated-btn) { display: none; }
   main:has(> #page-unblock.active) > #gh-updated { top: 60px; }
   #gh-updated:not([hidden]) ~ #page-unblock.ob-ready .ob-hero { padding-top: 46px; }
 }
