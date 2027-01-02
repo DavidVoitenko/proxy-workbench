@@ -60,8 +60,11 @@ def click(text):
             return f'refused: {exc.winerror}'
         return 'handed over'
     command = ['/usr/bin/open', text] if MAC else ['gio', 'open', text]
-    done = subprocess.run(command, capture_output=True, text=True, timeout=60)
-    return 'handed over' if not done.returncode else f'refused: {(done.stderr or done.stdout).strip()[:200]}'
+    # A program that this click starts keeps the output open as long as it runs, so a pipe would never end.
+    with tempfile.TemporaryFile('w+') as said:
+        done = subprocess.run(command, stdin=subprocess.DEVNULL, stdout=said, stderr=subprocess.STDOUT, timeout=60)
+        said.seek(0)
+        return 'handed over' if not done.returncode else f'refused: {said.read().strip()[-60:]}'
 
 
 class Program:
