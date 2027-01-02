@@ -15,7 +15,7 @@ Das Löschen der App kündigt das Abo nicht ([Apple](https://support.apple.com/e
 
 ## App Store (iPhone, iPad, Mac)
 
-1. Öffnen Sie auf dem iPhone **Einstellungen**, tippen Sie auf Ihren Namen und dann auf **Abonnements**. Öffnen Sie auf dem Mac den App Store, klicken Sie auf Ihren Namen und dann auf **Abonnements**.
+1. Öffnen Sie auf dem iPhone **Einstellungen**, tippen Sie auf Ihren Namen und dann auf **Abos**. Öffnen Sie auf dem Mac den App Store, klicken Sie auf Ihren Namen und dann auf **Abos**.
 2. Wählen Sie das VPN aus und tippen oder klicken Sie auf **Abo kündigen** ([Apple](https://support.apple.com/en-us/118428)).
 
 Nicht in der Liste? Prüfen Sie, welcher Apple Account auf der Quittung steht. Vielleicht wird es auch über ein anderes Unternehmen abgerechnet.

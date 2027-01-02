@@ -30,7 +30,7 @@ Uymuyorsa bilgisayardan bir HDMI kablosu veya [kendi sunucunuzla bir yönlendiri
 3. Developer Options içinde o uygulama için [bilinmeyen kaynaklardan uygulamalara izin verin](https://developer.amazon.com/docs/fire-tv/connecting-adb-to-device.html) (Install unknown apps).
 4. Bu uygulamada [indirme sayfasını](https://proxyworkbench.com/download.tr.html) açın ve `android-armv7.apk` dosyasını indirin ([hangi dosya](../phone/personal-vpn-android.md#which-file-to-take)). Fire TV kabul etmezse `android-arm64.apk` dosyasını indirin.
 5. Yükleyin, **Workbench VPN** uygulamasını açın ve 3. adımdaki izni yeniden kapatın.
-6. **Bağlan** düğmesine basın, **Anladım, bağlan** (yabancıların sunucuları dahil) veya **Yabancıların sunucuları olmadan** seçeneğini seçin ve VPN isteğini onaylayın.
+6. **Bağlan** düğmesine basın, **Anladım, bağlan** (yabancıların sunucuları dahil) veya **Başkalarının sunucuları olmadan** seçeneğini seçin ve VPN isteğini onaylayın.
 
 Yabancıların sunucuları üzerinden parola girmeyin ve bankacılık sitelerini veya uygulamalarını açmayın.
 

@@ -14,7 +14,7 @@ order: 13
 
 ## 在此浏览器中检查连接
 
-打开[检查 VPN](https://proxyworkbench.com/vpn-check.zh-CN.html)。<b>运行深入检查</b>是可选项，它会通过 bash.ws 检查 DNS、通过 Cloudflare STUN 检查 WebRTC，并通过 Cloudflare 查看对外可见的 IP 地址。这些服务会看到本次测试所使用的地址。关闭页面即可结束。浏览器中的结果无法确认其他应用是如何连接的。
+打开[检查 VPN](https://proxyworkbench.com/vpn-check.zh-CN.html)。<b>深入检测</b>是可选项，它会通过 bash.ws 检查 DNS、通过 Cloudflare STUN 检查 WebRTC，并通过 Cloudflare 查看对外可见的 IP 地址。这些服务会看到本次测试所使用的地址。关闭页面即可结束。浏览器中的结果无法确认其他应用是如何连接的。
 
 在电脑上，<b>按出口地址</b>表示应用已检查过网站看到的地址；<b>按列表</b>和<b>按名称或服务器地址</b>只是参考提示。请留意检查时间。<b>尚未检查</b>表示还没有测量结果。
 

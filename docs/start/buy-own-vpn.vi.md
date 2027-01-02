@@ -197,7 +197,7 @@ Chúng tôi không đoán mò: “không tìm thấy” nghĩa là các trang đ
 ### Kiểm tra trước khi đặt đơn lớn
 
 1. Mua gói nhỏ nhất trước: một địa chỉ, một gigabyte hoặc một ngày.
-2. Trên máy tính, nhấn **Tôi có proxy riêng**. Trên Android, mở **Thêm → Proxy của tôi**. Dán dòng của người bán rồi nhấn **Kiểm tra và kết nối**.
+2. Trên máy tính, nhấn **Tôi có proxy riêng**. Trên Android, mở **Thêm → Máy chủ hoặc proxy của tôi**. Dán dòng của người bán rồi nhấn **Kiểm tra và kết nối**.
 3. Trên trang [Tốc độ và độ sạch](../vpn/speed-and-cleanliness.md), xem quốc gia, tốc độ và các danh sách có liệt kê địa chỉ này.
 4. Mở trang web bạn cần. Dùng ổn một hai ngày rồi hẵng mua thêm.
 

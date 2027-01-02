@@ -25,7 +25,7 @@ Khi mọi thứ ngoài một vài trang web đều bị chặn, không ai thoát
 
 1. Tắt Wi-Fi và mọi VPN khác: lúc này điện thoại dùng mạng di động.
 2. Mở ứng dụng và chạm **Thêm**, sau đó chạm **Mạng bị hạn chế**.
-3. Chạm **Kiểm tra**.
+3. Chạm **Kiểm tra ngay**.
 4. Đọc kết quả. Kết quả cũng sẽ hiển thị trên màn hình chính.
    - **“Mạng bình thường.”** Chạm **Trang chủ** rồi chạm **Kết nối**: chỉ cần nút này.
    - **“Ở đây chỉ mở được trang web được cho phép.”** Tiếp tục từ bước 5.

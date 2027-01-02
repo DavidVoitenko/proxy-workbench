@@ -20,7 +20,7 @@ Proxy Workbench 免费且无需注册，可在 Windows、macOS、Linux 和 Andro
 1. 从[下载页面](https://proxyworkbench.com/download.zh-CN.html)下载并打开电脑版 Proxy Workbench 或 Android 版 **Workbench VPN**。
 2. 点击 **连接**，确认它使用的是服务器，而不是 **已开启，不经过服务器**（必要时请选择国家或开启 **始终隐藏我的地址**）。
 3. 在电脑上，开启[**整台电脑**](whole-computer.zh-CN.md)，让游戏启动器和 UDP 流量也经过服务器。在 Windows 和 Linux 上，您还可以选择 **仅这些程序走 VPN**（[详情](one-program.zh-CN.md)）。
-4. 在 Android 上，点按 **用途：全部 → 游戏**，然后打开 **更多 → 游戏和通话 → 查找游戏服务器**，寻找延迟更低的 UDP 服务器（[Android 指南](phone-android.zh-CN.md)）。也可以按需开启 **仅让游戏使用 VPN**。
+4. 在 Android 上，点按 **用途：全部 → 游戏**，然后打开 **更多 → 游戏和通话 → 查找适合游戏的服务器**，寻找延迟更低的 UDP 服务器（[Android 指南](phone-android.zh-CN.md)）。也可以按需开启 **仅让游戏使用 VPN**。
 5. 在 **国家** 中选择较近的国家，启动游戏，对局期间尽量不要切换服务器。
 
 具体游戏指南：[Roblox](roblox.zh-CN.md)、[PUBG Mobile 与 Free Fire](pubg-free-fire.zh-CN.md)、[Minecraft](minecraft.zh-CN.md)。免费服务器由陌生人运行，切勿通过它们输入密码或付款信息（[它安全吗？](is-it-safe.zh-CN.md)）。
@@ -39,7 +39,7 @@ Proxy Workbench 免费且无需注册，可在 Windows、macOS、Linux 和 Andro
 
 ## 如果还是不行
 
-- **“通话和游戏可能无法使用。”** 该服务器不能稳定转发 UDP。请点按 **查找游戏服务器**（Android）或换一个较近的国家。
+- **“通话和游戏可能无法使用。”** 该服务器不能稳定转发 UDP。请点按 **查找适合游戏的服务器**（Android）或换一个较近的国家。
 - **应用显示“已开启，不经过服务器”。** 请在 **国家** 中选择一个国家，或勾选 **始终隐藏我的地址**，以跳过不经过服务器的方式。
 - **长时间对局途中掉线。** 免费公共服务器变动频繁；打排位时使用[自己的服务器](own-server.zh-CN.md)会更稳定。
 - **未屏蔽的游戏延迟很高。** 点击 **断开连接**，并关闭后台下载。

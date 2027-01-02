@@ -19,7 +19,7 @@ order: 21
 
 1. Proxy Workbench-i açın və soldan **Mənbələr** bölməsini seçin. Tətbiq hələ yoxdur? [Yükləyin](https://proxyworkbench.com/download.az.html) və [təhlükəsiz şəkildə açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. **Bütün ümumi siyahılar** seçimini söndürün. İndi tətbiq açıq siyahılardan heç nə əlavə etməyəcək.
-3. **Daha çox ayar** bölməsini açın. **Öz siyahınızı əlavə edin** altında proxy-ləri hər sətirdə bir dənə olmaqla yapışdırın. Onlar `203.0.113.5:8080` və ya `socks5://203.0.113.5:1080` kimi görünür. **↑ TXT fayl seçin** düyməsini də basa bilərsiniz.
+3. **Daha çox ayar** bölməsini açın. **Öz siyahınızı əlavə edin** altında proxy-ləri hər sətirdə bir dənə olmaqla yapışdırın. Onlar `203.0.113.5:8080` və ya `socks5://203.0.113.5:1080` kimi görünür. **↑ TXT faylı seç** düyməsini də basa bilərsiniz.
 4. Soldan **Yoxlama** bölməsini seçin.
 5. Yoxlamağa icazəniz olan saytın ünvanını yazın.
 6. **Tap** düyməsini basın. Aşağıdakı sətir işləyən proxy-lərin sayını göstərir.

@@ -35,7 +35,7 @@ Ja. Im Standardmodus **Browser und die meisten Programme** ändert Proxy Workben
 
 ## Kann ich auf einem Mac einzelne Apps für das VPN auswählen?
 
-Nein. macOS meldet der App nicht zuverlässig, welches Programm eine Verbindung geöffnet hat, daher ist die App-Liste auf dem Mac ausgeblendet. Nutzen Sie stattdessen **Alle außer** oder **Nur Webseiten aus meiner Liste** unter **Wählen, welche Seiten über die Verbindung gehen** ([Details](whole-computer.de.md#nur-bestimmte-websites)).
+Nein. macOS meldet der App nicht zuverlässig, welches Programm eine Verbindung geöffnet hat, daher ist die App-Liste auf dem Mac ausgeblendet. Nutzen Sie stattdessen **Alle außer** oder **Nur Websites aus meiner Liste** unter **Wählen, welche Seiten über die Verbindung gehen** ([Details](whole-computer.de.md#nur-bestimmte-websites)).
 
 ## Wenn es nicht geklappt hat
 

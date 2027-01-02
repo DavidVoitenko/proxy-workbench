@@ -26,7 +26,7 @@ Jika Mac Anda tidak memiliki pemilih program, aktifkan **Seluruh komputer** untu
 
 ## Di ponsel Android
 
-1. Buka [Workbench VPN](phone-android.id.md), ketuk **Untuk apa: semua**, lalu pilih **Panggilan** (atau buka **Lainnya** → **Permainan dan panggilan**).
+1. Buka [Workbench VPN](phone-android.id.md), ketuk **Untuk apa: semua**, lalu pilih **Panggilan** (atau buka **Lainnya** → **Game dan panggilan**).
 2. Ketuk **Hubungkan**. Jika Anda setuju aplikasi lain melihat alamat Anda, matikan aplikasi lain di bawah **Lainnya** → **Aplikasi yang menggunakan VPN**.
 3. Kembali dan ketuk **Hubungkan ulang sekarang** jika diminta. Jika Android memblokir koneksi tanpa VPN, aplikasi lain tidak akan memiliki akses internet.
 

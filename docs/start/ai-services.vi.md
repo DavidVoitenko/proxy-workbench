@@ -29,7 +29,7 @@ Sau khi bạn đồng ý dùng máy chủ công khai, ứng dụng cũng đọc 
 
 ## Trên điện thoại Android
 
-1. Trong [Workbench VPN](phone-android.vi.md), chạm **Thêm**, sau đó chạm **Dành cho dịch vụ AI**.
+1. Trong [Workbench VPN](phone-android.vi.md), chạm **Thêm**, sau đó chạm **Cho dịch vụ AI**.
 2. Chọn các dịch vụ bạn cần. Ứng dụng tìm máy chủ truy cập được tất cả các dịch vụ đó và kết nối.
 
 ## Ý nghĩa các kết quả

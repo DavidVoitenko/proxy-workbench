@@ -41,7 +41,7 @@ Funziona su un computer e [su un telefono Android](#su-un-telefono-android).
 1. In [Workbench VPN](phone-android.it.md), tocca **Altro**, poi **Proxy gratuiti**.
 2. Tocca **Trova proxy**. I primi di solito arrivano entro dieci secondi. La ricerca si ferma a 30 proxy, dopo quattro minuti o quando esci dalla pagina.
 3. Ti serve un paese preciso o solo **HTTP** o **SOCKS5**? Sceglilo sopra l’elenco.
-4. Tocca un proxy per copiarne l’indirizzo o connetterti tramite quello. **Copia tutto** prende l’intero elenco.
+4. Tocca un proxy per copiarne l’indirizzo o connetterti tramite quello. **Copia tutti** prende l’intero elenco.
 
 **Da sapere.** I proxy gratuiti sono gestiti da sconosciuti: non inserire mai password e non accedere alla banca tramite questi proxy.
 

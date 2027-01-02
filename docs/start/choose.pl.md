@@ -33,7 +33,7 @@ Wybierz opis, który pasuje do Ciebie. Na każdej stronie znajdziesz kilka krót
 - **Telewizor, konsola albo cały dom:** [przenieś tam VPN](tv-console-router.pl.md) ([PlayStation](playstation.pl.md), [Nintendo Switch](nintendo-switch.pl.md), [Xbox](xbox.pl.md), [Android TV i inne telewizory](android-tv.pl.md)).
 - **Konkretny kraj:** [wybierz kraj](choose-country.pl.md).
 - **Czy ten serwer jest dobry?** [Sprawdź szybkość i adres](check-connection.pl.md).
-- **Czy to jest bezpieczne?** [Kto co widzi](is-it-safe.pl.md).
+- **Czy to bezpieczne?** [Kto co widzi](is-it-safe.pl.md).
 - **Czym jest VPN?** [Proxy, VPN, Tor lub DNS](vpn-proxy-tor-dns.pl.md).
 - **Aktualna lista sprawdzonych serwerów:** [działające serwery i mapa](https://proxyworkbench.com/servers.pl.html).
 

@@ -27,7 +27,7 @@ Si votre Mac n’a pas de sélecteur de programmes, activez **Tout l’ordinateu
 ## Sur un téléphone Android
 
 1. Ouvrez [Workbench VPN](phone-android.fr.md), touchez **Usage : tout** et choisissez **Appels** (ou ouvrez **Plus** → **Jeux et appels**).
-2. Touchez **Se connecter**. Si vous acceptez que les autres applications se connectent directement et montrent votre adresse aux sites, ouvrez **Plus → Applications utilisant le VPN → Seulement celles choisies** et ne laissez que Discord sélectionné.
+2. Touchez **Se connecter**. Si vous acceptez que les autres applications se connectent directement et montrent votre adresse aux sites, ouvrez **Plus → Applications utilisant le VPN → Uniquement la sélection** et ne laissez que Discord sélectionné.
 3. Revenez en arrière et touchez **Reconnecter** si cela vous est demandé. Si Android bloque les connexions sans VPN, les autres applications n’auront pas accès à Internet.
 
 Certains serveurs gratuits bloquent l’UDP. Pour de longs appels vocaux et le partage d’écran, envisagez [votre propre serveur](own-server.fr.md). Ne saisissez pas votre mot de passe Discord sur des serveurs publics gratuits ([Est-ce sûr ?](is-it-safe.fr.md)).

@@ -20,7 +20,7 @@ Proxy Workbench dapat membantu membuka game atau server pertandingan yang diblok
 1. Unduh dan buka Proxy Workbench di komputer atau **Workbench VPN** di Android dari [halaman unduhan](https://proxyworkbench.com/download.id.html).
 2. Tekan **Hubungkan** di komputer maupun Android, lalu pastikan memakai server, bukan **Aktif, tanpa server**. Pilih negara atau aktifkan **Selalu sembunyikan alamat saya** jika perlu.
 3. Di komputer, aktifkan [**Seluruh komputer**](whole-computer.id.md) agar peluncur game dan lalu lintas UDP melewati server. Di Windows dan Linux, Anda juga bisa memilih **Hanya program ini melalui VPN** ([selengkapnya](one-program.id.md)).
-4. Di Android, ketuk **Untuk apa: semua → Permainan**, lalu buka **Lainnya → Permainan dan panggilan → Cari server permainan** untuk mencari server UDP dengan jeda lebih singkat ([panduan Android](phone-android.id.md)). Secara opsional, aktifkan **Hanya permainan yang menggunakan VPN**.
+4. Di Android, ketuk **Untuk apa: semua → Gim**, lalu buka **Lainnya → Game dan panggilan → Cari server untuk game** untuk mencari server UDP dengan jeda lebih singkat ([panduan Android](phone-android.id.md)). Secara opsional, aktifkan **Hanya game yang menggunakan VPN**.
 5. Pilih negara terdekat di **Negara**, jalankan game, dan hindari mengganti server selama pertandingan.
 
 Panduan khusus game: [Roblox](roblox.id.md), [PUBG Mobile dan Free Fire](pubg-free-fire.id.md), dan [Minecraft](minecraft.id.md). Server gratis milik orang asing: jangan pernah memasukkan kata sandi atau data pembayaran melaluinya ([Seberapa amankah ini?](is-it-safe.id.md)).
@@ -39,7 +39,7 @@ Konsol tidak dapat menjalankan Proxy Workbench secara langsung. Bagikan VPN dari
 
 ## Jika tidak berhasil
 
-- **“Panggilan dan permainan mungkin tidak berfungsi di sini.”** Server itu tidak meneruskan UDP dengan stabil. Ketuk **Cari server permainan** (Android) atau pilih negara terdekat lainnya.
+- **“Panggilan dan permainan mungkin tidak berfungsi di sini.”** Server itu tidak meneruskan UDP dengan stabil. Ketuk **Cari server untuk game** (Android) atau pilih negara terdekat lainnya.
 - **Aplikasi menampilkan “Aktif, tanpa server”.** Pilih negara di **Negara** atau centang **Selalu sembunyikan alamat saya** agar cara tanpa server dilewati.
 - **Terputus saat pertandingan panjang.** Server publik gratis sering berubah; [server sendiri](own-server.id.md) lebih stabil untuk mode peringkat.
 - **Jeda tinggi pada game yang tidak diblokir.** Tekan **Putuskan**, lalu tutup unduhan di latar belakang.

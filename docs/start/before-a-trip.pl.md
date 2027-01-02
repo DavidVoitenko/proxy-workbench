@@ -42,7 +42,7 @@ Jeśli masz już plik `.pwpack` ([Przekaż aplikację bez internetu](without-int
 3. Przygotuj zapas w zwykłej sieci Wi-Fi: na komputerze naciśnij raz **Połącz** i zezwól na darmowe serwery przyciskiem **Rozumiem, połącz**, aby aplikacja zapisała do 200 serwerów; na Androidzie otwórz **Więcej → Sieci z ograniczeniami** i naciśnij **Przygotuj** ([Otwierają się tylko dozwolone strony](allowed-sites-only.pl.md)).
 4. Jeśli masz własny serwer, dodaj go w sekcji **Mam własne proxy** i sprawdź, czy się łączy ([Podłącz własny serwer](i-have-a-key.pl.md)). Darmowe serwery pojawiają się i znikają, więc nie nadają się do haseł ani bankowości.
 5. Utwórz plik zapasowy `.pwopen` w sekcji **Wszystkie sposoby i ustawienia → Udostępnij aplikację → GitHub się nie otwiera? → Przekaż bez internetu → Utwórz plik**, a hasło zapisz osobno na papierze ([Przekaż aplikację bez internetu](without-internet.pl.md)).
-6. Jeśli chcesz automatycznej ochrony w kawiarniach i hotelowym Wi-Fi, otwórz **Wszystkie sposoby i ustawienia → Które strony idą przez połączenie → Obce sieci** i włącz **Włączaj VPN w sieciach, których nie oznaczono jako moje**. Przed wyjazdem sprawdź lokalne przepisy ([Czy VPN jest legalny tam, gdzie mieszkasz?](is-vpn-legal.pl.md)).
+6. Jeśli chcesz automatycznej ochrony w kawiarniach i hotelowym Wi-Fi, otwórz **Wszystkie sposoby i ustawienia → Wybierz, które strony idą przez połączenie → Obce sieci** i włącz **Włączaj VPN w sieciach, których nie oznaczono jako moje**. Przed wyjazdem sprawdź lokalne przepisy ([Czy VPN jest legalny tam, gdzie mieszkasz?](is-vpn-legal.pl.md)).
 
 ## Jeśli się nie udało
 

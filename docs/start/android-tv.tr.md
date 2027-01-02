@@ -38,7 +38,7 @@ Menü adları sistem sürümüne göre biraz değişebilir.
 
 1. APK'yı yükleyin ve TV'deki uygulama listesinden **Workbench VPN**'i açın.
 2. Parlak çerçeve, odaktaki öğeyi gösterir. İlk olarak büyük **Bağlan** düğmesi seçilidir: **Tamam** düğmesine basın.
-3. Ok tuşlarıyla **Anladım, bağlan** veya **Yabancıların sunucuları olmadan** seçeneğini belirleyin, ardından Android'in VPN izin isteğini onaylayın. Geri düğmesi önceki ekrana döner. Son satırın altına inmek, alttaki sekmelere götürür.
+3. Ok tuşlarıyla **Anladım, bağlan** veya **Başkalarının sunucuları olmadan** seçeneğini belirleyin, ardından Android'in VPN izin isteğini onaylayın. Geri düğmesi önceki ekrana döner. Son satırın altına inmek, alttaki sekmelere götürür.
 4. Kurulumdan sonra tarayıcı veya Downloader için bilinmeyen uygulamaları yükleme iznini kapatın.
 5. TV yeniden başladıktan sonra VPN'i başlatmak için **Daha fazla → Otomatik aç** bölümünü açın ve Android ayarlarında **Her zaman açık VPN**'i etkinleştirin.
 
@@ -48,7 +48,7 @@ Uzaktan kumandayla:
 - **Ülkeler** ve **Daha fazla** gibi uzun sayfalarda sol ok, herhangi bir satırdan doğrudan alttaki sekmelere götürür.
 - Uzun metinleri, basılacak bir şey olmayan yerlerde bile aşağı ok tuşuyla kaydırabilirsiniz.
 - **Bağlantılar.** TV'de tarayıcı yoksa telefonunuz için bir adres ve kod gösterilir.
-- **Yazmadan kendi sunucunuz.** **Daha fazla → Kendi sunucum veya proxy → Telefonda yazın** yolunu açın. Telefonu aynı Wi-Fi ağına bağlayın, kodu tarayın, bağlantıyı veya satırı yapıştırın ve **Televizyona gönder** düğmesine basın. TV ne geldiğini gösterir ve kaydetmeden önce onayınızı ister. Metin Wi-Fi üzerinden şifrelenmeden gider, bu yüzden bunu yalnızca ev ağınızda yapın. Telefondaki sayfa, kod ekrandayken en fazla 15 dakika çalışır.
+- **Yazmadan kendi sunucunuz.** **Daha fazla → Kendi sunucum veya proxy → Telefondan yaz** yolunu açın. Telefonu aynı Wi-Fi ağına bağlayın, kodu tarayın, bağlantıyı veya satırı yapıştırın ve **Televizyona gönder** düğmesine basın. TV ne geldiğini gösterir ve kaydetmeden önce onayınızı ister. Metin Wi-Fi üzerinden şifrelenmeden gider, bu yüzden bunu yalnızca ev ağınızda yapın. Telefondaki sayfa, kod ekrandayken en fazla 15 dakika çalışır.
 
 Uygulama doğrudan TV'de çalıştığında mağaza, video, indirmeler ve uygulamalar VPN üzerinden geçer. **Daha fazla → VPN kullanan uygulamalar** bölümünde kapattığınız uygulamalar doğrudan internete çıkar. Seçilen sunucu UDP trafiğine izin veriyorsa çevrimiçi oyunlar UDP üzerinden çalışır.
 
@@ -59,7 +59,7 @@ Uygulamayı yüklemek istemiyorsanız Android TV ve Google TV'de elle proxy ayar
 Ev tipi Samsung (Tizen) ve LG (webOS) TV'lerin çoğunda ağ menüsünde proxy ayarı yoktur, yalnızca IP ve DNS bulunur. Elle proxy ayarı yalnızca bazı eski veya ticari modellerde vardır.
 
 - **Apple TV (tvOS).** Ev tipi Apple TV modellerinde Wi-Fi veya Ağ ayarları altında elle proxy menüsü yoktur (tvOS'te proxy'ler yalnızca MDM veya Apple Configurator yapılandırma profilleriyle ayarlanır). Ücretsiz bir App Store VPN uygulaması (tvOS 17 veya daha yenisi), ev ağ geçidi, yönlendirici, AirPlay ile ekranın tamamını yansıtma veya HDMI kablosu kullanın. Bkz. [VPN üzerinden Apple TV](apple-tv.tr.md).
-- **TV'de proxy ayarı varsa.** VPN'i Android telefondan (**Daha fazla → VPN'i paylaş**) veya bilgisayardan (**Tüm yöntemler ve ayarlar → Telefon, TV, oyun konsolu veya yönlendirici bağlayın → TV ve oyun konsolu**) paylaşın. TV'nin proxy menüsüne adresi ve bağlantı noktasını girin, kullanıcı adı ile parola alanlarını boş bırakın ve **Evet**'e dokunun. Proxy üzerinden mağaza, video ve indirmeler geçer (yalnızca TCP). UDP kullanan çevrimiçi oyunlar ve TV proxy'sini kullanmayan uygulamalar bu bağlantıdan geçmez. Paylaşım durduğunda TV'nin yeniden internete bağlanabilmesi için TV'deki proxy'yi kapatın.
+- **TV'de proxy ayarı varsa.** VPN'i Android telefondan (**Daha fazla → VPN’i paylaş**) veya bilgisayardan (**Tüm yöntemler ve ayarlar → Telefon, TV, oyun konsolu veya yönlendirici bağlayın → TV ve oyun konsolu**) paylaşın. TV'nin proxy menüsüne adresi ve bağlantı noktasını girin, kullanıcı adı ile parola alanlarını boş bırakın ve **Evet**'e dokunun. Proxy üzerinden mağaza, video ve indirmeler geçer (yalnızca TCP). UDP kullanan çevrimiçi oyunlar ve TV proxy'sini kullanmayan uygulamalar bu bağlantıdan geçmez. Paylaşım durduğunda TV'nin yeniden internete bağlanabilmesi için TV'deki proxy'yi kapatın.
 - **HDMI kablosu veya ekranın tamamını yansıtma.** Proxy Workbench çalıştıran bilgisayarı HDMI kablosuyla TV'ye bağlayın ve videoyu bilgisayarda açın. Video oynatıcıdaki yayın veya AirPlay düğmesi işe yaramaz, çünkü videoyu TV kendisi VPN'i kullanmadan yükler. Bunun yerine ekranın tamamını yansıtın (bazı ücretli hizmetler yansıtmayı yasaklar).
 - **Linux'ta ev ağ geçidi.** Yönlendiriciye Ethernet kablosuyla bağlı, Docker kurulu ve sürekli açık bir Linux bilgisayarınız varsa yönlendiriciye dokunmadan [Tüm ev için VPN](home-gateway.tr.md) çalıştırabilir ve Samsung, LG veya Apple TV'ye yalnızca IP, Ağ Geçidi ve DNS girebilirsiniz.
 - **Yönlendirici.** WireGuard veya OpenClash kullanan bir yönlendirici ve [kendi sunucunuz](i-have-a-key.tr.md), bilgisayar kapalıyken de çalışır. [TV, oyun konsolu veya yönlendirici](tv-console-router.tr.md) kılavuzuna bakın.

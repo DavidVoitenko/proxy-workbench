@@ -48,7 +48,7 @@ Cette méthode fonctionne sur un ordinateur et [sur un téléphone Android](#sur
 ## Si ça n’a pas marché
 
 - **Peu de proxys ont été trouvés, ou aucun.** Ouvrez **Plus de réglages**, videz le champ **Pays**, cochez **Toutes les sources actives** et cliquez de nouveau sur **Chercher**.
-- **Ils n’ouvrent pas Telegram ou YouTube.** Dans **Plus de réglages**, choisissez ce service dans **Quel usage du proxy ?**, puis relancez la recherche.
+- **Ils n’ouvrent pas Telegram ou YouTube.** Dans **Plus de réglages**, choisissez ce service dans **Quel est votre besoin ?**, puis relancez la recherche.
 - **Ils sont lents, ou les sites vous prennent pour un robot.** Cochez **Rapides uniquement** ou **Propres uniquement** sous **Chercher**, puis relancez la recherche. Elle prendra plus de temps.
 - **« Service indisponible. »** Le site ne répond pas ou vous demande d’attendre. Vérifiez son adresse et réessayez plus tard.
 - **Ils fonctionnaient il y a une heure, mais plus maintenant.** C’est normal avec les proxys gratuits. Vérifiez-les juste avant de les utiliser.

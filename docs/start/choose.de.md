@@ -33,7 +33,7 @@ Wählen Sie die Zeile, die zu Ihnen passt. Jede Seite erklärt die nächsten Sch
 - **Fernseher, Spielkonsole oder das ganze Zuhause:** [Das VPN dorthin bringen](tv-console-router.de.md) ([PlayStation](playstation.de.md), [Nintendo Switch](nintendo-switch.de.md), [Xbox](xbox.de.md), [Android TV und andere Fernseher](android-tv.de.md)).
 - **Ein bestimmtes Land:** [Ein Land auswählen](choose-country.de.md).
 - **Ist dieser Server gut?** [Geschwindigkeit und Adresse prüfen](check-connection.de.md).
-- **Ist es sicher?** [Wer sieht was?](is-it-safe.de.md).
+- **Ist das sicher?** [Wer sieht was?](is-it-safe.de.md).
 - **Was ist ein VPN?** [Proxy, VPN, Tor oder DNS](vpn-proxy-tor-dns.de.md).
 - **Live-Liste geprüfter Server:** [Jetzt funktionierende Server mit Karte](https://proxyworkbench.com/servers.de.html).
 

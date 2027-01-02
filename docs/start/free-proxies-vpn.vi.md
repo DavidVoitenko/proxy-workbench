@@ -19,7 +19,7 @@ Nút **Kết nối** vốn đã thử proxy miễn phí khi không tìm thấy c
 
 1. Mở Proxy Workbench rồi chọn **Internet** ở bên trái. Chưa có ứng dụng? [Tải xuống](https://proxyworkbench.com/download.vi.html) rồi [mở an toàn](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Nhấn **Tất cả cách và cài đặt**, sau đó chọn **Cách miễn phí: không cần máy chủ, Telegram**.
-3. Mở **Proxy miễn phí do ứng dụng tìm và kiểm tra**.
+3. Mở **Proxy miễn phí đã được kiểm tra**.
 4. Nhập trang web bạn cần hoặc để trống ô này.
 5. Đánh dấu **Tôi hiểu rủi ro và sẽ không nhập mật khẩu** rồi nhấn **Tìm và kết nối**. Ứng dụng sẽ đọc các danh sách mở và đếm: **Đang kiểm tra proxy nào hoạt động**.
 6. Khi thấy **Bạn đã kết nối**, hãy mở trang web.

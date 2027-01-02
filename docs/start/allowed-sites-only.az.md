@@ -25,7 +25,7 @@ Bir neçə saytdan başqa hər şey sizə bağlıdırsa, heç kim şəbəkədən
 
 1. Wi-Fi-ni və başqa VPN-ləri söndürün. Telefon indi mobil internetdən istifadə edir.
 2. Tətbiqi açın, **Daha çox**, sonra **Məhdud şəbəkələr** bölməsinə toxunun.
-3. **İndi yoxlayın** düyməsinə toxunun.
+3. **İndi yoxla** düyməsinə toxunun.
 4. Cavabı oxuyun. Cavab əsas səhifədə də görünür.
    - **“Adi şəbəkə.”** **Əsas** və **Qoşul** düymələrinə toxunun. Düyməyə toxunmaq kifayətdir.
    - **“Burada yalnız icazə verilən saytlar açılır.”** 5-ci addıma keçin.
@@ -33,7 +33,7 @@ Bir neçə saytdan başqa hər şey sizə bağlıdırsa, heç kim şəbəkədən
 5. Ev Wi-Fi-si kimi başqa şəbəkəyə qoşulun və **Qoşul** düyməsinə toxunun.
 6. Başqa şəbəkə yoxdur? Elə buradaca **Qoşul** düyməsinə toxunun. Tətbiq əvvəlcədən saxladığı serverləri yoxlayacaq.
 
-**Əvvəlcədən hazırlaşın.** Həmin səhifədə ehtiyatda neçə server olduğu və ehtiyatın nə vaxt yeniləndiyi göstərilir. **Hazırlayın** düyməsi ehtiyatı dərhal toplayır. Bunu adi şəbəkədə edin. Tətbiq ehtiyatı özü də yeniləyir: **Aydındır, qoşul** düyməsi ilə pulsuz serverlərə bir dəfə icazə verin və Wi-Fi-də olanda tətbiqi arabir açın. Belə şəbəkə üçün siyahılar varsa, tətbiq gündə bir dəfə 100-ədək işlək serverdən ibarət ehtiyatı yeniləyir.
+**Əvvəlcədən hazırlaşın.** Həmin səhifədə ehtiyatda neçə server olduğu və ehtiyatın nə vaxt yeniləndiyi göstərilir. **Hazırla** düyməsi ehtiyatı dərhal toplayır. Bunu adi şəbəkədə edin. Tətbiq ehtiyatı özü də yeniləyir: **Aydındır, qoşul** düyməsi ilə pulsuz serverlərə bir dəfə icazə verin və Wi-Fi-də olanda tətbiqi arabir açın. Belə şəbəkə üçün siyahılar varsa, tətbiq gündə bir dəfə 100-ədək işlək serverdən ibarət ehtiyatı yeniləyir.
 
 ## Kompüterdə
 

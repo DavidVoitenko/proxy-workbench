@@ -21,11 +21,11 @@ Qaynar nöqtəniz aktiv olanda **Workbench VPN** əsas ekranda bu sətri göstə
 
 1. **Workbench VPN**-i bir server üzərindən qoşun. Serversiz rejimdə paylaşmaq olmur.
 2. Telefonun qaynar nöqtəsini yandırın və ya hər iki cihazı eyni Wi-Fi şəbəkəsinə qoşun.
-3. Əsas səhifədə **VPN-i televizorla paylaş** düyməsinə toxunun (yaxud **Daha çox → VPN-i paylaş** açın) və **Paylaşımı yandırın** düyməsinə toxunun. QR kod, **Ünvan** və **Port** görünəcək (adətən port `8899`).
+3. Əsas səhifədə **VPN-i televizorla paylaş** düyməsinə toxunun (yaxud **Daha çox → VPN-i paylaş** açın) və **Paylaşımı yandır** düyməsinə toxunun. QR kod, **Ünvan** və **Port** görünəcək (adətən port `8899`).
 4. Digər cihazı eyni qaynar nöqtəyə və ya Wi-Fi şəbəkəsinə qoşun və qurun:
    - **Telefon və ya planşet:** kameranı QR koda tutun. Addımları və kopyalama düymələri olan quraşdırma səhifəsi açılacaq. iPhone və iPad-də **Settings → Wi-Fi → i → Configure Proxy → Automatic** seçib həmin səhifədəki `/proxy.pac` ünvanını yapışdırın. **Workbench VPN** olan başqa Android telefonda **Bu telefon vasitəsilə qoşulun** düyməsinə toxunun.
    - **Kompüter, televizor və ya konsol:** şəbəkə ayarlarını açın, əl ilə proxy seçin və telefonda göstərilən **Ünvan** və **Port** məlumatlarını daxil edin. İstifadəçi adı və parolu boş saxlayın.
-5. Digər cihaz proxy vasitəsilə həqiqətən sayt açanda birinci telefon onun sizə aid olub-olmadığını soruşur. **Bəli, icazə verin** düyməsinə toxunun.
+5. Digər cihaz proxy vasitəsilə həqiqətən sayt açanda birinci telefon onun sizə aid olub-olmadığını soruşur. **Bəli, icazə ver** düyməsinə toxunun.
 
 Quraşdırma səhifəsini və ya `/proxy.pac` ünvanını açmaq icazə sorğusunu çıxarmır. İcazə verilən hər cihaz yalnız bu sessiya ərzində icazəli qalır.
 
@@ -39,7 +39,7 @@ Quraşdırma səhifəsini və ya `/proxy.pac` ünvanını açmaq icazə sorğusu
 
 ## Bitirdikdə
 
-1. Tək cihazın yanındakı **Bağlantını kəsin** düyməsinə və ya hamısını dayandırmaq üçün Android-də **Paylaşımı söndürün** düyməsinə toxunun. VPN və ya Wi-Fi kəsiləndə paylaşım özü də dayanır.
+1. Tək cihazın yanındakı **Bağlantını kəsin** düyməsinə və ya hamısını dayandırmaq üçün Android-də **Paylaşımı söndür** düyməsinə toxunun. VPN və ya Wi-Fi kəsiləndə paylaşım özü də dayanır.
 2. Digər cihazda əl ilə və ya avtomatik proxy ayarını yenidən **Off** vəziyyətinə gətirin, yoxsa onda internet olmayacaq.
 
 Tanımadığınız şəxslərin pulsuz serverlərindən bank tətbiqlərini açmayın və parol daxil etməyin ([Bu nə qədər təhlükəsizdir?](is-it-safe.az.md)).

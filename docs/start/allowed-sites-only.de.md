@@ -24,7 +24,7 @@ Wenn bis auf wenige Seiten alles gesperrt ist, kommt niemand heraus.
 Unsere App [Workbench VPN](phone-android.de.md) prüft das Netz direkt auf dem Handy. Sie brauchen keinen Computer.
 
 1. Schalten Sie das WLAN und jedes andere VPN aus. Das Handy nutzt jetzt das mobile Internet.
-2. Öffnen Sie die App und tippen Sie auf **Mehr**, dann auf **Gesperrte Netze**.
+2. Öffnen Sie die App und tippen Sie auf **Mehr**, dann auf **Eingeschränkte Netze**.
 3. Tippen Sie auf **Jetzt prüfen**.
 4. Lesen Sie die Antwort. Sie bleibt auch auf der Startseite sichtbar.
    - **„Gewöhnliches Netz.“** Tippen Sie auf **Start** und **Verbinden**. Das genügt.

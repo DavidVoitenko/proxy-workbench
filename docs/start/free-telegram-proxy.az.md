@@ -54,7 +54,7 @@ Bu siyahılar veb-səhifələrə girişlə yoxlanılır. Proksini Telegram-ın �
 
 - **Mütəmadi yenilənən siyahı.** [servers.az.html](https://proxyworkbench.com/servers.az.html#links-proxies) səhifəsini açıb `proxies/socks5.txt` faylını kopyalayın. GitHub-dakı yoxlamalar siyahını hər 3 saatdan bir yeniləyir. GitHub açılmırsa, “**güzgü**” keçidindən istifadə edin. Bir ünvanı Telegram-ın proksi ayarlarına yapışdırın.
 - **Kompüter tətbiqində** **Yoxlama → Daha çox ayar** seçin. **Sizə nə lazımdır?** bölməsində **Telegram veb səhifəsi** seçib **Tap** düyməsini basın. İşlək ünvanların siyahısını almaq üçün **Kopyala** düyməsini basın. Yaxud **Şlüz** (`127.0.0.1:8899`) xidmətini yandırıb **Telegram Desktop-da aç** düyməsini basın. [Pulsuz proksi tapmaq](find-free-proxies.az.md) və [Proqramım üçün bir ünvan](one-address.az.md) təlimatlarına baxın.
-- **Android telefonunda** **Workbench VPN** tətbiqində **Daha çox → Pulsuz proxy-lər → Proxy tapın** bölməsini açın. **SOCKS5** üzrə süzgəcdən keçirin, bir ünvanı kopyalayıb Telegram-ın proksi ayarlarına yapışdırın.
+- **Android telefonunda** **Workbench VPN** tətbiqində **Daha çox → Pulsuz proxy-lər → Proxy tap** bölməsini açın. **SOCKS5** üzrə süzgəcdən keçirin, bir ünvanı kopyalayıb Telegram-ın proksi ayarlarına yapışdırın.
 
 ## Telegram üçün pulsuz proksilər barədə nəyi bilmək lazımdır?
 

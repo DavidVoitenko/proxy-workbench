@@ -20,7 +20,7 @@ Android TV, Google TV (Android 8+) ve Fire TV’de (Fire OS 7+) **Workbench VPN*
 1. TV’nizdeki **Ayarlar → Hakkında** bölümünden sistemi kontrol edin ([marka kılavuzu](tv-brands.tr.md)). Android 8 veya daha yenisi ya da Fire OS 7 veya daha yenisi gerekir ([Fire TV kılavuzu](fire-tv.tr.md)).
 2. APK dosyasını (`android-arm64.apk`, reddedilirse `android-armv7.apk`) [indirme sayfasından](https://proxyworkbench.com/download.tr.html) TV tarayıcısı/Downloader, USB bellek veya bir Android telefondan **Wi-Fi ile paylaş** ile TV’ye aktarın ([ayrıntılar](android-tv.tr.md)).
 3. Geliştirici seçeneklerini açın (Derleme numarası veya cihaz adı üzerindeyken 7 kez Tamam tuşuna basın) ve tarayıcınız, Downloader veya dosya yöneticiniz için bilinmeyen uygulama kurulumuna izin verin.
-4. **Workbench VPN** uygulamasını kurup açın. Odak **Bağlan** üzerindedir: **Tamam** tuşuna basın, **Anladım, bağlan** veya **Yabancıların sunucuları olmadan** seçeneğini belirleyin ve Android’in VPN isteğini onaylayın.
+4. **Workbench VPN** uygulamasını kurup açın. Odak **Bağlan** üzerindedir: **Tamam** tuşuna basın, **Anladım, bağlan** veya **Başkalarının sunucuları olmadan** seçeneğini belirleyin ve Android’in VPN isteğini onaylayın.
 5. Ardından bilinmeyen uygulamalar iznini kapatın. Yeniden başlatma sonrasında Her zaman açık VPN istiyorsanız **Daha fazla → Otomatik aç** seçeneğini kullanın.
 
 Ücretsiz sunucular yabancılar tarafından işletilir ve video sırasında kopabilir: bunlar üzerinden hassas hesaplara giriş yapmayın ([Ne kadar güvenli?](is-it-safe.tr.md)). Düzenli günlük izleme için [kendi sunucunuz](own-server.tr.md) daha iyi çalışır.

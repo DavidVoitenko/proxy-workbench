@@ -21,7 +21,7 @@ Quand votre point d’accès est actif, **Workbench VPN** affiche cette ligne su
 
 1. Connectez **Workbench VPN** par un serveur. Le mode sans serveur ne peut pas partager.
 2. Activez le point d’accès du téléphone, ou connectez les deux appareils au même réseau Wi-Fi.
-3. Sur la page principale, touchez **Partager le VPN avec une télé** (ou ouvrez **Plus → Partager le VPN**) et touchez **Activer le partage**. Un code QR ainsi que les lignes **Adresse** et **Port** s’affichent (en général le port `8899`).
+3. Sur la page principale, touchez **Partager le VPN avec un téléviseur** (ou ouvrez **Plus → Partager le VPN**) et touchez **Activer le partage**. Un code QR ainsi que les lignes **Adresse** et **Port** s’affichent (en général le port `8899`).
 4. Connectez l’autre appareil au même point d’accès ou Wi-Fi et configurez-le :
    - **Téléphone ou tablette :** pointez la caméra vers le code QR. Une page de réglage s’ouvre avec les étapes et des boutons pour copier. Sur iPhone et iPad, ouvrez **Réglages → Wi-Fi → i → Configurer le proxy → Automatique** avec l’adresse `/proxy.pac` affichée sur cette page. Sur un autre téléphone Android avec **Workbench VPN**, touchez **Se connecter via ce téléphone**.
    - **Ordinateur, télé ou console :** ouvrez les réglages réseau, choisissez proxy manuel, puis saisissez l’**Adresse** et le **Port** affichés sur le téléphone. Laissez le nom d’utilisateur et le mot de passe vides.

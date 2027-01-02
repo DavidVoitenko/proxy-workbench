@@ -44,7 +44,7 @@ Due VPN si danno fastidio a vicenda. [Disattiva l’altra](turn-off-vpn.it.md). 
 - Un solo sito non si apre: premi **Tutti i metodi e le impostazioni**, poi **Capire perché un sito non si apre**. Potrebbe essere il sito stesso a rifiutare l’indirizzo del server.
 - Il browser non va, mentre gli altri programmi sì: disattiva le estensioni proxy o VPN nel browser.
 
-Su un telefono Android apri **Altro → Aiuto → Va tutto bene**: ti dice cosa sistemare per primo. Compare un altro messaggio? Cercalo in [Non funziona](it-does-not-work.it.md).
+Su un telefono Android apri **Altro → Aiuto → Va tutto bene?**: ti dice cosa sistemare per primo. Compare un altro messaggio? Cercalo in [Non funziona](it-does-not-work.it.md).
 
 I server gratuiti appartengono a sconosciuti. Mentre li provi uno dopo l’altro, non aprire la banca e non inserire password.
 

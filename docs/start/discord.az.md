@@ -28,7 +28,7 @@ Mac-inizdə proqram seçicisi yoxdursa, səsli zənglər üçün **Bütün komp�
 
 1. [Workbench VPN](phone-android.az.md)-i açın, **Nə üçün: hər şey** bölməsinə toxunun və **Zənglər** seçin (ya da **Daha çox** → **Oyunlar və zənglər** bölməsini açın).
 2. **Qoşul** düyməsinə toxunun. Digər tətbiqlərin ünvanınızı görməsinə razısınızsa, **Daha çox** → **VPN-dən istifadə edən tətbiqlər** bölməsində digər tətbiqləri söndürün.
-3. Geri qayıdın və soruşularsa **İndi yenidən qoşulun** düyməsinə toxunun. Android VPN olmadan bağlantıları bloklayırsa, digər tətbiqlərin internetə çıxışı olmayacaq.
+3. Geri qayıdın və soruşularsa **İndi yenidən qoşul** düyməsinə toxunun. Android VPN olmadan bağlantıları bloklayırsa, digər tətbiqlərin internetə çıxışı olmayacaq.
 
 Pulsuz serverlər tez-tez UDP-ni kəsir və ya zəngin ortasında kəsilir; uzun səsli söhbətlər və ekran paylaşımı üçün [öz serveriniz](own-server.az.md) daha sabitdir. Pulsuz açıq serverlərdə Discord parolunuzu daxil etməyin ([Təhlükəsizdirmi?](is-it-safe.az.md)).
 

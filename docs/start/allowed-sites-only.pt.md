@@ -25,7 +25,7 @@ Nosso aplicativo [Workbench VPN](phone-android.pt.md) verifica a rede do própri
 
 1. Desligue o Wi-Fi e qualquer outra VPN: agora o celular usa a internet móvel.
 2. Abra o aplicativo e toque em **Mais**, depois em **Redes bloqueadas**.
-3. Toque em **Ver agora**.
+3. Toque em **Testar agora**.
 4. Leia a resposta. Ela também fica na página principal.
    - **“Rede comum.”** Toque em **Início** e **Conectar**: só isso basta.
    - **“Aqui, só sites autorizados abrem.”** Continue no passo 5.

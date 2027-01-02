@@ -39,7 +39,7 @@ Daha fazla ayrıntı ve sorun giderme: [TV, konsol veya yönlendirici: Android t
 
 ## Bitirdiğinizde
 
-1. Tek bir cihazın yanındaki **Kes** düğmesine dokunun veya hepsini durdurmak için Android’de **Paylaşımı kapat** düğmesine basın. VPN veya Wi-Fi kesilirse paylaşım da kendiliğinden durur.
+1. Tek bir cihazın yanındaki **Bağlantıyı kes** düğmesine dokunun veya hepsini durdurmak için Android’de **Paylaşımı kapat** düğmesine basın. VPN veya Wi-Fi kesilirse paylaşım da kendiliğinden durur.
 2. Diğer cihazda elle veya otomatik proxy’yi yeniden **Kapalı** yapın; yoksa interneti olmaz.
 
 Tanımadığınız kişilerin ücretsiz sunucuları üzerinden bankacılık uygulamalarını açmayın veya parola girmeyin ([Bu güvenli mi?](is-it-safe.tr.md)).

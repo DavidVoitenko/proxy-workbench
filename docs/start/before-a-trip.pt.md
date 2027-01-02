@@ -42,7 +42,7 @@ Se você já tiver um arquivo `.pwpack` ([Passe o aplicativo adiante sem interne
 3. Monte uma reserva em um Wi-Fi comum: no computador, pressione **Conectar** uma vez e permita servidores gratuitos com **Entendi, conectar** para que o aplicativo salve até 200 servidores; no Android, abra **Mais → Redes bloqueadas** e toque em **Preparar** ([Só abrem sites permitidos](allowed-sites-only.pt.md)).
 4. Se você tiver o seu próprio servidor, adicione-o em **Tenho meu próprio proxy** e confirme que ele conecta ([Conecte seu servidor](i-have-a-key.pt.md)). Servidores gratuitos aparecem e somem o tempo todo e não são seguros para senhas ou banco.
 5. Crie um arquivo de backup offline `.pwopen` em **Todos os métodos e ajustes → Compartilhar o app → O GitHub não abre? → Compartilhar sem internet → Criar um arquivo** e anote a senha separadamente no papel ([Passe o aplicativo adiante sem internet](without-internet.pt.md)).
-6. Se quiser proteção automática no Wi-Fi de cafés e hotéis, abra **Todos os métodos e ajustes → Quais sites passam pela conexão → Redes desconhecidas** e ative **Ligar a VPN em redes que não marquei como minhas**. Antes de viajar, confira as regras locais ([VPN é legal onde você mora?](is-vpn-legal.pt.md)).
+6. Se quiser proteção automática no Wi-Fi de cafés e hotéis, abra **Todos os métodos e ajustes → Escolha quais sites passam pela conexão → Redes desconhecidas** e ative **Ligar a VPN em redes que não marquei como minhas**. Antes de viajar, confira as regras locais ([VPN é legal onde você mora?](is-vpn-legal.pt.md)).
 
 ## Se não funcionou
 

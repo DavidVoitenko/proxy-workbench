@@ -25,7 +25,7 @@ Birkaç site dışında her şey sizin için kapalıysa kimse çıkış bulamaz.
 
 1. Wi-Fi'yi ve diğer VPN'leri kapatın; telefon artık mobil interneti kullanır.
 2. Uygulamayı açıp **Daha fazla**, ardından **Kısıtlı ağlar** seçeneğine dokunun.
-3. **Şimdi bak** seçeneğine dokunun.
+3. **Şimdi kontrol et** seçeneğine dokunun.
 4. Yanıtı okuyun. Ana sayfada da görünür.
    - **“Normal ağ.”** **Ana sayfa** ve **Bağlan** seçeneklerine dokunun; düğmeye basmanız yeterli.
    - **“Burada yalnızca izin verilen siteler açılıyor.”** 5. adıma geçin.

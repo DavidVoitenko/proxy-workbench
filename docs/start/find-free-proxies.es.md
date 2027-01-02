@@ -54,6 +54,6 @@ Esto funciona en un ordenador y [en un teléfono Android](#en-un-teléfono-andro
 - **Funcionaban hace una hora y ahora ya no.** Es normal en los proxies gratis. Vuelva a comprobarlos justo antes de usarlos.
 - **Quiere saber por qué ha fallado un proxy.** Elija **Proxies** a la izquierda, abra **Más ajustes** y elija **Fallida**.
 - **Internet va lento en casa durante la búsqueda.** Muchas conexiones simultáneas sobrecargan un router pequeño. La aplicación reduce la velocidad cuando el router las rechaza. Espere a que termine la búsqueda.
-- **Los nombres de la izquierda son distintos.** Está activado **Avanzado**. Púlselo arriba para volver a la vista sencilla que se explica en esta página.
+- **Los nombres de la izquierda son distintos.** Está activado **Modo avanzado**. Púlselo arriba para volver a la vista sencilla que se explica en esta página.
 
 ¿Algo no funciona? Pregunte a una IA o escriba al proyecto en [Telegram](https://t.me/david1799) o [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

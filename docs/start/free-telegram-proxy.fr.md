@@ -53,7 +53,7 @@ Le guide [Retrouver l’accès à Telegram](telegram.fr.md) détaille les étape
 Les tests de ces listes portent sur des pages web. Il faut encore essayer le proxy dans Telegram.
 
 - **Sur la page des serveurs**, ouvrez [servers.fr.html](https://proxyworkbench.com/servers.fr.html#links-proxies) et copiez `proxies/socks5.txt`. Les tests sur GitHub mettent le fichier à jour toutes les 3 heures. Si GitHub est inaccessible, utilisez le lien **miroir**. Collez une adresse dans les paramètres du proxy dans Telegram.
-- **Dans l’application pour ordinateur :** choisissez **Test → Plus de réglages**, sélectionnez **Page web de Telegram** sous **Quel usage du proxy ?**, puis cliquez sur **Chercher**. Cliquez sur **Copier** pour obtenir une liste d’adresses actives, ou activez **Passerelle** (`127.0.0.1:8899`) et cliquez sur **Ouvrir dans Telegram Desktop**. Consultez les guides [Trouver des proxys gratuits](find-free-proxies.fr.md) et [Une adresse pour mon programme](one-address.fr.md).
+- **Dans l’application pour ordinateur :** choisissez **Test → Plus de réglages**, sélectionnez **Page web de Telegram** sous **Quel est votre besoin ?**, puis cliquez sur **Chercher**. Cliquez sur **Copier** pour obtenir une liste d’adresses actives, ou activez **Passerelle** (`127.0.0.1:8899`) et cliquez sur **Ouvrir dans Telegram Desktop**. Consultez les guides [Trouver des proxys gratuits](find-free-proxies.fr.md) et [Une adresse pour mon programme](one-address.fr.md).
 - **Sur un téléphone Android :** dans **Workbench VPN**, ouvrez **Plus → Proxys gratuits → Trouver des proxys**, filtrez par **SOCKS5**, copiez une adresse et collez-la dans les paramètres du proxy dans Telegram.
 
 ## Ce qu’il faut savoir sur les proxys gratuits pour Telegram

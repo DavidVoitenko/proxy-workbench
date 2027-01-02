@@ -27,7 +27,7 @@ Sie benötigen Android 8 oder neuer ([Was unter Android 8 und 9 anders ist](../p
 
 - **Über einen Browser oder Downloader auf dem Fernseher.** Öffnen Sie auf dem Fernseher einen Browser oder die App Downloader, rufen Sie die [Downloadseite](https://proxyworkbench.com/download.de.html) auf und laden Sie die Android-APK herunter.
 - **Auf einem USB-Stick.** Laden Sie die APK auf einem Computer herunter, kopieren Sie sie auf einen USB-Stick, schließen Sie den Stick an den Fernseher an und öffnen Sie die Datei mit einem Dateimanager.
-- **Von einem Android-Handy über „Über WLAN teilen“.** Öffnen Sie auf dem Handy **Workbench VPN** und tippen Sie auf **Mehr → App teilen → GitHub öffnet sich nicht? → Über WLAN teilen**. Rufen Sie im Browser oder in Downloader auf dem Fernseher im selben WLAN die auf dem Handy angezeigte Adresse auf, geben Sie den Zahlencode ein und laden Sie die APK auch ohne Internet herunter.
+- **Von einem Android-Handy über „Über WLAN teilen“.** Öffnen Sie auf dem Handy **Workbench VPN** und tippen Sie auf **Mehr → App teilen → GitHub nicht erreichbar? → Über WLAN teilen**. Rufen Sie im Browser oder in Downloader auf dem Fernseher im selben WLAN die auf dem Handy angezeigte Adresse auf, geben Sie den Zahlencode ein und laden Sie die APK auch ohne Internet herunter.
 
 ### Installation erlauben und mit der Fernbedienung verbinden
 

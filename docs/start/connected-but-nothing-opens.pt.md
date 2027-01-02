@@ -44,7 +44,7 @@ Duas VPNs atrapalham uma à outra. [Desative a outra](turn-off-vpn.pt.md). Com V
 - Um site não abre: pressione **Todos os métodos e ajustes** e depois **Descobrir por que um site não abre**. O próprio site pode recusar o endereço do servidor.
 - O navegador não abre, mas outros programas abrem: desative extensões de proxy ou VPN no navegador.
 
-No celular Android, abra **Mais → Ajuda → Está tudo certo**: ele mostra o que consertar primeiro. Apareceu outra mensagem na tela? Procure em [Não funciona](it-does-not-work.pt.md).
+No celular Android, abra **Mais → Ajuda → Está tudo certo?**: ele mostra o que consertar primeiro. Apareceu outra mensagem na tela? Procure em [Não funciona](it-does-not-work.pt.md).
 
 Servidores gratuitos pertencem a desconhecidos. Enquanto testa um atrás do outro, não abra o banco nem digite senhas por eles.
 

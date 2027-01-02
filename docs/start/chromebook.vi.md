@@ -21,7 +21,7 @@ Không cần Linux hay các công tắc dành cho nhà phát triển ([cài đ�
 2. Trên Chromebook, nhấp vào đồng hồ ở góc dưới bên phải → Cài đặt → Mạng → Wi-Fi → tên mạng của bạn.
 3. Mở rộng mục Proxy, chọn Manual proxy configuration (Cấu hình proxy thủ công) và bật Use the same proxy for all protocols (Dùng cùng proxy cho mọi giao thức), hoặc dán liên kết `/proxy.pac` nếu được cung cấp.
 4. Nhập **Địa chỉ** và **Cổng** hiển thị trên điện thoại Android hoặc máy tính, để trống tên đăng nhập và mật khẩu.
-5. Mở một trang web rồi chạm **Cho phép** trên điện thoại Android hoặc máy tính.
+5. Mở một trang web rồi chạm **Có, cho phép** trên điện thoại Android hoặc máy tính.
 
 Khi dùng xong, hãy chuyển Proxy về lại Direct internet connection (Kết nối Internet trực tiếp), nếu không Chromebook sẽ mất mạng. Chỉ các ứng dụng dùng proxy mới gửi lưu lượng qua đó.
 

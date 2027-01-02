@@ -18,7 +18,7 @@ Android TV, Google TV (Android 8+) और Fire TV (Fire OS 7+) पर आप **W
 ## Android TV, Google TV या Fire TV पर कैसे इंस्टॉल करें
 
 1. अपने टीवी के अंदर **Settings → About** में सिस्टम जाँचें ([ब्रांड गाइड](tv-brands.hi.md))। आपको Android 8 या नया, या Fire OS 7 या नया चाहिए ([Fire TV गाइड](fire-tv.hi.md))।
-2. [डाउनलोड पेज](https://proxyworkbench.com/download.hi.html) से टीवी ब्राउज़र/Downloader, USB स्टिक, या Android फ़ोन से **Wi-Fi पर शेयर करें** के ज़रिए APK (`android-arm64.apk`, या मना होने पर `android-armv7.apk`) टीवी पर रखें ([विवरण](android-tv.hi.md))।
+2. [डाउनलोड पेज](https://proxyworkbench.com/download.hi.html) से टीवी ब्राउज़र/Downloader, USB स्टिक, या Android फ़ोन से **Wi-Fi पर साझा करें** के ज़रिए APK (`android-arm64.apk`, या मना होने पर `android-armv7.apk`) टीवी पर रखें ([विवरण](android-tv.hi.md))।
 3. डेवलपर विकल्प खोलें (Build/डिवाइस नाम पर 7 बार OK दबाएँ) और अपने ब्राउज़र, Downloader या फ़ाइल मैनेजर के लिए अनजान ऐप इंस्टॉल करने की अनुमति दें।
 4. **Workbench VPN** इंस्टॉल करके खोलें। फ़ोकस **कनेक्ट करें** पर होता है: **OK** दबाएँ, **ठीक है, कनेक्ट करें** या **दूसरे लोगों के सर्वरों के बिना** चुनें, और Android VPN प्रॉम्प्ट को मंज़ूरी दें।
 5. बाद में अनजान ऐप की अनुमति बंद कर दें। रीस्टार्ट के बाद Always-on VPN चाहिए तो **और → अपने आप चालू करें** इस्तेमाल करें।

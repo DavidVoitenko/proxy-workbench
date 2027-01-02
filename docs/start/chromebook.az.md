@@ -21,7 +21,7 @@ Linux və ya tərtibatçı ayarları lazım deyil ([ChromeOS Wi-Fi ayarları](ht
 2. Chromebook-da sağ altdakı saata klikləyin → Settings → Network → Wi-Fi → şəbəkənizin adı.
 3. Proxy bölməsini açın, Manual proxy configuration seçin və Use the same proxy for all protocols seçimini yandırın (təklif olunarsa, `/proxy.pac` keçidini də yapışdıra bilərsiniz).
 4. Android telefonda və ya kompüterdə göstərilən **Ünvan** və **Port** məlumatlarını daxil edin, istifadəçi adı və parolu boş buraxın.
-5. Sayt açın və Android telefonda və ya kompüterdə **Bəli, icazə verin** düyməsinə toxunun.
+5. Sayt açın və Android telefonda və ya kompüterdə **Bəli, icazə ver** düyməsinə toxunun.
 
 İşi bitirəndə Proxy seçimini Direct internet connection vəziyyətinə qaytarın, yoxsa Chromebook-da internet kəsiləcək. Yalnız proxy istifadə edən tətbiqlər trafiki onun üzərindən göndərir.
 

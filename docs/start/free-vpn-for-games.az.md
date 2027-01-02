@@ -20,7 +20,7 @@ Proxy Workbench Windows, macOS, Linux və Android-də hesabsız və pulsuz olara
 1. [Yükləmə səhifəsindən](https://proxyworkbench.com/download.az.html) kompüterinizə Proxy Workbench və ya Android-ə **Workbench VPN** yükləyib açın.
 2. **Qoşul** düyməsinə basın və onun **Aktivdir, serversiz** deyil, serverlə işlədiyinə əmin olun (lazımdırsa ölkə seçin və ya **Ünvanımı həmişə gizlət** seçimini yandırın).
 3. Kompüterdə oyun başladıcılarının və UDP trafikinin serverdən keçməsi üçün [**Bütün kompüter**](whole-computer.az.md) seçimini yandırın. Windows və Linux-da **Yalnız bu proqramlar VPN ilə** seçimini də edə bilərsiniz ([ətraflı](one-program.az.md)).
-4. Android-də **Nə üçün: hər şey → Oyunlar** seçin, sonra daha az gecikməli UDP serveri tapmaq üçün **Daha çox → Oyunlar və zənglər → Oyunlar üçün server tapın** bölməsini açın ([Android təlimatı](phone-android.az.md)). İstəsəniz **VPN-dən yalnız oyun istifadə etsin** seçimini yandırın.
+4. Android-də **Nə üçün: hər şey → Oyunlar** seçin, sonra daha az gecikməli UDP serveri tapmaq üçün **Daha çox → Oyunlar və zənglər → Oyunlar üçün server tap** bölməsini açın ([Android təlimatı](phone-android.az.md)). İstəsəniz **VPN-dən yalnız oyun istifadə etsin** seçimini yandırın.
 5. **Ölkə** bölməsində yaxın bir ölkə seçin, oyunu açın və matç zamanı serveri dəyişməyin.
 
 Oyunlara aid təlimatlar: [Roblox](roblox.az.md), [PUBG Mobile və Free Fire](pubg-free-fire.az.md) və [Minecraft](minecraft.az.md). Pulsuz serverlər tanımadığınız şəxslərə məxsusdur: onlarda heç vaxt parol və ya ödəniş məlumatı daxil etməyin ([Bu nə qədər təhlükəsizdir?](is-it-safe.az.md)).
@@ -39,7 +39,7 @@ Konsollarda Proxy Workbench birbaşa quraşdırılmır. VPN-i Windows, Mac və y
 
 ## İşləmirsə
 
-- **“Burada zənglər və oyunlar işləməyə bilər.”** Həmin server UDP trafikini etibarlı ötürmür. **Oyunlar üçün server tapın** (Android) düyməsinə toxunun və ya yaxınlıqdakı başqa ölkə seçin.
+- **“Burada zənglər və oyunlar işləməyə bilər.”** Həmin server UDP trafikini etibarlı ötürmür. **Oyunlar üçün server tap** (Android) düyməsinə toxunun və ya yaxınlıqdakı başqa ölkə seçin.
 - **Tətbiq “Aktivdir, serversiz” göstərir.** **Ölkə** bölməsində ölkə seçin və ya serversiz üsulları keçmək üçün **Ünvanımı həmişə gizlət** qutusunu işarələyin.
 - **Uzun matçlarda bağlantı kəsilir.** Pulsuz ictimai serverlər tez-tez dəyişir; reytinqli oyunlar üçün [öz serveriniz](own-server.az.md) daha sabitdir.
 - **Bloklanmamış oyunda gecikmə yüksəkdir.** **Bağlantını kəsin** düyməsinə basın və arxa planda gedən yükləmələri dayandırın.

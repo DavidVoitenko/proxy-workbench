@@ -33,7 +33,7 @@ order: 0
 - **Телевізор, ігрова приставка чи весь дім:** [перенести VPN туди](tv-console-router.uk.md) ([PlayStation](playstation.uk.md), [Nintendo Switch](nintendo-switch.uk.md), [Xbox](xbox.uk.md), [Android TV та інші телевізори](android-tv.uk.md)).
 - **Певна країна:** [обрати країну](choose-country.uk.md).
 - **Чи добрий цей сервер?** [Перевірити швидкість і адресу](check-connection.uk.md).
-- **Чи це безпечно?** [Хто що бачить](is-it-safe.uk.md).
+- **Це безпечно?** [Хто що бачить](is-it-safe.uk.md).
 - **Що таке VPN?** [Проксі, VPN, Tor чи DNS](vpn-proxy-tor-dns.uk.md).
 - **Актуальний список перевірених серверів:** [сервери, які працюють зараз, і мапа](https://proxyworkbench.com/servers.uk.html).
 

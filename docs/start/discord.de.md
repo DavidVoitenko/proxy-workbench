@@ -22,7 +22,7 @@ Laut den [Hinweisen zu Discord-Sprachverbindungsfehlern](https://support.discord
 3. Schalten Sie **Ganzer Computer, alle Programme (VPN)** ein, damit die App pro Programm leiten und UDP übertragen kann.
 4. Klicken Sie auf **Speichern** und dann auf **Verbinden** ([Festlegen, was durch das VPN läuft](whole-computer.de.md)).
 
-Wenn Ihr Mac keine Programmauswahl hat, schalten Sie für Sprachanrufe **Ganzer Computer** ein oder nutzen Sie **Nur Webseiten aus meiner Liste** für den Web-Chat.
+Wenn Ihr Mac keine Programmauswahl hat, schalten Sie für Sprachanrufe **Ganzer Computer** ein oder nutzen Sie **Nur Websites aus meiner Liste** für den Web-Chat.
 
 ## Auf einem Android-Handy
 

@@ -54,6 +54,6 @@ Działa to na komputerze i [na telefonie z Androidem](#na-telefonie-z-androidem)
 - **Godzinę temu działały, a teraz nie.** Dla darmowych proxy to normalne. Sprawdź je ponownie tuż przed użyciem.
 - **Chcesz wiedzieć, dlaczego proxy nie działa.** Wybierz po lewej **Proxy**, otwórz **Więcej ustawień** i wybierz **Nieudane**.
 - **Podczas wyszukiwania domowy internet działa wolniej.** Wiele połączeń naraz obciąża słabszy router. Gdy router odrzuca połączenia, aplikacja zwalnia. Poczekaj na zakończenie wyszukiwania.
-- **Nazwy po lewej są inne.** Jest włączony **Zaawansowany**. Naciśnij go u góry, aby wrócić do prostego widoku opisanego na tej stronie.
+- **Nazwy po lewej są inne.** Jest włączony **Tryb zaawansowany**. Naciśnij go u góry, aby wrócić do prostego widoku opisanego na tej stronie.
 
 Coś nie działa? Zapytaj AI albo napisz do projektu na [Telegramie](https://t.me/david1799) lub [GitHubie](https://github.com/DavidVoitenko/proxy-workbench/discussions).

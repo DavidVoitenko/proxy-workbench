@@ -29,7 +29,7 @@ Ommaviy serverlarga rozi bo‘lganingizdan keyin ilova serverlar ro‘yxati yoni
 
 ## Android telefonda
 
-1. [Workbench VPN](phone-android.uz.md)da **Yana**, keyin **Sun’iy intellekt xizmatlari**ni bosing.
+1. [Workbench VPN](phone-android.uz.md)da **Yana**, keyin **Sun’iy intellekt xizmatlari uchun**ni bosing.
 2. Kerakli xizmatlarni tanlang. Ilova ularning barchasiga kiritadigan serverni topib, ulanadi.
 
 ## Natijalar nimani anglatadi
