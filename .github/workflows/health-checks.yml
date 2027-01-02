@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [new48/health]
-    paths: [.github/workflows/health-checks.yml, packaging/native_checks/break_check.py, packaging/native_checks/hotel_linux.py, proxy_workbench/unblock/service/checkup/**]
+    paths: [.github/workflows/health-checks.yml, packaging/native_checks/break_check.py, packaging/native_checks/hotel_linux.py, packaging/native_checks/hotel_android.py, proxy_workbench/unblock/service/checkup/**]
 
 permissions:
   contents: read
@@ -68,4 +68,27 @@ jobs:
           path: |
             ${{ runner.temp }}/pictures
             ${{ runner.temp }}/pages
+          retention-days: 3
+
+  phone:
+    name: The hotel on a phone with Android
+    needs: faults
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The published package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download --repo "$GITHUB_REPOSITORY" --pattern 'workbench-vpn-*-android-x86_64.apk' --dir apk
+      - run: native/android-vpn/tests/device/emulator.sh 'system-images;android-34;google_apis;x86_64' pixel swiftshader_indirect
+      - run: python3 -I -B packaging/native_checks/hotel_android.py apk/*.apk emulator-5554 pictures
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: phone
+          path: pictures
           retention-days: 3
