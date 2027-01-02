@@ -66,18 +66,22 @@ can:
   country: computer phone
   speed: computer phone
   proxy: computer phone
+  file: computer phone
   ai: computer phone
   find: computer phone
+  opens: computer phone
   why: computer phone
   bank: computer phone
   mustopen: computer phone
   double: computer phone
   guard: computer phone
   ads: computer phone
+  purpose: computer phone
   calls: computer phone
   reserve: computer phone
   pass: computer phone
   start: computer phone
+  pause: computer phone
   devices: computer phone
   television: phone
   telegram: computer
@@ -265,6 +269,28 @@ links:
     default: docs/start/connect.md
     en: "docs/start/connect.md#always-hide"
     ru: "docs/start/connect.ru.md#always-hide"
+  start_pause:
+    default: docs/start/connect.md
+    en: "docs/start/connect.md#pause"
+    ru: "docs/start/connect.ru.md#pause"
+  start_once:
+    default: docs/start/whole-computer.md
+    en: "docs/start/whole-computer.md#connect-without-a-question-each-time"
+    ru: "docs/start/whole-computer.ru.md#подключаться-без-вопроса-каждый-раз"
+  start_openvpn:
+    default: docs/start/i-have-a-key.md
+    en: "docs/start/i-have-a-key.md#openvpn"
+    ru: "docs/start/i-have-a-key.ru.md#openvpn"
+  start_android_share:
+    default: docs/start/phone-android.md
+    en: "docs/start/phone-android.md#share-a-site"
+    ru: "docs/start/phone-android.ru.md#share-a-site"
+  start_one_file:
+    default: docs/start/without-internet.md
+    en: "docs/start/without-internet.md#one-file-for-four-systems"
+    ru: "docs/start/without-internet.ru.md#один-файл-для-четырёх-систем"
+  testcall:
+    default: docs/vpn/test-call.md
   tray:
     default: docs/program/platform-tray.md
   start_extension:

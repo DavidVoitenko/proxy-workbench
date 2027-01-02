@@ -96,14 +96,22 @@ def run(*command, **more):
     return subprocess.run([str(part) for part in command], cwd=ROOT, check=True, **more)
 
 
+def named():
+    """Pictures that somebody has added by hand for a guide: no script takes them, and they stay as they are."""
+    text = '\n'.join(path.read_text(encoding='utf-8') for path in DOCS.rglob('*.md'))
+    return {OPEN / name for name in re.findall(r'screenshots/open/([\w.-]+\.webp)', text)}
+
+
 def finish():
     """What follows from the pictures."""
-    known = set(wanted())
+    known, by_hand = set(wanted()), named()
     for folder in (OPEN, SHOTS, SCENES):
-        for path in folder.rglob('*.webp'):
-            if path not in known:
+        for path in sorted(folder.rglob('*.webp')):
+            if path not in known | by_hand:
                 path.unlink()
                 print('Nobody shows it any more:', path.relative_to(ROOT))
+            elif path not in known:
+                print('No script takes it:', path.relative_to(ROOT))
     SIZES.write_text(sizes(), encoding='utf-8', newline='\n')
     changed = 0
     for path, code in pages():

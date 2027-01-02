@@ -22,46 +22,11 @@ and the smaller copy of a screenshot for phones and slow networks (small.html).
       {%- assign img_src = img_tag | split: 'src="' | last | split: '"' | first | split: "?" | first -%}
     {%- endif -%}
     {%- assign img_w = "" -%}{%- assign img_h = "" -%}
-    {%- if img_src contains "open/ai-services.it.webp" or img_src contains "open/ai-services.zh-CN.webp" -%}
-      {%- assign img_w = 1136 -%}{%- assign img_h = 1834 -%}
-    {%- elsif img_src contains "open/allowed-check.ru.webp" -%}
-      {%- assign img_w = 1136 -%}{%- assign img_h = 1120 -%}
-    {%- elsif img_src contains "open/phone-qr.ru.webp" -%}
-      {%- assign img_w = 1136 -%}{%- assign img_h = 2172 -%}
-    {%- elsif img_src contains "open/why-result.ru.webp" -%}
-      {%- assign img_w = 1136 -%}{%- assign img_h = 2100 -%}
-    {%- elsif img_src contains "open/own-proxy-checked.webp" -%}
-      {%- assign img_w = 1136 -%}{%- assign img_h = 1430 -%}
-    {%- elsif img_src contains "open/own-proxy-checked.ru.webp" -%}
-      {%- assign img_w = 1136 -%}{%- assign img_h = 1474 -%}
-    {%- elsif img_src contains "open/own-server-added.ru.webp" -%}
-      {%- assign img_w = 1136 -%}{%- assign img_h = 1546 -%}
-    {%- elsif img_src contains "open/ai-services." -%}
-      {%- assign img_w = 1136 -%}{%- assign img_h = 1876 -%}
-    {%- elsif img_src contains "open/allowed-check." -%}
-      {%- assign img_w = 1136 -%}{%- assign img_h = 1090 -%}
-    {%- elsif img_src contains "open/android-countries." or img_src contains "open/android-on." or img_src contains "open/android-own-proxy." -%}
-      {%- assign img_w = 1080 -%}{%- assign img_h = 2400 -%}
-    {%- elsif img_src contains "open/connected." or img_src contains "open/gateway." or img_src contains "open/proxies." or img_src contains "open/quick-start-found." or img_src contains "open/sources." or img_src contains "open/whole-computer." -%}
-      {%- assign img_w = 1440 -%}{%- assign img_h = 900 -%}
-    {%- elsif img_src contains "open/countries." or img_src contains "open/speed-check." -%}
-      {%- assign img_w = 1136 -%}{%- assign img_h = 3000 -%}
-    {%- elsif img_src contains "open/free-proxies." -%}
-      {%- assign img_w = 1136 -%}{%- assign img_h = 1506 -%}
-    {%- elsif img_src contains "open/handoff-page." -%}
-      {%- assign img_w = 1136 -%}{%- assign img_h = 2826 -%}
-    {%- elsif img_src contains "open/help-sharing." -%}
-      {%- assign img_w = 1136 -%}{%- assign img_h = 1040 -%}
-    {%- elsif img_src contains "open/own-proxy-checked." -%}
-      {%- assign img_w = 1136 -%}{%- assign img_h = 1282 -%}
-    {%- elsif img_src contains "open/own-server-added." -%}
-      {%- assign img_w = 1136 -%}{%- assign img_h = 1502 -%}
-    {%- elsif img_src contains "open/phone-qr." -%}
-      {%- assign img_w = 1136 -%}{%- assign img_h = 2116 -%}
-    {%- elsif img_src contains "open/telegram-on." -%}
-      {%- assign img_w = 1136 -%}{%- assign img_h = 552 -%}
-    {%- elsif img_src contains "open/why-result." -%}
-      {%- assign img_w = 1136 -%}{%- assign img_h = 2018 -%}
+    {%- if img_src contains "assets/screenshots/open/" -%}
+      {%- comment -%}packaging/take_pictures.py writes the size of every screenshot there.{%- endcomment -%}
+      {%- assign img_name = img_src | split: "/" | last -%}
+      {%- assign img_size = site.data.shots[img_name] -%}
+      {%- if img_size -%}{%- assign img_w = img_size[0] -%}{%- assign img_h = img_size[1] -%}{%- endif -%}
     {%- elsif img_src contains "assets/icon.png" -%}
       {%- assign img_w = 256 -%}{%- assign img_h = 256 -%}
     {%- elsif img_src contains "assets/social-preview.png" -%}

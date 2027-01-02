@@ -90,6 +90,26 @@ What moves is in home.js and site.js, the look in home.css. Without scripts ever
     </div>
   </section>
 
+  {%- comment -%}What is new in this version, six keys on the cable: [name, address, the rest, only in English] from front.json.{%- endcomment -%}
+  {%- assign fresh = front.news[lang] | default: front.news.en %}
+  {%- if fresh.size > 0 %}
+  <section class="chapter" id="new" data-cable-home>
+    <div class="ports site-wrap" aria-hidden="true"><i class="port is-in" data-cable="down"></i></div>
+    <div class="site-wrap">
+      <div class="chapter-head rise"><h2>{{ f["release.title"] }}</h2></div>
+      <div class="makers is-news">
+        <ul>
+          {%- for item in fresh limit: 6 %}
+          <li class="rise" style="--n: {{ forloop.index0 | modulo: 3 }}"><a href="{{ item[1] }}"><b>{{ item[0] }}{% if item[3] %}&#160;<sup class="en-mark" dir="ltr">EN</sup>{% endif %}</b><span>{{ item[2] | markdownify | remove: "<p>" | remove: "</p>" | strip }}</span></a></li>
+          {%- endfor %}
+        </ul>
+      </div>
+      <p class="actions is-middle"><a class="button quiet" href="{{ site.repo_url }}/blob/main/CHANGELOG.md">{{ t.footer.changelog }}</a></p>
+    </div>
+    <div class="ports site-wrap" aria-hidden="true"><i class="port is-out" data-cable="down"></i></div>
+  </section>
+  {%- endif %}
+
   {%- comment -%}One lamp for every address of the last check, with its real numbers.{%- endcomment -%}
   {%- assign truth = f["intro.what"] | replace: ". ", ".|" | replace: "。", "。|" | replace: "। ", "।|" | replace: "။ ", "။|" | replace: "۔ ", "۔|" | split: "|" %}
   <section class="chapter" id="lists" data-cable-home>

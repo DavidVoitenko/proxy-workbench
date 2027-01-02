@@ -274,6 +274,7 @@ Native clients, optional dependencies and system services have separate installa
 | Work with trusted devices | [Return on unfamiliar Wi-Fi](gateway/trusted-networks.md#return-on-unfamiliar-wi-fi-on-linux) · [USB modem supervision](phone/usb-modems.md) · [Telegram from files](gateway/telegram-profile.md#telegram-from-files) |
 | Prepare packages locally | [Intel Mac](development/macos-intel.md) · [Partial package catalogs](development/package-managers.md#prepare-a-private-catalog-from-a-partial-release) |
 | Build a published file yourself and compare it · Собрать файл выпуска самому и сравнить | [Guide](development/repeat-build.md) · [Инструкция](development/repeat-build.ru.md) |
+| Take every picture of the website and the guides again · Снять все картинки сайта и инструкций заново | [Guide](development/pictures.md) · [Инструкция](development/pictures.ru.md) |
 | Verify the 22 files in 3.3.0 | [Release checksums and build attestations](development/signing.md#release-330) |
 | Verify the 12 files in 3.2.0 | [Release checksums](development/signing.md#release-320) |
 | Resume without losing an update | [Acknowledge Python results](automation/watch-jobs.md#acknowledge-processed-updates-in-python) · [Recover a completed node report](proxies/personal-nodes.md#resume-a-named-cli-check) |

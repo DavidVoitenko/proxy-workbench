@@ -4,6 +4,10 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- **Картинки на вашем языке.** На сайте, в инструкциях и в README программа показана на всех 24 языках, раньше половина языков видела английские окна. [Все картинки снимаются заново одной командой](docs/development/pictures.ru.md). На арабских, персидских и урду страницах число найденных прокси больше не читается задом наперёд: 20, а не 02.
+
+- **Pictures in your language.** The website, the guides and the README show the program in all 24 languages. Before, half of them saw English windows. [One command takes every picture again](docs/development/pictures.md). On Arabic, Persian and Urdu pages the number of found proxies no longer reads backwards: 20 and not 02.
+
 ## [4.7.0] — 2026-12-30
 
 **Домашний интернет в поездке, набор в дорогу, помощь за три вопроса и приложение для Android 8. Новые функции выключены или ждут, пока вы сами их выберете.**
