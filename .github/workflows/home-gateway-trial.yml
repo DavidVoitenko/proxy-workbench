@@ -1,12 +1,16 @@
 name: A second device through this computer
 
 # A TV or a console behind a Mac or a Windows computer: see packaging/native_checks/home_gateway.py. The machines are thrown
-# away and nothing is published. It runs by hand, and by itself only when this file changes on the branch of this work.
+# away and nothing is published. It runs by hand, and by itself when its own parts change on the branch of this work.
 on:
   workflow_dispatch:
   push:
     branches: [new48/home]
-    paths: [.github/workflows/home-gateway-trial.yml]
+    paths:
+      - .github/workflows/home-gateway-trial.yml
+      - packaging/native_checks/home_gateway.py
+      - packaging/native_checks/second_device.py
+      - proxy_workbench/unblock/connection/elevated_home*.py
 
 permissions:
   contents: read
@@ -30,7 +34,7 @@ jobs:
       fail-fast: false
       max-parallel: 3
       matrix:
-        os: [macos-15, windows-2025]
+        os: [macos-15, windows-2025, windows-11-arm]
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
