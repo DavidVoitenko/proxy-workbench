@@ -13,7 +13,7 @@ import unittest
 
 from proxy_workbench.proxies.checks import engine
 from proxy_workbench.proxies.export import programs, service as exportsvc
-from proxy_workbench.proxies.sources import abandoned
+from proxy_workbench.proxies.sources import abandoned, desk
 from tests.support import web_support as ws, workbench_support as fixtures
 from tests.support.offline_guard import offline_network
 
@@ -323,6 +323,24 @@ class Proxies48BrowserTests(unittest.TestCase):
             encoding='utf-8',
         )
 
+        # An answer of the server: its own sentences are written in one language.
+        row = {'offered': 5, 'measured': 3, 'passed': 1, 'failed': 1, 'unknown': 1, 'admitted': 0, 'reliability': 0.5,
+               'reliability_low': 0.1, 'reliability_high': 0.9, 'sample_sufficient': False, 'unique_offered': 5,
+               'unique_admitted': 0, 'notes': ['измерений не дали вывода']}
+        answer = {
+            'rows': [{**row, 'source_id': 'cur-41', 'status': 'measured', 'family_id': 'a'},
+                     {**row, 'source_id': 'cur-43', 'status': 'no_data', 'family_id': 'a', 'measured': 0},
+                     {**row, 'source_id': 'new-043', 'status': 'not_collected', 'family_id': 'b', 'measured': 0}],
+            'warnings': ['наблюдений нет'], 'overlaps': [{'left': 'cur-41', 'right': 'cur-43', 'shared': 5, 'jaccard': 1,
+                                                          'left_only': 0, 'right_only': 0, 'identical': True}],
+            'families': [{'family_id': 'a', 'members': ['cur-41', 'cur-43'], 'endpoints': 5, 'unique_endpoints': 5,
+                          'identical_group': True}],
+            'cost': [{'admitted': 0, 'seconds': None, 'bytes': None, 'attempts': None, 'reason': 'нет адреса'}] * 3,
+            'biases': [{'code': code, 'detail': 'выборка меньше', 'sources': ['cur-41']} for code in desk.BIAS_CODES],
+            'suppliers': {'equal_terms': False, 'warnings': ['статусы источников различаются']},
+        }
+        self.page.route('**/api/sources/compare?*', lambda route: route.fulfill(json=answer))
+
         for lang in ('en', 'de', 'ar'):
             with self.subTest(lang=lang):
                 self._open('results', lang=lang)
@@ -342,6 +360,9 @@ class Proxies48BrowserTests(unittest.TestCase):
                 self.page.locator('#page-sources').wait_for(state='visible')
                 expect(self.page.locator('#source-compare-card')).to_be_visible()
                 expect(self.page.locator('#catalog-abandoned-bar')).to_be_visible()
+                self.page.locator('#source-compare-input').fill('cur-41, cur-43')
+                self.page.locator('#source-compare-run').click()
+                expect(self.page.locator('#source-compare-detail li')).to_have_count(3)
                 for selector in ('#source-compare-card', '#catalog-abandoned-bar'):
                     text = self.page.locator(selector).inner_text()
                     self.assertIsNone(CYRILLIC_RE.search(text), f'Cyrillic leaked in {selector} for {lang}: {text!r}')

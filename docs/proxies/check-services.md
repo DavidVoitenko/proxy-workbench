@@ -86,9 +86,13 @@ You can save up to 64 custom sets. Saving under an existing **Set id** overwrite
 
 - **Delete.** Shown only on your own saved sets. Removes the set from **Sets** right away without asking again. Built-in sets stay unchanged.
 
-## When every address appears to open
+## A network that answers for every address
 
-Some Wi-Fi sign-in pages, antivirus scanners and intercepting proxies accept every TCP connection, even to unreachable addresses. Before a large check (20 or more public candidates) with the quick TCP prefilter on, Proxy Workbench tests three unreachable RFC 5737 addresses. If two or more open, the app warns, turns off the quick TCP filter for that run, and advises what to do: sign in to the Wi-Fi page, turn off TCP interception in your antivirus or proxy, run again with `--prefilter 0` (or fewer `--workers`), or switch networks.
+The sign-in page of a Wi-Fi network, a VPN that has taken over the whole computer or an antivirus can answer instead of any address. Then the quick check beforehand finds every proxy alive and is of no use.
+
+Before a check of 20 addresses or more the program tries to connect to three addresses where nobody can be. If at least two of them open, the quick check is off this time, every address is checked in full, and the pages **Scan** and **Results** explain why. One of three things helps: signing in on the Wi-Fi page, switching off a VPN or an antivirus that stands between the program and the network, or another network. On an ordinary network you notice nothing.
+
+On the command line the same line goes to the error stream. With `--prefilter 0` there is no quick check and no such test.
 
 ## If it did not work
 

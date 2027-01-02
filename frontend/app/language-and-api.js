@@ -377,6 +377,7 @@ function serverText(text, context = {}) {
     return t('results.exportRunning');
   }
   if (/^(?:Источник:|Source:|Не удалось скачать базу|Could not download the)/.test(trimmed)) return t('error.sourceRead');
+  if (trimmed.startsWith('no measurement exists for ')) return t('sourceCompare.warnNothingMeasured');
   if (Object.hasOwn(serverMessagesEn, trimmed)) {
     if (lang === 'en') return serverMessagesEn[trimmed];
     if (lang === 'ru') return trimmed;

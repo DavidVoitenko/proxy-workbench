@@ -66,6 +66,17 @@ class UiDictionariesTests(unittest.TestCase):
                 self.assertTrue(CYRILLIC_RE.search(self.ru[key]) or self.ru[key] == self.en[key])
                 self.assertIsNone(CYRILLIC_RE.search(self.en[key]))
 
+    def test_the_comparison_has_words_for_every_answer_of_the_server(self):
+        from proxy_workbench.proxies.sources import desk
+        for code in desk.BIAS_CODES:
+            self.assertIn('sourceCompare.bias.' + code, self.en)
+        for status in (desk.STATUS_MEASURED, desk.STATUS_NO_DATA, desk.STATUS_NOT_COLLECTED):
+            self.assertIn('sourceCompare.status.' + status, self.en)
+        # The sentences of the server are written in one language, so the page must not print them.
+        text = (UI / 'source-compare.js').read_text(encoding='utf-8')
+        for field in ('.detail)', 'r.notes', 'data.warnings', 'c.reason', 'suppliers.warnings'):
+            self.assertNotIn(field, text)
+
     def test_every_word_of_the_menu_for_another_program_exists(self):
         for name in ('program-export.js', 'open-network.js'):
             text = (ROOT / 'frontend' / 'app' / name).read_text(encoding='utf-8')

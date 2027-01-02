@@ -44,6 +44,26 @@
     return '<li>' + esc(text) + '</li>';
   }
 
+  // The API answers with sentences of its own. The page says the same facts in the language of the person.
+  const known = (prefix, code) => {
+    const key = prefix + code;
+    const text = tr(key);
+    return text === 'sourceCompare.' + key || text === key ? String(code) : text;
+  };
+
+  function notesOf(data) {
+    const all = data.rows || [];
+    const notes = [];
+    if (all.length && all.every((r) => r.status === 'not_collected')) notes.push(tr('warnNothingRead'));
+    else if (!all.some((r) => r.measured)) notes.push(tr('warnNothingMeasured'));
+    for (const r of all) {
+      if (r.status === 'not_collected') notes.push(r.source_id + ': ' + tr('noteNotRead'));
+      else if (!r.measured) notes.push(r.source_id + ': ' + tr('noteNotMeasured'));
+      else if (r.unknown) notes.push(r.source_id + ': ' + tr('noteUnknown', {count: r.unknown}));
+    }
+    return notes.map(line);
+  }
+
   function render(data) {
     lastData = data;
     lastState = null;
@@ -53,7 +73,7 @@
       : tr('statusNone');
     rows.innerHTML = data.rows.map((r) => '<tr>' +
       '<td>' + esc(r.source_id) + '</td>' +
-      '<td>' + esc(r.status) + '</td>' +
+      '<td>' + esc(known('status.', r.status)) + '</td>' +
       '<td>' + n(r.offered) + '</td>' +
       '<td>' + n(r.measured) + '</td>' +
       '<td>' + n(r.passed) + '</td>' +
@@ -68,8 +88,7 @@
       '<tr><td colspan="11" class="empty">' + esc(tr('nothingToCompare')) + '</td></tr>';
 
     let html = '';
-    const notes = (data.warnings || []).map(line);
-    (data.rows || []).forEach((r) => (r.notes || []).forEach((note) => notes.push(line(r.source_id + ': ' + note))));
+    const notes = notesOf(data);
     if (notes.length) html += head(tr('notesHeading')) + '<ul class="hint">' + notes.join('') + '</ul>';
 
     const pairs = (data.overlaps || []).filter((p) => p.shared > 0);
@@ -100,7 +119,7 @@
     ],
       (data.cost || []).map((c, i) => '<tr><td>' + esc((data.rows[i] || {}).source_id) + '</td><td>' +
         n(c.admitted) + '</td><td>' + n(c.seconds) + '</td><td>' + n(c.bytes) + '</td><td>' +
-        n(c.attempts) + '</td><td>' + esc(c.reason || '') + '</td></tr>'));
+        n(c.attempts) + '</td><td>' + esc(c.admitted ? '' : tr('noCost')) + '</td></tr>'));
 
     if ((data.survival || []).length) {
       html += head(tr('survivalHeading'));
@@ -115,16 +134,17 @@
 
     if (data.biases && data.biases.length) {
       html += head(tr('biasesHeading'));
-      html += table([tr('colCode'), tr('colMeaning'), tr('colSources')],
-        data.biases.map((b) => '<tr><td>' + esc(b.code) + '</td><td>' + esc(b.detail) + '</td><td>' +
-          esc((b.sources || []).join(', ')) + '</td></tr>'));
+      const seen = new Set();
+      html += table([tr('colMeaning'), tr('colSources')], data.biases.map((b) => '<tr><td>' +
+        esc(known('bias.', b.code)) + '</td><td>' + esc((b.sources || []).join(', ')) + '</td></tr>')
+        .filter((row) => !seen.has(row) && seen.add(row)));
     }
 
     if (data.suppliers) {
       html += head(tr('suppliersHeading'));
       html += '<p class="hint">' + esc(tr('equalTerms')) + ': ' +
         esc(tr(data.suppliers.equal_terms ? 'yes' : 'no')) + '</p>';
-      (data.suppliers.warnings || []).forEach((w) => { html += '<p class="hint">' + esc(w) + '</p>'; });
+      if (!data.suppliers.equal_terms) html += '<p class="hint">' + esc(tr('unequalTerms')) + '</p>';
     }
     detail.innerHTML = html;
   }
@@ -154,8 +174,9 @@
       .then(render)
       .catch((err) => {
         lastData = null;
-        lastState = {key: 'failed', values: {error: String(err)}, badge: 'statusFailed'};
-        show(tr('failed', {error: String(err)}), tr('statusFailed'));
+        const values = {error: err?.message || String(err)};
+        lastState = {key: 'failed', values, badge: 'statusFailed'};
+        show(tr('failed', values), tr('statusFailed'));
       });
   });
 })();

@@ -72,11 +72,15 @@ class FakeTarget(LocalServer):
 
     def __init__(self):
         super().__init__()
-        self.requests = self.direct = 0
+        self.requests = self.direct = self.encrypted = 0
         self.via_proxy = Counter()
 
     async def handle(self, reader, writer):
-        head = await reader.readuntil(END)
+        lead = await reader.readexactly(1)
+        if lead == b'\x16':  # The first byte of TLS. A client that opens a tunnel has come this far, there is no certificate.
+            self.encrypted += 1
+            return
+        head = lead + await reader.readuntil(END)
         via = next((line.split(b':', 1)[1].strip().decode('ascii') for line in head.splitlines()
                     if line.lower().startswith(b'x-via-proxy:')), None)
         self.requests += 1
@@ -380,12 +384,12 @@ async def gateway_clients(home, required):
         pool = server.Pool(home)
         pool.refresh()
         for name, command in commands.items():
-            for correct in (True, False):
+            for scheme, correct in (('http', True), ('http', False), ('https', True), ('https', False)):
                 # Isolate each runtime from the gateway's per-client failure backoff.
                 gateway = ObservedGateway(pool, private=True, token='right-pw-test', attempts=1)
                 listener = await asyncio.start_server(gateway.handle, HOST, 0)
                 port = listener.sockets[0].getsockname()[1]
-                before = proxy.connections, target.requests
+                before = proxy.connections, target.requests, target.encrypted
                 inherit = ('PATH', 'HOME', 'TMPDIR', 'DOTNET_ROOT', 'DOTNET_CLI_TELEMETRY_OPTOUT',
                            'PUPPETEER_CACHE_DIR', 'PUPPETEER_EXECUTABLE_PATH', 'SystemRoot',
                            'HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'NO_PROXY',
@@ -393,23 +397,25 @@ async def gateway_clients(home, required):
                 env = {key: os.environ[key] for key in inherit if key in os.environ}
                 env.update(PROXY_WORKBENCH_GATEWAY=f'http://{HOST}:{port}',
                            PROXY_WORKBENCH_GATEWAY_TOKEN='right-pw-test' if correct else 'wrong-pw-test',
-                           PROXY_WORKBENCH_TEST_URL=target.url + '/gateway')
+                           PROXY_WORKBENCH_TEST_URL=f'{scheme}://{HOST}:{target.port}/gateway')
                 try:
                     code, stdout, _ = await run_process(command, env=env, timeout=35)
                 finally:
                     listener.close()
                     await gateway.shutdown(0)
                     await asyncio.wait_for(listener.wait_closed(), 3)
-                if correct:
-                    check(code == 0 and b'HTTP 200' in stdout and gateway.accepted
-                          and proxy.connections > before[0] and target.requests > before[1],
-                          f'{name} failed the valid password check (exit {code})')
+                after = proxy.connections, target.requests, target.encrypted
+                label = f'{name}, {scheme}, {"right" if correct else "wrong"} password (exit {code}, {before} {after})'
+                if not correct:
+                    check(code != 0 and gateway.rejected and not gateway.accepted and before == after, label)
+                elif scheme == 'http':
+                    check(code == 0 and b'HTTP 200' in stdout and gateway.accepted and after[0] > before[0]
+                          and after[1] > before[1], label)
                 else:
-                    check(code != 0 and gateway.rejected and not gateway.accepted
-                          and before == (proxy.connections, target.requests),
-                          f'{name} failed the wrong password check (exit {code})')
+                    # The password opened the tunnel, and a page without a certificate is still refused.
+                    check(code != 0 and gateway.accepted and after[0] > before[0] and after[2] > before[2], label)
                 check(target.direct == proxy.chaining_attempts == 0, f'{name} bypassed the gateway')
-            print(f'{name} gateway authentication OK')
+            print(f'{name} gateway authentication OK, page and tunnel, right and wrong password')
 
 
 @asynccontextmanager

@@ -24,13 +24,13 @@ The folder `examples/gateway-clients/` contains four short examples that send on
 
 ## Settings
 
-Every example reads up to three optional environment variables and leaves TLS verification enabled:
+Every example reads these environment variables if you have set them, and leaves TLS verification enabled:
 
-- `PROXY_WORKBENCH_GATEWAY` defaults to `http://127.0.0.1:8899` (without credentials).
-- `PROXY_WORKBENCH_GATEWAY_TOKEN` is used only when your gateway requires a password. All four examples send username `workbench`, which a password-protected personal port accepts.
-- `PROXY_WORKBENCH_TEST_URL` overrides `https://example.com/` with another HTTP or HTTPS address (useful for local tests).
+- `PROXY_WORKBENCH_GATEWAY` is the address of the gateway without a login, `http://127.0.0.1:8899` by default.
+- `PROXY_WORKBENCH_GATEWAY_TOKEN` is the password if the gateway has one. The examples give the user name `workbench` themselves.
+- `PROXY_WORKBENCH_TEST_URL` is the page to open instead of `https://example.com/`.
 
-OpenJDK disables Basic authentication for HTTPS proxy tunnels by default. `GatewayClient.java` clears `jdk.http.auth.tunneling.disabledSchemes` at startup for this JVM and restricts its authenticator to the configured gateway host and port. Use a trusted local gateway, because Basic authentication sends a reversible password to the proxy.
+By default Java does not send a proxy password when a page is opened over HTTPS. `GatewayClient.java` lifts this only for itself and gives the password only to your gateway. The password goes to the gateway without encryption, so connect like this to a gateway on your own computer or in your home network.
 
 Never hardcode tokens in source files. To configure automatic exit switching behind the gateway, see [Change the address of the gateway](gateway-rotation.md).
 

@@ -11,37 +11,68 @@ order: 26
 
 [English](export-formats.md)
 
-Превратите проверенный список прокси в готовые файлы для 14 внешних программ: **3proxy**, **Squid**, **nginx stream**, **Glider**, **Xray-core**, **ProxyChains**, **Surge**, **Quantumult X**, **Playwright**, **Prometheus** (`file_sd_configs`), **ZeroOmega**, **curl**, **Telegram** и **Markdown**.
+Найденные прокси можно сразу сохранить файлом для своей программы. Их 14: 3proxy, Squid, nginx, Glider, Xray, ProxyChains, Surge, Quantumult X, Playwright, Prometheus, ZeroOmega, curl, Telegram и Markdown.
 
-## Выбор программы в окне, командной строке и API
+## Сохранить файл в окне программы
 
-1. На странице **Результаты** прежние кнопки **TXT**, **CSV**, **JSON**, **PAC**, **Clash** и **sing-box** работают как раньше.
-2. Рядом в меню **Для другой программы** выберите нужную программу. Программа покажет, сколько адресов подошло, сколько пропущено и почему: неподдерживаемый протокол (с разбивкой по протоколам), неверный адрес, повторы или предел формата.
-3. Нажмите **Скачать файл**. Старые кнопки скачивания не менялись. Команда после выгрузки в окне не задаётся: для этого есть командная строка и файл настроек ([выгрузка по расписанию](scheduled-export.ru.md)).
+1. Найдите прокси и откройте их список. В обычном виде нажмите **Прокси → Фильтры и экспорт**, в расширенном режиме откройте **Результаты** и раздел **Сохранить или использовать список**.
+2. В списке **Для другой программы** выберите свою программу. Под списком сразу видно, сколько прокси вошло в файл, какие не вошли и почему.
+3. Нажмите **Сохранить файл**.
 
-Один и тот же ключ формата работает в командной строке и в обоих API и даёт одинаковый файл:
+Если не подошёл ни один прокси, окно так и скажет, и сохранять будет нечего. Прежние кнопки **TXT**, **CSV**, **JSON**, **PAC**, **Clash** и **sing-box** работают как раньше. Команда после выгрузки в окне не задаётся, для неё есть [выгрузка по расписанию](scheduled-export.ru.md).
+
+## Что делать с файлом
+
+| Программа | Какие прокси берёт | Как использовать файл |
+| --- | --- | --- |
+| 3proxy | HTTP, SOCKS4, SOCKS5 | Запустите `3proxy 3proxy.cfg` и укажите прокси `http://127.0.0.1:3128` |
+| Squid | HTTP | Запустите `squid -N -f squid.conf` и укажите прокси `http://127.0.0.1:3128` |
+| nginx | все | Добавьте в `nginx.conf` вне блока `http` строку `include` с путём к файлу. Нужен модуль `stream`. Порты `127.0.0.1`: 3128 для HTTP, 3129 для HTTPS, 1080 для SOCKS5, 1081 для SOCKS4 |
+| Glider | HTTP, SOCKS4, SOCKS5 | Запустите `glider -config glider.conf` и укажите прокси `http://127.0.0.1:3128` |
+| Xray | HTTP, SOCKS5 | Запустите `xray run -c xray.json` и укажите прокси `socks5://127.0.0.1:1080` |
+| ProxyChains | HTTP, SOCKS4, SOCKS5 | `proxychains4 -f proxychains.conf curl https://example.com` |
+| Surge | HTTP, HTTPS, SOCKS5 | Откройте файл как профиль |
+| Quantumult X | HTTP, SOCKS5 | Перенесите разделы файла в свою настройку |
+| Playwright | HTTP, HTTPS, SOCKS5 | Каждая запись списка подходит для `launch({ proxy: запись })` |
+| Prometheus | все | Назовите файл в `file_sd_configs` |
+| ZeroOmega | HTTP, SOCKS4, SOCKS5 | **Импорт/Экспорт → Восстановить из файла**. Профили, которые уже есть, будут заменены, поэтому сначала сохраните их |
+| curl | HTTP, SOCKS4, SOCKS5 | `sh proxies-curl.sh` показывает код ответа через каждый прокси |
+| Telegram | SOCKS5 | Откройте любую ссылку из файла |
+| Markdown | все | Готовая таблица адресов |
+
+В файл для 3proxy входит до 1000 прокси, в остальные до 200, лучшие по рейтингу.
+
+## Почему прокси не вошёл в файл
+
+- **Программа не принимает такой вид.** Например, Squid умеет передавать запросы только HTTP-прокси.
+- **Прокси с паролем.** Пароль в файл не пишется, а без него прокси откажет.
+- **Имя вместо IP-адреса.** 3proxy, nginx и ProxyChains ищут адреса имён при запуске. Одно неработающее имя не даст им запуститься, поэтому в эти файлы идут только IP-адреса.
+- **Повреждённый адрес, повтор или предел файла.**
+
+## Командная строка и API
+
+Ключ программы везде один, и файл получается одинаковый:
 
 ```sh
-proxy-workbench get --data ./my-run --format 3proxy
-proxy-workbench get --data ./my-run --format squid
-proxy-workbench get --data ./my-run --format playwright
+proxy-workbench get --data ./my-run --format 3proxy > 3proxy.cfg
+proxy-workbench get --data ./my-run --format squid --country DE > squid.conf
+proxy-workbench get --data ./my-run --format playwright > playwright.json
 ```
 
-- **Командная строка:** `proxy-workbench get --format <key>` принимает `3proxy`, `squid`, `nginx`, `glider`, `xray`, `proxychains`, `surge`, `quantumult`, `playwright`, `prometheus`, `zeroomega`, `curl`, `telegram` и `markdown` (а также псевдонимы `threeproxy`, `nginx_stream` и `prometheus_sd`).
-- **Старое API:** `GET /proxies?format=<key>` и `GET /random?format=<key>` возвращают файл с заголовками `X-Export-Included` и `X-Export-Skipped`.
-- **API v1:** `POST /v1/exports` с `{"kind": "published", "format": "<key>"}`, затем `GET /v1/exports/{id}/download/{file}`.
-- **API окна:** `GET /api/export-program` отдаёт список программ, `GET /api/export-program?format=<key>` — счётчики и причины пропусков, `GET /api/download/program/<key>` — сам файл.
+Ключи: `3proxy`, `squid`, `nginx`, `glider`, `xray`, `proxychains`, `surge`, `quantumult`, `playwright`, `prometheus`, `zeroomega`, `curl`, `telegram`, `markdown`. Команда пишет в поток ошибок, что не вошло, и завершается с кодом 1, если не подошёл ни один прокси.
 
-## Безопасность и проверка
+- **Простое API:** `GET /proxies?format=<ключ>` и `GET /random?format=<ключ>`. Сколько прокси вошло и не вошло, говорят заголовки `X-Export-Included` и `X-Export-Skipped`.
+- **API v1:** `POST /v1/exports` с телом `{"kind": "published", "format": "<ключ>"}`, затем `GET /v1/exports/{id}/download/{file}`.
 
-- **Пустой список никогда не выходит напрямую.** Если ни один адрес не подошёл, файл закрывает соединения: `deny *` (3proxy), `http_access deny all` (Squid), `deny all;` (nginx), `forward=reject://` (Glider), `blackhole` (Xray), `http 127.0.0.1 9` (ProxyChains), `FINAL,REJECT` (Surge), `final, reject` (Quantumult X), `[]` (Playwright и Prometheus), профиль блокировки (ZeroOmega) и выход с ошибкой в скрипте `curl`.
-- **Веса `parent` в 3proxy в сумме равны 1000.** Раньше в каждой строке писалось `parent 1000`, из-за чего 3proxy строил цепочку сразу через все прокси. Теперь 1000 делится поровну между записями одной группы, и каждое соединение идёт ровно через один прокси.
-- **Surge и Quantumult X проверены только по форме.** Для Linux нет их бинарных файлов, чтобы запустить их в автопроверке, и окно честно предупреждает об этом при выборе формата. Остальные программы проверяются на поддельных локальных прокси в `.github/workflows/export-real.yml`.
-- **Логины и пароли убираются.** Недопустимые схемы, управляющие символы, кавычки, фигурные скобки, точки с запятой и учётные данные пропускаются или очищаются до записи.
+## Что проверено
+
+- **Каждое соединение идёт через один прокси.** Проверка на Linux запускает 3proxy, Squid, nginx, Glider, Xray, ProxyChains, Playwright и ZeroOmega с этими файлами и считает, какой прокси передал каждый запрос. Файл Prometheus проверяет `promtool`. Сама проверка лежит в `.github/workflows/export-real.yml`.
+- **Пустой список не выходит напрямую.** Командная строка и API и тогда отдают файл, но он закрыт: 3proxy, Squid, nginx, Glider и Xray отказывают в соединении, ProxyChains, Playwright и ZeroOmega получают адрес, на котором никто не отвечает.
+- **У Surge и Quantumult X проверена только форма файла.** Они есть только для устройств Apple, и окно говорит об этом при выборе.
 
 ## Функции выгрузки в Python
 
-Все 14 программ доступны через `proxy_workbench.proxies.export.programs.render_program(key, rows)` (возвращает текст, счётчики, причины пропусков и предупреждения) и через отдельные функции в `proxy_workbench.proxies.export.service`:
+`proxy_workbench.proxies.export.programs.render_program(key, rows)` возвращает текст файла, числа и причины. Отдельные функции лежат в `proxy_workbench.proxies.export.service`, логины и пароли они в файл не пишут:
 
 - `render_threeproxy(rows)`, `render_squid(rows)`, `render_nginx_stream(rows)`, `render_glider(rows)`, `render_xray(rows)`, `render_proxychains_conf(rows)`
 - `render_surge(rows)`, `render_quantumult(rows)`, `render_playwright(rows)`, `render_prometheus_sd(rows)`, `render_zeroomega(rows)`
