@@ -9675,6 +9675,8 @@ export default {
     'workspace.unblock.door.closed': "The access is closed, and open connections have ended. The invitations wait until their time is over.",
     'workspace.unblock.door.over': "the time is over",
     'workspace.unblock.door.here': "connected now",
+    'workspace.unblock.door.never': "not connected yet",
+    'workspace.unblock.door.seen': "last here {time}",
     'workspace.unblock.door.silent': "Nothing answers at port {port}. Start the game or the program on the home computer.",
     'workspace.unblock.door.vpn': "A VPN for the whole computer is on, so nobody can get to this computer. Turn it off or leave it only for the browser.",
     'workspace.unblock.door.have': "I have an invitation",

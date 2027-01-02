@@ -9696,6 +9696,8 @@ const messages = {
     'workspace.unblock.door.closed': "The access is closed, and open connections have ended. The invitations wait until their time is over.",
     'workspace.unblock.door.over': "the time is over",
     'workspace.unblock.door.here': "connected now",
+    'workspace.unblock.door.never': "not connected yet",
+    'workspace.unblock.door.seen': "last here {time}",
     'workspace.unblock.door.silent': "Nothing answers at port {port}. Start the game or the program on the home computer.",
     'workspace.unblock.door.vpn': "A VPN for the whole computer is on, so nobody can get to this computer. Turn it off or leave it only for the browser.",
     'workspace.unblock.door.have': "I have an invitation",
@@ -22046,7 +22048,9 @@ const messages = {
     'workspace.unblock.door.openAgain': "Открыть снова",
     'workspace.unblock.door.closed': "Доступ закрыт, открытые соединения прерваны. Приглашения подождут, пока не выйдет их время.",
     'workspace.unblock.door.over': "время вышло",
-    'workspace.unblock.door.here': "сейчас подключён",
+    'workspace.unblock.door.here': "сейчас на связи",
+    'workspace.unblock.door.never': "пока не на связи",
+    'workspace.unblock.door.seen': "последний раз на связи {time}",
     'workspace.unblock.door.silent': "На порту {port} никто не отвечает. Запустите игру или программу на домашнем компьютере.",
     'workspace.unblock.door.vpn': "Включён VPN для всего компьютера, поэтому войти на этот компьютер не может никто. Отключите его или оставьте только для браузера.",
     'workspace.unblock.door.have': "У меня есть приглашение",
@@ -29335,7 +29339,7 @@ function createHomeDoor({el, label, node, button, tools, task, work, notice, cop
       });
     }, 'button light compact');
     for (const key of [show, remove].filter(Boolean)) key.setAttribute('aria-label', key.textContent + ' · ' + row.name);
-    const state = row.over ? text('over') : row.connected ? text('here') : row.seen ? label('homeexit.seen', {time: moment(row.seen)}) : label('homeexit.never');
+    const state = row.over ? text('over') : row.connected ? text('here') : row.seen ? text('seen', {time: moment(row.seen)}) : text('never');
     const keys = node('span', 'ob-actions');
     keys.append(...[show, remove].filter(Boolean));
     item.append(name, node('span', 'hint', [state, kindName(row.kind), portList(row.ports), label('homepc.until', {date: moment(row.expires)})].join(' · ')), keys);

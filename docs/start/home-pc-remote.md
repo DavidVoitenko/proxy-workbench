@@ -44,7 +44,7 @@ If a number is taken on the other computer, the app chooses another one and show
 
 ## Who is connected, and how to close it
 
-The list at home shows every guest by name: connected now, last online or not connected yet. If the program at home is not started, both sides see that nothing answers at its port.
+The list at home shows every guest by name: connected now, when last here, or not connected yet. If the program at home is not started, both sides see that nothing answers at its port.
 
 - **Remove** takes the access away from one guest. Open connections end at once.
 - **Turn off access** ends all of them and closes the port on the router. The invitations wait until their time is over.

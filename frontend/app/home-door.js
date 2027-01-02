@@ -158,7 +158,7 @@ function createHomeDoor({el, label, node, button, tools, task, work, notice, cop
       });
     }, 'button light compact');
     for (const key of [show, remove].filter(Boolean)) key.setAttribute('aria-label', key.textContent + ' · ' + row.name);
-    const state = row.over ? text('over') : row.connected ? text('here') : row.seen ? label('homeexit.seen', {time: moment(row.seen)}) : label('homeexit.never');
+    const state = row.over ? text('over') : row.connected ? text('here') : row.seen ? text('seen', {time: moment(row.seen)}) : text('never');
     const keys = node('span', 'ob-actions');
     keys.append(...[show, remove].filter(Boolean));
     item.append(name, node('span', 'hint', [state, kindName(row.kind), portList(row.ports), label('homepc.until', {date: moment(row.expires)})].join(' · ')), keys);
