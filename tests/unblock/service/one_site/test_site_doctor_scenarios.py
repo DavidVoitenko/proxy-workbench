@@ -5,7 +5,7 @@ import asyncio
 from contextlib import redirect_stderr, redirect_stdout
 import io
 import json
-import time
+import tempfile
 import unittest
 from unittest import mock
 
@@ -15,6 +15,7 @@ from proxy_workbench.unblock.diagnosis.diagnose_net import HTTP, Visit
 from proxy_workbench.unblock.service import sites
 from proxy_workbench.unblock.service.one_site import fit, fit_more
 from proxy_workbench.unblock.terminal import shared as terminal_shared
+from tests.support.offline_guard import offline_network
 from tests.unblock.service import test_unblock_auto as ladder
 from tests.unblock.service.test_unblock_service import link, until
 
@@ -254,7 +255,7 @@ class UnblockCliSiteDoctorTests(unittest.TestCase):
         code, out, _ = self._run('retry', 'example.org', lang='en')
         self.assertEqual(code, 0)
         self.assertIn('example.org', out)
-        self.assertIn('opened through another server', out)
+        self.assertIn('Another server is connected now', out)
 
         code, out, _ = self._run('retry', 'example.org', '--json')
         self.assertEqual(code, 0)
@@ -323,8 +324,41 @@ class UnblockCliSiteDoctorTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn('Telegram: ok (34 ms)', out)
 
-        # Ensure `pin` works via `fit_more.cli_run` even with a real `act`-only client.
-        self.assertEqual(fit_more.cli_run.__name__, 'cli_run')
+    def test_retry_never_calls_a_site_that_opens_a_failure(self):
+        self.recorded = []
+        for before, changed, code, words in ((None, False, 0, 'opens.\nThe server is unchanged.'), (None, True, 0, 'Another server is connected'),
+                                             ('site_refused', False, 1, 'No suitable replacement')):
+            found = dict(site='example.org', previous='aaa', before=before, current='bbb', changed=changed, code=None)
+            with self.subTest(before=before, changed=changed):
+                cls = self._fake_client_cls()
+                cls.job = lambda client, action, **fields: found
+                out = io.StringIO()
+                with mock.patch.object(i18n, 'LANG', 'en'), mock.patch('proxy_workbench.unblock.terminal.commands.Client', cls), redirect_stdout(out):
+                    self.assertEqual(entry.main(['unblock', 'retry', 'example.org']), code)
+                self.assertIn(words, out.getvalue())
+
+
+class RealClientTests(unittest.TestCase):
+    """The command of a person, with the real client and the real service of an empty folder. Nothing is connected."""
+
+    def run_it(self, *argv):
+        guard = self.enterContext(offline_network())
+        folder = self.enterContext(tempfile.TemporaryDirectory(ignore_cleanup_errors=True))
+        out = io.StringIO()
+        with redirect_stdout(out), redirect_stderr(io.StringIO()):
+            code = entry.main(['unblock', *argv, '--json', '--data', folder])
+        self.assertEqual(guard, [])
+        return code, json.loads(out.getvalue().splitlines()[-1])
+
+    def test_the_pins_of_an_empty_folder(self):
+        code, reply = self.run_it('pin', 'list')
+        self.assertEqual((code, reply['ok'], reply['items'], reply['enabled']), (0, True, [], False))
+
+    def test_without_a_connection_each_command_says_so(self):
+        for argv in (('slow', 'example.org'), ('retry', 'example.org'), ('calls', 'telegram'), ('pin', 'example.org')):
+            with self.subTest(argv=argv):
+                code, reply = self.run_it(*argv)
+                self.assertEqual((code, reply['ok'], reply['code']), (1, False, 'not_running'))
 
 
 if __name__ == '__main__':

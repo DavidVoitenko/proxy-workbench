@@ -392,11 +392,11 @@ class Narrow(Window):
         for direction in ('ltr', 'rtl'):
             self.page.evaluate('way => { document.documentElement.dir = way; }', direction)
             self.assertFalse(self.page.evaluate('() => document.documentElement.scrollWidth > innerWidth'))
-            wide = self.page.evaluate('''() => [...document.querySelectorAll("#ob-site-doctor *, #ob-sd-hero-gone *")].filter(item => {
+            # A window that has just been opened is still sliding in.
+            self.page.wait_for_function('''() => ![...document.querySelectorAll("#ob-site-doctor *, #ob-sd-hero-gone *")].some(item => {
                 const box = item.getBoundingClientRect();
                 return box.width && (box.left < -1 || box.right > innerWidth + 1);
-            }).map(item => item.id || item.className)''')
-            self.assertEqual(wide, [])
+            })''', timeout=WAIT)
         super().done()
 
 

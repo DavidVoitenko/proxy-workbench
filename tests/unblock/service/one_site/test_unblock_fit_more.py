@@ -646,7 +646,7 @@ class FitMoreCliTests(unittest.TestCase):
                     )
                 raise AssertionError(name)
 
-            def action(self, name, **kw):
+            def act(self, name, **kw):
                 if name in ('site.pins', 'site.pin', 'site.unpin', 'site.pin.answer'):
                     return dict(enabled=True, paused=None, waiting=[], items=[
                         dict(site='chatgpt.com', server='aaa', name='Server A', state='active', reason=None),

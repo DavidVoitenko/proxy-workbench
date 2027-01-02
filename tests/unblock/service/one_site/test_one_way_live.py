@@ -103,6 +103,11 @@ class OneWay(unittest.TestCase):
         class Server(ThreadingHTTPServer):
             address_family, daemon_threads = kind, True
 
+            def server_bind(self):
+                if kind == socket.AF_INET6:     # Else it would take the other address too.
+                    self.socket.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 1)
+                super().server_bind()
+
             def handle_error(self, request, client_address):
                 pass
         try:

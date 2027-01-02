@@ -404,12 +404,12 @@ _SLOW_WORDS = {
 def _retry(args):
     with Client(args) as client:
         result = client.job('sites.retry', site=args.site)
-        reason = say(TEXT, result['before']) if result['before'] else tr('сайт открылся', 'the site opened')
-        outcome = (tr('Сайт открылся через другой сервер. Текущее подключение оставалось до замены.',
-                      'The site opened through another server. The present connection stayed until the switch.')
-                   if result['changed'] else tr('Подходящей замены нет. Сервер прежний.',
-                                                'No suitable replacement. The server is unchanged.'))
-        client.show(result, f"{result['site']} ({result['previous']}): {reason}.", outcome)
+        before = say(TEXT, result['before']) if result['before'] else tr('открывается', 'opens')
+        outcome = (tr('Теперь подключён другой сервер, через него сайт открывается. До замены работал прежний.',
+                      'Another server is connected now, and the site opens through it. The old one worked until then.')
+                   if result['changed'] else tr('Сервер прежний.', 'The server is unchanged.') if result['before'] is None else tr(
+                       'Подходящей замены нет. Сервер прежний.', 'No suitable replacement. The server is unchanged.'))
+        client.show(result, f"{result['site']} ({result['previous']}): {before}.", outcome)
         return 0 if (result['changed'] or result['before'] is None) else 1
 
 

@@ -2,33 +2,52 @@
 
 [Русский](site-fit.ru.md)
 
-These controls help when a site refuses the current server, asks you to prove that you are a human, or loads slowly.
+Does a site refuse the server, ask you to prove that you are a human, or load slowly? The app shows what opens, says who is to blame and finds a server through which the site works.
 
 **The button you need: What opens and what is wrong with a site**
 
-## Start from buttons on a computer
+## See what opens
 
-1. Open Proxy Workbench, go to **Internet**, and press **Connect**.
-2. Press **What opens** beside the connection status (or open **All ways and settings → What opens and what is wrong with a site**, **Speed and cleanliness → What opens and what is wrong with a site**, or the button inside **How it works → Three questions, one step → Connected, but nothing opens**).
-3. In **What opens**, press **Check now**. You get the same list of popular services as on Android (YouTube, Instagram, TikTok, Facebook, X, Telegram, WhatsApp, Discord), AI services (ChatGPT, Claude, Gemini, Copilot), and your own required sites. Each row shows one of three answers:
-   - **Opens**
-   - **Does not open**
-   - **Wants to see that you are a human**
-4. On a closed or human-check site while connected, press **Find another server**. Your current connection stays on until a better server is found.
-5. In **What is wrong with this site?**, enter a site address or press a ready chip (YouTube, Telegram, Instagram, ChatGPT, CapCut) and press **Check site**. The result turns `site`, `server`, `network`, `ok`, and `unknown` into plain sentences with three next steps right underneath:
-   - **Another server for this site**
-   - **Pin a server**
-   - **Check video**
-6. Under **Pinned sites**, you can remove any pin. When a pinned server disappears or fails checks, the site stays closed instead of switching silently, and a card on both the main screen and this panel asks whether to **Keep waiting**, **Switch server**, or **Unpin**.
+1. Open Proxy Workbench, choose **Internet** on the left and press **Connect**.
+2. Press **What opens** under **You are connected**. **All ways and settings → What opens and what is wrong with a site** opens the same page.
+3. Press **Check now**. The app checks YouTube, Instagram, TikTok, Facebook, X, Telegram, WhatsApp, Discord, ChatGPT, Claude, Gemini, Copilot and your own sites. Your sites come from the list [**Which sites must open?**](connection-checks.md#check-again-when-a-site-stops-opening)
+4. Each site has one of three answers: **Opens**, **Does not open** or **Wants to see that you are a human**. Closed sites come first, and the reason stands under the name when it is known.
+5. Press **Find another server** beside a closed site. The app looks for a server that opens this site and your needed sites. Until it is found, everything goes on through the present one. After a change check the other sites again: the answers of the old server say nothing about the new one.
 
-## Use the same commands in a terminal
+Without a connection the check goes directly, and the sites see your usual address. This is written above the button. If you always hide your address, the app asks first. If only some sites go through the server, each is checked on its own way, and no other server is looked for.
 
-The installed command `proxy-workbench unblock` works from the packaged files on all three systems as well as from Python:
+## Find out what is wrong with one site
 
-- **Windows:** `proxy-workbench-cli.exe unblock ...`
-- **macOS:** `"/Applications/Proxy Workbench.app/Contents/MacOS/Proxy Workbench" unblock ...`
-- **Linux AppImage:** `./Proxy-Workbench.AppImage unblock ...`
-- **From source:** `python -m proxy_workbench.unblock.service ...`
+1. On the same page, under **What is wrong with this site?**, type the address or press one of the ready buttons. Press **Check**.
+2. Read the answer:
+   - **It is the site.** It refuses the address of the server, is silent, answers slowly or is broken itself. A sentence says which.
+   - **It is the server.** It is slow or silent, and another one was fast a short time ago.
+   - **It is your internet.** Several servers are slow at the same time.
+   - **The site and the server answer quickly**, or **The reason is not clear.**
+3. When another server can help, **Another server for this site** stands out. For YouTube, Netflix, Disney+, Prime Video, Twitch, Vimeo and CapCut there is **Check video**: the app opens a page with a video or with templates, but it plays nothing.
+
+The check goes only through the server and uses at most half a megabyte. Without a connection another check finds the reason: [A site does not open?](connection-checks.md#find-out-why-a-site-will-not-open)
+
+## Pin a server to a site
+
+Does a site ask you to sign in each time because the address changes? Type it under **What is wrong with this site?**, choose a server in the list **One server for…** and press **Pin**. Nothing is pinned at the start.
+
+From then on the site opens only through this server. When the server has gone, the site is closed, and the main screen asks:
+
+- **Wait**: the site stays closed until the server is back.
+- **Change to…**: the site moves to the server named on the button. **Choose another one** opens the list.
+- **Remove the pin**: the site goes the usual way again.
+
+**Pinned sites** are listed at the end of the page, each with **Remove**. Double protection, a chain, Tor and a server that you have chosen yourself come first: while they are on, the pins do not work.
+
+## The same in a terminal
+
+The commands are part of the finished program and need no Python:
+
+- **Windows:** `proxy-workbench-cli unblock ...`
+- **Mac:** `"/Applications/Proxy Workbench.app/Contents/MacOS/Proxy Workbench" unblock ...`
+- **Linux:** the AppImage file and then `unblock ...`
+- **Python package:** `proxy-workbench unblock ...`
 
 ## Switch to another server for one site
 
@@ -52,7 +71,7 @@ When you are connected through a server, run:
 proxy-workbench unblock slow example.org
 ```
 
-The command sends one small request to the site and one small reference request through the same server, keeping total traffic well below 2 MB. It never follows redirects or contacts the site directly.
+The command sends one small request to the site and one small reference request through the same server, at most half a megabyte together. It never follows redirects or contacts the site directly.
 
 The answer starts with a plain sentence and one code with numbers:
 
@@ -64,10 +83,10 @@ The answer starts with a plain sentence and one code with numbers:
 
 Add `--json` for machine-readable output.
 
-## Refusals, site families, and server order
+## Refusals and the order of servers
 
 - A refusal (`403`, `429`, or a Google search check) is different from silence. It does not remove a server from your list and does not penalize its protocol type. For the refused site, that server simply moves lower for a short time.
-- When **Compare the direct way and the VPN** is turned on, subdomains of one site (for example `shop.example`, `www.shop.example`, `api.shop.example`, and `cdn.shop.example`) share one decision so a page does not split across two paths. Shared hosting suffixes such as `github.io`, `pages.dev`, and `s3.amazonaws.com` stay separate per tenant. If one name fails on the chosen path, the whole family returns to the usual path.
+- When **Compare the direct way and the VPN** is on, all names of one site go one way. [More](network-modes.md).
 - When the public openness list (`opens.json`) contains rows for `instagram`, `reddit`, or `google_search`, the search uses them to put better countries first. If they are missing, everything works as before.
 - The app keeps a small local memory of how servers answered by hour of day on each network (limited in size, kept for 14 days, deleted with removed servers). It changes only the order in which servers are tried and never overrides your chosen server, favourites, refusals, or protection rules.
 
@@ -86,7 +105,7 @@ If the current server fails, the app tests other allowed servers in the backgrou
 
 ## Check CapCut templates and video services
 
-Press **Check video** in **What opens and what is wrong with a site**, or run:
+In the window these are the buttons **Video services** and **Check video**. In a terminal:
 
 ```sh
 proxy-workbench unblock media capcut
@@ -96,9 +115,9 @@ proxy-workbench unblock media https://www.netflix.com/title/80057281
 
 You can also pass `capcut` or `video` in `must_open` and with `retry`. The check opens the relevant section (such as CapCut templates or a specific HTTPS catalog page) through the current server and uses the same result codes as ordinary site checks (`site_country`, `site_captcha`, `site_refused`, and others). User-supplied URL query parameters are never echoed back in responses.
 
-## Pin one server to a site or AI service
+## Pin a server with a command
 
-This feature is turned off by default. In **What is wrong with this site?**, enter a site or AI service, pick a server if you want a specific one, and press **Pin a server**, or run:
+The same as the button **Pin**:
 
 ```sh
 proxy-workbench unblock pin chatgpt

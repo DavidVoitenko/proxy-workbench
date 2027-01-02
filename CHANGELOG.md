@@ -4,8 +4,8 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
-- **Что открывается и что не так с сайтом.** В окне **Интернет** появились две карточки: **Что открывается** (YouTube, Instagram, TikTok, Facebook, X, Telegram, WhatsApp, Discord, сервисы ИИ и ваши сайты с заменой закрытого сайта без обрыва) и **Что не так с этим сайтом?** (причина `site`, `server` или `network`, закреплённые серверы, вопрос при потере сервера и проверка видео). Те же команды (`retry`, `slow`, `media`, `pin`, `calls`) добавлены в `proxy-workbench unblock`, а сравнение первого пути теперь решает за всё семейство поддоменов сайта целиком, разделяя общие хостинги.
-- **What opens and what is wrong with a site.** Two new cards under **Internet** check popular, AI and custom sites (switching away from a closed site without dropping the current connection), explain whether the site, server or network is at fault, manage pinned servers and lost-server prompts, and check video/template pages. The same `retry`, `slow`, `media`, `pin` and `calls` commands are now in `proxy-workbench unblock`, and first-way comparisons decide and roll back per site family while keeping shared hosting suffixes apart.
+- **Что открывается и что не так с сайтом.** Одна кнопка показывает, открываются ли сейчас YouTube, Telegram, Instagram, ChatGPT и ваши сайты, и ищет другой сервер для закрытого. Для любого сайта программа говорит, в ком дело: в сайте, в сервере или в вашем интернете. За сайтом можно закрепить один сервер. То же умеет команда `proxy-workbench unblock` в готовых файлах. При сравнении прямого пути и VPN все имена одного сайта теперь идут одним путём.
+- **What opens and what is wrong with a site.** One button shows whether YouTube, Telegram, Instagram, ChatGPT and your own sites open now, and looks for another server for a closed one. For any site the app says whether the site, the server or your internet is to blame. You can pin one server to a site. The command `proxy-workbench unblock` in the finished files does the same. When the direct way and the VPN are compared, all names of one site now go one way.
 
 ## [4.7.0] — 2026-12-30
 

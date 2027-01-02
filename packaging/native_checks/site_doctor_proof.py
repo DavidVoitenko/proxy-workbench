@@ -1,164 +1,142 @@
-"""Proof script for package `sites` (4.8.0): real Mihomo core family routing & packaged CLI binary checks.
+"""The commands about one site, in the finished program of each system, with a real connection.
 
-Run by coordinator on Linux, Windows, and macOS GitHub runners (never against the owner's live network).
-Modes:
-  core   -- Start the pinned local Mihomo binary against loopback fake HTTPS servers and verify that
-            four names of one site (`shop.example`, `www.shop.example`, `api.shop.example`, `cdn.shop.example`)
-            share one path while hosting tenants (`alice.github.io`, `bob.github.io`) stay separate.
-  binary -- Verify `proxy-workbench unblock retry|slow|media|pin|calls` runs from a packaged binary
-            (Windows `proxy-workbench-cli.exe`, macOS `Proxy Workbench`, Linux AppImage).
+    python packaging/native_checks/site_doctor_proof.py PROGRAM
+
+PROGRAM is `proxy-workbench-cli.exe`, `Proxy Workbench.app/Contents/MacOS/Proxy Workbench` or an AppImage. It connects to two
+VPN servers of our own on the same machine: the pinned core with throw-away passwords. The first one refuses example.com, the
+second one opens it. Both open www.gstatic.com, which the program asks for comparison. Everything else is refused, so no other
+site is visited. The system proxy of the machine is not touched.
+
+Only for the machines of GitHub, which are deleted afterwards.
 """
 from __future__ import annotations
 
-import argparse
+from contextlib import ExitStack
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import time
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+ROOT = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT), str(ROOT / 'packaging')]
 
+import release_start  # noqa: E402
+from release_start import CHECKED, CIPHER, Server, free_port, require, running  # noqa: E402
 
-def check_binary(binary: Path) -> int:
-    if not binary.is_file():
-        print(f'ERROR: binary not found: {binary}', file=sys.stderr)
-        return 2
-    with tempfile.TemporaryDirectory() as tmp:
-        for cmd in ('retry', 'slow', 'media', 'pin', 'calls'):
-            proc = subprocess.run(
-                [str(binary), 'unblock', cmd, '--help'],
-                capture_output=True, text=True, timeout=30,
-            )
-            if proc.returncode != 0:
-                print(f'FAIL: {cmd} --help exited {proc.returncode}: {proc.stderr}', file=sys.stderr)
-                return 1
-        proc = subprocess.run(
-            [str(binary), 'unblock', 'pin', 'list', '--json', '--data', tmp],
-            capture_output=True, text=True, timeout=30,
-        )
-        if proc.returncode != 0:
-            print(f'FAIL: pin list exited {proc.returncode}: {proc.stderr}', file=sys.stderr)
-            return 1
-        data = json.loads(proc.stdout.strip().splitlines()[-1])
-        if data.get('ok') is not True or 'items' not in data:
-            print(f'FAIL: unexpected pin list output: {data}', file=sys.stderr)
-            return 1
-    print(json.dumps(dict(ok=True, mode='binary', binary=str(binary))))
-    return 0
+SITE = 'example.com'
 
 
-def _resolve_core(core_path: Path | None, core_data: Path | None) -> Path | None:
-    if core_path is not None:
-        return core_path
-    if core_data is None:
-        return None
+def serve(stack, core, name, allowed):
+    """One server and the key that its owner would give to a person."""
+    own = Server(core)
+    own.port = free_port()
+    stack.enter_context(running(core, own.port, listeners=[{
+        'name': name, 'type': 'shadowsocks', 'listen': '127.0.0.1', 'port': own.port, 'cipher': CIPHER, 'password': own.password}],
+        rules=[*(f'DOMAIN,{host},DIRECT' for host in allowed), 'MATCH,REJECT']))
+    return own.key('127.0.0.1').replace('#Release', '#' + name)
+
+
+class Program:
+    def __init__(self, path, home):
+        from verify_delivery import child_environment
+        self.command, self.home = [str(path)], home
+        self.env = child_environment(home, {'APPIMAGE_EXTRACT_AND_RUN': '1'} if path.suffix == '.AppImage' else {})
+
+    def start(self, *args):
+        return [*self.command, 'unblock', *args, '--data', str(self.home / 'data')]
+
+    def __call__(self, *args, text=None, codes=(0,)):
+        done = subprocess.run(self.start(*args, '--json'), input=text, capture_output=True, text=True, encoding='utf-8',
+                              errors='replace', env=self.env, cwd=self.home, timeout=180)
+        try:
+            reply = json.loads(done.stdout.strip().splitlines()[-1])
+        except (ValueError, IndexError):
+            reply = None
+        print('unblock', *args, '->', done.returncode, json.dumps(reply)[:600] if reply else done.stderr[-600:], flush=True)
+        require(reply is not None and done.returncode in codes, f'unblock {" ".join(args)} ended with {done.returncode}')
+        return reply
+
+    def until(self, look, what, seconds=120):
+        end = time.monotonic() + seconds
+        while not (found := look()):
+            require(time.monotonic() < end, f'It did not happen in {seconds} seconds: {what}')
+            time.sleep(2)
+        return found
+
+
+def check(program):
     from proxy_workbench.vpn import distribution
-    found = Path(distribution.resolve_pinned(core_data)[0])
-    return found if found.is_file() else None
+    program = Path(program).resolve(strict=True)
+    with ExitStack() as stack:
+        folder = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix='pwb-sites-', ignore_cleanup_errors=True))).resolve()
+        distribution.install(folder / 'server', download=True)
+        core = distribution.resolve(folder / 'server')
+        first, second = serve(stack, core, 'First', [CHECKED]), serve(stack, core, 'Second', [CHECKED, SITE])
+        home = folder / 'home'
+        home.mkdir()
+        run = Program(program, home)
+        require(run('pin', 'list')['items'] == [], 'A new folder has pins')
+        require(run('slow', SITE, codes=(1,))['code'] == 'not_running', 'Without a connection it has measured something')
+        run('install')
+        run('add', text=first)
+        log = (folder / 'up.log').open('wb')
+        stack.callback(log.close)
+        up = subprocess.Popen(run.start('up', '--no-system-proxy'), stdin=subprocess.DEVNULL, stdout=log, stderr=log, env=run.env, cwd=home)
+
+        def stop():
+            if up.poll() is None:
+                up.kill()
+            up.wait(30)
+        stack.callback(stop)
+
+        def current():
+            require(up.poll() is None, 'The connection has ended: ' + (folder / 'up.log').read_text('utf-8', 'replace')[-800:])
+            session = run('status')['session']
+            return session['phase'] == 'connected' and session['current']
+        one = run.until(current, 'a connection')
+        # Who is to blame: the site is refused by this server, and the other address answers.
+        said = run('slow', SITE)
+        require(said['code'] == 'site' and said['status'] == 0, f'A refused site is called {said["code"]}')
+        kept = run('retry', SITE, codes=(1,))
+        require(not kept['changed'] and kept['current'] == one['id'], 'Without another server something has changed')
+        # With a second server one command finds it, and the site opens.
+        run('add', text=second)
+        nodes = {row['name']: row['id'] for row in run('status')['nodes']}
+        moved = run('retry', SITE, codes=(0, 1))
+        now = run.until(current, 'the connection after the change')
+        require(now['id'] == nodes['Second'] and (moved['changed'] or moved['before'] is None), 'The site did not get the server that opens it')
+        opened = run('check', SITE)
+        require(opened['through'] and opened['checks'][0]['ok'], 'The site does not open through the second server')
+        said = run('slow', SITE)
+        require(said['status'] == 200 and 0 < said['bytes'] <= 512 * 1024, f'The sample was {said}')
+        require(run('media', f'https://{SITE}/', codes=(0,))['checks'][0]['ok'], 'The page of a catalogue does not open')
+        # A pin sends only this site through the chosen server.
+        pins = run('pin', SITE, '--server', nodes['First'])
+        require([(row['site'], row['server']) for row in pins['items']] == [(SITE, nodes['First'])], f'The pin is {pins}')
+        run.until(lambda: not run('check', SITE, codes=(0, 1))['checks'][0]['ok'], 'the pinned site goes through the first server')
+        require(run('check', CHECKED)['checks'][0]['ok'], 'Another site is hit by the pin')
+        run('pin', SITE, '--answer', 'switch', '--server', nodes['Second'])
+        run.until(lambda: run('check', SITE, codes=(0, 1))['checks'][0]['ok'], 'the pinned site goes through the second server')
+        require(run('pin', '--unpin', '--all')['items'] == [], 'A pin has stayed')
+        calls = run('calls', 'telegram')
+        require([row['app'] for row in calls['apps']] == ['telegram'], f'The check of calls says {calls}')
+        run('down')
+        up.wait(60)
+    print(f'::notice title=Commands about a site::{program.name} on {sys.platform}: slow, retry, check, media, pin and calls work in the finished program', flush=True)
 
 
-def _run_live_core(resolved_core: Path, config: dict, four: tuple[str, ...], bob: str) -> None:
-    """Launch the pinned Mihomo core against loopback fake servers and verify family routing."""
-    import subprocess as sp
-    from tests.unblock.nodes import test_unblock_profile as model
-
-    with tempfile.TemporaryDirectory() as tmp:
-        tunnel = model.Socks('tunnel')
-        origin = model.Server('origin')
-        names = model.Names()
-        live = model.Live()
-        live.setUp()
-        try:
-            for item in (tunnel, origin, names):
-                live.add(item)
-            mixed = live.free_port()
-            live_cfg = model.build(
-                [tunnel.node()],
-                model.Options(first_login='first-0123456789', first_direct=(*four, 'alice.github.io')),
-                mixed_port=mixed,
-            )
-            live_cfg['tun'] = {'enable': False}
-            live_cfg['dns']['listen'] = f'127.0.0.1:{live.free_port()}'
-            live_cfg['dns']['default-nameserver'] = [names.url]
-            live_cfg['dns']['nameserver'] = [names.url]
-            live_cfg['dns']['proxy-server-nameserver'] = [names.url]
-            live_cfg['rules'] = [r for r in live_cfg['rules'] if not r.startswith('IN-USER,')]
-            live.port = mixed
-            cfg_path = Path(tmp) / 'config.yaml'
-            cfg_path.write_text(model.encode(live_cfg).decode('utf-8'), encoding='utf-8')
-            check_proc = sp.run(
-                [str(resolved_core), '-t', '-d', tmp, '-f', str(cfg_path)],
-                capture_output=True, text=True, timeout=30,
-            )
-            if check_proc.returncode != 0:
-                raise RuntimeError(f'mihomo config check failed: {check_proc.stdout}\n{check_proc.stderr}')
-            live.launch(str(resolved_core), '-d', tmp, '-f', str(cfg_path))
-            live.ready()
-            for host in (*four, 'alice.github.io'):
-                got = live.get(host, origin.port)
-                if got != 'origin ':
-                    raise RuntimeError(f'{host} went {got!r}, expected DIRECT (origin)')
-            got_bob = live.get(bob, origin.port)
-            if got_bob != f'tunnel {bob}':
-                raise RuntimeError(f'{bob} went {got_bob!r}, expected tunnel')
-        finally:
-            live.tearDown()
-
-
-def check_core(core_path: Path | None, core_data: Path | None = None) -> int:
-    from proxy_workbench.unblock.nodes import profile
-    from proxy_workbench.unblock.service.one_site import first_way
-    from tests.unblock.nodes import test_unblock_profile as model
-
-    four = ('shop.example', 'www.shop.example', 'api.shop.example', 'cdn.shop.example')
-    alice, bob = 'alice.github.io', 'bob.github.io'
-    assert len({first_way.family(name) for name in four}) == 1
-    assert first_way.family(alice) != first_way.family(bob)
-
-    config = model.make(
-        [model.reality()],
-        profile.Options(first_login='first-0123456789', first_direct=(*four, alice)),
-    )
-    direct_set = set(config['rule-providers']['first-sites']['payload'])
-    if direct_set != {*four, alice}:
-        print(f'FAIL: unexpected first-sites payload: {direct_set}', file=sys.stderr)
+def main():
+    if os.environ.get('GITHUB_ACTIONS') != 'true' or os.environ.get('RUNNER_ENVIRONMENT') != 'github-hosted' or len(sys.argv) != 2:
+        raise SystemExit('Only for a machine of GitHub: site_doctor_proof.py PROGRAM')
+    try:
+        check(sys.argv[1])
+    except (release_start.StartError, OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+        print(f'::error title=Commands about a site::{type(error).__name__}: {str(error).splitlines()[0]}', flush=True)
         return 1
-    # Verify bob.github.io stays on the Open proxy path.
-    rules = [r for r in config['rules'] if not r.startswith('IN-USER,')]
-    if model.send({**config, 'rules': rules}, bob) != 'Open':
-        print('FAIL: bob.github.io did not stay on Open', file=sys.stderr)
-        return 1
-    for host in four:
-        if model.send({**config, 'rules': rules}, host) != 'DIRECT':
-            print(f'FAIL: {host} did not go DIRECT', file=sys.stderr)
-            return 1
-    resolved_core = _resolve_core(core_path, core_data)
-    if core_path is not None or core_data is not None:
-        if resolved_core is None or not resolved_core.is_file():
-            print(f'ERROR: core binary not found (mihomo={core_path}, core_data={core_data})', file=sys.stderr)
-            return 2
-        try:
-            _run_live_core(resolved_core, config, four, bob)
-        except Exception as exc:
-            print(f'FAIL: live core proof failed: {exc}', file=sys.stderr)
-            return 1
-    print(json.dumps(dict(ok=True, mode='core', four=list(four), alice=alice, bob=bob, mihomo_tested=resolved_core is not None)))
     return 0
-
-
-def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    sub = parser.add_subparsers(dest='mode', required=True)
-    p_bin = sub.add_parser('binary')
-    p_bin.add_argument('path', type=Path)
-    p_core = sub.add_parser('core')
-    p_core.add_argument('--mihomo', type=Path, default=None)
-    p_core.add_argument('--core-data', type=Path, default=None)
-    args = parser.parse_args(argv)
-    if args.mode == 'binary':
-        return check_binary(args.path)
-    return check_core(args.mihomo, args.core_data)
 
 
 if __name__ == '__main__':

@@ -1204,7 +1204,6 @@ def cli_run(args, client):
         client.show(result, *lines)
         return 0
     if cmd == 'pin':
-        call = getattr(client, 'act', None) or client.action
         unpin_all = bool(getattr(args, 'all', False))
         target = args.target
         if args.unpin and args.answer:
@@ -1212,21 +1211,21 @@ def cli_run(args, client):
         if unpin_all:
             if not args.unpin or target or args.server or args.answer:
                 raise UnblockError('invalid_request')
-            result = call('site.unpin', all=True)
+            result = client.act('site.unpin', all=True)
         elif args.unpin:
             if not target or target == 'list' or args.server:
                 raise UnblockError('invalid_request')
-            result = call('site.unpin', site=target)
+            result = client.act('site.unpin', site=target)
         elif args.answer:
             if not target or target == 'list':
                 raise UnblockError('invalid_request')
-            result = call('site.pin.answer', site=target, choice=args.answer, id=args.server)
+            result = client.act('site.pin.answer', site=target, choice=args.answer, id=args.server)
         elif not target or target == 'list':
             if args.server:
                 raise UnblockError('invalid_request')
-            result = call('site.pins')
+            result = client.act('site.pins')
         else:
-            result = call('site.pin', site=target, id=args.server)
+            result = client.act('site.pin', site=target, id=args.server)
 
         def _pin_reason(code):
             if code == 'shield_on':

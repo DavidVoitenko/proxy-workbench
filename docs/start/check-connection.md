@@ -26,8 +26,7 @@ On the computer, **From the exit address** means the app checked the address see
 1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://proxyworkbench.com/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download). Press **Connect**.
 2. Press **Speed and cleanliness**. Three cards fill one after the other, usually within half a minute.
 3. A card is bad? Press **Another server** in it. The app moves to the next one and checks again.
-4. Want to check specific sites? Press **What opens** beside the connection status (or open **What opens and what is wrong with a site** here or under **All ways and settings**). One button checks YouTube, Instagram, TikTok, Facebook, X, Telegram, WhatsApp, Discord, AI services, and your own required sites with three answers: **Opens**, **Does not open**, and **Wants to see that you are a human**. Tap **Find another server** on a closed site: the current connection stays on until a better server is found.
-5. In **What is wrong with this site?**, enter a site address or press a ready chip and press **Check site** to see whether the **site**, the **server**, or your **network** is to blame, then press **Another server for this site**, **Pin a server**, or **Check video**. [More](../vpn/site-fit.md).
+4. Does one site not open, or is it slow? Press **What opens and what is wrong with a site** on the same page. It shows which sites open now, who is to blame and which server helps. [More](../vpn/site-fit.md).
 
 <img src="../assets/screenshots/open/speed-check.webp" alt="Three cards: speed, clean address, leaks" width="440">
 
