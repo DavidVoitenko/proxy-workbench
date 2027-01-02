@@ -85,7 +85,7 @@ function createDeskControls(kit) {
   click('silent-wait', () => answer('wait'));
   click('silent-stop', () => work('main', () => act('stop')));
   function renderSilent() {
-    const silent = state()?.game?.silent;
+    const silent = !kit.paused() && state()?.game?.silent;      // Its card says that the protection is still on. In a pause it is not.
     el('silent').hidden = !silent;
     write(el('silent-text'), silent ? uiLabel('gameUi.silent.' + (silent.waiting ? 'waiting' : 'text'), {name: kit.quoted(silent.name || uiLabel('gameUi.silent.unknownServer'))}) : '');
     el('silent-wait').hidden = silent?.waiting === true;
