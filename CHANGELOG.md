@@ -4,6 +4,12 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- **Обновления доходят до всех.** Раньше программа не могла обновиться, если в адресе вашего списка прокси есть ключ, если её папка на Windows лежит в папке вроде `D:\@Программы` или если папка для временных файлов перенесена на другой диск по ссылке. Если новая версия не запустилась, прежняя получает обратно и свою базу, даже когда место на диске кончилось.
+- **Копии базы** находятся, проверяются и восстанавливаются и после того, как папка программы переехала на другой диск. **Отложить и выключить** у [замка для ключей](docs/program/all-tools.ru.md) больше не убирает серверы, которые ещё открываются.
+
+- **Updates reach everybody.** Before, the app could not update when the address of your own proxy list has a key in it, when its folder on Windows lies in a folder such as `D:\@Programs`, or when the folder for temporary files was moved to another disk behind a link. When a new version does not start, the earlier one gets its database back as well, even with a full disk.
+- **Copies of the database** are found, checked and restored after the folder of the app has moved to another disk. **Move aside and turn off** for the [lock of the keys](docs/program/all-tools.md) no longer takes away servers that still open.
+
 ## [4.7.0] — 2026-12-30
 
 **Домашний интернет в поездке, набор в дорогу, помощь за три вопроса и приложение для Android 8. Новые функции выключены или ждут, пока вы сами их выберете.**
