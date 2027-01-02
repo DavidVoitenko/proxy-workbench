@@ -553,7 +553,7 @@ class OrchestratorTests(unittest.TestCase):
                               sleep=clock.sleep, prober=mock.Mock(side_effect=AssertionError), direct_ip=lambda: None)
         self.assertEqual((res['ok'], res['defect'], res['attempts']), (False, 'container_not_healthy', 2))
         self.assertEqual((res['state'], res['restarts'], res['exit_code']), ('restarting', 4, 1))
-        self.assertEqual(res['reason'], 'public servers: There is not enough space on the disk.; No way worked. (nothing_worked)')
+        self.assertEqual(res['reason'], 'public servers: There is not enough space on the disk. Free some and repeat.; No way worked. (nothing_worked)')
         logs = [place for place, cmd in enumerate(commands_seen) if cmd[1] == 'logs']
         down = [place for place, cmd in enumerate(commands_seen) if 'down' in cmd]
         self.assertTrue(len(logs) == len(down) == 2 and all(one < other for one, other in zip(logs, down)))

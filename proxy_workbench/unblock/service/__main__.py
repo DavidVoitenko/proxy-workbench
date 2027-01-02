@@ -30,7 +30,7 @@ def main(argv=None):
     parser.add_argument('--json', action='store_true')
     args = parser.parse_args(argv)
     if args.command in ('retry', 'slow') and not args.site:
-        parser.error('HOST is required')
+        parser.error('the following arguments are required: HOST')
     args.target = args.site
     try:
         with Client(args) as client:
