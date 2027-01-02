@@ -403,6 +403,24 @@ class FirstPress(Case):
         self.assertLess(time.monotonic() - begun, 3)
         self.assertEqual(self.view()['current']['name'], 'Early')
 
+    def test_a_list_of_dead_servers_does_not_hold_them_up(self):
+        # Found by packaging/closed_networks: the list had arrived, and nobody asked the servers of the package any more.
+        self.packed = [stranger('Packed', 1)]
+        self.opens.add('Packed')
+        self.assertEqual(self.start(allow_public=True)['result'], dict(way='public'), self.steps())
+        self.assertEqual(self.view()['current']['name'], 'Packed')
+        looks = [item for item in self.asked if type(item) is list and set(item) & {'Packed', 'Public'}]
+        self.assertEqual(looks, [['Public'], ['Packed']], 'a fresh list comes first, and its dead servers are not asked again')
+
+    def test_dead_ones_in_the_package_change_nothing(self):
+        self.packed = [stranger(f'Packed {number}', number, f'9.9.{number}.9') for number in range(1, 31)]
+        self.assertNotEqual(self.start(allow_public=True).get('result'), dict(way='public'))
+        self.assertEqual(self.steps()['public'], ('failed', 'sites_not_open'))
+        self.assertFalse([row['name'] for row in self.ok('state')['nodes'] if 'Packed' in row['name']], 'none of them is saved')
+        asked = [name for item in self.asked if type(item) is list for name in item if name.startswith('Packed')]
+        self.assertEqual(len(asked), len(set(asked)), 'nobody is asked twice')
+        self.assertEqual(len(asked), 30)
+
     def test_lists_that_come_after_their_turn_get_another_one(self):
         self.slow = 1.0
         self.opens.add('Public')

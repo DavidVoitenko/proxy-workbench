@@ -202,11 +202,18 @@ class Steps:
     async def _step_public(self):
         """Public servers that are saved already, then those that are downloaded meanwhile, the first lists first.
 
-        Where no list arrives, the servers that came with the application are left. Nothing fresher is there then.
+        Where no list arrives, the servers that came with the application are left. Nothing fresher is there then. And
+        fresh is not alive: most of a public list is dead, and a network can close whole lists by address. So the servers of
+        the package, tested before the release, get their turn after half of the time.
         """
         self._agreed()
         self._prepare(['public'])
         budget = self._budget('public')
+        cold = (not self.limits and not self.shielded and not self._settings['country'] and not self._anew
+                and not self._settings.get('weak_link') and not self._settings.get('two_paths')
+                and self._settings['strategy'] == 'auto' and self._service.connection.session is None
+                and not self._service.private.get('selected'))
+        package = cold                          # Whether the servers of the package still wait for their turn.
         lists, ready = self._ready.get('public'), bool(self._usable(True, only='public'))
         if self._anew and lists is not None:
             ready = False                       # Those of one country alone cannot show which is the fastest of all.
@@ -215,10 +222,6 @@ class Steps:
             ready = False
         if not ready and lists is not None:
             from ..nodes import reliable, seed
-            cold = (not self.limits and not self.shielded and not self._settings['country'] and not self._anew
-                    and not self._settings.get('weak_link') and not self._settings.get('two_paths')
-                    and self._settings['strategy'] == 'auto' and self._service.connection.session is None
-                    and not self._service.private.get('selected'))
             snapshot = await blocking(reliable.current, self._service.folder) if cold else None
             if not snapshot:
                 await self._first(lists, cold=cold)
@@ -229,6 +232,7 @@ class Steps:
                         return await self._starters(starters, snapshot.alternates if snapshot else ())
             # Under limits the reserve has just tried them.
             ready = not lists.done() if self._arrived(lists) else not self.limits and await self._packed()
+            package = package and self._arrived(lists)
         if ready:
             with suppress(UnblockError):
                 return await self._test('public', budget / 2, allow_public=True)
@@ -237,7 +241,31 @@ class Steps:
         except UnblockError as exc:             # One dead list holds up all the others.
             if exc.code != 'timeout' or not self._early.is_set():
                 raise
-        return await self._test('public', budget, allow_public=True, nameless=True)
+        if not package:
+            return await self._test('public', budget, allow_public=True, nameless=True)
+        begun = time.monotonic()
+        try:
+            return await self._test('public', budget / 2, allow_public=True, nameless=True)
+        except UnblockError as exc:
+            if exc.code not in ('sites_not_open', 'no_nodes'):
+                raise
+            failure, over = exc, time.monotonic() - begun < budget / 2      # Each of them had its turn.
+        with suppress(UnblockError):
+            return await self._package(budget / 2)
+        if over:
+            raise failure
+        return await self._test('public', budget / 2, allow_public=True, nameless=True)
+
+    async def _package(self, seconds):
+        """The servers of the package, a small wave after the other. Only those that open the sites are saved."""
+        from ..nodes import reliable, seed
+        left, end = await blocking(seed.general), time.monotonic() + seconds
+        while left and time.monotonic() < end:
+            wave = reliable.first(left, self.home, self._service.spread_seed())
+            left = [node for node in left if node not in wave]
+            with suppress(UnblockError):
+                return await self._starters(wave)
+        raise UnblockError('sites_not_open')
 
     def _budget(self, way):
         return COUNTRY if way == 'public' and self._settings['country'] else BUDGET[way]
