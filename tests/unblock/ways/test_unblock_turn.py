@@ -1111,6 +1111,12 @@ class NodeTests(unittest.TestCase):
             self.assertIs(turn_relay._may_redirect(here, there, 3478), allowed, there)
         self.assertFalse(turn_relay._may_redirect('8.8.8.8', '1.1.1.1', 0))
 
+    def test_a_wrong_name_and_a_changed_answer_keep_their_reason(self):
+        # They are handed on as arguments, so the test over all codes does not see them.
+        from proxy_workbench.unblock.service import jobs
+        for code in ('turn_dns_failed', 'turn_integrity'):
+            self.assertEqual(jobs.code_of(UnblockError(code)), (code, None))
+
     def test_wrap_keeps_the_identity_of_the_server(self):
         node = Node.build({'type': 'hysteria2', 'server': 'vpn.example.org', 'port': 443, 'ports': '1000-2000',
                            'hop-interval': 30, 'password': 'p', 'ip-version': 'ipv6'}, 'home')
