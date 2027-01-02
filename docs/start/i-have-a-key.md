@@ -41,7 +41,7 @@ Work, a university, a VPN service or a home router often gives a file instead of
 
 On Android open the file in any app, or tap **More**, **My own server or proxy**, **Open a file**. In a terminal: `proxy-workbench unblock add --file office.ovpn`.
 
-**What the program does not do with a .ovpn file**
+### What the program does not do with a .ovpn file
 
 - It never starts programs that the file names (`up`, `down`, `plugin`). Such a file is refused.
 - A whole virtual network (`dev tap`), one shared key without certificates, a way through another proxy and a one-time code at every sign-in do not work. The program says which of them it is.
