@@ -549,6 +549,8 @@ html[data-theme="light"] #page-unblock .badge.fail { color: #be123c; }
   mask-image: radial-gradient(ellipse 50% 50% at 50% 48%, #000 62%, transparent 98%);
 }
 #ob-picture[data-on="yes"][data-ready="yes"] { opacity: 1; transform: none; }
+/* This picture is a night one. In the morning scene a soft edge turned it into a black stain, a card with a clear edge does not. */
+[data-theme="light"] #ob-picture { width: min(88%, 460px); mask-image: none; border-radius: 34px; box-shadow: 0 18px 44px rgb(12 44 42 / 24%); }
 
 #page-unblock.ob-ready .ob-hero-text {
   position: relative; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; gap: 14px;
@@ -892,6 +894,7 @@ html[data-theme="light"] #page-unblock .badge.fail { color: #be123c; }
 #page-unblock #ob-how-body > .ob-quiet { width: 100%; }
 #page-unblock #ob-country-hint { margin: 0 0 12px; font-size: 16px; }
 #ob-country-hint:empty { display: none; }
+#page-unblock #ob-country-lists > .button { margin: 10px 8px 0 0; }
 #page-unblock #ob-country-lists .ob-nameless { margin: 18px 0 0; font-size: 16px; }
 #page-unblock #ob-country-lists .ob-actions { margin-top: 12px; }
 #ob-country-lists .ob-actions:empty { display: none; }
