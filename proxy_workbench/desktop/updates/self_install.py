@@ -523,6 +523,10 @@ def _keep_two(folder, made):
             db.manifest_path(item.path).unlink(missing_ok=True)
             if item.reason not in kept:         # A second try of the same version has written its settings there.
                 shutil.rmtree(folder / f'settings-{item.reason}', ignore_errors=True)
+        # A computer that was switched off in the middle of a copy leaves one without a manifest, as large as the database.
+        for item in folder.glob('*.before-update-*.bak'):
+            if not db.manifest_path(item).exists():
+                item.unlink(missing_ok=True)
 
 
 def give_data_back(data, backup):

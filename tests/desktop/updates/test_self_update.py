@@ -505,10 +505,13 @@ finish([], None)
         self.assertEqual([Path(path).exists() for path in made], [False, True, True])
 
     def test_the_settings_stay_when_one_version_tries_again_and_again(self):
+        (self.data / 'backups').mkdir()
+        (self.data / 'backups' / f'{db.DB_FILENAME}.v21.before-update-9-0-0.20270101T000000.bak').write_bytes(b'half of a copy')
         with patch.object(time, 'time', side_effect=iter(range(1_800_000_000, 1_800_001_000, 10)).__next__):
             for _ in range(3):
                 install.copy_data(self.data, OLD)
         self.assertEqual(len(db.list_backups(self.data / 'backups')), 2)
+        self.assertEqual(len(list((self.data / 'backups').glob('*.bak'))), 2, 'the half copy has gone')
         self.assertTrue((self.data / 'backups' / f'settings-before-update-{OLD}' / 'gui-settings.json').is_file())
 
     def test_the_limit_of_the_api_and_other_addresses(self):
