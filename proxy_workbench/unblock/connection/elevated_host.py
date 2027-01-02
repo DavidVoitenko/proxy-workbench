@@ -1079,8 +1079,11 @@ def converse(host, channel, allowed=lambda: True):
 def run(argv):
     """The whole process. It does not wait for threads that still talk to somebody who left."""
     try:
-        from . import elevated_helper
-        code = elevated_helper.main(argv) if argv[:1] and argv[0] in elevated_helper.WORDS else main(argv)
+        try:
+            from . import elevated_helper
+        except ImportError:
+            elevated_helper = None
+        code = elevated_helper.main(argv) if elevated_helper is not None and argv[:1] and argv[0] in elevated_helper.WORDS else main(argv)
     except BaseException:                       # No text: it could quote a node, and nobody would read it.
         code = 5
     # Nobody reads the number of the lasting helper. systemd would list a failed one until the next restart, also when

@@ -33,7 +33,11 @@ import time
 
 from proxy_workbench.vpn import distribution as vpn_distribution
 from proxy_workbench.base.i18n import tr
-from . import controller, elevated_helper, elevated_host as host
+from . import controller, elevated_host as host
+try:
+    from . import elevated_helper
+except ImportError:
+    elevated_helper = None
 from ..nodes.model import UnblockError
 
 
@@ -300,12 +304,12 @@ def _command(*rest):
 
 def _reason(command):
     """What the window of the system says about this start."""
-    if elevated_helper.STAY in command:
+    if elevated_helper is not None and elevated_helper.STAY in command:
         return tr('Proxy Workbench ставит помощника для VPN на весь компьютер. Дальше пароль для этого не нужен. '
                   'Помощник остаётся, пока вы его не уберёте.',
                   'Proxy Workbench installs a helper for the VPN of the whole computer. After this it needs no password. '
                   'The helper stays until you remove it.')
-    if elevated_helper.LEAVE in command:
+    if elevated_helper is not None and elevated_helper.LEAVE in command:
         return tr('Proxy Workbench убирает помощника для VPN на весь компьютер.',
                   'Proxy Workbench removes the helper for the VPN of the whole computer.')
     return tr('Proxy Workbench подключает к VPN весь компьютер. Подтверждение действует до отключения.',
@@ -464,6 +468,8 @@ def _meet(question, listener, cancelled):
 
 def errand(word, cancelled=lambda: False, ask=None):
     """Install or remove the lasting helper. The system asks the person, whatever was allowed before."""
+    if elevated_helper is None:
+        raise UnblockError('device_unavailable')
     found = available()
     if found is None:
         raise UnblockError(problem())
@@ -534,6 +540,8 @@ class Device:
 
     def _helped(self, binary):
         """Go through the lasting helper. False means that there is none that answers, and the system has to ask."""
+        if elevated_helper is None:
+            return False
         found = elevated_helper.state()
         if found['state'] == 'old' and not (self.quiet and found['works']):
             if self.quiet:

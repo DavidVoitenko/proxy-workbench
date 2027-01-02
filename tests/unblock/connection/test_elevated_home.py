@@ -435,6 +435,50 @@ class DirectTests(card_tests.DeviceCase):
         self.begin(mode='blocked', apps=('/usr/bin/true',))
         self.closed_before(False)
 
+    def test_works_with_ordinary_prompt_without_lasting_helper(self):
+        with mock.patch.object(elevated, 'elevated_helper', None):
+            self.assertEqual(elevated._reason(['device']), elevated._reason([]))
+            with self.assertRaises(UnblockError) as caught:
+                elevated.errand('stay')
+            self.assertEqual(caught.exception.code, 'device_unavailable')
+            session = self.begin()
+            device = session._device
+            self.assertFalse(device._helped(None))
+            # The subprocess runs elevated_host.Server with PARTS=('elevated_home',), without elevated_helper.
+            self.assertEqual(device.request('home.look'), dict(id=mock.ANY, open=False, known=False))
+            self.assertEqual(device.request('home.close'), dict(id=mock.ANY))
+            with self.assertRaises(UnblockError) as bad:
+                device.request('home.open', host='8.8.8.8', devices=[TV])
+            self.assertEqual(bad.exception.code, 'not_a_home_address')
+        # Also verify home.open -> home.look -> home.close succeed through elevated_host.Server itself.
+        import socket
+        import threading
+        road = Road()
+        server_sock, client_sock = socket.socketpair()
+        server_ch, client_ch = host.unix_channel(server_sock, host.MAX_REQUEST), host.unix_channel(client_sock, host.MAX_ANSWER)
+        fake_host = SimpleNamespace(folder=self.folder, wall=mock.Mock(), guarded=lambda: True,
+                                    stopped=lambda pid: None, interrupt=lambda: None)
+        with mock.patch.object(home.lan, 'interfaces', lambda: dict(INVENTORY)), mock.patch.object(
+                home, '_system', lambda: lambda *args: road):
+            srv = host.Server(fake_host, server_ch)
+            srv._core, srv._port = SimpleNamespace(child=SimpleNamespace(poll=lambda: None), stop=lambda: None), 19000
+            thread = threading.Thread(target=srv._read, daemon=True)
+            thread.start()
+            try:
+                client_ch.send(dict(id=1, op='home.open', host=OWN, devices=[TV]))
+                self.assertEqual(client_ch.receive(5), dict(id=1, open=True))
+                client_ch.send(dict(id=2, op='home.look'))
+                self.assertEqual(client_ch.receive(5), dict(id=2, open=True, known=True))
+                client_ch.send(dict(id=3, op='home.close'))
+                self.assertEqual(client_ch.receive(5), dict(id=3))
+                self.assertTrue(road.closed)
+            finally:
+                srv.close()
+                srv._pool.shutdown(wait=True)
+                client_ch.close()
+                server_ch.close()
+                thread.join(3)
+
 
 class SystemTests(unittest.TestCase):
     def test_systems_without_a_trial_do_not_have_it(self):
