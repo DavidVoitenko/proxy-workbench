@@ -129,7 +129,10 @@ public final class HelpTree {
 
     public String say(Seen seen) { return say(seen.say).replace("{said}", seen.said == null ? "" : say(seen.said)); }
 
-    public String net(String id) { return say(nets.get(id)); }
+    public String net(String id) {
+        String key = nets.get(id);
+        return key == null ? id : say(key);
+    }
 
     // ---- Places ----
 
@@ -155,7 +158,10 @@ public final class HelpTree {
      * that needs nothing.
      */
     public String place(String message) {
-        for (Seen seen : device(HERE).see) if (seen.say.equals("%" + message)) return HERE + "/" + seen.id;
+        Device here = device(HERE);
+        if (here != null) for (Seen seen : here.see)
+            if (seen.open == null && (seen.step != null || !seen.nets.isEmpty()) && seen.say.equals("%" + message))
+                return HERE + "/" + seen.id;
         for (Group group : groups) if (group.messages.contains(message)) return "all/" + group.id;
         return null;
     }

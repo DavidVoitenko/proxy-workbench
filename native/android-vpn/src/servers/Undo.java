@@ -27,7 +27,10 @@ public final class Undo {
 
     private static void keep(Context context) {
         LastChange last = LastChange.of(SystemClock.elapsedRealtime());
-        if (last == null) return;
+        if (last == null) {
+            if (kept) forget(context);
+            return;
+        }
         try {
             OpenStore.secret(context, FILE, last.save(SystemClock.elapsedRealtime(), System.currentTimeMillis()));
             kept = true;

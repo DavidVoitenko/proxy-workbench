@@ -170,7 +170,10 @@ public final class AutoUpdate {
     }
 
     /** Versions that a signed note of the project has taken back. A place that has stayed behind must not bring them again. */
-    private static Set<String> withdrawn(Context context) { return memory(context).getStringSet("withdrawn", Collections.emptySet()); }
+    static Set<String> withdrawn(Context context) { return memory(context).getStringSet("withdrawn", Collections.emptySet()); }
+
+    /** Highest `made` timestamp previously accepted from a signed note. */
+    static long spareMade(Context context) { return memory(context).getLong("spare_made", 0L); }
 
     /** Whether a signed note has taken this version back. A file from a USB stick may still have it. */
     public static boolean gone(Context context, String version) { return withdrawn(context).contains(version); }

@@ -70,7 +70,8 @@ public final class ApkFiles implements Updates.Inspector {
     public File fetch(OtherDevice.Kind kind, Updates.Source network) throws IOException {
         OtherDevice.clean(others(), version());
         return OtherDevice.take(others(), version(), kind, own(),
-            AutoUpdate.mirrors(AutoUpdate.mirror(context), AutoUpdate.fallbackOn(context)), network, this);
+            AutoUpdate.mirrors(AutoUpdate.mirror(context), AutoUpdate.fallbackOn(context)), network, this,
+            AutoUpdate.withdrawn(context), AutoUpdate.spareMade(context));
     }
 
     /** After an update of this app the fetched packages are old. */

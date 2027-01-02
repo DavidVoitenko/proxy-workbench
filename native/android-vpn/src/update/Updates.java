@@ -385,7 +385,7 @@ public final class Updates {
 
     /** Same as download(), also returning the mirror that supplied the verified APK. */
     public static Taken downloadFrom(Found found, Apk own, File target, Source source, Inspector inspector) {
-        boolean strange = false;
+        boolean strange = false, withdrawnVersion = false;
         File part = new File(target.getParentFile(), target.getName() + ".part");
         List<SpareNote> notes = found.notes.isEmpty() ? null : found.notes;
         Set<String> withdrawn = new LinkedHashSet<>(found.withdrawn);
@@ -405,10 +405,17 @@ public final class Updates {
                                 notes.add(word);
                                 withdrawn.addAll(word.withdrawn);
                                 if (word.made > floor) floor = word.made;
+                                if (withdrawn.contains(found.version)) {
+                                    withdrawnVersion = true;
+                                    break;
+                                }
                             }
                         }
                     }
-                    if (withdrawn.contains(found.version)) throw new OpenNodes.Failure("mirrors_failed");
+                    if (withdrawn.contains(found.version)) {
+                        withdrawnVersion = true;
+                        break;
+                    }
                     for (SpareNote each : notes) {
                         if (each.made >= floor && each.version.equals(found.version) && hasCommit(each, mirror) && each.file() != null) note = each;
                     }
@@ -440,6 +447,7 @@ public final class Updates {
                 if (!kept) part.delete();
             }
         }
+        if (withdrawnVersion) throw new OpenNodes.Failure("mirrors_failed");
         throw new OpenNodes.Failure(strange ? "unverified" : "mirrors_failed");
     }
 

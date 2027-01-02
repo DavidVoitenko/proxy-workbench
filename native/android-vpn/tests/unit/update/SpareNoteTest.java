@@ -290,6 +290,16 @@ public final class SpareNoteTest {
         web.pages.put(Updates.GITHUB_RAW.catalog(), note("", "", "\"3.4.0\"", ""));
         refuse("mirrors_failed", () -> Updates.downloadFrom(answered, installed, target, web, web));
         expect(!target.exists(), "Taken back in the meantime");
+        // Even if an earlier mirror served a stranger APK, a withdrawal notice stops the download as mirrors_failed without querying later mirrors.
+        web.pages.put(Updates.GITHUB.file("3.4.0"), theirs);
+        web.pages.put(Updates.GITHUB.sums("3.4.0"), sha(theirs) + "  " + Updates.fileName("3.4.0") + "\n");
+        web.pages.put(Updates.JSDELIVR.catalog(), note("", "", "\"3.4.0\"", ""));
+        web.asked.clear();
+        refuse("mirrors_failed", () -> Updates.downloadFrom(answered, installed, target, web, web));
+        expect(!web.asked.contains(Updates.JSDELIVR.catalog()), "Must stop after withdrawal instead of querying later mirrors");
+        web.pages.remove(Updates.GITHUB.file("3.4.0"));
+        web.pages.remove(Updates.GITHUB.sums("3.4.0"));
+        web.pages.remove(Updates.JSDELIVR.catalog());
         web.pages.put(Updates.GITHUB.latest, Updates.PROJECT + "/releases/tag/v3.0.0");
         web.asked.clear();
         Updates.Found newest = Updates.check(installed.code, all, web);

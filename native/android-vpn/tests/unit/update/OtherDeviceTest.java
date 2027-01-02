@@ -75,7 +75,12 @@ public final class OtherDeviceTest {
             expect(OtherDevice.here() == kind && Updates.fileName(VERSION).equals(OtherDevice.name(VERSION, kind)), "The own kind " + kind);
         }
         expect(OtherDevice.of("workbench-keys.pwb") == null && OtherDevice.of("evil-android-armv7.apk") == null
-            && OtherDevice.of("workbench-vpn-4.8.0-android-mips.apk") == null, "Another file has no kind");
+            && OtherDevice.of("workbench-vpn-4.8.0-android-mips.apk") == null
+            && OtherDevice.of("workbench-vpn--android-armv7.apk") == null
+            && OtherDevice.of("workbench-vpn-../evil-android-armv7.apk") == null
+            && OtherDevice.of("workbench-vpn-bad-android-armv7.apk") == null
+            && OtherDevice.of("workbench-vpn-0.1-android-armv7.apk") == OtherDevice.Kind.BOX
+            && OtherDevice.of("workbench-vpn-4.8.0-android-armv7.apk") == OtherDevice.Kind.BOX, "Another file has no kind");
         Updates.installed("/data/app/x/lib/arm64");
 
         Path work = Files.createTempDirectory("other-device");
@@ -127,11 +132,15 @@ public final class OtherDeviceTest {
     }
 
     private static String spareNote(KeyPair pair, String version, String fileName, String content, String withdrawn, String places, boolean validSig) throws Exception {
+        return spareNote(pair, version, 1L, fileName, content, withdrawn, places, validSig);
+    }
+
+    private static String spareNote(KeyPair pair, String version, long made, String fileName, String content, String withdrawn, String places, boolean validSig) throws Exception {
         byte[] raw = content.getBytes(StandardCharsets.UTF_8);
         String digest = sum(content);
         String files = version.isEmpty() ? "" : "\"" + fileName + "\":{\"size\":" + raw.length + ",\"sha256\":\"" + digest
             + "\",\"pieces\":[[" + raw.length + ",\"" + digest + "\"]]}";
-        String body = "{\"version\":\"" + version + "\",\"made\":1,\"later\":{},\"withdrawn\":[" + withdrawn + "],\"places\":{" + places + "},\"files\":{" + files + "}}";
+        String body = "{\"version\":\"" + version + "\",\"made\":" + made + ",\"later\":{},\"withdrawn\":[" + withdrawn + "],\"places\":{" + places + "},\"files\":{" + files + "}}";
         Signature signer = Signature.getInstance("Ed25519");
         signer.initSign(pair.getPrivate());
         signer.update(("proxy-workbench/spare/v1\0" + body).getBytes(StandardCharsets.UTF_8));
@@ -192,6 +201,38 @@ public final class OtherDeviceTest {
             web.pages.put(Updates.GITHUB_RAW.catalog(), spareNote(pair, VERSION, name, stranger, "", place, true));
             web.pages.put(rawUrl, stranger);
             expect(refused(folder, web, places).equals("unverified"), "Stranger APK on spare place");
+
+            // 6. Withdrawn version must abort immediately and must not fall back to a later custom mirror.
+            Updates.Mirror custom = Updates.own("https://files.example/app");
+            List<Updates.Mirror> withCustom = Arrays.asList(Updates.GITHUB, Updates.GITHUB_RAW, custom);
+            web = new Web();
+            web.pages.put(Updates.GITHUB_RAW.catalog(), spareNote(pair, "", name, good, "\"" + VERSION + "\"", "", true));
+            web.pages.put(custom.file(VERSION, "", name), good);
+            expect(refused(folder, web, withCustom).equals("mirrors_failed"), "Withdrawn version must not fall back to custom mirror");
+            expect(!web.asked.contains(custom.file(VERSION, "", name)), "Custom mirror must not be queried for withdrawn version");
+
+            // 7. Previously withdrawn version is refused before contacting any mirror.
+            web = new Web();
+            web.pages.put(Updates.GITHUB.file(VERSION, "", name), good);
+            web.pages.put(Updates.GITHUB.sums(VERSION), sum(good) + "  " + name + "\n");
+            try {
+                OtherDevice.take(folder, VERSION, OtherDevice.Kind.BOX, own, Collections.singletonList(Updates.GITHUB), web, web,
+                    Collections.singleton(VERSION), 0L);
+                throw new AssertionError("Previously withdrawn version taken");
+            } catch (OpenNodes.Failure failure) {
+                expect(failure.code.equals("mirrors_failed") && web.asked.isEmpty(), "Saved withdrawal must block download before network");
+            }
+
+            // 8. Replayed spare note older than lastMade is rejected.
+            web = new Web();
+            web.pages.put(Updates.GITHUB_RAW.catalog(), spareNote(pair, VERSION, 100L, name, good, "", place, true));
+            web.pages.put(rawUrl, good);
+            try {
+                OtherDevice.take(folder, VERSION, OtherDevice.Kind.BOX, own, places, web, web, Collections.emptySet(), 200L);
+                throw new AssertionError("Replayed spare note taken");
+            } catch (OpenNodes.Failure failure) {
+                expect(failure.code.equals("mirrors_failed") && !web.asked.contains(rawUrl), "Replayed spare note must not download APK");
+            }
         } finally {
             SpareNote.keys = savedKeys;
         }
