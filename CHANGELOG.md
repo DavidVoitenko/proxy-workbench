@@ -4,6 +4,14 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- **[Расширение для браузера](docs/start/extension.ru.md).** Источник «Шлюз» теперь подключается: введите пароль, который показывает программа. Ошибка в порту или строке прокси больше не превращается в другой прокси, домены на любом языке не теряются, а если прокси занят другим расширением, окно так и скажет.
+- **Бот в Telegram.** «Рассказать другу» сразу открывает выбор чата. У старого списка есть кнопка «Обновить список», а на приветствие или жалобу бот отвечает помощью.
+- **Сайт.** Если источник списков замолчал, страницы сами берут запасной, и кнопки Hiddify ведут туда же. Время проверки на главной теперь точное.
+
+- **[Browser extension](docs/start/extension.md).** The source "Gateway" now connects: enter the password that the app shows. A mistake in the port or the proxy line no longer turns into another proxy, domains in any language are kept, and the window says when another extension holds the proxy.
+- **Telegram bot.** "Tell a friend" opens the choice of a chat at once. An old list has the button "Update list", and the bot answers a greeting or a complaint with help.
+- **Website.** When the source of the lists goes silent, the pages take a spare one, and the Hiddify buttons lead there too. The time of the check on the home page is now exact.
+
 ## [4.7.0] — 2026-12-30
 
 **Домашний интернет в поездке, набор в дорогу, помощь за три вопроса и приложение для Android 8. Новые функции выключены или ждут, пока вы сами их выберете.**
