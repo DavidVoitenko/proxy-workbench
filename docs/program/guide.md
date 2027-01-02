@@ -734,7 +734,7 @@ There is no fixed duration: it depends on the number of candidates, their timeou
 Redirects are not followed, TLS certificates are verified, and each target must pass on its own threshold. Check **Details** for the exact error of every attempt.
 
 **What do transparent / anonymous / elite mean, and which judge should I use?**
-A *judge* is any page that echoes back the IP and headers it received — for example an `httpbin`-style `/get` endpoint or an `azenv.php` script (ideally one you host yourself). Proxy Workbench asks it once directly to learn your public IP (kept in memory only, never saved), then once through every working proxy:
+A *judge* is any page that echoes back the IP and headers it received — for example an `httpbin`-style `/get` endpoint or an `azenv.php` script (ideally one you host yourself). Proxy Workbench asks it directly to learn your public IP (kept in memory only, never saved; when the judge answers over both IPv4 and IPv6, it is asked once over each, because a proxy may pass on either address), then once through every working proxy:
 
 | Level | Meaning |
 | --- | --- |
