@@ -299,7 +299,8 @@ def kit_file(raw):
         with warnings.catch_warnings(), zipfile.ZipFile(stream, 'w', zipfile.ZIP_DEFLATED) as archive:
             warnings.simplefilter('ignore')
             for name, body in files.items():
-                archive.writestr(zipfile.ZipInfo(name.replace('\0', '') or 'a'), body, zipfile.ZIP_DEFLATED)
+                name = name.replace('\0', '').encode('utf-8', 'replace').decode() or 'a'     # As every archiver has to write it.
+                archive.writestr(zipfile.ZipInfo(name), body, zipfile.ZIP_DEFLATED)
         raw = stream.getvalue()
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder).resolve() / 'kit.zip'

@@ -1,0 +1,132 @@
+"""Go through the page with VoiceOver and Safari on a disposable Mac, and compare what is spoken.
+
+    python packaging/native_checks/screen_reader_macos.py --out FOLDER
+
+VoiceOver tells a script its last phrase only after the switch "Allow VoiceOver to be controlled with AppleScript". The
+check turns it on, and puts it and the settings of Safari back. The keys are real ones and go through macOS.
+"""
+from __future__ import annotations
+
+import argparse
+from contextlib import suppress
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import screen_reader
+from split_tun import CheckFailed, disposable, finish, require, wait
+
+ALLOWED = '/private/var/db/Accessibility/.VoiceOverAppleScriptEnabled'
+STARTER = '/System/Library/CoreServices/VoiceOver.app/Contents/MacOS/VoiceOverStarter'
+SWITCH = ('com.apple.VoiceOver4/default', 'SCREnableAppleScript')
+SPLASH = ('com.apple.VoiceOverTraining', 'doNotShowSplashScreen')
+# Option with Tab reaches every element in Safari, as the settings of Safari say.
+KEYS = {'tab': 'key code 48 using {option down}', 'enter': 'key code 36'}
+
+
+def script(text, seconds=15):
+    done = subprocess.run(['/usr/bin/osascript', '-e', text], capture_output=True, text=True, timeout=seconds)
+    if done.returncode:
+        raise CheckFailed('script_refused', done.stderr.strip()[-300:])
+    return done.stdout.rstrip('\n')
+
+
+class VoiceOver:
+    """Its last phrase is asked many times a second. It has no list of phrases."""
+
+    def __init__(self):
+        self.said, self.last, self.stop = [], '', threading.Event()
+        subprocess.Popen([STARTER], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        wait(self._answers, 'voiceover_silent', 60, 1)
+        self.thread = threading.Thread(target=self._listen, daemon=True)
+        self.thread.start()
+
+    def _answers(self):
+        with suppress(CheckFailed, subprocess.TimeoutExpired):
+            script('tell application "VoiceOver" to return content of last phrase')
+            return True
+
+    def _listen(self):
+        # One script that goes on saves a start of osascript for each question.
+        loop = ('set old to ""\nrepeat\n  try\n    tell application "VoiceOver" to set now to content of last phrase\n'
+                '    if now is not old then\n      log now\n      set old to now\n    end if\n  end try\n  delay 0.03\nend repeat')
+        self.asker = subprocess.Popen(['/usr/bin/osascript', '-e', loop], stderr=subprocess.PIPE, stdout=subprocess.DEVNULL, text=True)
+        for line in self.asker.stderr:
+            if text := line.strip():
+                self.said.append(text)
+
+    def _read(self):
+        new, self.said = self.said, []
+        return new
+
+    def heard(self):
+        return screen_reader.quiet(self._read, 2)
+
+    def press(self, key):
+        script(f'tell application "System Events" to {KEYS[key]}')
+
+    def close(self):
+        self.asker.kill()
+        subprocess.run(['/usr/bin/pkill', '-f', 'VoiceOver.app/Contents/MacOS/VoiceOver'], timeout=15)
+
+
+def allow():
+    """Turn the switch on, and return how to put it back."""
+    had = Path(ALLOWED).exists()
+    before = {row: subprocess.run(['defaults', 'read', *row], capture_output=True, text=True).stdout.strip() for row in (SWITCH, SPLASH)}
+    subprocess.run(['sudo', '-n', '/bin/sh', '-c', f'printf a > {ALLOWED}'], check=True, timeout=30)
+    for row in (SWITCH, SPLASH):
+        subprocess.run(['defaults', 'write', *row, '-bool', 'true'], check=True, timeout=30)
+
+    def back():
+        if not had:
+            subprocess.run(['sudo', '-n', '/bin/rm', '-f', ALLOWED], timeout=30)
+        for row, value in before.items():
+            subprocess.run(['defaults', *(('write', *row, '-bool', str(value == '1').lower()) if value else ('delete', *row))], timeout=30)
+    return back
+
+
+def listen(language):
+    from tests.support.spoken_way import Way
+    with Way(language) as way:
+        reader = VoiceOver()
+        try:
+            subprocess.run(['/usr/bin/open', '-a', 'Safari', way.url], check=True, timeout=60)
+            wait(lambda: script('tell application "System Events" to return name of first process whose frontmost is true') == 'Safari',
+                 'browser_not_in_front', 60, 1)
+            time.sleep(4)
+            return screen_reader.go(reader, way, language)
+        finally:
+            with suppress(CheckFailed, subprocess.TimeoutExpired):
+                script('tell application "Safari" to quit')
+            reader.close()
+            time.sleep(2)
+
+
+def run(out):
+    disposable(('darwin',))
+    back = allow()
+    try:
+        records = [listen(language) for language in screen_reader.LANGUAGES]
+    finally:
+        back()
+    wrong = screen_reader.report(records, out)
+    print((out / 'heard.md').read_text('utf-8'), file=sys.stderr)
+    require(not wrong, 'not_as_expected', '\n'.join(wrong))
+    return dict(ok=True, reader='VoiceOver', languages=list(screen_reader.LANGUAGES), steps=sum(len(record.steps) for record in records))
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument('--out', type=Path, default=Path(tempfile.gettempdir()) / 'pwb-heard')
+    args = parser.parse_args(argv)
+    return finish('The page with VoiceOver', lambda: run(args.out.resolve()))
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

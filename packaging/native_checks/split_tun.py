@@ -830,7 +830,7 @@ def main(argv=None):
 
     if args.guard:
         with suppress(CheckFailed):
-            disposable(('darwin', 'win32'))
+            disposable(('darwin', 'win32', 'linux'))        # Linux for the checks that borrow this process.
             return guard_loop(sys.stdin, sys.stdout, args.limit)
         return 2
     return finish('Split tunnel for six protocols', action)

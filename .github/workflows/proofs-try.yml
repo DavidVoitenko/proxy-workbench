@@ -23,9 +23,8 @@ jobs:
       max-parallel: 4
       matrix:
         include:
-          - {os: windows-2025, script: windows_ssh.py}
-          - {os: windows-2025, script: system_dns.py}
-          - {os: macos-15, script: unix_ssh.py}
+          - {os: windows-2025, script: screen_reader_windows.py, heard: true}
+          - {os: macos-15, script: screen_reader_macos.py, heard: true}
           - {os: ubuntu-24.04, script: unix_ssh.py, packages: openssh-server}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -39,4 +38,10 @@ jobs:
         run: |
           sudo apt-get update --quiet
           sudo apt-get install --yes --no-install-recommends ${{ matrix.packages }}
-      - run: python -B packaging/native_checks/${{ matrix.script }}
+      - run: python -B packaging/native_checks/${{ matrix.script }} ${{ matrix.heard && '--out heard' || '' }}
+      - if: always() && matrix.heard
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: heard-${{ matrix.os }}
+          path: heard
+          if-no-files-found: ignore
