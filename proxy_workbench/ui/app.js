@@ -682,7 +682,7 @@ const messages = {
     'toast.gatewayCopied': 'Proxy address copied.',
     'api.label': 'API for your programs:',
     'api.copy': 'Copy',
-    'api.hint': 'Returns the latest export, filtered by protocol, country, latency and anonymity. See README → Local API.',
+    'api.hint': "Gives the latest export. You can add country, protocol, max_latency, anonymity, limit and format (txt or json). With /random in place of /proxies you get one address.",
     'toast.apiCopied': 'API address copied.',
     'toast.copied': 'Copied {count} proxies.',
     'toast.copyEmpty': 'Nothing to copy on this page.',
@@ -1756,7 +1756,7 @@ const messages = {
     'freshFile.save': 'Download fresh rows ({count})',
     'freshFile.saving': 'Preparing file…',
     'freshFile.archive': 'Original downloads contain the entire snapshot. {count} of {total} measurements are no longer current. For a filtered file, use Download fresh rows on the Fresh tab.',
-    'freshFile.scope': 'All filtered pages in table order, regardless of the Top setting or selected checkboxes. Only measurements still current in both the table and the published snapshot. This leaves the original files unchanged.',
+    'freshFile.scope': "All filtered pages in table order, whatever is ticked and whatever number stands above. Only measurements still current in both the table and the published snapshot. This leaves the original files unchanged.",
     'freshFile.none': 'No matching measurements are current in both the table and the snapshot.',
     'freshFile.limit': 'This file supports up to {limit} rows. Narrow the filters to continue.',
     'freshFile.changed': 'The measurements or filters changed. Review the refreshed table and try again.',
@@ -1855,7 +1855,7 @@ const messages = {
     'tb.anon': "Hides your address",
     'tb.min': "Successful checks",
     'tb.latency': "Slowest reply, ms (0: any)",
-    'tb.top': "How many to show (0: all)",
+    'tb.top': "At most in the file (0: all)",
     'tb.hosting': "Hosting companies",
     'tb.copyPage': 'Copy page',
     'gateway.poolSize': 'Proxies in pool',
@@ -2090,6 +2090,8 @@ const messages = {
     'keys.listTitle': 'Your keys',
     'keys.apiUrl': 'Send the secret in the Authorization: Bearer header. A key in a query string is visible in every log on the way.',
     'keys.apiEndpoint': 'Base address: {url}/v1',
+    'keys.purposeExample': "reads the published list",
+    'keys.apiExample': "For example 50 proxies of one country:",
     'keys.empty': 'No keys yet.',
     'keys.state': 'State',
     'keys.prefix': 'Prefix',
@@ -13869,7 +13871,7 @@ const messages = {
     'toast.gatewayCopied': 'Адрес прокси скопирован.',
     'api.label': 'API для своих программ:',
     'api.copy': 'Скопировать',
-    'api.hint': 'Отдаёт последний экспорт с фильтрами по протоколу, стране, задержке и анонимности. Подробнее: README → Local API.',
+    'api.hint': "Отдаёт последний экспорт. Можно добавить country, protocol, max_latency, anonymity, limit и format (txt или json). С /random вместо /proxies придёт один адрес.",
     'toast.apiCopied': 'Адрес API скопирован.',
     'toast.copied': 'Скопировано прокси: {count}.',
     'toast.copyEmpty': 'На этой странице нечего копировать.',
@@ -14943,7 +14945,7 @@ const messages = {
     'freshFile.save': 'Скачать свежие ({count})',
     'freshFile.saving': 'Готовим файл…',
     'freshFile.archive': 'Обычные файлы содержат снимок целиком. Потеряли актуальность {count} из {total} замеров. Для выгрузки с фильтрами выберите «Скачать свежие» на вкладке «Свежие».',
-    'freshFile.scope': 'Все страницы с текущими фильтрами и сортировкой, независимо от выделения и поля «Топ». Входят только замеры, актуальные одновременно в таблице и опубликованном снимке. Исходные файлы сохраняются.',
+    'freshFile.scope': "Все страницы с текущими фильтрами и сортировкой, независимо от выделения и числа выше. Входят только замеры, актуальные одновременно в таблице и опубликованном снимке. Исходные файлы сохраняются.",
     'freshFile.none': 'Нет подходящих замеров, актуальных одновременно в таблице и снимке.',
     'freshFile.limit': 'Для этого файла доступно до {limit} строк. Сузьте выборку с помощью фильтров.',
     'freshFile.changed': 'Замеры или фильтры изменились. Проверьте обновлённую таблицу и повторите скачивание.',
@@ -15042,7 +15044,7 @@ const messages = {
     'tb.anon': "Скрывает ваш адрес",
     'tb.min': "Удачных проверок",
     'tb.latency': "Самый медленный ответ, мс (0: любой)",
-    'tb.top': "Сколько показать (0: все)",
+    'tb.top': "Не больше в файле (0: все)",
     'tb.hosting': "Хостинги",
     'tb.copyPage': 'Скопировать страницу',
     'gateway.poolSize': 'Прокси в пуле',
@@ -15277,6 +15279,8 @@ const messages = {
     'keys.listTitle': 'Ваши ключи',
     'keys.apiUrl': 'Передавайте секрет в заголовке Authorization: Bearer. Ключ в строке запроса виден в каждом журнале по дороге.',
     'keys.apiEndpoint': 'Базовый адрес: {url}/v1',
+    'keys.purposeExample': "читает опубликованный список",
+    'keys.apiExample': "Например, 50 прокси одной страны:",
     'keys.empty': 'Ключей пока нет.',
     'keys.state': 'Состояние',
     'keys.prefix': 'Префикс',
@@ -38954,6 +38958,9 @@ function renderState(value) {
     $('export-note').textContent = reportText + (snapshotText ? ' ' + snapshotText : '') + (diagnosticText ? ' ' + diagnosticText : '');
   }
   else if ($('export-note')) $('export-note').textContent = '';
+  // The buttons can stand in the window with the filters. What they do is said there too: behind the window nobody sees it.
+  const said = $('shell-export-status'), now = value.running ? t(job.action === 'export' ? 'toast.exporting' : 'results.exportRunning') : $('export-note')?.textContent || '';
+  if (said && said.textContent !== now) said.textContent = now;
   const marksChanged = Array.isArray(value.history) && markHistoryKey(value.history) !== markHistoryKey(recentActions);
   if (Array.isArray(value.history)) renderActionHistory(value.history);
   updateTagSuggestions(value.tags);
@@ -39076,7 +39083,7 @@ function renderState(value) {
       $('gateway-stats').removeAttribute('title');
     }
   }
-  if ($('api-example')) $('api-example').textContent = value.api ? `${value.api}/random?protocol=socks5&format=txt` : '';
+  if ($('api-example')) $('api-example').textContent = value.api ? `${value.api}/proxies?limit=50&format=txt` : '';
   const snapshotUnavailable = exportReport.reader_state === 'broken' ||
     Boolean(exportReport.profile && (snapshot.stale || snapshot.state === 'error'));
   document.querySelectorAll('[data-download]').forEach(node => { node.disabled = Boolean(node.dataset.downloadBusy) || snapshotUnavailable || !(value.downloads || []).includes(node.dataset.download) || (value.running && progress.phase === 'exporting'); });
@@ -48237,7 +48244,8 @@ function showKeySecret(issued, message) {
   if (!card || !value) return;
   value.textContent = issued.secret || '';
   if (warnings) {
-    warnings.textContent = [message, ...(issued.warnings || [])].filter(Boolean).join(' · ');
+    // The first warning of the service repeats the message in the language of the program, not of the page.
+    warnings.textContent = [message, ...(issued.warnings || []).slice(message ? 1 : 0)].filter(Boolean).join(' · ');
   }
   card.hidden = false;
   card.scrollIntoView({behavior: 'smooth', block: 'center'});
@@ -49778,6 +49786,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
   document.addEventListener('pwb:self-update', () => { if (menu?.open) renderSettingsRows(); });
   $('shell-gear').onclick = () => openSheet(menu);
   $('shell-filter').onclick = () => openSheet(filters);
+  $('shell-save').onclick = () => { openSheet(filters); ($('export').disabled ? $('shell-downloads').querySelector('button:enabled') : $('export'))?.focus(); };
   for (const dialog of [menu, filters]) {
     if (!dialog) continue;
     attachSheetGestures(dialog);

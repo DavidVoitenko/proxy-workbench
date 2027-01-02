@@ -3946,7 +3946,7 @@
           </label>
 
           <label class="tb-mini-field">
-            <span data-i18n="tb.top">How many to show (0: all)</span>
+            <span data-i18n="tb.top">At most in the file (0: all)</span>
             <input type="number" id="result-top" value="0" min="0" placeholder="0=all">
           </label>
 
@@ -4556,13 +4556,13 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
         <div class="api-card-row">
           <span class="api-method-tag">GET</span>
           <span class="api-title-text" data-i18n="api.label">API for your programs:</span>
-          <code id="api-example">http://127.0.0.1:8765/random?protocol=socks5&amp;format=txt</code>
+          <code id="api-example">http://127.0.0.1:8765/proxies?limit=50&amp;format=txt</code>
           <button class="button chip copy-action-btn" id="copy-api">
             <span class="btn-icon"><svg class="pw-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="11" height="12" rx="2.2"/><path d="M16 8V6a2.2 2.2 0 0 0-2.2-2.2H6A2.2 2.2 0 0 0 3.8 6v8.8A2.2 2.2 0 0 0 6 17h2"/></svg></span>
             <span class="btn-text" data-i18n="api.copy">Copy</span>
           </button>
         </div>
-        <small class="api-hint" data-i18n="api.hint">Returns the latest export, filtered by protocol, country, latency and anonymity. See README → Local API.</small>
+        <small class="api-hint" data-i18n="api.hint">Gives the latest export. You can add country, protocol, max_latency, anonymity, limit and format (txt or json). With /random in place of /proxies you get one address.</small>
       </div>
     </section>
 
@@ -5442,7 +5442,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
           </label>
           <label>
             <span data-i18n="keys.purpose">What it is for</span>
-            <input id="keys-purpose" maxlength="400" spellcheck="false" placeholder="reads the published list">
+            <input id="keys-purpose" maxlength="400" spellcheck="false" placeholder="reads the published list" data-i18n-placeholder="keys.purposeExample">
           </label>
           <label>
             <span data-i18n="keys.ttl">Valid for, days (0 = forever)</span>
@@ -5479,6 +5479,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
         </div>
         <p class="hint" data-i18n="keys.apiUrl">Send the secret in the <code>Authorization: Bearer</code> header. A key in a query string is visible in every log on the way.</p>
         <p class="hint" id="keys-api-url"></p>
+        <p class="hint" id="keys-api-example" hidden><span data-i18n="keys.apiExample">For example 50 proxies of one country:</span> <code dir="ltr"></code></p>
         <div class="catalog-list" id="keys-list"></div>
       </section>
 
@@ -6182,6 +6183,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
           <h1 data-i18n="shell.results">Proxies</h1>
           <span class="shell-total-pill" id="shell-total-wide">0</span>
         </div>
+        <button type="button" class="button light" id="shell-save" data-i18n="programExport.download">Save the file</button>
         <div id="shell-results-primary"></div>
       </div>
       <div id="shell-results-tool"></div>
@@ -6237,6 +6239,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
         </div>
         <div id="shell-common"></div>
         <div id="shell-downloads"></div>
+        <p class="hint" id="shell-export-status" role="status"></p>
         <div id="shell-programs"></div>
         <div id="shell-secondary"></div>
         <details class="shell-fold">

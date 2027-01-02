@@ -202,6 +202,9 @@ function renderState(value) {
     $('export-note').textContent = reportText + (snapshotText ? ' ' + snapshotText : '') + (diagnosticText ? ' ' + diagnosticText : '');
   }
   else if ($('export-note')) $('export-note').textContent = '';
+  // The buttons can stand in the window with the filters. What they do is said there too: behind the window nobody sees it.
+  const said = $('shell-export-status'), now = value.running ? t(job.action === 'export' ? 'toast.exporting' : 'results.exportRunning') : $('export-note')?.textContent || '';
+  if (said && said.textContent !== now) said.textContent = now;
   const marksChanged = Array.isArray(value.history) && markHistoryKey(value.history) !== markHistoryKey(recentActions);
   if (Array.isArray(value.history)) renderActionHistory(value.history);
   updateTagSuggestions(value.tags);
@@ -324,7 +327,7 @@ function renderState(value) {
       $('gateway-stats').removeAttribute('title');
     }
   }
-  if ($('api-example')) $('api-example').textContent = value.api ? `${value.api}/random?protocol=socks5&format=txt` : '';
+  if ($('api-example')) $('api-example').textContent = value.api ? `${value.api}/proxies?limit=50&format=txt` : '';
   const snapshotUnavailable = exportReport.reader_state === 'broken' ||
     Boolean(exportReport.profile && (snapshot.stale || snapshot.state === 'error'));
   document.querySelectorAll('[data-download]').forEach(node => { node.disabled = Boolean(node.dataset.downloadBusy) || snapshotUnavailable || !(value.downloads || []).includes(node.dataset.download) || (value.running && progress.phase === 'exporting'); });

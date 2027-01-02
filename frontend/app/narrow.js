@@ -394,6 +394,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
   document.addEventListener('pwb:self-update', () => { if (menu?.open) renderSettingsRows(); });
   $('shell-gear').onclick = () => openSheet(menu);
   $('shell-filter').onclick = () => openSheet(filters);
+  $('shell-save').onclick = () => { openSheet(filters); ($('export').disabled ? $('shell-downloads').querySelector('button:enabled') : $('export'))?.focus(); };
   for (const dialog of [menu, filters]) {
     if (!dialog) continue;
     attachSheetGestures(dialog);

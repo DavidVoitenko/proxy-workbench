@@ -261,6 +261,9 @@
   .shell-total-pill { font-size: 18px !important; padding: 6px 16px !important; }
   #shell-results-primary .pw-btn { min-height: 58px !important; padding-inline: 28px !important; border-radius: 18px !important; font-size: 18px !important; font-weight: 700 !important; gap: 10px; }
   #shell-results-primary .pw-btn svg { width: 22px; height: 22px; }
+  /* On a phone "Filters and export" stands right below, over the whole width. */
+  #shell-save { min-height: 58px !important; margin-inline-start: auto; border-radius: 18px !important; font-size: 17px !important; }
+  @media (max-width: 760px) { #shell-save { display: none !important; } }
   .shell-filter-bar { align-items: stretch; }
   #shell-filter-inline { grid-template-columns: 1.1fr 1.1fr .9fr 1fr; }
   /* The chosen countries stand in the field itself. Their number above it would push the row apart. */

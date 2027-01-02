@@ -21,7 +21,7 @@ Keep the key on your computer. Never enter passwords or use online banking throu
 2. Look in `items` for each address in `proxy` and its response time in `latency_ms`.
 3. For a random choice, send `GET /v1/results/random?count=1`. You get at most as many proxies as qualify.
 
-Both requests use fresh results by default. Without `count`, you get up to 10 for `top` or one for `random`. The limits are 1,000 and 100 respectively.
+Add `country` with a two-letter code or `protocol` to narrow the choice, as in `GET /v1/results/top?country=<code>&count=50`. Both requests use fresh results by default. Without `count`, you get up to 10 for `top` or one for `random`. The limits are 1,000 and 100 respectively.
 
 ## Find specific addresses and see how one changed
 

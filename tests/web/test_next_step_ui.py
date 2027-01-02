@@ -105,6 +105,40 @@ class Page(unittest.TestCase):
             expect(self.page.locator('#eco-advice')).to_contain_text('32')
             expect(self.page.locator('#eco-offer')).to_be_hidden()
 
+    def test_the_filters_say_what_the_export_does_and_a_file_is_one_press_away(self):
+        from playwright.sync_api import expect
+        self.page.add_init_script("localStorage.setItem('proxy-workbench-start-tab-v1', 'scan'); localStorage.setItem('proxy-workbench-advanced-v1', 'no')")
+        self.open('results')
+        self.page.get_by_role('button', name='Сохранить файл').first.click()
+        expect(self.page.locator('#shell-filters')).to_have_attribute('open', '')
+        status = self.page.locator('#shell-export-status')
+        expect(status).to_contain_text('Последний экспорт: 20')
+        expect(self.page.locator('#export')).to_be_focused()
+        self.shot('export-status')
+        expect(self.page.get_by_text('Не больше в файле')).to_be_visible()
+
+    def test_the_example_of_the_api_finds_proxies_of_every_kind(self):
+        from playwright.sync_api import expect
+        self.server.app.api_url = 'http://127.0.0.1:8765'
+        self.open('gateway')
+        expect(self.page.locator('#api-example')).to_have_text('http://127.0.0.1:8765/proxies?limit=50&format=txt')
+
+    def test_after_the_first_key_the_next_one_only_reads_and_an_example_stands_there(self):
+        from playwright.sync_api import expect
+        self.server.app.api_url = 'http://127.0.0.1:8765'
+        self.open('keys')
+        self.page.locator('#keys-bootstrap').click()
+        secret = self.page.locator('#keys-secret-value')
+        expect(secret).not_to_be_empty()
+        expect(self.page.locator('#keys-secret-warnings')).not_to_contain_text('the secret is shown once')
+        ticked = self.page.evaluate("[...document.querySelectorAll('#keys-permissions [data-permission]')].filter(node => node.checked).map(node => node.value)")
+        self.assertTrue(ticked)
+        self.assertEqual([name for name in ticked if not name.startswith('read.')], [])
+        example = self.page.locator('#keys-api-example code')
+        expect(example).to_contain_text('/v1/results?country=<code>&limit=50')
+        self.assertNotIn(secret.inner_text(), example.inner_text())
+        expect(self.page.locator('#keys-purpose')).to_have_attribute('placeholder', 'читает опубликованный список')
+
 
 if __name__ == '__main__':
     unittest.main()
