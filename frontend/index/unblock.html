@@ -70,8 +70,9 @@
             <h2><span id="ob-headline" hidden aria-hidden="true"></span><span id="ob-state" role="status" aria-live="polite"></span></h2>
             <div class="ob-since" id="ob-since"><span class="ob-timer" id="ob-timer" dir="ltr" hidden aria-live="off"></span></div>
             <p id="ob-note"></p>
+            <button type="button" class="ob-go" id="ob-past-fix" hidden data-i18n="workspace.unblock.reach.use">Use for the browser and most programs</button>
             <ul id="ob-progress" class="ob-glass" hidden aria-live="polite"></ul>
-            <button type="button" class="ob-place ob-glass" id="ob-place" data-ob-open="countries" hidden><span class="ob-flag" id="ob-flag" aria-hidden="true"></span><span class="ob-place-text"><b id="ob-place-name" data-i18n="workspace.unblock.home.country">Country</b><small id="ob-place-speed"></small></span></button>
+            <button type="button" class="ob-place ob-glass" id="ob-place" data-ob-open="countries" hidden><span class="ob-flag" id="ob-flag" aria-hidden="true"></span><span class="ob-place-text"><b id="ob-place-name" data-i18n="workspace.unblock.home.country">Country</b><small id="ob-place-speed"></small><small class="ob-place-change" data-i18n="workspace.unblock.home.changeCountry">Change the country</small></span></button>
             <button type="button" class="ob-level" id="ob-level" data-ob-open="guard" hidden>
               <span class="ob-route" id="ob-route" aria-hidden="true" hidden></span>
               <span class="ob-level-row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span id="ob-level-text"></span></span>
@@ -81,6 +82,7 @@
               <div class="ob-glass"><span class="ob-flow-name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5m-6 6 6-6 6 6"/></svg><span data-i18n="workspace.unblock.flow.up">Upload</span></span><span class="ob-flow-value"><b id="ob-flow-up">0</b> <span data-i18n="workspace.unblock.flow.unit">Mbit/s</span></span><canvas id="ob-graph-up" aria-hidden="true"></canvas></div>
             </div>
             <p class="ob-shield" id="ob-shield" data-ob-open="guard" role="button" tabindex="0" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path id="ob-shield-mark" d="m8.4 11.8 2.6 2.6 4.8-5"/></svg><span id="ob-address-state" role="status"></span></p>
+            <p class="ob-scope" id="ob-scope" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12" rx="2.4"/><path d="M8.5 20h7M12 16.5V20"/></svg><span><span id="ob-scope-text"></span> <button type="button" class="ob-link" id="ob-scope-whole" data-i18n="workspace.unblock.check.whole">Turn on “Entire computer”</button></span></p>
             <div class="ob-slot" id="ob-slot-desk"></div>
             <div class="ob-pills" id="ob-pills">
               <button type="button" class="ob-check-open" id="ob-check-open" data-ob-open="check" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 18.5a9.5 9.5 0 1 1 14.8 0"/><path d="m12 13.5 4-4.6"/><circle cx="12" cy="13.6" r="1.4"/></svg><span class="ob-check-text"><span data-i18n="workspace.unblock.check.title">Speed and cleanliness</span><small id="ob-check-last"></small></span></button>
@@ -207,7 +209,7 @@
               <span class="ob-chip ob-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h4m6 0h10M2 18h10m6 0h4"/><circle cx="9" cy="6" r="3"/><circle cx="15" cy="18" r="3"/></svg></span>
               <span data-i18n="workspace.unblock.ways.w.routes">Choose which sites go through the connection</span>
             </button>
-            <button type="button" data-ob-open="connection">
+            <button type="button" data-ob-open="connection" data-ob-focus="must-list">
               <span class="ob-chip ob-violet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v10M6.5 5a9 9 0 1 0 11 0"/></svg></span>
               <span data-i18n="workspace.unblock.ways.w.must">Set which sites must open</span>
             </button>
@@ -382,7 +384,7 @@
         <button type="button" class="ob-go" id="ob-find-agree" aria-describedby="ob-find-risk ob-find-tor"><span id="ob-find-yes">Fine, connect</span><small id="ob-find-size"></small></button>
         <button type="button" class="ob-quiet" id="ob-find-private" data-i18n="workspace.unblock.free.no">Only without other people’s servers</button>
         <button type="button" class="ob-link" id="ob-find-safe" data-ob-open="safe" data-i18n="workspace.unblock.safe.title">How safe is it?</button>
-        <button type="button" class="ob-link ob-find-guard" id="ob-find-guard" data-ob-open="guard" data-i18n="seal.discover" hidden>Sealed protection: hide sites from the server</button>
+        <button type="button" class="ob-link ob-find-guard" id="ob-find-guard" data-ob-open="guard" data-i18n="seal.discover" hidden>So that the owner does not see your sites: sealed protection</button>
       </dialog>
 
       <details class="card ob-group" id="ob-countries" hidden>
@@ -401,7 +403,7 @@
       </details>
 
       <details class="card ob-group" id="ob-country" hidden>
-        <summary><span><b id="ob-country-sheet-title" data-i18n="workspace.unblock.countries.title">Countries</b></span></summary>
+        <summary data-tool-exclude><span><b id="ob-country-sheet-title" data-i18n="workspace.unblock.countries.title">Countries</b></span></summary>
         <p class="ob-now ob-now-panel" id="ob-country-now-line" role="status" aria-live="polite" hidden></p>
         <div class="ob-country-head" id="ob-country-head"></div>
         <div class="ob-actions" id="ob-country-actions"></div>
@@ -459,7 +461,7 @@
         <button type="button" class="ob-quiet ob-check-guard" id="ob-check-guard" data-ob-open="guard" data-i18n="seal.checkHint" hidden>Hide which sites you open from this server: turn on Sealed protection</button>
         <details class="ob-check-who" id="ob-check-who">
           <summary data-i18n="workspace.unblock.check.who">Who is asked</summary>
-          <p class="hint" data-i18n="workspace.unblock.check.whoText">Speed: Cloudflare. Address and lists: Cloudflare, Team Cymru, proxycheck.io, DroneBL, SpamCop, blocklist.de and the Tor Project. Names of sites: bash.ws. They see the address that is checked. They do not learn which sites you open.</p>
+          <p class="hint" data-i18n="workspace.unblock.check.whoText">Speed: Cloudflare. Address and lists: Cloudflare, Team Cymru, proxycheck.io, DroneBL, SpamCop, blocklist.de and the Tor Project. Address in the browser: Cloudflare (STUN). Names of sites: bash.ws. They see the address that is checked. They do not learn which sites you open.</p>
         </details>
         <div class="ob-net-checks" id="ob-net-checks">
           <section class="ob-net-card" id="ob-video-card" aria-labelledby="ob-video-title">
@@ -510,7 +512,7 @@
 
       <details class="card ob-group" id="ob-game" hidden>
         <summary><span><b data-i18n="workspace.gameUi.title">Games</b></span></summary>
-        <p class="ob-lead" data-i18n="workspace.gameUi.lead">Check UDP and NAT, compare ping before and after, and keep one server steady while you play.</p>
+        <p class="ob-lead" data-i18n="workspace.gameUi.lead">Check whether games and voice chat get through, compare the delay before and after, and keep one server while you play.</p>
 
         <div class="ob-game-silent" id="ob-game-silent" role="alert" hidden>
           <p id="ob-game-silent-text"></p>
@@ -523,18 +525,19 @@
 
         <section class="ob-net-card ob-game-card" aria-labelledby="ob-game-mode-title">
           <h3 id="ob-game-mode-title" data-i18n="workspace.gameUi.mode.title">Game mode</h3>
-          <label class="check-label"><input type="checkbox" id="ob-game-mode" autocomplete="off"><span data-i18n="workspace.gameUi.mode.toggle">Keep the current server steady and avoid unsuitable NAT</span></label>
+          <label class="check-label"><input type="checkbox" id="ob-game-mode" autocomplete="off"><span data-i18n="workspace.gameUi.mode.toggle">Keep one server while it works, and skip servers that do not suit games</span></label>
           <p class="hint" data-i18n="workspace.gameUi.mode.hint">Off by default. If the server goes completely silent, protection stays closed and you choose what to do next.</p>
           <p class="ob-net-verdict" id="ob-game-mode-note" role="status" hidden></p>
         </section>
 
         <section class="ob-net-card ob-game-card" aria-labelledby="ob-game-nat-title">
           <h3 id="ob-game-nat-title" data-i18n="workspace.gameUi.nat.title">NAT and UDP check</h3>
-          <p class="hint" data-i18n="workspace.gameUi.nat.hint">Asks two STUN servers through the connected server (up to 5 seconds). Your address stays hidden behind the server.</p>
+          <p class="hint" data-i18n="workspace.gameUi.nat.hint">Sends two short questions through the server (up to 5 seconds). Those who answer see the address of the server, not yours.</p>
           <div class="ob-actions">
             <button type="button" class="button light ob-net-btn" id="ob-game-nat-run" data-i18n="workspace.gameUi.nat.run">Check NAT</button>
             <button type="button" class="button light ob-net-btn" id="ob-game-nat-cancel" hidden data-i18n="workspace.gameUi.cancel">Cancel</button>
             <button type="button" class="button light ob-net-btn" id="ob-game-server-pick" hidden data-i18n="workspace.gameUi.nat.other">Pick a suitable server</button>
+            <button type="button" class="button primary ob-net-btn" id="ob-game-nat-whole" data-ob-open="" hidden data-i18n="workspace.unblock.check.whole">Turn on “Entire computer”</button>
           </div>
           <p class="ob-net-verdict" id="ob-game-nat-verdict" role="status" aria-live="polite"></p>
           <dl class="ob-facts" id="ob-game-nat-facts" hidden></dl>
@@ -542,12 +545,13 @@
 
         <section class="ob-net-card ob-game-card" aria-labelledby="ob-game-ping-title">
           <h3 id="ob-game-ping-title" data-i18n="workspace.gameUi.ping.title">Ping before and after</h3>
-          <p class="hint" data-i18n="workspace.gameUi.ping.hint">Measures median delay, jitter and packet loss through the server. Without consent, only a previous baseline is used.</p>
-          <label class="check-label"><input type="checkbox" id="ob-game-ping-agree" autocomplete="off"><span data-i18n="workspace.gameUi.ping.agree">Allow a direct check before comparison (STUN servers will see my IP address)</span></label>
+          <p class="hint" data-i18n="workspace.gameUi.ping.hint">Compares the usual delay, its jumps and lost data without the VPN and through the server. Without your consent the last measurement is taken.</p>
+          <label class="check-label"><input type="checkbox" id="ob-game-ping-agree" autocomplete="off"><span data-i18n="workspace.gameUi.ping.agree">Allow a short measurement without the VPN (the check servers will see my address)</span></label>
           <p class="hint" id="ob-game-ping-note" hidden></p>
           <div class="ob-actions">
             <button type="button" class="button light ob-net-btn" id="ob-game-ping-run" data-i18n="workspace.gameUi.ping.run">Measure ping</button>
             <button type="button" class="button light ob-net-btn" id="ob-game-ping-cancel" hidden data-i18n="workspace.gameUi.cancel">Cancel</button>
+            <button type="button" class="button primary ob-net-btn" id="ob-game-ping-other" data-ob-open="countries" hidden data-i18n="workspace.unblock.check.next">Another server</button>
           </div>
           <p class="ob-net-verdict" id="ob-game-ping-verdict" role="status" aria-live="polite"></p>
           <dl class="ob-facts" id="ob-game-ping-facts" hidden></dl>
@@ -715,7 +719,7 @@
           <label class="check-label"><input type="checkbox" id="ob-vault-reset-agree" autocomplete="off"><span data-i18n="workspace.unblock.vault.resetAgree">Move locked files aside (*.locked-*.vault) and turn the lock off</span></label>
           <button type="button" class="button danger" id="ob-vault-reset" disabled data-i18n="workspace.unblock.vault.reset">Move aside and turn off</button>
         </section>
-        <button type="button" class="ob-quiet" data-ob-open="undo" data-i18n="workspace.unblock.undo.erase">Delete everything and close the app</button>
+        <button type="button" class="ob-quiet" data-ob-open="undo" data-i18n="workspace.unblock.undo.title">Remove everything from this computer</button>
       </details>
 
       <details class="card ob-group" id="ob-undo" hidden>
@@ -755,14 +759,16 @@
       <details class="card ob-group" id="ob-repair" hidden>
         <summary><span><b data-i18n="workspace.unblock.repair.title">Fix internet after a VPN</b></span></summary>
         <p class="ob-lead" data-i18n="workspace.unblock.repair.lead">Turned off a VPN and lost access? Inspect settings on this computer without changing anything or opening sites. App names are clues, the cause may be different.</p>
-        <label><span data-i18n="workspace.unblock.repair.code">Windows VPN error code</span>
-          <input id="ob-repair-code" inputmode="numeric" maxlength="3" placeholder="809" autocomplete="off"></label>
-        <p class="ob-soft" id="ob-repair-advice" role="status"></p>
+        <button type="button" class="ob-go" id="ob-repair-inspect" data-i18n="workspace.unblock.repair.inspect">Inspect</button>
         <details>
           <summary data-i18n="workspace.unblock.repair.port">Local HTTP proxy port for Docker</summary>
           <input type="number" min="1" max="65535" value="8899" id="ob-repair-port" aria-label="Docker" autocomplete="off">
         </details>
-        <button type="button" class="ob-go" id="ob-repair-inspect" data-i18n="workspace.unblock.repair.inspect">Inspect</button>
+        <details>
+          <summary data-i18n="workspace.unblock.repair.code">Windows VPN error code</summary>
+          <input id="ob-repair-code" inputmode="numeric" maxlength="3" placeholder="809" autocomplete="off" data-i18n-aria-label="workspace.unblock.repair.code" aria-label="Windows VPN error code">
+          <p class="ob-soft" id="ob-repair-advice" role="status"></p>
+        </details>
         <div class="ob-job" data-ob-job="repair.inspect repair.change" hidden></div>
         <div id="ob-repair-message" role="status"></div>
         <div id="ob-repair-list"></div>
@@ -1054,7 +1060,7 @@
               <p class="ob-programs-wait" id="ob-sites-wait" hidden data-i18n="workspace.unblock.routes.exceptWait">While your address is hidden, the exceptions do not count.</p>
             </div>
             <fieldset class="ob-choices" id="ob-site-countries" hidden>
-              <legend data-i18n="workspace.unblock.siteCountry.title">Open a site from a country</legend>
+              <legend data-i18n="workspace.unblock.siteCountry.title" data-tool-destination data-tool-aliases="workspace.unblock.siteCountry.words">Open a site from a country</legend>
               <p class="hint" id="ob-site-countries-hint" data-i18n="workspace.unblock.siteCountry.hint">Choose a country for a site. Without a rule the site opens as before. Up to 20 sites and 4 countries.</p>
               <p class="ob-programs-wait" id="ob-site-countries-wait" hidden></p>
               <ul id="ob-site-countries-list" class="ob-programs ob-site-countries-list" hidden></ul>
@@ -1067,7 +1073,7 @@
             </fieldset>
             <fieldset class="ob-choices" id="ob-first-way" hidden>
               <legend data-i18n="workspace.firstWay.title">The better way for each new site</legend>
-              <label><input type="checkbox" id="ob-first-way-on" autocomplete="off"><span><b data-i18n="workspace.firstWay.on">Compare the direct way and the VPN</b><small data-i18n="workspace.firstWay.onHint">When you first open a site, the app asks for its front page both ways and remembers the better one for 6 hours. What you send goes out once.</small><small data-i18n="workspace.firstWay.risk">A site that opens directly sees your address, and your provider sees its name.</small></span></label>
+              <label><input type="checkbox" id="ob-first-way-on" autocomplete="off"><span><b data-i18n="workspace.firstWay.on">Compare the direct way and the VPN</b><small data-i18n="workspace.firstWay.onHint">When you first open a site, the app asks for its front page by both ways and remembers the better one for 6 hours. What you type into the site is never sent twice.</small><small data-i18n="workspace.firstWay.risk">A site that opens directly sees your address, and your provider sees its name.</small></span></label>
               <div id="ob-first-way-more" hidden>
                 <label id="ob-first-way-blocked-box"><input type="checkbox" id="ob-first-way-blocked" autocomplete="off"><span><b data-i18n="workspace.firstWay.blocked">Also compare sites that are often blocked</b><small data-i18n="workspace.firstWay.blockedHint">Your provider will see their names. Without this tick they stay in the VPN.</small></span></label>
                 <p class="hint" id="ob-first-way-state" hidden></p>
@@ -1106,7 +1112,7 @@
               <label><input type="checkbox" id="ob-strangers"><span><b data-i18n="workspace.unblock.auto.agree">Also use servers and proxies of strangers</b><small data-i18n="workspace.unblock.auto.riskShort">Their owners see which sites you open. Do not enter passwords or open your bank through them.</small></span></label>
               <label><input type="checkbox" id="ob-use-tor"><span><b data-i18n="workspace.unblock.tor.auto">Use Tor when everything faster is closed</b><small data-i18n="workspace.unblock.tor.autoHint">The app downloads it in advance. Your network can notice Tor.</small></span></label>
               <label><input type="checkbox" id="ob-use-warp"><span><b data-i18n="workspace.unblock.warp.auto">Try Cloudflare WARP when connecting</b><small data-i18n="workspace.unblock.warp.autoHint">With this tick you accept the terms of Cloudflare. The company sees your real address.</small><small><a href="https://www.cloudflare.com/application/terms/" target="_blank" rel="noopener noreferrer" data-i18n="workspace.unblock.warp.terms">Read the terms</a></small></span></label>
-              <label id="ob-hide-box" hidden><input type="checkbox" id="ob-hide"><span><b data-i18n="workspace.unblock.auto.hideAlways">Always hide my address</b><small data-i18n="workspace.unblock.auto.hideAlwaysClosed">Without a working server no site opens. Calls in the browser and some programs are hidden only by “Entire computer”.</small></span></label>
+              <label id="ob-hide-box" hidden><input type="checkbox" id="ob-hide"><span><b data-i18n="workspace.unblock.auto.hideAlways" data-tool-destination data-tool-aliases="workspace.unblock.auto.hideWords">Always hide my address</b><small data-i18n="workspace.unblock.auto.hideAlwaysClosed">Without a working server no site opens. Calls in the browser and some programs are hidden only by “Entire computer”.</small></span></label>
             </div>
             <details id="ob-routes-more">
               <summary data-i18n="workspace.unblock.more">More settings</summary>
@@ -1153,7 +1159,7 @@
             <label class="check-label ob-autostart" id="ob-autostart-box" hidden><input type="checkbox" id="ob-autostart" autocomplete="off"><span data-i18n="workspace.unblock.autostart">Connect when the computer starts</span></label>
             <p class="hint" id="ob-autostart-hint" hidden></p>
             <fieldset class="ob-choices" id="ob-networks" hidden>
-              <legend data-i18n="workspace.unblock.networks.title">Unfamiliar networks</legend>
+              <legend data-i18n="workspace.unblock.networks.title" data-tool-destination data-tool-aliases="workspace.unblock.networks.words">Unfamiliar networks</legend>
               <label><input type="checkbox" id="ob-networks-on" autocomplete="off"><span><b data-i18n="workspace.unblock.networks.on">Turn the VPN on in networks I have not marked as mine</b><small data-i18n="workspace.unblock.networks.onHint">For cafés, hotels and airports. The app has to be running. In a new network the first seconds still go without the VPN.</small></span></label>
               <div id="ob-networks-more" hidden>
                 <p class="hint" id="ob-networks-here" role="status"></p>
@@ -1332,6 +1338,7 @@
                     <circle cx="19" cy="42.5" r="1.7" fill="currentColor"/><circle cx="26" cy="42.5" r="1.7" fill="currentColor" opacity=".5"/><path d="M38 42.5h9" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
                   </svg><b data-i18n="workspace.unblock.devices.router">Router</b></button>
             </div>
+            <button type="button" class="ob-link" id="ob-phone-laptop" data-ob-open="handoff" data-i18n="workspace.unblock.devices.laptop">Another computer or laptop? Hand over the app and servers</button>
             <div id="ob-phone-message" role="status"></div>
             <div id="ob-home-asks" role="status"></div>
             <div class="ob-road" id="ob-road-android" hidden>
@@ -1426,7 +1433,7 @@
               </button>
               <button type="button" class="ob-choice-card" id="ob-tv-screen" aria-pressed="false">
                 <span class="ob-choice-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 6.5h11v8H3zM6 18h5m7-9.5v7a3 3 0 0 1-3 3m1.5-13h3v3h-3z"/></svg></span>
-                <span class="ob-choice-copy"><b data-i18n="workspace.unblock.devices.tv3">Another TV or an Xbox</b><small data-i18n="workspace.unblock.devices.tv3Hint">They have no proxy setting</small></span>
+                <span class="ob-choice-copy"><b data-i18n="workspace.unblock.devices.tv3">Samsung, LG, another TV or Xbox</b><small data-i18n="workspace.unblock.devices.tv3Hint">They have no proxy setting</small></span>
               </button>
               <button type="button" class="ob-link" id="ob-tv-other" hidden data-i18n="workspace.unblock.auto.w.other">Another way</button>
               <div class="ob-step" id="ob-tv-address-step" hidden>
@@ -1445,7 +1452,7 @@
                 <p id="ob-tv-state" role="status"></p>
                 <p class="hint" id="ob-tv-silent" hidden data-i18n="workspace.unblock.devices.noQuestion">No question? Check that the console or the TV is in the same home network. If this computer asks about incoming connections, allow them.</p>
                 <p class="hint" data-i18n="workspace.unblock.devices.goes">The store, video and downloads go through the computer. Online play usually goes past it: for that you need a router or Wi-Fi shared from a computer with Windows 11 24H2 or later.</p>
-                <p class="hint" data-i18n="workspace.unblock.devices.offLater">When the computer is off, the console has no internet. Then turn the proxy off in its settings.</p>
+                <p class="hint" data-i18n="workspace.unblock.devices.offLater">When the computer is off, the console or TV has no internet. Then turn the proxy off in its settings.</p>
                 <button type="button" class="ob-link" id="ob-tv-router" data-i18n="workspace.unblock.devices.viaRouter">Connect everything through the router</button>
               </div>
               <div class="ob-step" id="ob-tv-app-step" hidden>
@@ -1481,6 +1488,7 @@
                   <li data-i18n="workspace.unblock.devices.a3">Open Workbench VPN on the TV and press “Connect”.</li>
                 </ol>
                 <a class="button primary" id="ob-tv-page" target="_blank" rel="noopener noreferrer" hidden data-i18n="workspace.unblock.devices.files">Open the download page</a>
+                <button type="button" class="ob-link" data-ob-open="handoff" data-i18n="workspace.github.closed">GitHub does not open?</button>
                 <p class="hint" data-i18n="workspace.unblock.devices.armv7">Take the file with the word android-arm64. If the TV refuses it, take android-armv7.</p>
               </div>
               <div class="ob-step" id="ob-tv-screen-step" hidden>

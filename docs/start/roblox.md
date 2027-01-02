@@ -17,7 +17,7 @@ Roblox does not open, fails to load games, or disconnects on your network.
 
 1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://proxyworkbench.com/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Press **Connect** and wait for **You are connected**.
-3. Open **All ways and settings** and turn on **Entire computer** (it appears while connected if your computer supports this mode, and asks for your system password or confirmation). Roblox is a separate app, not only a browser; see [Choose what goes through the VPN](whole-computer.md).
+3. Open **All ways and settings** and turn on **Entire computer** (the switch is there if your computer supports this mode, and asks for your system password or confirmation). Roblox is a separate app, not only a browser; see [Choose what goes through the VPN](whole-computer.md).
 4. If Roblox needs a different country, return to **Internet**, tap the country card showing the current country (or **Change the country** when using two servers) and pick one. The app connects automatically ([Choose a country](choose-country.md)).
 5. Start Roblox and try joining a game.
 
@@ -35,6 +35,6 @@ Roblox detects your account location automatically from device signals, includin
 
 - High delay or disconnects. A VPN rarely lowers ping; it helps when the game is blocked. On a computer, open the country card and press **Another server** (for free servers). On Android, tap **Another server** on the home screen. Free servers change often, so [your own server](own-server.md) or [your own proxy](own-proxy.md) is steadier.
 - The app says **On, without a server**. Pick a country under **Country**, or turn on **Always hide my address** so the app skips ways without a server (on a computer: **All ways and settings → Choose which sites go through the connection**, then press **Save**; on Android: **More → For experienced people → Which sites use the VPN**).
-- Only the browser uses the VPN. Check that **Entire computer** is turned on in **All ways and settings** (shown while connected) and that you confirmed the system permission prompt.
+- Only the browser uses the VPN. Check that **Entire computer** is turned on in **All ways and settings** and that you confirmed the system permission prompt.
 
 Something does not work? Ask an AI or write to the project on [Telegram](https://t.me/david1799) or [GitHub](https://github.com/DavidVoitenko/proxy-workbench/discussions).

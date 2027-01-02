@@ -74,7 +74,11 @@
       item.dataset.kind = 'no';
       item.append(mark('no'), make('b', '', label('direct')));
       list.append(item);
-      card.append(list);
+      const fix = make('button', 'ob-go', uiLabel('unblock.reach.use'));
+      fix.type = 'button';
+      fix.dataset.obOpen = '';              // The sheet closes: what the system answers stands on the first page.
+      fix.addEventListener('click', () => document.getElementById('ob-whole')?.click());
+      card.append(list, fix);
       return card;
     }
     for (const name of Object.keys(answers)) {

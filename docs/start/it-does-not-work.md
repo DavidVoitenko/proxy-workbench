@@ -106,7 +106,7 @@ The connection is already on. Reload the page of the site.<br>[A site or messeng
 <details markdown="1">
 <summary>Connected, but nothing opens</summary>
 
-The server does not work now. Check it later or take another one.<br>[Connected, but nothing opens](connected-but-nothing-opens.md)
+Take another server. If nothing opens then either, press Disconnect and check the internet itself, the date and time, and whether another VPN is on.<br>[Connected, but nothing opens](connected-but-nothing-opens.md)
 
 </details>
 

@@ -112,7 +112,7 @@ open:
   ways:
     heading: "For your case"
     tv_title: "A TV, console or router"
-    tv_text: "On Android TV, Google TV and Fire TV the app installs right on the TV and works with the remote. Share VPN from a phone or computer to PlayStation and Switch; connect Xbox via a Windows hotspot or cable; use a router, screen mirroring or HDMI for Apple TV, Samsung and LG."
+    tv_text: "On Android TV, Google TV and Fire TV the app installs right on the TV and works with the remote. Share VPN from a phone or computer to PlayStation and Switch; connect Xbox via a Windows hotspot or cable; on an Apple TV with tvOS 17 turn the VPN on with free sing-box and an iPhone or iPad; use a router, screen mirroring or HDMI for Samsung and LG."
     tv_cta_android: "Android TV guide"
     tv_cta_other: "TV, console or router"
     items:

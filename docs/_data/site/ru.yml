@@ -106,7 +106,7 @@ open:
   ways:
     heading: "Для вашего случая"
     tv_title: "Телевизор, приставка или роутер"
-    tv_text: "На Android TV, Google TV и Fire TV приложение ставится прямо на телевизор и работает с пульта. На PlayStation и Switch можно раздать VPN с телефона или компьютера; для Xbox нужна точка доступа Windows или кабель; для Apple TV, Samsung и LG — роутер, повтор экрана или кабель HDMI."
+    tv_text: "На Android TV, Google TV и Fire TV приложение ставится прямо на телевизор и работает с пульта. На PlayStation и Switch можно раздать VPN с телефона или компьютера; для Xbox нужна точка доступа Windows или кабель; на Apple TV с tvOS 17 VPN включается через бесплатный sing-box с iPhone или iPad; для Samsung и LG — роутер, повтор экрана или кабель HDMI."
     tv_cta_android: "Инструкция: Android TV"
     tv_cta_other: "ТВ, приставка и роутер"
     items:

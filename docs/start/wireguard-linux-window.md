@@ -31,7 +31,7 @@ If you want Linux NetworkManager to handle the tunnel without pasting keys into 
 ## If it did not work
 
 - **The text is not recognized.** Make sure you copied both `[Interface]` (`PrivateKey`, `Address`) and `[Peer]` (`PublicKey`, `Endpoint`) completely. For the **Internet** tab uploader, the file must end in `.conf` and be 256 KB or smaller.
-- **Entire computer is hidden on Linux.** Make sure you are connected first (the switch appears inside **All ways and settings** only while connected). If it is still hidden, install `polkit` (`pkexec`) and restart Proxy Workbench.
+- **Entire computer is hidden on Linux.** The switch stands in **All ways and settings**, also before you connect. If it is not there, install `polkit` (`pkexec`) and restart Proxy Workbench.
 - **Temporary WireGuard rejects the file.** Run `chmod 600 file.conf`, disable LAN gateway access, make sure it is a regular file (not a symlink) up to 16 KB and 256 lines with one `[Interface]` and one `[Peer]`, and remove `PreUp`/`PostUp`/`PreDown`/`PostDown`, `Table`/`FwMark`/`SaveConfig`, or AmneziaWG fields. For AmneziaWG, use the **Internet** tab steps above.
 - **Need to keep keys private.** Never send a `.conf` file or its keys in chat or public reports.
 
