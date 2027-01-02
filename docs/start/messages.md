@@ -106,6 +106,7 @@ Find the words that you see. Next to them is what to do.
 
 [Hotel, café or airport Wi-Fi](hotel-wifi.md)
 
+- Sign in to the Wi-Fi first
 - This network wants a sign-in or a payment first. Open any site in the browser and do that: the search goes on by itself.
 - This network wants a sign-in or a payment first, and the internet is closed to hide your address. Press “Disconnect”, sign in, then connect again.
 - Unfamiliar network. The VPN did not turn itself on
@@ -142,6 +143,7 @@ Find the words that you see. Next to them is what to do.
 - The server forged sites, so we closed the connection. Choose another server or press “Disconnect”.
 - Sites would see your address through this server, so it was not used. Try another server or country.
 - Could not check which address sites see, so nothing was connected. Try again or allow it in “Which sites go through the connection”.
+- No answer through this server. Try once more or take another server.
 - No servers left outside the countries you chose to avoid. Remove a country from the avoid list or add your own server.
 - No free proxy that works was found now. Try again later or use another way: an invitation, Tor or your own key.
 - Only public servers are left. First read about the risk and agree to it.
@@ -182,6 +184,7 @@ Find the words that you see. Next to them is what to do.
 - Leave at most 8 sites in the list.
 - This site refuses every server: …. The network is fine, it is the site itself.
 - The site opens from here. If your browser shows an error, reload the page or turn off extensions.
+- Without the VPN this site opens. If it does not load in your browser, the server is in the way: take another one.
 - The network gives a false address for this site. The ways below help.
 - The network blocks the address of this site. It can be opened through a server abroad.
 - The network recognizes this site by its name and cuts the connection. The ways below help.
@@ -363,12 +366,12 @@ Find the words that you see. Next to them is what to do.
 - No double protection yet: two servers that work together were not found. Try again, or take one server.
 - No double protection yet: two servers that work together were not found. Try again.
 - Tor does not work here now, and nothing else was switched on instead.
-- No pair of servers works now, so the connection is closed. A new pair needs a fresh start: press Disconnect, then Connect. Sites see your address in between.
+- No pair of servers works now, so the connection is closed. To look for a new pair press “Disconnect: sites will see your address”, then Connect. Close private pages first: in between sites see your address.
 - Double protection needs two servers. You have not allowed free servers of other people, and there are no two of your own yet.
 - No sealed protection yet: a working UDP server and Cloudflare path were not found. Try again, or choose one server.
 - No sealed protection yet: a working UDP server and Cloudflare path were not found. Try again.
 - Sealed protection needs a server with UDP before Cloudflare. Allow free servers or add your own.
-- The sealed path stopped, so traffic is closed. To search again, press Disconnect, then Connect. In between sites see your address.
+- The sealed path stopped, so the connection is closed. To search again press “Disconnect: sites will see your address”, then Connect. Close private pages first: in between sites see your address.
 
 <a id="clock"></a>
 
@@ -618,7 +621,7 @@ Find the words that you see. Next to them is what to do.
 - Another copy of the app holds the settings. Close it and try again.
 - It did not work. Try again.
 - The file is not ready yet.
-- The file is larger than 32 MB.
+- The file is larger than 20 MB.
 - Cannot access local data. Check folder permissions and free space.
 - Unrecognized log entry hidden to protect private data.
 
