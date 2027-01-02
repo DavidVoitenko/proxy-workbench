@@ -6,8 +6,7 @@
 
 After each sleep a page has to open through the VPN again. In the dark this counts what costs a battery and a data plan: how often
 the threads of the app were woken, the time of the processor, the alarms that wake the device, and every packet that the app sends
-past its own tunnel. The image of a television has no root, so there Android itself tells the time of the processor and the alarms, and
-nobody can count threads and packets. The numbers of an emulator are no measure of a real battery. They show whether a night costs more than the last
+past its own tunnel. The image of a television has no root, so nobody can count packets there. The numbers of an emulator are no measure of a real battery. They show whether a night costs more than the last
 one, and whether the tenth hour costs more than the first.
 """
 import argparse
@@ -43,12 +42,6 @@ def alarms(text, app=APP):
     """How often the alarms of this app have woken the device since the start."""
     found = re.search(r"^\s*u0a\d+:" + re.escape(app) + r"\s.*?(\d+) wakeups", text, re.M)
     return int(found[1]) if found else 0
-
-
-def battery(text, uid):
-    """Milliseconds in the processor that Android has counted for this app since the cable was pulled, from batterystats --checkin."""
-    found = re.search(rf"^9,{uid},l,cpu,(\d+),(\d+)", text, re.M)
-    return int(found[1]) + int(found[2]) if found else 0
 
 
 def sent(text):
@@ -109,18 +102,18 @@ class Night(Phone):
     async def reading(self):
         parent = await self.pid()
         both = parent, await self.core(parent)
-        woken = alarms(await self.shell(f"dumpsys alarm | grep -F ':{APP}' | head -20"))
-        if not self.rooted:
-            return {"pids": both, "alarms": woken, "cpu_ms": battery(await self.shell(f"dumpsys batterystats --checkin {APP} | grep ',l,cpu,'"), self.uid)}
+        woken = alarms(await self.shell(f"dumpsys alarm | grep -F ':{APP}' | head -20 || true"))
         count = {"wakeups": 0, "cpu_ms": 0, "pids": both, "alarms": woken}
         for pid in both:
+            # adb may read this of every process, also without a root.
             text = await self.shell(*self.privileged, "sh", "-c",
                                     f"'cat /proc/{pid}/stat; cat /proc/{pid}/task/*/status | grep ^voluntary_ctxt'")
             stat, _, switches = text.partition("\n")
             count["cpu_ms"] += used(stat) * 10
             count["wakeups"] += sum(int(line.split()[1]) for line in switches.splitlines() if line.startswith("voluntary"))
-        rules = await self.shell(*self.privileged, "iptables", "-w", "3", "-nvx", "-L", "OUTPUT")
-        count["packets"], count["bytes"] = sent(rules)
+        if self.rooted:
+            rules = await self.shell(*self.privileged, "iptables", "-w", "3", "-nvx", "-L", "OUTPUT")
+            count["packets"], count["bytes"] = sent(rules)
         return count
 
     async def memory(self):

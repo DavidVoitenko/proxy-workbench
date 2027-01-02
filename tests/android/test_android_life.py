@@ -258,8 +258,6 @@ class Night(unittest.TestCase):
         after = {"wakeups": 220, "cpu_ms": 40, "alarms": 3, "packets": 12, "bytes": 900}
         self.assertEqual(night.hourly(before, after, 720), {"wakeups": 600, "cpu_ms": 0, "alarms": 5, "packets": 10, "bytes": 2000})
         # A television without a root tells less, and the rest works with what there is.
-        self.assertEqual(night.battery("9,10089,l,cpu,1200,340,0\n9,10090,l,cpu,9,9,0", 10089), 1540)
-        self.assertEqual(night.battery("", 10089), 0)
         less = night.hourly({"cpu_ms": 100, "alarms": 1, "pids": ()}, {"cpu_ms": 400, "alarms": 1, "pids": ()}, 1800)
         self.assertEqual(less, {"cpu_ms": 600, "alarms": 0})
         row = {"cycle": 1, "seconds": 1800, "back": 2.0, "restarted": False, "memory": 90000, **less}
