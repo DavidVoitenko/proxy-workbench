@@ -3,7 +3,7 @@ Connettiti tramite il tuo server o consenti all’app di provare dalla tua rete 
 Alla prima connessione Android chiede il permesso di creare una VPN tramite VpnService. Scegli tu quali app usano la VPN.
 
 - Connettersi con un proxy tuo
-- Trova proxy gratuiti per paese e connettiti tramite uno
+- Trovare proxy gratuiti per paese e connettersi con uno
 - Android TV, Google TV e Fire TV. La stessa app, con il telecomando. Il computer può trovare la TV sulla rete Wi-Fi e inviarle l’app.
 
 I server e i proxy degli elenchi pubblici sono gestiti da terzi. Non ne siamo responsabili. I gestori possono vedere quali siti visiti e leggere i dati non cifrati.

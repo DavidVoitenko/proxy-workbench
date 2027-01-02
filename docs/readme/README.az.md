@@ -32,9 +32,7 @@
 
 </td></tr></table>
 
-**4.7 versiyasında yeniliklər**<br>[Səfərdə öz evinizdən internetə çıxış](https://proxyworkbench.com/start/home-exit.az.html) · [Səfərdən əvvəlki dəst](https://proxyworkbench.com/start/before-a-trip.az.html) · [Serveri ailənizlə paylaşın](https://proxyworkbench.com/start/family.az.html)
-
-**[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.az.html)** App Store-dan pulsuz sing-box tətbiqini quraşdırın. Safari-də səhifəmizi açın, profilimizi əlavə edin və sing-box-da VPN-i yandırın.<br>**[Daxili VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.az.html)** İmzasız VPN Gate profilini Safari ilə endirin. Ayarlarda yoxlayıb quraşdırın. Serveri özünüz seçin və dəyişin.<br>[Telegram botu ilə qurun](https://t.me/ProxyWorkbenchBot)<br>App Store-da öz tətbiqimiz yoxdur. Başqalarının serverlərinə görə məsuliyyət daşımırıq.
+**4.8 versiyasında yeniliklər**<br>[What opens now](../vpn/site-fit.md)<sup>EN</sup> · [Pause, and an icon next to the clock](https://proxyworkbench.com/start/connect.az.html) · [The whole computer, asked once](https://proxyworkbench.com/start/whole-computer.az.html) · [For video, calls or games](../vpn/test-call.md)<sup>EN</sup> · [A closed site on your phone](https://proxyworkbench.com/start/phone-android.az.html) · [A TV or console through this computer](https://proxyworkbench.com/start/home-gateway.az.html) · [A game with a friend by one invitation](https://proxyworkbench.com/start/minecraft-with-friend.az.html) · [The VPN file you already have](https://proxyworkbench.com/start/i-have-a-key.az.html) · [A new version from a USB stick](https://proxyworkbench.com/start/without-internet.az.html) · [All changes](../../CHANGELOG.md)
 
 <a id="free-vpn"></a>
 
@@ -42,7 +40,7 @@
 
 **Sayt açılmır?** **Qoşul** düyməsinə basın. Tətbiq səhifələri həqiqətən açan server tapıb VPN-i qoşur. Server cavab verməyi dayandırsa, tətbiq başqa serverə keçir.
 
-<p align="center"><a href="https://proxyworkbench.com/start/phone-android.az.html"><picture><source media="(max-width: 850px) and (prefers-reduced-motion: reduce)" srcset="../assets/screenshots/readme/android-on.az.webp" width="210"><source media="(max-width: 850px)" srcset="../assets/screenshots/readme/android-film.az.webp" width="210"><img src="../assets/readme/az/vpn.webp" alt="«Qoşulun» düyməsinə bir dəfə basanda tətbiq serveri özü tapır və telefon qoşulur" width="100%"></picture></a></p>
+<p align="center"><a href="https://proxyworkbench.com/start/phone-android.az.html"><picture><source media="(max-width: 850px) and (prefers-reduced-motion: reduce)" srcset="../assets/screenshots/readme/android-on.az.webp" width="210"><source media="(max-width: 850px)" srcset="../assets/screenshots/readme/android-film.az.webp" width="210"><img src="../assets/readme/az/vpn.webp" alt="«Qoşul» düyməsinə bir dəfə basanda tətbiq serveri özü tapır və telefon qoşulur" width="100%"></picture></a></p>
 
 1. Tətbiqi açın (kompüterdə **İnternet** bölməsi).
 2. **Qoşul** düyməsinə basın (telefonda əvvəlcə **Başla**), pulsuz serverlərə razılıq verin və VPN-ə icazə verin.
@@ -76,7 +74,7 @@ Ev internetində tətbiq 4–5 saniyəyə işlək 20 proxy tapdı (öz ölçüm�
 
 | Qoşulma üsulu | Nə üçün uyğundur |
 | --- | --- |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-person-dark.svg"><img src="../assets/readme/signs/wide-person-light.svg" width="420" height="26" alt=""></picture><br>**Baş­qa­sı­nın pulsuz serveri və ya proxy-si**<br><sub>Pulsuz</sub> | Saytlar və videolar, hesaba girmədən<br>**Heç vaxt:** Parollar və bank<br><sub>Sayt­la­rı­nızı kim görür: sahibi, tanı­ma­dı­ğı­nız şəxs</sub> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-person-dark.svg"><img src="../assets/readme/signs/wide-person-light.svg" width="420" height="26" alt=""></picture><br>**Baş­qa­sı­nın pulsuz serveri və ya proxy-si**<br><sub>Pulsuz</sub> | Hesaba girmədən saytlar və videolar<br>**Heç vaxt:** Parollar və bank<br><sub>Sayt­la­rı­nızı kim görür: sahibi, tanı­ma­dı­ğı­nız şəxs</sub> |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-tag-dark.svg"><img src="../assets/readme/signs/wide-tag-light.svg" width="420" height="26" alt=""></picture><br>**Aldı­ğı­nız proxy**<br><sub>Ödə­niş­li­dir, qiyməti satıcı müəyyən edir</sub> | Gündəlik istifadə<br>**Heç vaxt:** Şif­rə­lən­mə­miş (HTTPS olmayan) sayt­lar­dakı parollar<br><sub>Sayt­la­rı­nızı kim görür: satıcı və internet pro­vay­de­ri­niz</sub> |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-server-dark.svg"><img src="../assets/readme/signs/wide-server-light.svg" width="420" height="26" alt=""></picture><br>**İcarəyə götür­dü­yü­nüz server**<br><sub>Ödə­niş­li­dir, server icarəsi</sub> | Poçt, saytlara giriş və gündəlik istifadə<br>**Heç vaxt:** Server açarını tanı­ma­dı­ğı­nız adamlara vermək<br><sub>Sayt­la­rı­nızı kim görür: yalnız serveri icarəyə götür­dü­yü­nüz şirkət</sub> |
 
@@ -98,7 +96,7 @@ Hesab yoxdur, istifadə statistikası və nasazlıq hesabatları toplanmır. [T�
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Bizi necə yoxlamaq olar</b></summary>
 
 - GitHub faylları bu koddan yığır və bununla bağlı qeydi imzalayır: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
-- Windows, macOS və Linux-da 21 000-dən çox avtomatik yoxlama aparılır. [İşə salınmalara baxın](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- Windows, macOS və Linux-da 22 000-dən çox avtomatik yoxlama aparılır. [İşə salınmalara baxın](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - Təhlükəsizlik problemi tapmısınız? Açıq müzakirədə yazmayın, bizə [məxfi şəkildə](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new) bildirin.
 
 İçində VPN-i işlədən açıq mənbəli proqram [Mihomo v1.19.36](https://github.com/MetaCubeX/mihomo) var. pip və ya Docker ilə quraşdıranda ilk bağlantı zamanı təxminən 25 MB ölçüsündə yüklənir.
@@ -124,7 +122,7 @@ Windows · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`<br>
 macOS · `shasum -a 256 'FILE'`<br>
 Linux · `sha256sum 'FILE'`
 
-[Sistem xəbərdarlıq edəndə nə etməli, addım-addım](../program/download-warnings.md#if-your-system-warns-about-a-download)<sup>EN</sup>. Hansı Mac modeliniz var? Apple menyusundakı **Bu Mac haqqında** bölməsində çip və ya prosessor göstərilir. Tətbiqi yeniləyirsiniz? Əvvəlcə [məlumatların surətini saxlayın](../program/storage.md#move-to-another-computer)<sup>EN</sup>: tətbiqi bağlayın və bütün məlumat qovluğunu özünüz kopyalayın. Daxili surətə VPN linkləri, öz serverləriniz və saxlanmış proxy-lər daxil deyil.
+[Sistem xəbərdarlıq edəndə nə etməli, addım-addım](../program/download-warnings.md#if-your-system-warns-about-a-download)<sup>EN</sup>. Hansı Mac modeliniz var? Apple menyusundakı **Bu Mac haqqında** bölməsində çip və ya prosessor göstərilir. Tətbiqi yeniləyirsiniz? Əvvəlcə [məlumatların nüsxəsini saxlayın](../program/storage.md#move-to-another-computer)<sup>EN</sup>: tətbiqi bağlayın və bütün məlumat qovluğunu özünüz kopyalayın. Daxili nüsxəyə VPN keçidləri, öz serverləriniz və saxlanmış proxy-lər daxil deyil.
 
 </details>
 
@@ -138,9 +136,11 @@ Linux · `sha256sum 'FILE'`
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/prompt-dark.svg"><img src="../assets/readme/signs/prompt-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Linux**<br><sub>faylın xüsu­siy­yət­lə­rində işlə­mə­sinə icazə verin, sonra açın</sub> | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-arm64.AppImage) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/box-dark.svg"><img src="../assets/readme/signs/box-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; Python 3.11+ olan istə­ni­lən sistem | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy_workbench-4.7.0-py3-none-any.whl) · [Quraş­dırma](https://proxyworkbench.com/manual.en.html#install) |
 
+**[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.az.html)** App Store-dan pulsuz sing-box tətbiqini quraşdırın. Safari-də səhifəmizi açın, profilimizi əlavə edin və sing-box-da VPN-i yandırın.<br>**[Daxili VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.az.html)** İmzasız VPN Gate profilini Safari ilə endirin. Ayarlarda yoxlayıb quraşdırın. Serveri özünüz seçin və dəyişin.<br>[Telegram botu ilə qurun](https://t.me/ProxyWorkbenchBot)<br>App Store-da öz tətbiqimiz yoxdur. Başqalarının serverlərinə görə məsuliyyət daşımırıq.
+
 [Bütün yükləmələr](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.7.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/SHA256SUMS) · [Mənbə kodu](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-v4.7.0.tar.gz)
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/star-dark.svg"><img src="../assets/readme/signs/star-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; Faydalı oldu? [Layihə səhifəsində](https://github.com/DavidVoitenko/proxy-workbench) ulduz qoysanız, tətbiqi tapmaq asanlaşar. Ulduz qoyanların adını hamı görə bilər.<br>Kimsə tətbiqi istəyir? Faylı yox, bu səhifənin linkini göndərin. [Orada GitHub açılmırsa](https://proxyworkbench.com/start/without-internet.az.html)
+<picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/star-dark.svg"><img src="../assets/readme/signs/star-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; Faydalı oldu? [Layihə səhifəsində](https://github.com/DavidVoitenko/proxy-workbench) ulduz qoysanız, tətbiqi tapmaq asanlaşar. Ulduz qoyanların adını hamı görə bilər.<br>Kimsə tətbiqi istəyir? Faylı yox, bu səhifənin keçidini göndərin. [Orada GitHub açılmırsa](https://proxyworkbench.com/start/without-internet.az.html)
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/rule-dark.svg"><img src="../assets/readme/signs/rule-light.svg" width="100%" alt=""></picture></p>
 
@@ -148,10 +148,10 @@ Linux · `sha256sum 'FILE'`
 
 <h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-grid-dark.svg"><img src="../assets/readme/signs/chapter-grid-light.svg" width="48" alt=""></picture><br>Bacardıqları</h2>
 
-<a href="https://proxyworkbench.com/features.az.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/more-dark.webp"><img src="../assets/readme/en/more-light.webp" alt="Sürəti, blok siyahılarını və həqiqi ünvanınızın görünüb-görünmədiyini yoxlayın, Pulsuz siyahılardan istənilən ölkəni seçin, AI xidmətlərinin qəbul etdiyi ünvan tapın" width="100%"></picture></a><br><sub>Nümunə məlumatları.</sub>
+<a href="https://proxyworkbench.com/features.az.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/more-dark.webp"><img src="../assets/readme/en/more-light.webp" alt="See which popular sites open right now, Pulsuz siyahılardan istənilən ölkəni seçin, Sürəti, blok siyahılarını və həqiqi ünvanınızın görünüb-görünmədiyini yoxlayın" width="100%"></picture></a><br><sub>Nümunə məlumatları.</sub>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/grid-dark.svg"><img src="../assets/readme/signs/grid-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Əsas imkanlar</b>&nbsp;·&nbsp;22</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/grid-dark.svg"><img src="../assets/readme/signs/grid-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Əsas imkanlar</b>&nbsp;·&nbsp;26</summary>
 
 | Funksiya | <sub>Kompüter</sub> | <sub>Android</sub> |
 | --- | :---: | :---: |
@@ -159,38 +159,46 @@ Linux · `sha256sum 'FILE'`
 | Pulsuz siya­hı­lar­dan istə­ni­lən ölkəni seçin | ✓ | ✓ |
 | Sürəti, blok siya­hı­la­rını və həqiqi ünva­nı­nı­zın görünüb-görün­mə­di­yini yoxlayın | ✓ | ✓ |
 | Öz proxy-nizlə qoşulun | ✓ | ✓ |
+| Connect with an OpenVPN or Wire­Guard file | ✓ | ✓ |
 | AI xid­mət­lə­ri­nin qəbul etdiyi ünvan tapın | ✓ | ✓ |
 | Ölkələr üzrə pulsuz proxy-lər tapın və biri ilə qoşulun | ✓ | ✓ |
+| See which popular sites open right now | ✓ | ✓ |
 | Bir saytın niyə açıl­ma­dı­ğını öyrənin | ✓ | ✓ |
 | Bankı və başqa tət­biq­ləri VPN-dən kənarda saxlayın | ✓ | ✓ |
 | Yalnız adını çək­di­yi­niz saytları açan serverlə qoşulun | ✓ | ✓ |
 | Ardıcıl iki server: heç kim həm sizi, həm də sayt­la­rı­nızı tanımır | ✓ | ✓ |
 | Saytları sax­ta­laş­dı­ran tanı­ma­dı­ğı­nız şəxsin ser­ve­rini ayırın | ✓ | ✓ |
 | Rek­lam­ları və izlə­yi­ci­ləri blok­la­yın | ✓ | ✓ |
+| Take a server that suits video, calls or games | ✓ | ✓ |
 | Zəng­lə­rin və oyun­la­rın işləyib-işlə­mə­di­yini öyrənin | ✓ | ✓ |
 | Az sayda saytın açıldığı şəbə­kə­lər üçün işlək ser­ver­ləri ehti­yatda saxlayın | ✓ | ✓ |
 | Tətbiqi internet olmadan baş­qa­sına verin | ✓ | ✓ |
 | Yenidən baş­la­dıq­dan sonra yenidən qoşulun | ✓ | ✓ |
+| Pause the VPN, it comes back by itself | ✓ | ✓ |
 | Konsol və ya tele­vi­zor qoşun | ✓ | ✓ |
 | Android TV, Google TV və Fire TV-də tət­bi­qi­miz | – | ✓ |
-| VPN serveri olmadan Telegram-ı yenidən işlədin | ✓ | – |
+| VPN serveri olmadan Telegram-ı yenidən açın | ✓ | – |
 | İstə­mə­di­yi­niz ölkələri çıxarın | ✓ | – |
 | Proxy-lərin sizə lazım olan saytı açıb-açma­dı­ğını yoxlayın | ✓ | – |
-| Proxy-lərin sürətinə və qara siya­hı­lara baxmaq | ✓ | – |
+| Proxy-lərin sürətinə və qara siya­hı­lara baxın | ✓ | – |
 
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Kompüterdə VPN</b>&nbsp;·&nbsp;23</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Kompüterdə VPN</b>&nbsp;·&nbsp;27</summary>
 
 - [Bir düymə](https://proxyworkbench.com/start/connect.az.html). Tətbiq özü yol tapır: serversiz, pulsuz serverlərlə və ya yoxlanmış pulsuz proxy-lərlə.
 - [Ölkə](https://proxyworkbench.com/start/choose-country.az.html). Ən sürətli ölkəni və ya pulsuz siyahılardan istənilən ölkəni seçin: tətbiq orada server axtarır və saytların həqiqətən həmin ölkəni gördüyünü yoxlayır.
 - [Ölkələri çıxarın](../vpn/internet-connection.md)<sup>EN</sup>. Görünmək istəmədiyiniz ölkələri göstərin, məsələn, öz ölkənizi.
 - [Sürət və ünvanın təmizliyi](https://proxyworkbench.com/start/check-connection.az.html). Bir düymə sürəti, saytların ünvanı necə gördüyünü və nəyinsə VPN-dən yan keçib-keçmədiyini göstərir.
+- [What opens now](../vpn/site-fit.md)<sup>EN</sup>. One button checks popular sites, AI services and your own ones. For a closed site it names the cause and looks for another server.
+- [What for](../vpn/test-call.md)<sup>EN</sup>. Video, calls, games or AI: the app compares several servers and takes the one that fits. A trial call shows whether a voice gets through.
+- [Pause](https://proxyworkbench.com/start/connect.az.html). For 5, 15 or 60 minutes, or switch the VPN off in an hour. On Windows, Mac and Linux an icon next to the clock does the same.
 - [Öz proxy-niz](https://proxyworkbench.com/start/own-proxy.az.html). Satıcıdan aldığınız sətri yapışdırın və **Yoxla və qoşul** düyməsinə basın.
+- [Your VPN file](https://proxyworkbench.com/start/i-have-a-key.az.html). OpenVPN (.ovpn), WireGuard and AmneziaWG (.conf): choose the file, check the server and connect.
 - [Server cavab verməyəndə](https://proxyworkbench.com/start/connect.az.html), tətbiq işləyən növbəti serverə keçir. Öz serverlərinizin heç biri cavab verməsə, yad serverdən istifadə etməzdən əvvəl soruşur.
 - [Bütün kompüter və ya brauzer](https://proxyworkbench.com/start/whole-computer.az.html). Bir açar bütün tətbiqləri VPN-ə qoşur. Bu seçim sönülü olanda VPN brauzer və əksər tətbiqlər üçün işləyir.
-- [Konsol, televizor və ya router](https://proxyworkbench.com/start/tv-console-router.az.html). Telefon və ya kompüter VPN-i PlayStation və Switch-ə paylaşır; Xbox üçün Windows giriş nöqtəsi və ya kabel lazımdır; Apple TV, Samsung və LG üçün router, ekran paylaşımı və ya HDMI.
+- [Konsol, televizor və ya router](https://proxyworkbench.com/start/tv-console-router.az.html). Telefon/kompüter VPN-i PlayStation və Switch-ə paylaşır; Xbox üçün Windows hotspotu və ya kabel; Apple TV, Samsung, LG üçün router, ekran paylaşımı və ya HDMI.
 - [Bütün ev](https://proxyworkbench.com/start/home-gateway.az.html). Kiçik Linux kompüteri VPN-i konsola, televizora və iPhone-a verir: cihazda yalnız iki ünvan dəyişir.
 - [Hansı saytlar](https://proxyworkbench.com/start/whole-computer.az.html). Hamısı, yalnız siyahınızdakı saytlar, ya da bankınız kimi, siyahıdakılar istisna olmaqla hamısı.
 - [VPN-siz işləyən proqramlar](https://proxyworkbench.com/start/one-program.az.html). Proqramın faylını seçin (Linux-da Snap, Flatpak və AppImage belə dəstəklənmir; macOS 27-də sistem tətbiqləri ayırd etmədiyi üçün onların saytlarını göstərin).
@@ -200,7 +208,7 @@ Linux · `sha256sum 'FILE'`
 - [Tanımadığınız şəxslərin serverlərindən qorunma](../vpn/strangers-servers.md)<sup>EN</sup>. Sertifikatı və ya səhifəni dəyişdirən pulsuz VPN serveri dayandırılır, adi şifrələnməmiş (`http://`) portlar isə əvvəlcədən bloklanır.
 - [Qapalı qorunma](../vpn/double-protection.md)<sup>EN</sup>. Tanımadığınız server və onun arxasında Cloudflare WARP (Cloudflare-ın pulsuz VPN qatı): serverin sahibi açdığınız saytları, Cloudflare isə ünvanınızı görmür.
 - [İkiqat qorunma](../vpn/double-protection.md)<sup>EN</sup>. İki ölkədə ardıcıl iki server: yoldakı heç kim həm sizi, həm də saytlarınızı tanımır. Daha yavaşdır.
-- [Bağlantı kəsilsə, internetə çıxmayın](https://proxyworkbench.com/start/whole-computer.az.html). Əvvəlcə sönülüdür. Onda brauzerdəki saytlar VPN-dən yan keçib açılmaq əvəzinə VPN-i gözləyir. Bütün tətbiqlər üçün **Bütün kompüter** seçimini də yandırın.
+- [Bağlantı kəsilsə, internetsiz qal](https://proxyworkbench.com/start/whole-computer.az.html). Əvvəlcə sönülüdür. Onda brauzerdəki saytlar VPN-dən yan keçib açılmaq əvəzinə VPN-i gözləyir. Bütün tətbiqlər üçün **Bütün kompüter** seçimini də yandırın.
 - [Bağlantı kəsiləndə bildiriş](../vpn/internet-connection.md)<sup>EN</sup>, səhifə bağlı olanda da.
 - [Kompüter yenidən başlayanda qoşulur](https://proxyworkbench.com/start/connect.az.html), əgər **Kompüter yananda qoşul** seçimini işarələmisinizsə. **Bütün kompüter** aktivdirsə, **Qoşul** düyməsinə özünüz basın: sistem hər dəfə icazə istəyir.
 - [Telegram](https://proxyworkbench.com/start/telegram.az.html). Mesajlar serversiz və heç bir hesaba girmədən gəlir.
@@ -212,19 +220,19 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Proxy-lər</b>&nbsp;·&nbsp;8</summary>
 
-- [Pulsuz siyahılar](https://proxyworkbench.com/start/find-free-proxies.az.html). **Tap** düyməsi 14 sürətli siyahını oxuyur. Hamısını (93) yoxlamaq üçün **Daha çox ayar** bölməsini açıb **Bütün aktiv mənbələr** (All enabled sources) seçimini işarələyin. Öz siyahılarınızı da əlavə edə bilərsiniz.
+- [Pulsuz siyahılar](https://proxyworkbench.com/start/find-free-proxies.az.html). **Tap** düyməsi 14 sürətli siyahını oxuyur. Hamısını (93) yoxlamaq üçün **Daha çox ayar** bölməsini açıb **Bütün aktiv mənbələr** seçimini işarələyin. Öz siyahılarınızı da əlavə edə bilərsiniz.
 - [Öz proxy-ləriniz, istənilən yazılışda](https://proxyworkbench.com/start/own-proxy.az.html). Sətir, cədvəl, satıcıdan gələn mesaj və ya link yapışdırın.
 - [Pulsuz proxy-lərlə VPN](https://proxyworkbench.com/start/free-proxies-vpn.az.html). Tətbiq yalnız saytlarınız proxy üzərindən açıldıqda qoşulur.
 - [Saytlarınızda yoxlama](https://proxyworkbench.com/start/check-my-list.az.html). Həqiqi sorğular, istədiyiniz qədər təkrarlanır və gözlədiyiniz cavabla yoxlanır.
 - [Cavab vaxtı](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup> hər işlək proxy üçün, hər axtarış zamanı.
 - [Ölkə](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup> **Mənbələr** səhifəsində ölkələr bazasını bir dəfə pulsuz endirdikdən sonra.
-- [Sürət və qara siyahılar](https://proxyworkbench.com/start/check-connection.az.html) — **Sürət və təmizliyi yoxla** düyməsi ilə. Ya da axtarışdan əvvəl **Yalnız sürətli** və ya **Yalnız təmiz** seçimini işarələyin.
+- [Sürət və qara siyahılar](https://proxyworkbench.com/start/check-connection.az.html): **Sürət və təmizliyi yoxla** düyməsi ilə. Ya da axtarışdan əvvəl **Yalnız sürətli** və ya **Yalnız təmiz** seçimini işarələyin.
 - [Səbəblər](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>. Hər uğursuzluq izah olunur: cavab yoxdur, parol yanlışdır, sayt bağlantını rədd etdi və başqa səbəblər.
 
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;28</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;29</summary>
 
 - [Telefonda da eyni düymə](https://proxyworkbench.com/start/phone-android.az.html). Öz tətbiqimiz, kompüter və hesab olmadan, 24 dildə.
 - [Kabel ilə quraşdırma](https://proxyworkbench.com/start/phone-android.az.html). Kompüterdəki tətbiq uyğun faylı özü seçir, yoxlayır və USB ilə telefona quraşdırır.
@@ -239,15 +247,16 @@ Linux · `sha256sum 'FILE'`
 - [İkiqat qorunma](../vpn/double-protection.md)<sup>EN</sup>. İki ölkədə iki server: birincisi sizi tanıyır, saytları yox; ikincisi isə əksinə.
 - [Tanımadığınız şəxslərin serverlərindən qorunma](../vpn/strangers-servers.md)<sup>EN</sup>. Qoşulu olduğunuz müddətdə tətbiq tanınmış saytların sertifikatlarını yoxlayır və onları saxtalaşdıran serveri ayırır.
 - [Sayt açılmır?](https://proxyworkbench.com/start/site-does-not-open.az.html) Telefon səbəbi özü tapır.
-- [Hər şey qaydasındadır?](https://proxyworkbench.com/start/it-does-not-work.az.html). Bir toxunuşla telefon, şəbəkə və tətbiqi yoxlayır, əvvəlcə nəyi düzəltməli olduğunuzu göstərir və məxfi hesabatı köçürür.
-- [Qapalı şəbəkələr](https://proxyworkbench.com/start/allowed-sites-only.az.html). Yalnız icazə verilən saytlar açıldığını müəyyən edir və həmin gün üçün 100-dək server ehtiyatda saxlayır.
+- [Share a closed site](https://proxyworkbench.com/start/phone-android.az.html). Tap “Share” in the browser and choose Workbench VPN: the app looks for the cause or for a server that opens it.
+- [Hər şey qaydasındadır?](https://proxyworkbench.com/start/it-does-not-work.az.html) Bir toxunuşla telefon, şəbəkə və tətbiqi yoxlayır, əvvəlcə nəyi düzəltməli olduğunuzu göstərir və məxfi hesabatı köçürür.
+- [Qapalı şəbəkələr](https://proxyworkbench.com/start/allowed-sites-only.az.html). Yalnız icazə verilən saytların açıldığını müəyyən edir və həmin gün üçün 100-dək server ehtiyatda saxlayır.
 - [Açılmalı saytlar](../phone/phone-extras.md)<sup>EN</sup>. Dördə qədər sayt göstərin, tətbiq isə yalnız hamısını açan server seçəcək.
 - [Reklamları və izləyiciləri bloklayın](../phone/phone-extras.md)<sup>EN</sup>. Siyahı tətbiqlə birlikdə gəlir. Videoların içindəki reklamlar qala bilər.
 - [Oyunlar və zənglər](../phone/phone-extras.md)<sup>EN</sup>. Serverin zəng və oyunlara cavab vaxtını yoxlayır, daha sürətli server tapır və yalnız seçilmiş oyunu onun üzərindən yönləndirir.
 - [Tapşırığa uyğun](https://proxyworkbench.com/start/phone-android.az.html). Video, zəng, oyun və ya AI: tətbiq bir neçə serveri yoxlayır və uyğununu seçir.
 - [VPN-i paylaş](https://proxyworkbench.com/start/tv-console-router.az.html). Başqa telefon və ya planşet QR kodu skan edib özü üçün addımları görür. Televizorda, konsolda və ya kompüterdə ünvanı və portu daxil edin.
 - [Fasilə və sürətli idarəetmə](https://proxyworkbench.com/start/phone-android.az.html). 5, 15 və ya 60 dəqiqəlik fasilə, bir saatdan sonra söndürmə, bildirişdə düymələr və ana ekran vidceti.
-- [Vaxtla yeni ünvan](https://proxyworkbench.com/start/phone-android.az.html). Bağlantını kəsmədən hər 10, 30 və ya 60 dəqiqədən bir başqa işlək serverə keçir.
+- [Vaxtaşırı yeni ünvan](https://proxyworkbench.com/start/phone-android.az.html). Bağlantını kəsmədən hər 10, 30 və ya 60 dəqiqədən bir başqa işlək serverə keçir.
 - [Tanımadığınız Wi-Fi-də özü qoşulsun](https://proxyworkbench.com/start/phone-android.az.html). İstəsəniz, VPN tanımadığınız şəbəkələrdə yandırılır, evdə isə söndürülür.
 - [Diqqət çəkməyən tətbiq](https://proxyworkbench.com/start/phone-android.az.html). Başqa işarə və ad, telefonun barmaq izi və ya PIN kodu ilə giriş, “Hər şeyi sil” düyməsi.
 - [Başqa telefona köçürün](https://proxyworkbench.com/start/phone-android.az.html). Öz serverləriniz, ulduzlarınız və ayarlarınız bir kodla köçürülür.
@@ -263,7 +272,7 @@ Linux · `sha256sum 'FILE'`
 - [iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.az.html) App Store-dan pulsuz sing-box tətbiqini quraşdırın. Safari-də səhifəmizi açın, profilimizi əlavə edin və sing-box-da VPN-i yandırın.
 - [iPhone: server özü dəyişir](https://proxyworkbench.com/start/iphone-auto-switch.az.html). Server cavab verməyəndə sing-box və ya Clash Mi növbəti serverə keçir. Video, oyun və digər saytlar üçün fərqli ölkələr də seçə bilərsiniz.
 - [Daxili VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.az.html) İmzasız VPN Gate profilini Safari ilə endirin. Ayarlarda yoxlayıb quraşdırın. Serveri özünüz seçin və dəyişin.
-- [Wi-Fi](https://proxyworkbench.com/start/phone-iphone.az.html) Eyni Wi-Fi şəbəkəsində Safari kompüterin proksisindən istifadə edə bilər. Digər tətbiqlər proksidən yan keçə bilər.
+- [Wi-Fi](https://proxyworkbench.com/start/phone-iphone.az.html) Eyni Wi-Fi şəbəkəsində Safari kompüterin proxy-sindən istifadə edə bilər. Digər tətbiqlər proxy-dən yan keçə bilər.
 - [Öz serveriniz · IKEv2](https://proxyworkbench.com/start/iphone-own-server.az.html)
 
 App Store-da öz tətbiqimiz yoxdur. Başqalarının serverlərinə görə məsuliyyət daşımırıq.
@@ -333,7 +342,7 @@ Başlamaq üçün bunlar lazım deyil.
 - [Psiphon](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>. Psiphon-un konsol müştərisi və özünüz gətirdiyiniz ayar faylı ilə işləyir.
 - [Başqa heç nə işləməyəndə](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>. DNS üzərindən tunel və ya zənglər üçün server (TURN).
 - [Başqalarına Tor-a qoşulmağa kömək edin](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>. Kompüteriniz seçdiyiniz saatlarda şifrələnmiş trafiki ötürür.
-- [Provayderinizdə nəyin işlədiyini bildirin](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>. Paylaşmazdan əvvəl oxuyacağınız, şəxsi məlumat olmayan mətn.
+- [Provayderinizdə nəyin işlədiyini bildirin](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>. Paylaşmazdan əvvəl oxuya biləcəyiniz, şəxsi məlumatsız mətn.
 
 </details>
 
@@ -341,7 +350,7 @@ Başlamaq üçün bunlar lazım deyil.
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/sliders-dark.svg"><img src="../assets/readme/signs/sliders-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>VPN haqqında ətraflı</b>&nbsp;·&nbsp;5</summary>
 
 - [Açılmalı saytlar](https://proxyworkbench.com/start/connect.az.html). Ən çox səkkiz sayt yazın, tətbiq isə yalnız hamısını açan üsulla qoşulacaq.
-- [Saatın yanındakı menyu](../program/platform-tray.md)<sup>EN</sup>. Mac-da hazırdır. Windows-da **Rejim → Təkmil** rejimini seçin, **Necə işləyir → Arxa plan qatı → Sistem treyi nişanını göstərin** bölməsini açın və **Tətbiq et** düyməsinə basın.
+- [Saatın yanındakı menyu](../program/platform-tray.md)<sup>EN</sup>. Mac-da hazırdır. Windows-da **Rejim → Təkmil** seçin, **Necə işləyir → Arxa plan qatı → Sistem treyi nişanını göstərin** bölməsini açın və **Tətbiq et** düyməsinə basın.
 - [Serversiz sayt](https://proxyworkbench.com/start/site-does-not-open.az.html). Tətbiq saytın adını hissə-hissə göndərir və bəzi bloklamalar onu görmür.
 - [Şifrələnmiş DNS](../vpn/protected-dns.md)<sup>EN</sup>. VPN üçün DNS xidməti seçə bilərsiniz. Sistemin DNS ayarları dəyişmir.
 - [Başqa ünvan](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>. Başqa server seçin və ya öz modeminiz, mobil proxy-niz, yaxud bulud serveriniz üçün yeni ünvan alın.
@@ -365,7 +374,7 @@ Başlamaq üçün bunlar lazım deyil.
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/fork-dark.svg"><img src="../assets/readme/signs/fork-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Proqramlarınız üçün bir ünvan</b>&nbsp;·&nbsp;7</summary>
 
 - [Bir ünvan](https://proxyworkbench.com/start/one-address.az.html), `127.0.0.1:8899` giriş adı və parolla HTTP və SOCKS5 bağlantılarını qəbul edir, hər bağlantı üçün işlək proxy seçir.
-- Bağlantı kəsiləndə və ya bir neçə dəqiqədən bir, bu seçimi yandırdıqdan sonra [öz-özünə dəyişir](../gateway/exit-rotation.md)<sup>EN</sup>. https:// saytı açılmayanda **İndi dəyiş** düyməsinə basın və ya skriptinizin dəyişməsini istəyin.
+- Bu seçimi yandırdıqdan sonra bağlantı kəsiləndə və ya bir neçə dəqiqədən bir [öz-özünə dəyişir](../gateway/exit-rotation.md)<sup>EN</sup>. https:// saytı açılmayanda **İndi dəyiş** düyməsinə basın və ya bunu skriptlə tələb edin.
 - [Öz və ödənişli proxy-ləriniz](../gateway/exit-rotation.md)<sup>EN</sup> də istifadə olunur, ödənişli proxy-lər üçün gündəlik limit var.
 - [Mobil proxy-lər](../gateway/exit-rotation.md)<sup>EN</sup>. Tətbiq provayderin keçidinə müraciət edir və yeni ünvanı gözləyir.
 - [Eyni ünvanı saxlayın](https://proxyworkbench.com/manual.en.html#gateway)<sup>EN</sup>. Giriş adındakı sessiya adı müəyyən etdiyiniz müddət ərzində eyni proxy-ni saxlayır.
@@ -416,7 +425,7 @@ Bir çox pulsuz proxy bir neçə dəqiqəyə işləməz olur. Lazım olan vaxtda
 - **Hər axtarışda:** saytınızı açıb-açmadığı, nə qədər tez cavab verdiyi və işləmədikdə səbəbi.
 - **Daha bir düymə ilə,** **Sürət və təmizliyi yoxla:** sürəti Mbit/s ilə və ünvanın qara siyahılarda olub-olmadığını.
 - **Bir dəfə pulsuz yüklədikdən sonra:** hər proxy-nin ölkəsini. **Ölkə bazası** **Mənbələr** səhifəsindədir.
-- **Advanced mode rejimində:** proxy-nin sizin ünvanınızı ötürüb-ötürmədiyini və açıq spam siyahılarında (DNSBL) olub-olmadığını.
+- **Təkmil rejimdə:** proxy-nin sizin ünvanınızı ötürüb-ötürmədiyini və açıq spam siyahılarında (DNSBL) olub-olmadığını.
 
 </details>
 
@@ -435,7 +444,7 @@ Yaxud bir ünvan yazın, `127.0.0.1:8899`, tətbiq arxadakı proxy-ləri özü d
 
 </details>
 
-[Bütün funksiyalar, hər biri bir sətirdə · 1401](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[Bütün funksiyalar, hər biri bir sətirdə · 1447](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 
@@ -466,7 +475,7 @@ Haradan başlayacağınızı bilmirsiniz? [Dörd sual sizi uyğun səhifəyə y�
 - [video xidmətləri](https://proxyworkbench.com/start/video-services.az.html)
 - [bütün kompüterdə](https://proxyworkbench.com/start/whole-computer.az.html)
 - [bir proqramda](https://proxyworkbench.com/start/one-program.az.html)
-- [televizor, pristavka və ya routerdə](https://proxyworkbench.com/start/tv-console-router.az.html)
+- [televizor, konsol və ya routerdə](https://proxyworkbench.com/start/tv-console-router.az.html)
 - [PlayStation](https://proxyworkbench.com/start/playstation.az.html)
 - [Nintendo Switch](https://proxyworkbench.com/start/nintendo-switch.az.html)
 - [Xbox](https://proxyworkbench.com/start/xbox.az.html)
@@ -528,7 +537,7 @@ Haradan başlayacağınızı bilmirsiniz? [Dörd sual sizi uyğun səhifəyə y�
 
 - [Mac-a quraşdırın](https://proxyworkbench.com/start/mac.html)<sup>EN</sup>
 - [iPhone üçün şəxsi server](https://proxyworkbench.com/start/iphone-own-server.az.html)
-- [OpenWrt yönləndiricisi](https://proxyworkbench.com/start/openwrt-vpn.html)<sup>EN</sup>
+- [OpenWrt routeri](https://proxyworkbench.com/start/openwrt-vpn.html)<sup>EN</sup>
 - [səfərdə ev internetindən istifadə edin](https://proxyworkbench.com/start/home-exit.az.html)
 - [evdəki kompüterə qoşulun](https://proxyworkbench.com/start/home-pc-remote.az.html)
 - [yaxınlarınıza kömək edin](https://proxyworkbench.com/start/family.az.html)
@@ -565,7 +574,7 @@ Haradan başlayacağınızı bilmirsiniz? [Dörd sual sizi uyğun səhifəyə y�
 - [qoşulub, amma heç nə açılmır](https://proxyworkbench.com/start/connected-but-nothing-opens.az.html)
 - [VPN-i söndürmək](https://proxyworkbench.com/start/turn-off-vpn.az.html)
 - [VPN abunəliyini ləğv etmək](https://proxyworkbench.com/start/cancel-vpn-subscription.az.html)
-- [proksi, VPN, Tor, yoxsa DNS?](https://proxyworkbench.com/start/vpn-proxy-tor-dns.az.html)
+- [proxy, VPN, Tor, yoxsa DNS?](https://proxyworkbench.com/start/vpn-proxy-tor-dns.az.html)
 - [sayt açılmır](https://proxyworkbench.com/start/site-does-not-open.az.html)
 - [sertifikat xətası](https://proxyworkbench.com/start/certificate-error.az.html)
 - [bu server yaxşıdır?](https://proxyworkbench.com/start/check-connection.az.html)
@@ -622,7 +631,7 @@ Haradan başlayacağınızı bilmirsiniz? [Dörd sual sizi uyğun səhifəyə y�
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/code-dark.svg"><img src="../assets/readme/signs/code-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Proksi siyahıları və məlumat toplama</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/code-dark.svg"><img src="../assets/readme/signs/code-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Proxy siyahıları və məlumat toplama</b></summary>
 
 - [Siyahını terminalda yoxlamaq](https://proxyworkbench.com/proxy-checker.html)<sup>EN</sup>
 - [Yeni siyahılar tapmaq](https://proxyworkbench.com/source-discovery.html)<sup>EN</sup>
@@ -635,8 +644,8 @@ Haradan başlayacağınızı bilmirsiniz? [Dörd sual sizi uyğun səhifəyə y�
 - [OpenStreetMap](https://proxyworkbench.com/osm-places.html)<sup>EN</sup>
 - [Məlumat toplamaq üçün beş vasitə](https://proxyworkbench.com/data-collection-tools.html)<sup>EN</sup>
 - [n8n](https://proxyworkbench.com/n8n-proxy-workflow.html)<sup>EN</sup>
-- [Proksilər niyə işləmir](https://proxyworkbench.com/free-proxies-not-working.html)<sup>EN</sup>
-- [Proksini saytda yoxlamaq](https://proxyworkbench.com/check-proxies-against-website.html)<sup>EN</sup>
+- [Proxy-lər niyə işləmir](https://proxyworkbench.com/free-proxies-not-working.html)<sup>EN</sup>
+- [Proxy-ni saytda yoxlamaq](https://proxyworkbench.com/check-proxies-against-website.html)<sup>EN</sup>
 
 </details>
 
@@ -684,7 +693,7 @@ EN işarəli səhifələr ingiliscədir.
 - **5 dəqiqə.** Öz dilinizdəki [uğursuz ifadəni düzəldin](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=translation.yml).
 - **5 dəqiqə.** Tapdığınız və ya özünüz saxladığınız pulsuz proxy-lərin və serverlərin [siyahısını göndərin](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=list.yml).
 
-Vaxtınız çoxdur? [İlk uyğun tapşırıqda](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) fayllar, addımlar və yoxlama göstərilir. [Başlama qaydası](../../CONTRIBUTING.md) · İstənilən dildə [müzakirələr](https://github.com/DavidVoitenko/proxy-workbench/discussions)
+Daha çox vaxtınız var? [İlk uyğun tapşırıqda](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) fayllar, addımlar və yoxlama göstərilir. [Başlama qaydası](../../CONTRIBUTING.md) · İstənilən dildə [müzakirələr](https://github.com/DavidVoitenko/proxy-workbench/discussions)
 
 Kömək edənlər:
 

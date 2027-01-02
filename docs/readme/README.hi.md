@@ -14,7 +14,7 @@
 
 <h1>मुफ़्त VPN और मुफ़्त प्रॉक्सी</h1>
 
-<b>एक बटन से ब्लॉक की गई साइटें खोलें</b><br>एक ऐप काम करने वाले सर्वर और प्रॉक्सी ढूँढता है और आपके डिवाइस पर उनकी जाँच करता है। Windows, macOS, Linux और Android। iPhone और iPad पर VPN प्रोफ़ाइल इंस्टॉल करें। बिना खाते के, ओपन सोर्स।
+<b>एक बटन से ब्लॉक की गई साइटें खोलें</b><br>एक ऐप काम करने वाले सर्वर और प्रॉक्सी ढूँढता है और आपके डिवाइस पर उनकी जाँच करता है। Windows, macOS, Linux और Android। iPhone और iPad पर VPN प्रोफ़ाइल इस्तेमाल करें। बिना खाते के, ओपन सोर्स।
 
 <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/workbench-vpn-4.7.0-android-arm64.apk"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="31.4%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-android-light.svg" width="31.4%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-android-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-android-light.svg" alt="Android के लिए डाउनलोड करें" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-windows-x64-setup.exe"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="31.4%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-windows-light.svg" width="31.4%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-windows-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-windows-light.svg" alt="Windows के लिए डाउनलोड करें" width="16.2%"></picture></a> <a href="#download"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="31.4%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-mac-light.svg" width="31.4%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-mac-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-mac-light.svg" alt="Mac के लिए फ़ाइल चुनें" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-x86_64.AppImage"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="31.4%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-linux-light.svg" width="31.4%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-linux-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-linux-light.svg" alt="Linux के लिए डाउनलोड करें" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/iphone.hi.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="31.4%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="31.4%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-iphone-light.svg" alt="iPhone को चरण-दर-चरण कनेक्ट करें" width="16.2%"></picture></a> <a href="https://proxyworkbench.com/start/android-tv.hi.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="31.4%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-tv-light.svg" width="31.4%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-tv-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-tv-light.svg" alt="Android TV, Google TV और Fire TV पर हमारा ऐप" width="16.2%"></picture></a>
 
@@ -32,17 +32,15 @@
 
 </td></tr></table>
 
-<b>4.7 में नया क्या है</b><br>[यात्रा में अपने घर से होकर इंटरनेट](https://proxyworkbench.com/start/home-exit.hi.html) · [यात्रा से पहले का किट](https://proxyworkbench.com/start/before-a-trip.hi.html) · [परिवार के साथ सर्वर साझा करें](https://proxyworkbench.com/start/family.hi.html)
-
-<b>[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.hi.html)</b> App Store से मुफ़्त sing-box ऐप इंस्टॉल करें। Safari में हमारा पेज खोलें, हमारी प्रोफ़ाइल जोड़ें और sing-box में VPN चालू करें।<br><b>[फ़ोन में मौजूद VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.hi.html)</b> Safari में VPN Gate की बिना हस्ताक्षर वाली प्रोफ़ाइल डाउनलोड करें। सेटिंग्स में उसकी जाँच करके इंस्टॉल करें। सर्वर ख़ुद चुनें और बदलें।<br>[Telegram बॉट से सेटअप करें](https://t.me/ProxyWorkbenchBot)<br>App Store में हमारा अपना ऐप नहीं है। दूसरों के सर्वरों की ज़िम्मेदारी हमारी नहीं है।
+<b>4.8 में नया क्या है</b><br>[What opens now](../vpn/site-fit.md)<sup>EN</sup> · [Pause, and an icon next to the clock](https://proxyworkbench.com/start/connect.hi.html) · [The whole computer, asked once](https://proxyworkbench.com/start/whole-computer.hi.html) · [For video, calls or games](../vpn/test-call.md)<sup>EN</sup> · [A closed site on your phone](https://proxyworkbench.com/start/phone-android.hi.html) · [A TV or console through this computer](https://proxyworkbench.com/start/home-gateway.hi.html) · [A game with a friend by one invitation](https://proxyworkbench.com/start/minecraft-with-friend.hi.html) · [The VPN file you already have](https://proxyworkbench.com/start/i-have-a-key.hi.html) · [A new version from a USB stick](https://proxyworkbench.com/start/without-internet.hi.html) · [All changes](../../CHANGELOG.md)
 
 <a id="free-vpn"></a>
 
 <h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-power-dark.svg"><img src="../assets/readme/signs/chapter-power-light.svg" width="48" alt=""></picture><br>मुफ़्त VPN</h2>
 
-<b>साइट नहीं खुल रही?</b> <b>कनेक्ट करें</b> दबाएँ। ऐप ऐसा सर्वर ढूँढ़ता है जिससे पेज सच में खुलते हैं और VPN चालू कर देता है। अगर वह सर्वर जवाब देना बंद कर दे, तो ऐप दूसरे सर्वर पर चला जाता है।
+<b>साइट नहीं खुल रही?</b> <b>कनेक्ट करें</b> दबाएँ। ऐप ऐसा सर्वर ढूँढता है जिससे पेज सच में खुलते हैं और VPN चालू कर देता है। अगर वह सर्वर जवाब देना बंद कर दे, तो ऐप दूसरे सर्वर पर चला जाता है।
 
-<p align="center"><a href="https://proxyworkbench.com/start/phone-android.hi.html"><picture><source media="(max-width: 850px) and (prefers-reduced-motion: reduce)" srcset="../assets/screenshots/readme/android-on.hi.webp" width="210"><source media="(max-width: 850px)" srcset="../assets/screenshots/readme/android-film.hi.webp" width="210"><img src="../assets/readme/hi/vpn.webp" alt="“कनेक्ट करें” पर एक बार दबाएँ: ऐप अपने आप सर्वर ढूँढ़ता है और फ़ोन जुड़ जाता है" width="100%"></picture></a></p>
+<p align="center"><a href="https://proxyworkbench.com/start/phone-android.hi.html"><picture><source media="(max-width: 850px) and (prefers-reduced-motion: reduce)" srcset="../assets/screenshots/readme/android-on.hi.webp" width="210"><source media="(max-width: 850px)" srcset="../assets/screenshots/readme/android-film.hi.webp" width="210"><img src="../assets/readme/hi/vpn.webp" alt="“कनेक्ट करें” पर एक बार दबाएँ: ऐप अपने आप सर्वर ढूँढता है और फ़ोन जुड़ जाता है" width="100%"></picture></a></p>
 
 1. ऐप खोलें (कंप्यूटर पर <b>इंटरनेट</b> चुनें)।
 2. <b>कनेक्ट करें</b> दबाएँ (फ़ोन पर पहले <b>शुरू करें</b> टैप करें), मुफ़्त सर्वरों की मंज़ूरी दें और VPN की अनुमति दें।
@@ -56,7 +54,7 @@
 
 <b>अपने प्रोग्राम या स्क्रिप्ट के लिए प्रॉक्सी चाहिए?</b> अपनी साइट लिखें और <b>खोजें</b> दबाएँ। आपको वे प्रॉक्सी मिलेंगी जिनसे वह साइट खुलती है, और आप उन्हें एक बटन से कॉपी कर सकते हैं।
 
-<a href="https://proxyworkbench.com/start/find-free-proxies.hi.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/proxies-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/proxies-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/proxies-dark.webp"><img src="../assets/readme/en/proxies-light.webp" alt="ऐप को काम करने वाले प्रॉक्सी मिल गए हैं और सभी कॉपी करें बटन दिख रहा है" width="100%"></picture></a>
+<a href="https://proxyworkbench.com/start/find-free-proxies.hi.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/proxies-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/proxies-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/proxies-dark.webp"><img src="../assets/readme/en/proxies-light.webp" alt="ऐप को काम करने वाली प्रॉक्सी मिल गई हैं और सभी कॉपी करें बटन दिख रहा है" width="100%"></picture></a>
 
 1. <b>जाँच</b> चुनें और वह साइट लिखें जिसे प्रॉक्सी से खुलना चाहिए, या जगह खाली छोड़ें।
 2. <b>खोजें</b> दबाएँ और पहली प्रॉक्सी मिलने तक इंतज़ार करें।
@@ -77,7 +75,7 @@
 | कनेक्ट करने का तरीका | किस काम के लिए अच्छा |
 | --- | --- |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-person-dark.svg"><img src="../assets/readme/signs/wide-person-light.svg" width="420" height="26" alt=""></picture><br><b>किसी अनजान व्यक्ति का मुफ़्त सर्वर या प्रॉक्सी</b><br><sub>मुफ़्त</sub> | खाता खोले बिना साइटें और वीडियो<br><b>कभी नहीं:</b> पासवर्ड और बैंक<br><sub>आपकी साइटें कौन देखता है: उसका मालिक, कोई अनजान व्यक्ति</sub> |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-tag-dark.svg"><img src="../assets/readme/signs/wide-tag-light.svg" width="420" height="26" alt=""></picture><br><b>आपकी खरीदी हुई प्रॉक्सी</b><br><sub>पैसे लगते हैं, कीमत विक्रेता तय करता है</sub> | रोज़मर्रा के इस्तेमाल के लिए<br><b>कभी नहीं:</b> बिना एन्क्रिप्शन वाली साइटों पर पासवर्ड (HTTPS)<br><sub>आपकी साइटें कौन देखता है: विक्रेता और आपका इंटरनेट सेवा प्रदाता</sub> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-tag-dark.svg"><img src="../assets/readme/signs/wide-tag-light.svg" width="420" height="26" alt=""></picture><br><b>आपकी खरीदी हुई प्रॉक्सी</b><br><sub>पैसे लगते हैं, कीमत विक्रेता तय करता है</sub> | रोज़मर्रा के इस्तेमाल के लिए<br><b>कभी नहीं:</b> बिना एन्क्रिप्शन (HTTPS) वाली साइटों पर पासवर्ड<br><sub>आपकी साइटें कौन देखता है: विक्रेता और आपका इंटरनेट सेवा प्रदाता</sub> |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-server-dark.svg"><img src="../assets/readme/signs/wide-server-light.svg" width="420" height="26" alt=""></picture><br><b>आपका किराए का सर्वर</b><br><sub>पैसे लगते हैं, सर्वर का किराया</sub> | ईमेल, साइटों में साइन इन करना और रोज़मर्रा का इस्तेमाल<br><b>कभी नहीं:</b> सर्वर की चाबी अनजान लोगों को देना<br><sub>आपकी साइटें कौन देखता है: सिर्फ़ वह कंपनी जिससे आप सर्वर किराए पर लेते हैं</sub> |
 
 आपका पता हमेशा छिपा नहीं होता। स्क्रीन पर <b>चालू है, बिना सर्वर</b> लिखा हो, तो साइटें आपका असली पता देखती हैं। [हमेशा मेरा पता छिपाएँ](https://proxyworkbench.com/start/connect.hi.html) इसे रोकता है। [कौन क्या देखता है, पूरी जानकारी](https://proxyworkbench.com/start/is-it-safe.hi.html)
@@ -88,7 +86,7 @@
 - कोई तरीका हर नेटवर्क पर काम नहीं करता। ऐप कई तरीके आज़माता है, और कभी-कभी कोई भी काम नहीं आता।
 - अगर आपका नेटवर्क सिर्फ़ कुछ मंज़ूर साइटें खोलता है, तो शायद ऐप काम न आए। कोई और ऐप भी शायद मदद न कर पाए।
 - बिना एन्क्रिप्शन के (`https://` के बिना, जैसे मुफ़्त प्रॉक्सी से या गैर-मानक पोर्ट पर) खोला गया कोई भी पेज सर्वर का मालिक पढ़ और बदल सकता है।
-- VPN और बंद साइटों के बारे में क़ानून हर देश में अलग हैं।
+- VPN और ब्लॉक साइटों के बारे में क़ानून हर देश में अलग हैं।
 
 कोई खाता नहीं, इस्तेमाल के आँकड़े नहीं, गड़बड़ी की रिपोर्ट नहीं। [ऐप किनसे जुड़ता है और क्या सेव करता है](../privacy.md)<sup>EN</sup>
 
@@ -98,14 +96,14 @@
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>हमें कैसे जाँचें</b></summary>
 
 - GitHub इस कोड से फ़ाइलें बनाता है और इसका रिकॉर्ड साइन करता है: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`।
-- Windows, macOS और Linux पर 21 000 से ज़्यादा अपने आप चलने वाली जाँचें होती हैं। [जाँच के नतीजे देखें](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- Windows, macOS और Linux पर 22 000 से ज़्यादा अपने आप चलने वाली जाँचें होती हैं। [जाँच के नतीजे देखें](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - सुरक्षा की समस्या मिली? सार्वजनिक issue में लिखने के बजाय हमें [निजी तौर पर बताएँ](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new)।
 
-इसमें [Mihomo v1.19.36](https://github.com/MetaCubeX/mihomo) है, VPN चलाने वाला ओपन-सोर्स ऐप। pip से इंस्टॉल करने पर या Docker में, यह पहले कनेक्शन के समय डाउनलोड होता है; आकार लगभग 25 MB है।
+इसमें [Mihomo v1.19.36](https://github.com/MetaCubeX/mihomo) है, VPN चलाने वाला ओपन-सोर्स प्रोग्राम। pip से इंस्टॉल करने पर या Docker में, यह पहले कनेक्शन के समय डाउनलोड होता है; आकार लगभग 25 MB है।
 
 </details>
 
-[उपयोग की शर्तें](../terms.md)<sup>EN</sup>: ऐप मुफ़्त है और बिना किसी वारंटी के जैसी है वैसी ही दी जाती है। सर्वर उन लोगों के हैं जिन्हें हम नहीं जानते, परियोजना के नहीं।
+[उपयोग की शर्तें](../terms.md)<sup>EN</sup>: ऐप मुफ़्त है और बिना किसी वारंटी के जैसा है वैसा ही मिलता है। सर्वर अनजान लोगों के हैं, प्रोजेक्ट के नहीं।
 
 <a id="download"></a>
 
@@ -118,7 +116,7 @@
 
 Mac और Windows के लिए 4.7.0 बिल्ड पर प्रकाशक के हस्ताक्षर नहीं हैं, इसलिए सिस्टम चेतावनी देता है। पहले पक्का करें कि किसी ने फ़ाइल बदली नहीं है: उसका SHA-256, यानी 64 अक्षरों का फ़िंगरप्रिंट, [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/SHA256SUMS) में उसकी पंक्ति से मेल खाना चाहिए। <b>फ़ाइल न खोलें</b>, अगर चेकसम मौजूद नहीं है या मेल नहीं खाता, या फ़ाइल किसी अनजान साइट से मिली है। चेकसम का मेल प्रकाशक की पुष्टि नहीं करता।
 
-फ़ाइल के नाम की जगह `FILE` लिखें:
+`FILE` की जगह फ़ाइल का नाम लिखें:
 
 Windows · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`<br>
 macOS · `shasum -a 256 'FILE'`<br>
@@ -138,6 +136,8 @@ Linux · `sha256sum 'FILE'`
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/prompt-dark.svg"><img src="../assets/readme/signs/prompt-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Linux</b><br><sub>फ़ाइल के गुणों में उसे चलाने की अनुमति दें, फिर खोलें</sub> | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-arm64.AppImage) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/box-dark.svg"><img src="../assets/readme/signs/box-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; Python 3.11+ वाला कोई भी सिस्टम | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy_workbench-4.7.0-py3-none-any.whl) · [सेटअप](https://proxyworkbench.com/manual.en.html#install) |
 
+<b>[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.hi.html)</b> App Store से मुफ़्त sing-box ऐप इंस्टॉल करें। Safari में हमारा पेज खोलें, हमारी प्रोफ़ाइल जोड़ें और sing-box में VPN चालू करें।<br><b>[फ़ोन में मौजूद VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.hi.html)</b> Safari में VPN Gate की बिना हस्ताक्षर वाली प्रोफ़ाइल डाउनलोड करें। सेटिंग्स में उसकी जाँच करके इंस्टॉल करें। सर्वर खुद चुनें और बदलें।<br>[Telegram बॉट से सेटअप करें](https://t.me/ProxyWorkbenchBot)<br>App Store में हमारा ऐप नहीं है। सार्वजनिक सर्वर दूसरे लोग चलाते हैं, ज़िम्मेदारी हमारी नहीं।
+
 [सभी डाउनलोड](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.7.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/SHA256SUMS) · [सोर्स कोड](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-v4.7.0.tar.gz)
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/star-dark.svg"><img src="../assets/readme/signs/star-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; ऐप से मदद मिली? [प्रोजेक्ट पेज](https://github.com/DavidVoitenko/proxy-workbench) पर स्टार देने से इसे ढूँढना आसान होता है। किसने स्टार दिया, यह सब देख सकते हैं।<br>कोई आपसे ऐप माँगे? फ़ाइल नहीं, इस पेज का लिंक भेजें। [अगर वहाँ GitHub न खुले](https://proxyworkbench.com/start/without-internet.hi.html)
@@ -148,10 +148,10 @@ Linux · `sha256sum 'FILE'`
 
 <h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-grid-dark.svg"><img src="../assets/readme/signs/chapter-grid-light.svg" width="48" alt=""></picture><br>यह सब कर सकता है</h2>
 
-<a href="https://proxyworkbench.com/features.hi.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/more-dark.webp"><img src="../assets/readme/en/more-light.webp" alt="रफ़्तार, ब्लॉकलिस्ट और यह जाँचें कि आपका असली पता दिखता है या नहीं, मुफ़्त सूचियों में से कोई भी देश चुनें, ऐसा पता ढूँढें जिसे AI सेवाएँ स्वीकार करें" width="100%"></picture></a><br><sub>उदाहरण डेटा।</sub>
+<a href="https://proxyworkbench.com/features.hi.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/more-dark.webp"><img src="../assets/readme/en/more-light.webp" alt="See which popular sites open right now, मुफ़्त सूचियों में से कोई भी देश चुनें, रफ़्तार, ब्लॉकलिस्ट और यह जाँचें कि आपका असली पता दिखता है या नहीं" width="100%"></picture></a><br><sub>उदाहरण डेटा।</sub>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/grid-dark.svg"><img src="../assets/readme/signs/grid-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>मुख्य सुविधाएँ</b>&nbsp;·&nbsp;22</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/grid-dark.svg"><img src="../assets/readme/signs/grid-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>मुख्य सुविधाएँ</b>&nbsp;·&nbsp;26</summary>
 
 | काम | <sub>कंप्यूटर</sub> | <sub>Android</sub> |
 | --- | :---: | :---: |
@@ -159,35 +159,43 @@ Linux · `sha256sum 'FILE'`
 | मुफ़्त सूचियों में से कोई भी देश चुनें | ✓ | ✓ |
 | रफ़्तार, ब्लॉकलिस्ट और यह जाँचें कि आपका असली पता दिखता है या नहीं | ✓ | ✓ |
 | अपने प्रॉक्सी से कनेक्ट करें | ✓ | ✓ |
+| Connect with an OpenVPN or WireGuard file | ✓ | ✓ |
 | ऐसा पता ढूँढें जिसे AI सेवाएँ स्वीकार करें | ✓ | ✓ |
 | देश के हिसाब से मुफ़्त प्रॉक्सी खोजें और किसी एक से कनेक्ट करें | ✓ | ✓ |
+| See which popular sites open right now | ✓ | ✓ |
 | जानें कि साइट क्यों नहीं खुल रही | ✓ | ✓ |
 | बैंक और दूसरे ऐप को VPN से बाहर रखें | ✓ | ✓ |
 | सिर्फ़ उस सर्वर से कनेक्ट करें जो आपकी बताई साइटें खोलता हो | ✓ | ✓ |
 | एक के बाद एक दो सर्वर: किसी को आपके और आपकी साइटों, दोनों के बारे में पता नहीं चलता | ✓ | ✓ |
 | साइटों की नक़ल करने वाले अनजान सर्वर को हटाएँ | ✓ | ✓ |
 | विज्ञापन और ट्रैकर ब्लॉक करें | ✓ | ✓ |
+| Take a server that suits video, calls or games | ✓ | ✓ |
 | जानें कि कॉल और गेम चल पाते हैं या नहीं | ✓ | ✓ |
 | उन नेटवर्क के लिए काम करने वाले सर्वर बचाकर रखें जहाँ कुछ ही साइटें खुलती हैं | ✓ | ✓ |
 | इंटरनेट के बिना ऐप आगे दें | ✓ | ✓ |
 | रीस्टार्ट के बाद फिर कनेक्ट करें | ✓ | ✓ |
+| Pause the VPN, it comes back by itself | ✓ | ✓ |
 | गेम कंसोल या TV कनेक्ट करें | ✓ | ✓ |
 | Android TV, Google TV और Fire TV पर हमारा ऐप | – | ✓ |
 | VPN सर्वर के बिना Telegram फिर चलाएँ | ✓ | – |
 | जो देश नहीं चाहिए उन्हें सूची से हटाएँ | ✓ | – |
 | जाँचें कि प्रॉक्सी आपकी ज़रूरत की साइट खोलती हैं या नहीं | ✓ | – |
-| प्रॉक्सी की रफ़्तार और काली सूचियाँ देखें | ✓ | – |
+| प्रॉक्सी की रफ़्तार और ब्लॉकलिस्ट देखें | ✓ | – |
 
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>कंप्यूटर पर VPN</b>&nbsp;·&nbsp;23</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>कंप्यूटर पर VPN</b>&nbsp;·&nbsp;27</summary>
 
 - [एक बटन](https://proxyworkbench.com/start/connect.hi.html)। ऐप खुद तरीका ढूँढता है: सर्वर के बिना, मुफ़्त सर्वरों से या जाँचे हुए मुफ़्त प्रॉक्सी से।
 - [देश](https://proxyworkbench.com/start/choose-country.hi.html)। सबसे तेज़ देश चुनें या मुफ़्त सूचियों में से कोई भी देश चुनें। ऐप वहाँ सर्वर ढूँढेगा और जाँचेगा कि साइटों को सचमुच वही देश दिखता है।
 - [देश हटाएँ](../vpn/internet-connection.md)<sup>EN</sup>। वे देश चुनें जहाँ आप नहीं दिखना चाहते, जैसे अपना देश।
 - [रफ़्तार और साफ़ पता](https://proxyworkbench.com/start/check-connection.hi.html)। एक बटन से रफ़्तार, साइटों को दिखने वाला पता और VPN से बाहर जा रही चीज़ें जाँचें।
-- [अपना प्रॉक्सी](https://proxyworkbench.com/start/own-proxy.hi.html)। विक्रेता की दी हुई लाइन चिपकाएँ और <b>जाँचें और कनेक्ट करें</b> दबाएँ।
+- [What opens now](../vpn/site-fit.md)<sup>EN</sup>. One button checks popular sites, AI services and your own ones. For a closed site it names the cause and looks for another server.
+- [What for](../vpn/test-call.md)<sup>EN</sup>. Video, calls, games or AI: the app compares several servers and takes the one that fits. A trial call shows whether a voice gets through.
+- [Pause](https://proxyworkbench.com/start/connect.hi.html). For 5, 15 or 60 minutes, or switch the VPN off in an hour. On Windows, Mac and Linux an icon next to the clock does the same.
+- [अपना प्रॉक्सी](https://proxyworkbench.com/start/own-proxy.hi.html)। विक्रेता की दी हुई लाइन पेस्ट करें और <b>जाँचें और कनेक्ट करें</b> दबाएँ।
+- [Your VPN file](https://proxyworkbench.com/start/i-have-a-key.hi.html). OpenVPN (.ovpn), WireGuard and AmneziaWG (.conf): choose the file, check the server and connect.
 - [जब कोई सर्वर जवाब देना बंद कर दे](https://proxyworkbench.com/start/connect.hi.html), ऐप अगले काम करने वाले सर्वर पर चला जाता है। अगर आपके अपने सर्वर हैं और उनमें से कोई भी जवाब नहीं देता, तो किसी और का सर्वर इस्तेमाल करने से पहले ऐप आपसे पूछता है।
 - [पूरा कंप्यूटर या ब्राउज़र](https://proxyworkbench.com/start/whole-computer.hi.html)। एक स्विच से सभी ऐप VPN से जुड़ जाते हैं। इसे बंद रखने पर VPN ब्राउज़र और ज़्यादातर ऐप के लिए काम करता है।
 - [कंसोल, टीवी और राउटर](https://proxyworkbench.com/start/tv-console-router.hi.html)। फ़ोन या कंप्यूटर से PlayStation और Switch पर शेयर करें; Xbox के लिए Windows हॉटस्पॉट या केबल; Apple TV, Samsung और LG के लिए राउटर, स्क्रीन मिररिंग या HDMI।
@@ -200,59 +208,60 @@ Linux · `sha256sum 'FILE'`
 - [अनजान सर्वरों से सुरक्षा](../vpn/strangers-servers.md)<sup>EN</sup>। जो मुफ़्त VPN सर्वर सर्टिफ़िकेट या पेज बदल देता है, उसे हटा दिया जाता है, और बिना एन्क्रिप्शन वाले आम (`http://`) पोर्ट शुरू से ही बंद रहते हैं।
 - [सीलबंद सुरक्षा](../vpn/double-protection.md)<sup>EN</sup>। सर्वर के पीछे Cloudflare WARP (Cloudflare की मुफ़्त VPN परत): सर्वर का मालिक आपकी साइटें नहीं देख सकता और Cloudflare आपका पता नहीं देख सकता।
 - [दोहरी सुरक्षा](../vpn/double-protection.md)<sup>EN</sup>। दो देशों के दो सर्वर एक के बाद एक: रास्ते में किसी को आपके और आपकी साइटों, दोनों के बारे में पता नहीं चलता। रफ़्तार कम हो जाती है।
-- [कनेक्शन टूटने पर इंटरनेट से बाहर रहें](https://proxyworkbench.com/start/whole-computer.hi.html)। शुरू में बंद रहता है। फिर ब्राउज़र की साइटें VPN का इंतज़ार करती हैं, उसके बिना नहीं खुलतीं। सभी ऐप के लिए <b>पूरा कंप्यूटर</b> भी चालू करें।
+- [कनेक्शन टूटने पर ऑफ़लाइन रहें](https://proxyworkbench.com/start/whole-computer.hi.html)। शुरू में बंद रहता है। फिर ब्राउज़र की साइटें VPN का इंतज़ार करती हैं, उसके बिना नहीं खुलतीं। सभी प्रोग्रामों के लिए <b>पूरा कंप्यूटर</b> भी चालू करें।
 - [कनेक्शन टूटने पर सूचना](../vpn/internet-connection.md)<sup>EN</sup>, पेज बंद होने पर भी।
 - [रीस्टार्ट के बाद फिर कनेक्ट करें](https://proxyworkbench.com/start/connect.hi.html) के लिए <b>कंप्यूटर चालू होने पर कनेक्ट करें</b> चुनें। <b>पूरा कंप्यूटर</b> चालू हो, तो खुद <b>कनेक्ट करें</b> दबाएँ: सिस्टम हर बार अनुमति माँगता है।
 - [Telegram](https://proxyworkbench.com/start/telegram.hi.html)। सर्वर और कहीं नया खाता बनाए बिना संदेश फिर आने लगते हैं।
 - [साइट क्यों नहीं खुल रही](https://proxyworkbench.com/start/site-does-not-open.hi.html)। पता लिखें और आसान शब्दों में वजह और मदद करने वाला बटन पाएँ।
-- [ब्राउज़र एक्सटेंशन](https://proxyworkbench.com/start/extension.hi.html)। जब ऐप इंस्टॉल न कर सकें, तो Chrome, Edge, Brave, Opera या Firefox के लिए एक बटन। आर्काइव वेबसाइट पर है (Firefox में हर रीस्टार्ट के बाद फिर लोड करना होगा)।
+- [ब्राउज़र एक्सटेंशन](https://proxyworkbench.com/start/extension.hi.html)। बिना ऐप इंस्टॉल किए Chrome, Edge, Brave, Opera या Firefox के लिए एक बटन। आर्काइव वेबसाइट पर है (Firefox में हर रीस्टार्ट के बाद फिर लोड करना होगा)।
 
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>प्रॉक्सी</b>&nbsp;·&nbsp;8</summary>
 
-- [मुफ़्त सूचियाँ](https://proxyworkbench.com/start/find-free-proxies.hi.html)। <b>खोजें</b> बटन 14 तेज़ सूचियाँ जाँचता है। सभी 93 जाँचने के लिए <b>अधिक सेटिंग्स</b> खोलें और <b>सभी चालू स्रोत</b> (All enabled sources) पर टिक करें। आप अपनी सूचियाँ भी जोड़ सकते हैं।
-- [अपने प्रॉक्सी किसी भी रूप में](https://proxyworkbench.com/start/own-proxy.hi.html)। कोई लाइन, तालिका, विक्रेता का संदेश या लिंक चिपकाएँ।
+- [मुफ़्त सूचियाँ](https://proxyworkbench.com/start/find-free-proxies.hi.html)। <b>खोजें</b> बटन 14 तेज़ सूचियाँ जाँचता है। सभी 93 जाँचने के लिए <b>अधिक सेटिंग्स</b> खोलें और <b>सभी चालू स्रोत</b> पर टिक करें। आप अपनी सूचियाँ भी जोड़ सकते हैं।
+- [अपने प्रॉक्सी किसी भी रूप में](https://proxyworkbench.com/start/own-proxy.hi.html)। कोई लाइन, तालिका, विक्रेता का संदेश या लिंक पेस्ट करें।
 - [मुफ़्त प्रॉक्सी से VPN](https://proxyworkbench.com/start/free-proxies-vpn.hi.html)। ऐप तभी कनेक्ट होता है जब आपकी साइटें प्रॉक्सी से खुलती हों।
 - [अपनी साइटों पर जाँच](https://proxyworkbench.com/start/check-my-list.hi.html)। असली अनुरोध, जितनी बार चाहें, और वह जवाब जिसकी आपको उम्मीद है।
 - हर काम कर रहे प्रॉक्सी का [जवाब देने का समय](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup> हर खोज पर दिखेगा।
 - [देश](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup> के लिए <b>स्रोत</b> पेज से देशों का डेटाबेस एक बार मुफ़्त डाउनलोड करें।
-- [रफ़्तार और काली सूचियाँ](https://proxyworkbench.com/start/check-connection.hi.html) देखने के लिए <b>रफ़्तार और सफ़ाई जाँचें</b> बटन दबाएँ। या खोजने से पहले <b>सिर्फ़ तेज़</b> या <b>सिर्फ़ साफ़</b> पर टिक करें।
+- [रफ़्तार और ब्लॉकलिस्ट](https://proxyworkbench.com/start/check-connection.hi.html) देखने के लिए <b>रफ़्तार और सफ़ाई जाँचें</b> बटन दबाएँ। या खोजने से पहले <b>सिर्फ़ तेज़</b> या <b>सिर्फ़ साफ़</b> पर टिक करें।
 - [वजहें](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>। हर नाकामी की वजह बताई जाती है: जवाब नहीं मिला, पासवर्ड गलत था, साइट ने मना किया और दूसरी वजहें।
 
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;28</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;29</summary>
 
 - [फ़ोन पर वही बटन](https://proxyworkbench.com/start/phone-android.hi.html)। हमारा अपना ऐप, कंप्यूटर या खाते के बिना, 24 भाषाओं में।
 - [केबल से इंस्टॉल करें](https://proxyworkbench.com/start/phone-android.hi.html)। कंप्यूटर का ऐप सही फ़ाइल खुद चुनता है, उसे जाँचता है और USB से फ़ोन पर इंस्टॉल कर देता है।
-- [देश](https://proxyworkbench.com/start/choose-country.hi.html). सबसे तेज़ या कोई भी देश चुनें, सूची को क्रम में लगाएँ और हर देश में 20 तक काम करने वाले सर्वर पाएँ।
+- [देश](https://proxyworkbench.com/start/choose-country.hi.html)। सबसे तेज़ या कोई भी देश चुनें, सूची को क्रम में लगाएँ और हर देश में 20 तक काम करने वाले सर्वर पाएँ।
 - [कनेक्शन जाँचें](https://proxyworkbench.com/start/check-connection.hi.html)। रफ़्तार, साफ़ पता और लीक।
-- [क्या खुलता है](https://proxyworkbench.com/start/phone-android.hi.html). YouTube, Telegram, Instagram, AI सेवाओं और दूसरी साइटों को जाँचता है, फिर जो नहीं खुलती उसके लिए सर्वर ढूँढता है।
-- [एआई सेवाएँ](https://proxyworkbench.com/start/ai-services.hi.html)। ऐप ऐसा सर्वर ढूँढता है जिसे ChatGPT, Claude, Gemini और दूसरी सेवाएँ मंज़ूर करें।
+- [क्या खुलता है](https://proxyworkbench.com/start/phone-android.hi.html)। YouTube, Telegram, Instagram, AI सेवाओं और दूसरी साइटों को जाँचता है, फिर जो नहीं खुलती उसके लिए सर्वर ढूँढता है।
+- [AI सेवाएँ](https://proxyworkbench.com/start/ai-services.hi.html)। ऐप ऐसा सर्वर ढूँढता है जिसे ChatGPT, Claude, Gemini और दूसरी सेवाएँ मंज़ूर करें।
 - [मुफ़्त प्रॉक्सी](https://proxyworkbench.com/start/find-free-proxies.hi.html)। देश के हिसाब से अभी काम कर रहे ज़्यादा से ज़्यादा 30 प्रॉक्सी। इन्हें कॉपी करें या किसी एक से कनेक्ट करें।
 - [कौन-से ऐप VPN इस्तेमाल करें](https://proxyworkbench.com/start/phone-android.hi.html)। चुने हुए ऐप को छोड़कर सभी, जैसे बैंक वाला ऐप, या सिर्फ़ चुने हुए ऐप।
-- [अपना प्रॉक्सी](https://proxyworkbench.com/start/own-proxy.hi.html)। विक्रेता की दी हुई लाइन चिपकाएँ या कोड स्कैन करें।
+- [अपना प्रॉक्सी](https://proxyworkbench.com/start/own-proxy.hi.html)। विक्रेता की दी हुई लाइन पेस्ट करें या कोड स्कैन करें।
 - [सीलबंद सुरक्षा](../vpn/double-protection.md)<sup>EN</sup>। सर्वर के पीछे Cloudflare WARP (Cloudflare की मुफ़्त VPN परत): सर्वर का मालिक आपकी साइटें नहीं देख सकता और Cloudflare आपका पता नहीं देख सकता।
 - [दोहरी सुरक्षा](../vpn/double-protection.md)<sup>EN</sup>। दो देशों में दो सर्वर: पहले को आपके बारे में पता होता है, साइटों के बारे में नहीं; दूसरे को इसका उलटा।
-- [अनजान सर्वरों से सुरक्षा](../vpn/strangers-servers.md)<sup>EN</sup>। कनेक्ट रहने पर ऐप जानी-मानी साइटों के प्रमाणपत्र बार-बार जाँचता है और उनकी नक़ल करने वाले सर्वर को हटा देता है।
+- [अनजान सर्वरों से सुरक्षा](../vpn/strangers-servers.md)<sup>EN</sup>। कनेक्ट रहने पर ऐप जानी-मानी साइटों के सर्टिफ़िकेट बार-बार जाँचता है और उनकी नक़ल करने वाले सर्वर को हटा देता है।
 - [साइट नहीं खुल रही?](https://proxyworkbench.com/start/site-does-not-open.hi.html) फ़ोन खुद वजह ढूँढ लेता है।
-- [सब ठीक है?](https://proxyworkbench.com/start/it-does-not-work.hi.html). एक टैप से फ़ोन, नेटवर्क और ऐप की जाँच करें। पता चलेगा कि पहले क्या ठीक करना है, और निजी जानकारी के बिना रिपोर्ट कॉपी हो जाएगी।
-- [बंद नेटवर्क](https://proxyworkbench.com/start/allowed-sites-only.hi.html). जब सिर्फ़ मंज़ूर की हुई साइटें खुलती हैं, तो यह पहचानकर उस दिन के लिए 100 तक सर्वर बचाकर रखता है।
+- [Share a closed site](https://proxyworkbench.com/start/phone-android.hi.html). Tap “Share” in the browser and choose Workbench VPN: the app looks for the cause or for a server that opens it.
+- [सब ठीक है?](https://proxyworkbench.com/start/it-does-not-work.hi.html) एक टैप से फ़ोन, नेटवर्क और ऐप की जाँच करें। पता चलेगा कि पहले क्या ठीक करना है, और निजी जानकारी के बिना रिपोर्ट कॉपी हो जाएगी।
+- [बंद नेटवर्क](https://proxyworkbench.com/start/allowed-sites-only.hi.html)। जब सिर्फ़ मंज़ूर की हुई साइटें खुलती हैं, तो यह पहचानकर उस दिन के लिए 100 तक सर्वर बचाकर रखता है।
 - [ज़रूरी साइटें](../phone/phone-extras.md)<sup>EN</sup>। चार तक साइटें बताएँ। ऐप सिर्फ़ उसी सर्वर से कनेक्ट होगा जो सभी को खोलता हो।
 - [विज्ञापन और ट्रैकर ब्लॉक करें](../phone/phone-extras.md)<sup>EN</sup>। सूची ऐप के साथ आती है। वीडियो के अंदर के विज्ञापन फिर भी दिख सकते हैं।
-- [गेम और कॉल](../phone/phone-extras.md)<sup>EN</sup>. कॉल और गेम के लिए सर्वर का जवाब देने का समय जाँचता है, तेज़ सर्वर ढूँढता है और चुने हुए गेम को ही VPN से चलाता है।
-- [काम के हिसाब से चुनें](https://proxyworkbench.com/start/phone-android.hi.html). वीडियो, कॉल, गेम या AI: ऐप कई सर्वर जाँचता है और सही सर्वर चुनता है।
+- [गेम और कॉल](../phone/phone-extras.md)<sup>EN</sup>। कॉल और गेम के लिए सर्वर का जवाब देने का समय जाँचता है, तेज़ सर्वर ढूँढता है और चुने हुए गेम को ही VPN से चलाता है।
+- [काम के हिसाब से चुनें](https://proxyworkbench.com/start/phone-android.hi.html)। वीडियो, कॉल, गेम या AI: ऐप कई सर्वर जाँचता है और सही सर्वर चुनता है।
 - [VPN साझा करें](https://proxyworkbench.com/start/tv-console-router.hi.html)। दूसरा फ़ोन या टैबलेट QR कोड स्कैन करके अपने लिए चरण देखता है। टीवी, कंसोल या कंप्यूटर पर पता और पोर्ट लिखें।
-- [रोकें और तुरंत नियंत्रण](https://proxyworkbench.com/start/phone-android.hi.html). 5, 15 या 60 मिनट के लिए रोकें, एक घंटे बाद अपने आप बंद करें, और सूचना के बटन या होम स्क्रीन विजेट इस्तेमाल करें।
-- [समय-समय पर नया पता](https://proxyworkbench.com/start/phone-android.hi.html). कनेक्शन टूटे बिना हर 10, 30 या 60 मिनट में किसी दूसरे काम करने वाले सर्वर पर बदल जाता है।
-- [अनजान Wi-Fi पर अपने आप](https://proxyworkbench.com/start/phone-android.hi.html). चाहें तो VPN अनजान नेटवर्क पर चालू और घर पर बंद हो जाता है।
+- [रोकें और तुरंत नियंत्रण](https://proxyworkbench.com/start/phone-android.hi.html)। 5, 15 या 60 मिनट के लिए रोकें, एक घंटे बाद अपने आप बंद करें, और सूचना के बटन या होम स्क्रीन विजेट इस्तेमाल करें।
+- [समय-समय पर नया पता](https://proxyworkbench.com/start/phone-android.hi.html)। कनेक्शन टूटे बिना हर 10, 30 या 60 मिनट में किसी दूसरे काम करने वाले सर्वर पर बदल जाता है।
+- [अनजान Wi-Fi पर अपने आप](https://proxyworkbench.com/start/phone-android.hi.html)। चाहें तो VPN अनजान नेटवर्क पर चालू और घर पर बंद हो जाता है।
 - [सबकी नज़र में न आने वाला ऐप](https://proxyworkbench.com/start/phone-android.hi.html)। अलग आइकन और नाम, फ़ोन के फ़िंगरप्रिंट या PIN से लॉक, और “सब कुछ मिटाएँ” बटन।
-- [दूसरे फ़ोन पर ले जाएँ](https://proxyworkbench.com/start/phone-android.hi.html). आपके अपने सर्वर, पसंदीदा और सेटिंग एक कोड से दूसरे फ़ोन पर पहुँच जाते हैं।
+- [दूसरे फ़ोन पर ले जाएँ](https://proxyworkbench.com/start/phone-android.hi.html)। आपके अपने सर्वर, पसंदीदा और सेटिंग एक कोड से दूसरे फ़ोन पर पहुँच जाते हैं।
 - [त्वरित सेटिंग में बटन](../phone/phone-extras.md)<sup>EN</sup>। एक बार दबाकर VPN चालू या बंद करें।
-- [Android TV, Google TV और Fire TV](../phone/other-devices.md#android-tv)<sup>EN</sup>। वही ऐप, रिमोट से चलाएँ। कंप्यूटर Wi-Fi पर टीवी ढूँढ़कर उस पर ऐप भेज सकता है।
+- [Android TV, Google TV और Fire TV](../phone/other-devices.md#android-tv)<sup>EN</sup>। वही ऐप, रिमोट से चलाएँ। कंप्यूटर Wi-Fi पर टीवी ढूँढकर उस पर ऐप भेज सकता है।
 - [पास के किसी व्यक्ति के साथ साझा करें](https://proxyworkbench.com/start/without-internet.hi.html)। ऐप बिना इंटरनेट के भी एक फ़ोन से दूसरे फ़ोन तक पहुँचता है।
 
 </details>
@@ -261,19 +270,19 @@ Linux · `sha256sum 'FILE'`
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>iPhone / iPad</b>&nbsp;·&nbsp;5</summary>
 
 - [iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.hi.html) App Store से मुफ़्त sing-box ऐप इंस्टॉल करें। Safari में हमारा पेज खोलें, हमारी प्रोफ़ाइल जोड़ें और sing-box में VPN चालू करें।
-- [iPhone: सर्वर अपने आप बदलता है](https://proxyworkbench.com/start/iphone-auto-switch.hi.html)। सर्वर जवाब देना बंद कर दे, तो sing-box या Clash Mi अगले सर्वर पर चला जाता है। वीडियो, गेम और दूसरी साइटों के लिए अलग-अलग देश भी चुन सकते हैं।
-- [फ़ोन में मौजूद VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.hi.html) Safari में VPN Gate की बिना हस्ताक्षर वाली प्रोफ़ाइल डाउनलोड करें। सेटिंग्स में उसकी जाँच करके इंस्टॉल करें। सर्वर ख़ुद चुनें और बदलें।
-- [Wi-Fi](https://proxyworkbench.com/start/phone-iphone.hi.html) एक ही वाई-फ़ाई पर Safari कंप्यूटर की प्रॉक्सी इस्तेमाल कर सकता है। दूसरे ऐप सीधे जुड़ सकते हैं।
+- [सर्वर अपने आप बदलता है](https://proxyworkbench.com/start/iphone-auto-switch.hi.html)। सर्वर जवाब देना बंद कर दे, तो sing-box या Clash Mi अगले सर्वर पर चला जाता है। वीडियो, गेम और दूसरी साइटों के लिए अलग-अलग देश भी चुन सकते हैं।
+- [फ़ोन में मौजूद VPN](https://proxyworkbench.com/start/iphone-built-in-vpn.hi.html) Safari में VPN Gate की बिना हस्ताक्षर वाली प्रोफ़ाइल डाउनलोड करें। सेटिंग्स में उसकी जाँच करके इंस्टॉल करें। सर्वर खुद चुनें और बदलें।
+- [Wi-Fi](https://proxyworkbench.com/start/phone-iphone.hi.html) एक ही Wi-Fi पर Safari कंप्यूटर की प्रॉक्सी इस्तेमाल कर सकता है। दूसरे ऐप सीधे जुड़ सकते हैं।
 - [अपना सर्वर · IKEv2](https://proxyworkbench.com/start/iphone-own-server.hi.html)
 
-App Store में हमारा अपना ऐप नहीं है। दूसरों के सर्वरों की ज़िम्मेदारी हमारी नहीं है।
+App Store में हमारा ऐप नहीं है। सार्वजनिक सर्वर दूसरे लोग चलाते हैं, ज़िम्मेदारी हमारी नहीं।
 
 [Telegram बॉट से सेटअप करें](https://t.me/ProxyWorkbenchBot)
 
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/spark-dark.svg"><img src="../assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>एआई सेवाएँ</b>&nbsp;·&nbsp;3</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/spark-dark.svg"><img src="../assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>AI सेवाएँ</b>&nbsp;·&nbsp;3</summary>
 
 - [सही जाँच](https://proxyworkbench.com/start/ai-services.hi.html)। ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney और Mistral: क्या हर सेवा आपका पता और देश स्वीकार करती है?
 - [ये कहाँ खुलते हैं](https://proxyworkbench.com/servers.hi.html)। एक रोबोट हर तीन घंटे में पता करता है कि ChatGPT, Claude, Gemini और Copilot किन देशों में खुलते हैं। ऐप इन्हीं से शुरू करता है।
@@ -285,7 +294,7 @@ App Store में हमारा अपना ऐप नहीं है। �
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/gate-dark.svg"><img src="../assets/readme/signs/gate-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>वे नेटवर्क जहाँ सिर्फ़ स्वीकृत साइटें खुलती हैं</b>&nbsp;·&nbsp;2</summary>
 
 - [जाँच](https://proxyworkbench.com/start/allowed-sites-only.hi.html)। जानें कि आपका नेटवर्क भी ऐसा है या नहीं। अभी ऐप तीन देशों की स्वीकृत साइटों को जानता है। हाथ से जाँचने का तरीका गाइड में है।
-- [बैकअप](https://proxyworkbench.com/start/allowed-sites-only.hi.html). नेटवर्क खुला रहते हुए ऐप काम करने वाले सर्वर बाद के लिए सहेजता है (कंप्यूटर पर 200 तक, फ़ोन पर 100 तक)।
+- [बैकअप](https://proxyworkbench.com/start/allowed-sites-only.hi.html)। नेटवर्क खुला रहते हुए ऐप काम करने वाले सर्वर बाद के लिए सहेजता है (कंप्यूटर पर 200 तक, फ़ोन पर 100 तक)।
 
 ऐसे नेटवर्क से बाहर निकलने का तरीका कोई पक्का नहीं बता सकता। यह ऑपरेटर और इलाके पर निर्भर करता है और हर दिन बदल सकता है।
 
@@ -309,8 +318,8 @@ App Store में हमारा अपना ऐप नहीं है। �
 - कोई खाता नहीं और इस्तेमाल के आँकड़े भी नहीं।
 - [काम नहीं हुआ? हमें लिखें](https://proxyworkbench.com/start/it-does-not-work.hi.html)। ऐप और फ़ोन में एक बटन। कुछ भी भेजने से पहले आपको पूरा टेक्स्ट दिखता है।
 - [आपके लिंक और नतीजे आपके कंप्यूटर पर रहते हैं](../privacy.md)<sup>EN</sup>, सेटिंग के साथ एक ही फ़ोल्डर में।
-- [दूसरे कंप्यूटर पर ले जाएँ](https://proxyworkbench.com/start/new-computer.hi.html). पासवर्ड वाली एक फ़ाइल आपके सर्वर, सेटिंग और सूचियाँ साथ ले जाती है।
-- [सब कुछ हटाएँ](https://proxyworkbench.com/start/remove-the-app.hi.html). एक बटन कंप्यूटर की अपनी सेटिंग वापस लाता है और इसकी जाँच भी करता है।
+- [दूसरे कंप्यूटर पर ले जाएँ](https://proxyworkbench.com/start/new-computer.hi.html)। पासवर्ड वाली एक फ़ाइल आपके सर्वर, सेटिंग और सूचियाँ साथ ले जाती है।
+- [सब कुछ हटाएँ](https://proxyworkbench.com/start/remove-the-app.hi.html)। एक बटन कंप्यूटर की अपनी सेटिंग वापस लाता है और इसकी जाँच भी करता है।
 
 </details>
 
@@ -323,17 +332,17 @@ App Store में हमारा अपना ऐप नहीं है। �
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/server-dark.svg"><img src="../assets/readme/signs/server-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>आपका अपना सर्वर, Tor और दूसरे तरीके</b>&nbsp;·&nbsp;11</summary>
 
-- [अपना सर्वर कनेक्ट करें](https://proxyworkbench.com/start/i-have-a-key.hi.html). लिंक और सदस्यताएँ: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard और AmneziaWG।
-- [अपना सुरक्षित VPN](https://proxyworkbench.com/start/buy-own-vpn.hi.html). कौन-सा सर्वर किराए पर लें, कहाँ लें, कितना खर्च होगा और उसके बाद क्या दबाएँ।
-- [एक बार में नया सर्वर](https://proxyworkbench.com/start/own-server.hi.html). Debian या Ubuntu वाला सर्वर किराए पर लें। ऐप हर बदलाव दिखाकर उसे सेट कर देगा।
-- [अपना इंटरनेट साझा करें](https://proxyworkbench.com/start/help-relatives.hi.html). आपका कोई करीबी आपके कंप्यूटर से इंटरनेट चला सकता है। रोज़ की सीमा आप तय करते हैं।
-- [आपका अपना प्रवेश सर्वर](https://proxyworkbench.com/start/own-entry-server.hi.html). सात चरणों में पता जाँच लें, फिर बाकी के लिए पैसे दें।
+- [अपना सर्वर कनेक्ट करें](https://proxyworkbench.com/start/i-have-a-key.hi.html)। लिंक और सब्सक्रिप्शन: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard और AmneziaWG।
+- [अपना सुरक्षित VPN](https://proxyworkbench.com/start/buy-own-vpn.hi.html)। कौन-सा सर्वर किराए पर लें, कहाँ लें, कितना खर्च होगा और उसके बाद क्या दबाएँ।
+- [एक बार में नया सर्वर](https://proxyworkbench.com/start/own-server.hi.html)। Debian या Ubuntu वाला सर्वर किराए पर लें। ऐप हर बदलाव दिखाकर उसे सेटअप कर देगा।
+- [अपना इंटरनेट साझा करें](https://proxyworkbench.com/start/help-relatives.hi.html)। आपका कोई करीबी आपके कंप्यूटर से इंटरनेट चला सकता है। रोज़ की सीमा आप तय करते हैं।
+- [आपका अपना प्रवेश सर्वर](https://proxyworkbench.com/start/own-entry-server.hi.html)। सात चरणों में पता जाँच लें, फिर बाकी के लिए पैसे दें।
 - [Tor](../vpn/tor-and-warp.md)<sup>EN</sup>। कंप्यूटर पर आपकी मंज़ूरी के बाद ऐप इसे डाउनलोड करता है (19–34 MB), Android पर यह ऐप में है। Tor को रोकने वाले नेटवर्क के लिए ब्रिज हैं।
 - [Cloudflare WARP](../vpn/tor-and-warp.md)<sup>EN</sup>, कंप्यूटर और Android पर, Cloudflare की शर्तें मानने के बाद।
-- [Psiphon](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>. Psiphon के कंसोल प्रोग्राम और उसकी सेटिंग फ़ाइल के साथ चलता है। ये आपको खुद लानी होंगी।
-- [जब कोई और तरीका न चले](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>. DNS से टनल या कॉल के लिए सर्वर (TURN)।
-- [अजनबियों को Tor तक पहुँचने में मदद करें](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>. आपके चुने समय पर कंप्यूटर उनका एन्क्रिप्ट किया हुआ ट्रैफ़िक आगे भेजता है।
-- [बताएँ कि आपके ऑपरेटर पर क्या चलता है](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>. निजी जानकारी के बिना लिखा संदेश, जिसे भेजने से पहले आप पढ़ते हैं।
+- [Psiphon](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>। Psiphon के कंसोल प्रोग्राम और उसकी सेटिंग फ़ाइल के साथ चलता है। ये आपको खुद लानी होंगी।
+- [जब कोई और तरीका न चले](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>। DNS से टनल या कॉल के लिए सर्वर (TURN)।
+- [अनजान लोगों को Tor तक पहुँचने में मदद करें](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>। आपके चुने समय पर कंप्यूटर उनका एन्क्रिप्ट किया हुआ ट्रैफ़िक आगे भेजता है।
+- [बताएँ कि आपके ऑपरेटर पर क्या चलता है](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>। निजी जानकारी के बिना लिखा संदेश, जिसे भेजने से पहले आप पढ़ते हैं।
 
 </details>
 
@@ -344,20 +353,20 @@ App Store में हमारा अपना ऐप नहीं है। �
 - [घड़ी के पास मेन्यू](../program/platform-tray.md)<sup>EN</sup>। Mac पर पहले से है। Windows पर <b>इंटरफ़ेस → उन्नत</b> चुनें, <b>यह कैसे काम करता है → बैकग्राउंड लेयर → सिस्टम ट्रे आइकन दिखाएँ</b> खोलें और <b>लागू करें</b> दबाएँ।
 - [बिना सर्वर साइट खोलें](https://proxyworkbench.com/start/site-does-not-open.hi.html)। ऐप साइट का नाम टुकड़ों में भेजता है, जिससे कुछ ब्लॉक उसे पकड़ नहीं पाते।
 - [एन्क्रिप्टेड DNS](../vpn/protected-dns.md)<sup>EN</sup>। आप VPN के लिए DNS सेवा चुन सकते हैं। सिस्टम की DNS सेटिंग्स नहीं बदलेंगी।
-- [दूसरा पता](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>. कोई दूसरा सर्वर चुनें, या अपने मॉडेम, मोबाइल प्रॉक्सी या क्लाउड सर्वर के लिए नया पता लें।
+- [दूसरा पता](https://proxyworkbench.com/manual.en.html#open)<sup>EN</sup>। कोई दूसरा सर्वर चुनें, या अपने मॉडेम, मोबाइल प्रॉक्सी या क्लाउड सर्वर के लिए नया पता लें।
 
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>प्रॉक्सी की पूरी जाँच</b>&nbsp;·&nbsp;7</summary>
 
-- [अपने कई प्रॉक्सी](../proxies/own-proxies.md)<sup>EN</sup>. बेचने वाले से मिली पूरी सूची यहाँ पेस्ट करें। पता हर कुछ मिनट में बदल सकता है, और हर ब्राउज़र प्रोफ़ाइल का अपना प्रॉक्सी हो सकता है।
+- [अपने कई प्रॉक्सी](../proxies/own-proxies.md)<sup>EN</sup>। विक्रेता से मिली पूरी सूची यहाँ पेस्ट करें। पता हर कुछ मिनट में बदल सकता है, और हर ब्राउज़र प्रोफ़ाइल का अपना प्रॉक्सी हो सकता है।
 - [क्या प्रॉक्सी आपका पता बता देता है?](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup> यह देखने के लिए <b>इंटरफ़ेस → उन्नत</b> चुनें कि प्रॉक्सी साइटों को आपका असली पता बताता है या नहीं।
-- [जाली सर्टिफ़िकेट](https://proxyworkbench.com/start/free-proxies-vpn.hi.html). जाँच वाली साइट का सर्टिफ़िकेट बदलते पकड़े गए प्रॉक्सी को हटा दिया जाता है।
-- [पुरानी जाँच](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>. पिछली जाँचें सेव रहती हैं, ताकि पता चले कौन-से प्रॉक्सी लंबे समय तक चलते हैं।
-- [समय तय करें](../automation/schedule-cli.md)<sup>EN</sup>. ऐप आपके तय समय पर फिर जाँच करता है, घर के सर्वर पर भी।
-- [पैसे देकर लिए खाते](../proxies/provider-adapters.md)<sup>EN</sup>. अपने सेवा प्रदाता की सूची लोड करें और अपनी साइटों पर प्रदाताओं की तुलना करें।
-- [घर के राउटर पर आसानी से](https://proxyworkbench.com/start/find-free-proxies.hi.html). राउटर नए कनेक्शन मना करे, तो खोज धीमी हो जाती है और फिर कोशिश करती है।
+- [जाली सर्टिफ़िकेट](https://proxyworkbench.com/start/free-proxies-vpn.hi.html)। जाँच वाली साइट का सर्टिफ़िकेट बदलते पकड़े गए प्रॉक्सी को हटा दिया जाता है।
+- [पुरानी जाँच](https://proxyworkbench.com/manual.en.html#check)<sup>EN</sup>। पिछली जाँचें सेव रहती हैं, ताकि पता चले कौन-से प्रॉक्सी लंबे समय तक चलते हैं।
+- [समय तय करें](../automation/schedule-cli.md)<sup>EN</sup>। ऐप आपके तय समय पर फिर जाँच करता है, घर के सर्वर पर भी।
+- [पैसे देकर लिए खाते](../proxies/provider-adapters.md)<sup>EN</sup>। अपने सेवा प्रदाता की सूची लोड करें और अपनी साइटों पर प्रदाताओं की तुलना करें।
+- [घर के राउटर पर आसानी से](https://proxyworkbench.com/start/find-free-proxies.hi.html)। राउटर नए कनेक्शन से मना करे, तो खोज धीमी हो जाती है और फिर कोशिश करती है।
 
 </details>
 
@@ -365,35 +374,35 @@ App Store में हमारा अपना ऐप नहीं है। �
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/fork-dark.svg"><img src="../assets/readme/signs/fork-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>आपके प्रोग्रामों के लिए एक पता</b>&nbsp;·&nbsp;7</summary>
 
 - [एक पता](https://proxyworkbench.com/start/one-address.hi.html), `127.0.0.1:8899` लॉगिन और पासवर्ड के साथ HTTP और SOCKS5 लेता है और हर कनेक्शन के लिए काम करने वाला प्रॉक्सी चुनता है।
-- कनेक्शन टूटने पर या हर कुछ मिनट में [अपने आप बदलें](../gateway/exit-rotation.md)<sup>EN</sup>, इसे चालू करने के बाद। https:// वाली साइट मना करे, तो <b>अभी बदलें</b> दबाएँ या अपनी स्क्रिप्ट से बदलने को कहें।
+- इसे चालू करने के बाद, कनेक्शन टूटने पर या हर कुछ मिनट में पता [अपने आप बदलता है](../gateway/exit-rotation.md)<sup>EN</sup>। https:// वाली साइट मना करे, तो <b>अभी बदलें</b> दबाएँ या अपनी स्क्रिप्ट से बदलवाएँ।
 - [आपके अपने और पैसे देकर लिए प्रॉक्सी](../gateway/exit-rotation.md)<sup>EN</sup> भी इसमें शामिल होते हैं। पैसे देकर लिए प्रॉक्सी की रोज़ की सीमा है।
-- [मोबाइल प्रॉक्सी](../gateway/exit-rotation.md)<sup>EN</sup>. ऐप सेवा प्रदाता का लिंक खोलता है और नए पते का इंतज़ार करता है।
-- [एक ही पता रखें](https://proxyworkbench.com/manual.en.html#gateway)<sup>EN</sup>. लॉगिन में दिया सेशन नाम, आपके तय समय तक वही प्रॉक्सी रखता है।
-- [समूह](../gateway/group-ports.md)<sup>EN</sup>. एक देश के लिए एक पोर्ट, दूसरे काम के लिए दूसरा पोर्ट।
-- [आपका घर का नेटवर्क](https://proxyworkbench.com/manual.en.html#gateway)<sup>EN</sup>. दूसरे डिवाइस पासवर्ड से इस पते का इस्तेमाल कर सकते हैं।
+- [मोबाइल प्रॉक्सी](../gateway/exit-rotation.md)<sup>EN</sup>। ऐप सेवा प्रदाता का लिंक खोलता है और नए पते का इंतज़ार करता है।
+- [एक ही पता रखें](https://proxyworkbench.com/manual.en.html#gateway)<sup>EN</sup>। लॉगिन में दिया सेशन नाम, आपके तय समय तक वही प्रॉक्सी रखता है।
+- [समूह](../gateway/group-ports.md)<sup>EN</sup>। एक देश के लिए एक पोर्ट, दूसरे काम के लिए दूसरा पोर्ट।
+- [आपका घर का नेटवर्क](https://proxyworkbench.com/manual.en.html#gateway)<sup>EN</sup>। दूसरे डिवाइस पासवर्ड से इस पते का इस्तेमाल कर सकते हैं।
 
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/export-dark.svg"><img src="../assets/readme/signs/export-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>निर्यात</b>&nbsp;·&nbsp;4</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/export-dark.svg"><img src="../assets/readme/signs/export-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>एक्सपोर्ट</b>&nbsp;·&nbsp;4</summary>
 
-- [फ़ाइलें](https://proxyworkbench.com/manual.en.html#export)<sup>EN</sup>. TXT, CSV, JSON, proxychains के लिए सूची, PAC फ़ाइल या आपका अपना फ़ॉर्मैट।
-- [एंटी-डिटेक्ट ब्राउज़र · 10 फ़ॉर्मैट](../gateway/antidetect.md)<sup>EN</sup>. AdsPower, Dolphin Anty, GoLogin, Multilogin, Octo Browser, Undetectable, Incogniton, MoreLogin और Kameleo।
-- [Clash और sing-box](https://proxyworkbench.com/manual.en.html#export)<sup>EN</sup>. इन क्लाइंट के लिए तैयार प्रोफ़ाइल।
-- [आपकी अपनी IPv6 रेंज](../gateway/ipv6-prefix.md)<sup>EN</sup>. एक किराए का सर्वर ऐसा प्रॉक्सी बन जाता है जिसका पता हर कनेक्शन पर नया होता है।
+- [फ़ाइलें](https://proxyworkbench.com/manual.en.html#export)<sup>EN</sup>। TXT, CSV, JSON, proxychains के लिए सूची, PAC फ़ाइल या आपका अपना फ़ॉर्मैट।
+- [एंटी-डिटेक्ट ब्राउज़र · 10 फ़ॉर्मैट](../gateway/antidetect.md)<sup>EN</sup>। AdsPower, Dolphin Anty, GoLogin, Multilogin, Octo Browser, Undetectable, Incogniton, MoreLogin और Kameleo।
+- [Clash और sing-box](https://proxyworkbench.com/manual.en.html#export)<sup>EN</sup>। इन क्लाइंट के लिए तैयार प्रोफ़ाइल।
+- [आपकी अपनी IPv6 रेंज](../gateway/ipv6-prefix.md)<sup>EN</sup>। एक किराए का सर्वर ऐसा प्रॉक्सी बन जाता है जिसका पता हर कनेक्शन पर नया होता है।
 
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/prompt-dark.svg"><img src="../assets/readme/signs/prompt-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>अपने आप काम</b>&nbsp;·&nbsp;7</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/prompt-dark.svg"><img src="../assets/readme/signs/prompt-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>ऑटोमेशन</b>&nbsp;·&nbsp;7</summary>
 
-- [API](../automation/api.md)<sup>EN</sup>. स्थानीय HTTP से जाँच शुरू करें और नतीजे पढ़ें।
-- [MCP](../automation/mcp-status.md)<sup>EN</sup>. AI एजेंट के लिए स्थानीय सर्वर। जब तक आप अनुमति न दें, यह सिर्फ़ पढ़ता है।
-- [n8n](../automation/n8n.md)<sup>EN</sup>. समुदाय के नोड `n8n-nodes-proxy-workbench`।
-- [Docker](../automation/docker.md)<sup>EN</sup>. VPN प्रॉक्सी या पूरे घर के लिए Linux गेटवे (कंसोल, टीवी, iPhone), साथ में सर्वर या NAS पर प्रॉक्सी जाँच और API।
-- [बिना स्क्रीन वाला Linux सर्वर](../vpn/linux-server.md)<sup>EN</sup>. SSH से पूरे सर्वर के लिए VPN और सिस्टम के साथ अपने आप शुरू।
+- [API](../automation/api.md)<sup>EN</sup>। स्थानीय HTTP से जाँच शुरू करें और नतीजे पढ़ें।
+- [MCP](../automation/mcp-status.md)<sup>EN</sup>। AI एजेंट के लिए स्थानीय सर्वर। जब तक आप अनुमति न दें, यह सिर्फ़ पढ़ता है।
+- [n8n](../automation/n8n.md)<sup>EN</sup>। कम्युनिटी नोड `n8n-nodes-proxy-workbench`।
+- [Docker](../automation/docker.md)<sup>EN</sup>। VPN प्रॉक्सी या पूरे घर के लिए Linux गेटवे (कंसोल, टीवी, iPhone), साथ में सर्वर या NAS पर प्रॉक्सी जाँच और API।
+- [बिना स्क्रीन वाला Linux सर्वर](../vpn/linux-server.md)<sup>EN</sup>। SSH से पूरे सर्वर के लिए VPN और सिस्टम के साथ अपने आप शुरू।
 - [इंटीग्रेशन](../automation/home-assistant.md)<sup>EN</sup>। Home Assistant, [Grafana](../gateway/group-metrics.md)<sup>EN</sup>, [Crawlee](../automation/crawlee.md)<sup>EN</sup> और [ब्राउज़र एक्सटेंशन](../automation/browser-extension.md)<sup>EN</sup> के लिए तैयार फ़ाइलें।
-- [कमांड लाइन](../program/guide.md)<sup>EN</sup>. लगभग सब कुछ टर्मिनल में भी चलता है: Python पैकेज के साथ `proxy-workbench --help`, Windows इंस्टॉलर के साथ `proxy-workbench-cli --help`।
+- [कमांड लाइन](../program/guide.md)<sup>EN</sup>। लगभग सब कुछ टर्मिनल में भी चलता है: Python पैकेज के साथ `proxy-workbench --help`, Windows इंस्टॉलर के साथ `proxy-workbench-cli --help`।
 
 </details>
 
@@ -416,7 +425,7 @@ App Store में हमारा अपना ऐप नहीं है। �
 - <b>हर खोज में:</b> क्या वह आपकी साइट खोलती है, कितनी जल्दी जवाब देती है और नाकाम होने पर वजह क्या है।
 - <b>एक और बटन से,</b> <b>रफ़्तार और सफ़ाई जाँचें:</b> Mbit/s में रफ़्तार और पता ब्लैकलिस्ट में है या नहीं।
 - <b>एक मुफ़्त डाउनलोड के बाद:</b> हर प्रॉक्सी का देश। <b>देश डेटाबेस</b> <b>स्रोत</b> पेज पर है।
-- <b>Advanced mode में:</b> क्या प्रॉक्सी आपका अपना पता आगे भेजती है और क्या सार्वजनिक स्पैम सूचियों (DNSBL) में उसका नाम है।
+- <b>उन्नत मोड में:</b> क्या प्रॉक्सी आपका अपना पता आगे भेजती है और क्या सार्वजनिक स्पैम सूचियों (DNSBL) में उसका नाम है।
 
 </details>
 
@@ -435,13 +444,13 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 </details>
 
-[हर सुविधा, एक-एक पंक्ति में · 1401](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[हर सुविधा, एक-एक पंक्ति में · 1447](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 
 <h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-compass-dark.svg"><img src="../assets/readme/signs/chapter-compass-light.svg" width="48" alt=""></picture><br>काम के हिसाब से गाइड</h2>
 
-समझ नहीं आ रहा कहाँ से शुरू करें? [चार सवाल आपको सही पेज तक ले जाएँगे](https://proxyworkbench.com/start/choose.hi.html).
+समझ नहीं आ रहा कहाँ से शुरू करें? [चार सवाल आपको सही पेज तक ले जाएँगे](https://proxyworkbench.com/start/choose.hi.html)।
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/globe-dark.svg"><img src="../assets/readme/signs/globe-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>साइटें खोलें</b></summary>
@@ -449,7 +458,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [इस कंप्यूटर पर](https://proxyworkbench.com/start/connect.hi.html)
 - [Android पर](https://proxyworkbench.com/start/phone-android.hi.html)
 - [iPhone पर](https://proxyworkbench.com/start/iphone.hi.html)
-- [iPhone · कंप्यूटर के बिना सेट अप करें](https://proxyworkbench.com/start/iphone-without-computer.hi.html)
+- [iPhone · कंप्यूटर के बिना सेटअप करें](https://proxyworkbench.com/start/iphone-without-computer.hi.html)
 - [देश चुनें](https://proxyworkbench.com/start/choose-country.hi.html)
 - [अपने प्रॉक्सी से](https://proxyworkbench.com/start/own-proxy.hi.html)
 - [AI सेवाएँ](https://proxyworkbench.com/start/ai-services.hi.html)
@@ -599,7 +608,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [छोटी टीमें](https://proxyworkbench.com/start/small-team.hi.html)
 - [टर्मिनल से नियंत्रण](https://proxyworkbench.com/start/terminal-control.hi.html)
 - [पूरा Linux](https://proxyworkbench.com/start/linux-whole-system.hi.html)
-- [लिनक्स डिस्ट्रीब्यूशन](https://proxyworkbench.com/start/linux-distributions.html)<sup>EN</sup>
+- [Linux डिस्ट्रीब्यूशन](https://proxyworkbench.com/start/linux-distributions.html)<sup>EN</sup>
 - [Linux पर WireGuard](https://proxyworkbench.com/start/wireguard-linux-window.hi.html)
 
 </details>
@@ -609,7 +618,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 - [गेम](https://proxyworkbench.com/game-mode.html)<sup>EN</sup>
 - [आस-पास के डिवाइस](https://proxyworkbench.com/nearby-devices.html)<sup>EN</sup>
-- [हर साइट के लिए देश](https://proxyworkbench.com/site-country.html)<sup>EN</sup>
+- [एक साइट के लिए देश](https://proxyworkbench.com/site-country.html)<sup>EN</sup>
 - [कमज़ोर कनेक्शन](https://proxyworkbench.com/network-modes.html)<sup>EN</sup>
 - [VPN जाँचें](https://proxyworkbench.com/trust-and-checks.html)<sup>EN</sup>
 - [सर्टिफ़िकेट की गड़बड़ियाँ](https://proxyworkbench.com/certificate-errors.html)<sup>EN</sup>
@@ -684,7 +693,7 @@ EN के निशान वाले पेज अंग्रेज़ी म
 - <b>5 मिनट।</b> अपनी भाषा में [अटपटा वाक्य सुधारें](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=translation.yml)।
 - <b>5 मिनट।</b> मिले हुए या आपके पास मौजूद मुफ़्त प्रॉक्सी या सर्वर की [सूची भेजें](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=list.yml)।
 
-ज़्यादा समय है? [अच्छी पहली समस्या](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) में फ़ाइलें, चरण और जाँच बताई होती है। [शुरू कैसे करें](../../CONTRIBUTING.md) · [चर्चाएँ](https://github.com/DavidVoitenko/proxy-workbench/discussions), किसी भी भाषा में
+ज़्यादा समय है? [शुरुआत के लिए आसान काम](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) में फ़ाइलें, चरण और जाँच बताई होती हैं। [शुरू कैसे करें](../../CONTRIBUTING.md) · [चर्चाएँ](https://github.com/DavidVoitenko/proxy-workbench/discussions), किसी भी भाषा में
 
 इन लोगों ने मदद की:
 
