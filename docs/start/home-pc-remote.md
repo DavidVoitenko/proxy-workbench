@@ -2,7 +2,7 @@
 layout: guide
 lang: en
 title: "Open one port of your home computer from another city"
-description: "Remote access to your home computer · WireGuard · moonlight"
+description: "Remote access to your home computer by one invitation: screen, files, games"
 entrance: open
 order: 34.4
 ---
@@ -11,35 +11,88 @@ order: 34.4
 
 [Русский](home-pc-remote.ru.md)
 
-| Preset | Allowed ports | What stays closed |
+You are away and need your home computer: its screen, its files or a game. Or you want to let somebody else in, for one evening and for one thing only. Make an invitation and send it. The other computer gets one port of yours, everything else stays closed, and the access ends by itself at the hour you choose.
+
+Both computers need Proxy Workbench. The home computer stays on and awake. Nothing is open until you press the button.
+
+## At home: make an invitation
+
+1. Open **Internet → All ways and settings → Home computer from another city**.
+2. Choose what to open, write whom the invitation is for and for how many hours, from 1 to 720.
+3. Press **Create invitation**. The app asks your router to open a port for it.
+4. Press **Copy the message for the guest** and send it in a private message, or keep it for your own laptop. Whoever has this text can come in.
+
+The program itself has to be switched on first. For example, turn on Remote Desktop in Windows or Screen Sharing on a Mac, and give it a password.
+
+## On the other computer: open it
+
+1. Install Proxy Workbench and open the same page, **Home computer from another city**.
+2. Open **I have an invitation**, paste the whole message and press **See what will change**. The app shows what it opens and until when, and contacts nobody yet.
+3. Press **Open the invitation**. The app names the address for your program:
+
+| What is opened | At home | On the other computer |
 | --- | --- | --- |
-| `desktop` | TCP `3389` (or a custom port, e.g. `5900` for VNC) | All other ports, home LAN, internet |
-| `files` | TCP `22` (or a custom port, e.g. `445` for SMB) | All other ports, home LAN, internet |
-| `single` | One port you choose (`tcp`, `udp`, or `both`) | All other ports, home LAN, internet |
-| `moonlight` | TCP `47984, 47989, 48010`; UDP `47998, 47999, 48000` | All other ports, home LAN, internet |
-| `steam_link` | TCP `27036`; UDP `27031, 27036` | All other ports, home LAN, internet |
+| Desktop of Windows (RDP) | TCP `3389` | Connect the remote desktop program to `127.0.0.1:13389` |
+| Screen sharing (VNC) | TCP `5900` | Connect the VNC program to `127.0.0.1:5900` |
+| Files (SFTP / SSH) | TCP `22` | Server `127.0.0.1`, port `10022` |
+| Shared folders (SMB) | TCP `445` | On macOS and Linux `smb://127.0.0.1:10445`. The Explorer of Windows takes no other port, use SFTP there |
+| Moonlight | TCP `47984, 47989, 48010`; UDP `47998, 47999, 48000` | Add the computer `127.0.0.1` |
+| Minecraft | TCP `25565` or UDP `19132` | See [Minecraft with a friend](minecraft-with-friend.md) |
+| One port of your choice | TCP, UDP or both | The same number on `127.0.0.1` |
 
-Moonlight · `--preset moonlight` → `10.66.0.1`
+If a number is taken on the other computer, the app chooses another one and shows it.
 
-Steam Link · `--preset steam_link` → `10.66.0.1`
+## Who is connected, and how to close it
 
-TCP · `--preset single --port 3389 --protocol tcp`
+The list at home shows every guest by name: connected now, last online or not connected yet. If the program at home is not started, both sides see that nothing answers at its port.
 
-## Manage from the window
+- **Remove** takes the access away from one guest. Open connections end at once.
+- **Turn off access** ends all of them and closes the port on the router. The invitations wait until their time is over.
+- **Open again** brings them back with one press, also after a restart of the computer. The access never opens by itself.
+- At the hour you chose, open connections end too. This also holds after the computer has slept.
 
-Open **Internet → All ways and settings → Home computer from another city** (or search for **Home computer** on the **Tools** page).
+## What others see
 
-1. **Closed by default.** Until you review a preview and enable access, the app creates no storage file and opens no ports.
-2. **Choose what to open:** desktop (`RDP · TCP 3389` or `VNC · TCP 5900`), files (`SFTP / SSH · TCP 22` or `SMB · TCP 445`), **Moonlight**, **Steam Link**, or one custom port (`TCP`, `UDP`, or both).
-3. **Set a required expiry time.** Access cannot be enabled without a lifetime between 1 hour and 30 days (720 hours). Then the app revokes the device, and you take it out of WireGuard yourself (step 7).
-4. **Review the preview.** Select **See what will change**, check the ports, lifetime, NAT note and what others can see (your provider sees the home address and the direct connection outside the current VPN, while traffic inside WireGuard stays encrypted). Then select **Enable access and get code**.
-5. **Connect your second device.** Send the one-time code privately, or select **Prepare WireGuard profile** and import the `.conf` file (or QR code) in WireGuard on your second device. You can also redeem an existing one-time code from the terminal under **Activate an existing one-time code**.
-6. **Close the other ports and start the tunnel at home.** Select **Profile for this computer**. First allow only the chosen ports for the addresses `10.66.0.0/24` in the firewall of this computer, then apply the profile in WireGuard. WireGuard itself does not limit ports. Without this rule the second device sees everything that this computer opens to the network.
-7. **Turn it off.** **Disconnect** revokes one device, **Turn off access** revokes all of them. A running WireGuard tunnel does not know about it. Turn it off, or apply the new profile for this computer. Do the same when the time runs out. The list shows which devices wait for activation and whose access is valid. Connections through WireGuard itself are not shown there, you see them in the WireGuard app.
+- The guest sees your home address, and you could find out the address of the guest. Your providers see a connection between the two, and what is inside it is encrypted.
+- The guest does not reach your other ports, your home network or the internet through your home.
+- The program behind the port takes the guest for this very computer. A program that lets its own computer in without a password will let the guest in too.
+- One invitation works from two addresses at a time at most.
 
-Active protection modes (kill switch, Always hide, double protection or Tor) make the app refuse new access and stop its own session. Turn off a tunnel that you started in WireGuard there. Behind provider NAT direct incoming connections may fail; in that case use your own reachable relay (`HOST:PORT`).
+With Always hide my address, closing at a break, double protection or Tor the app refuses to open the access and closes an open one, on both sides. This way would show an address that you want to hide. A VPN for the whole computer at home also gets in the way: leave it only for the browser.
 
-## From the terminal
+## When nobody can reach your home
+
+If the router does not open the port, the window says why and what helps. The same table as for the [exit through your home](home-exit.md#when-your-home-cannot-be-reached) applies. If your provider keeps many homes behind one address, ask for a public IPv4 address, or use Tailscale or a server of your own.
+
+## The same in the terminal
+
+```sh
+proxy-workbench unblock door open desktop --name Laptop --hours 6
+proxy-workbench unblock door join
+```
+
+The first command is for home and keeps the access open until Ctrl+C. The second one is for the other computer: paste the message and press Enter. `proxy-workbench unblock door --help` shows the rest. The window and the terminal see the same invitations.
+
+## Another way: WireGuard files
+
+For people who use WireGuard already. On the same page open **Another way: WireGuard files**. The app makes the profiles, and you apply them yourself. WireGuard shows the other device every service of this computer and knows nothing about the time you chose, so it needs a rule in the firewall.
+
+1. Choose what to open and a lifetime from 1 hour to 30 days, press **See what will change** and then **Enable access and get code**.
+2. Send the one-time code privately, or press **Prepare WireGuard profile** and import the `.conf` file or the QR code in WireGuard on the second device.
+3. Press **Profile for this computer**. First allow only the chosen ports for the addresses `10.66.0.0/24` in the firewall of this computer, then apply the profile in WireGuard.
+4. **Disconnect** revokes one device, **Turn off access** all of them. A running WireGuard tunnel does not know about it: turn it off, or apply the new profile for this computer. Do the same when the time runs out.
+
+Connections through WireGuard itself are shown in the WireGuard app, not here.
+
+| Preset | Ports |
+| --- | --- |
+| `desktop` | TCP `3389` (or a custom port, e.g. `5900` for VNC) |
+| `files` | TCP `22` (or a custom port, e.g. `445` for SMB) |
+| `single` | One port you choose (`tcp`, `udp`, or `both`) |
+| `moonlight` | TCP `47984, 47989, 48010`; UDP `47998, 47999, 48000` |
+| `steam_link` | TCP `27036`; UDP `27031, 27036` |
+
+## WireGuard files from the terminal
 
 ### 1. WireGuard · UDP 51820
 

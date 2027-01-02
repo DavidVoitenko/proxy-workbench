@@ -1,0 +1,40 @@
+name: Which announcement macOS gives back
+on:
+  push:
+    branches: [new48/homepc]
+    paths: [.github/workflows/home-door-probe.yml]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: macos-15
+    timeout-minutes: 5
+    steps:
+      - shell: bash
+        run: |
+          netstat -rn -f inet | head -30; ifconfig | grep -E "^[a-z]|inet "
+          cat > p.py <<'P'
+          import socket, itertools
+          G, N = '224.0.2.60', 4445
+          def local(t):
+              with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+                  try:
+                      s.connect((t, 9)); return s.getsockname()[0]
+                  except OSError as e: return repr(e)
+          lan = local('192.0.2.1'); print('to group', local(G), 'lan', lan)
+          for join, out, ttl, bind in itertools.product(('0.0.0.0', lan, '127.0.0.1'), (lan, '127.0.0.1', None), (0, 1), (True, False)):
+              r = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); r.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1); r.bind(('', N)); r.settimeout(.5)
+              try:
+                  r.setsockopt(socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP, socket.inet_aton(G) + socket.inet_aton(join))
+              except OSError as e: print('join', join, e); continue
+              s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+              try:
+                  if out: s.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_IF, socket.inet_aton(out))
+                  s.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, ttl); s.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_LOOP, 1)
+                  if bind and out: s.bind((out, 0))
+                  s.sendto(b'x', (G, N)); got = r.recvfrom(10)[1][0]
+              except OSError as e: got = repr(e)
+              print('join', join, 'out', out, 'ttl', ttl, 'bind', bind, '->', got)
+              r.close(); s.close()
+          P
+          python3 p.py
