@@ -9,10 +9,13 @@ from __future__ import annotations
 import argparse
 import asyncio
 import csv
+import errno
 import io
 import json
 import math
+import os
 from pathlib import Path
+import re
 import sys
 from types import SimpleNamespace
 
@@ -73,6 +76,9 @@ def _read_inputs(items, input_files, *, max_bytes, max_line_bytes, max_candidate
                     max_candidates=max_candidates, _state=state,
                 )
         else:
+            # Every address has a port. Anything else can only be the name of a file.
+            if '://' not in item and not re.search(r':\d', item):
+                raise FileNotFoundError(errno.ENOENT, os.strerror(errno.ENOENT), item)
             raw_size = len(item.encode('utf-8'))
             if raw_size > max_line_bytes or raw_size > state['remaining']:
                 raise ValueError('input size')
@@ -209,6 +215,8 @@ def _enrich_item(row: dict, country_db) -> dict:
         'mbps': mbps,
         'forged': forged,
         'errors': errors,
+        # A plain SOCKS4 proxy takes no site names, so its certificates stay unknown.
+        **({'cert_check': 'not_compared'} if row.get('cert_check') == 'not_compared' else {}),
     }
 
 
@@ -219,7 +227,10 @@ def _format_table(report: dict) -> str:
         country = item['country'] or '--'
         latency = f"{item['latency_ms']:.0f} ms" if isinstance(item['latency_ms'], (int, float)) else '-'
         speed = f"{item['mbps']:.2f} Mbit/s" if isinstance(item['mbps'], (int, float)) else '-'
-        tail = ', '.join(item['errors']) if item['errors'] else ''
+        notes = list(item['errors'])
+        if item.get('cert_check') == 'not_compared':
+            notes.append(tr('сертификаты не сверены', 'certificates not compared'))
+        tail = ', '.join(notes)
         row = f"{label} {item['proxy']}  {country}  {latency}  {speed}"
         if tail:
             row += f'  {tail}'
@@ -286,7 +297,7 @@ def check_list(raw_values, *, url=DEFAULT_URL, data=None, speedtest=False, speed
     all_items = [_enrich_item(row, country_db) for row in raw_report['items']]
     alive = sum(item['alive'] for item in all_items)
     forged = sum(item['forged'] for item in all_items)
-    failed = len(all_items) - alive
+    failed = len(all_items) - alive - forged
     shown = [item for item in all_items if item['alive']] if alive_only else all_items
     return {
         'total': len(all_items),
@@ -348,6 +359,22 @@ def _parser():
     return p
 
 
+def _explain(exc):
+    """Our own codes in words; everything else already says what is wrong."""
+    return {
+        'NO_VALID_ADDRESSES': tr('нет ни одного адреса вида host:port. Передайте адреса, файл или --input.',
+                                 'no address of the form host:port. Supply addresses, a file or --input.'),
+        'input size': tr(f'список больше {engine.DEFAULT_SOURCE_MAX_BYTES // 1024 ** 2} МиБ или строка длиннее '
+                         f'{engine.DEFAULT_SOURCE_MAX_LINE_BYTES // 1024} КиБ. Разделите его на части.',
+                         f'the list is larger than {engine.DEFAULT_SOURCE_MAX_BYTES // 1024 ** 2} MiB or a line is longer '
+                         f'than {engine.DEFAULT_SOURCE_MAX_LINE_BYTES // 1024} KiB. Split it into parts.'),
+        'input count': tr(f'больше {engine.DEFAULT_SOURCE_MAX_CANDIDATES} адресов (строка без протокола считается '
+                          'трижды). Разделите список на части.',
+                          f'more than {engine.DEFAULT_SOURCE_MAX_CANDIDATES} addresses (a line without a scheme counts '
+                          'three times). Split the list into parts.'),
+    }.get(str(exc), exc)
+
+
 def main(argv=None):
     args = _parser().parse_args(argv)
     try:
@@ -374,7 +401,8 @@ def main(argv=None):
             no_cert_check=args.no_cert_check,
         )
     except (OSError, ValueError, engine._PublicRefusal) as exc:
-        print(tr(f'Ошибка ввода: {exc}', f'Input error: {exc}'), file=sys.stderr)
+        reason = _explain(exc)
+        print(tr(f'Ошибка ввода: {reason}', f'Input error: {reason}'), file=sys.stderr)
         return 2
     if args.format == 'json':
         sys.stdout.write(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
