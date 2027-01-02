@@ -290,7 +290,11 @@ def local_backup_manifest(artifact):
 
 
 def list_backups(backup_dir, *, local_only=False):
-    """List readable manifests newest first, optionally requiring local artifacts."""
+    """List readable manifests newest first, optionally requiring local artifacts.
+
+    A copy lies beside its manifest. The path inside is that of the day it was made, and a portable
+    folder gets another one with every drive letter.
+    """
     from .db import read_json
 
     backup_dir = Path(backup_dir)
@@ -299,11 +303,11 @@ def list_backups(backup_dir, *, local_only=False):
     found = []
     for path in sorted(backup_dir.glob("*" + MANIFEST_SUFFIX)):
         try:
+            artifact = path.with_name(path.name[:-len(MANIFEST_SUFFIX)])
             if local_only:
-                artifact = path.with_name(path.name[:-len(MANIFEST_SUFFIX)])
                 found.append(local_backup_manifest(artifact))
             else:
-                found.append(BackupManifest.from_dict(read_json(path)))
+                found.append(replace(BackupManifest.from_dict(read_json(path)), path=str(artifact)))
         except (OSError, ValueError, KeyError, TypeError, OverflowError, RecursionError):
             continue
     return sorted(found, key=lambda item: item.created_at, reverse=True)
@@ -413,6 +417,8 @@ def rollback(manifest_or_backup, target_data_path, *, apply=False, now=None):
     from .db import restore, verify_backup
 
     manifest = as_manifest(manifest_or_backup)
+    if manifest is not manifest_or_backup:      # A file, and its folder may have moved since.
+        manifest = replace(manifest, path=str(manifest_or_backup).removesuffix(MANIFEST_SUFFIX))
     if not verify_backup(manifest):
         raise BackupError(E_BACKUP_FAILED, "backup failed checksum verification", path=manifest.path)
     return restore(manifest.path, target_data_path, apply=apply, reason="rollback", now=now)

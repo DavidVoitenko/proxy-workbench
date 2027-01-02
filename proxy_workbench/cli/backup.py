@@ -39,7 +39,7 @@ def _cmd_backup(workbench, args, action):
                        f'backup: {manifest.path} (sha256 {manifest.sha256[:16]}…)'))
     if action in ('list', ''):
         rows = workbench.backup_list()
-        return emit(args, rows, '\n'.join(f"{row['name']} {row['size']} байт" for row in rows)
+        return emit(args, rows, '\n'.join(f"{row['name']} {row['size']} " + tr('байт', 'bytes') for row in rows)
                     or tr('Резервных копий нет.', 'no backups yet'))
     if action == 'verify':
         found = store.list_backups(backup_dir)
@@ -77,7 +77,7 @@ def _backup_target(args, workbench):
 
 def _cmd_backup_restore(workbench, args, action):
     from proxy_workbench.base.storage import db as store
-    from proxy_workbench.proxies.checks.engine import WorkbenchError, _backup_target, emit, tr
+    from proxy_workbench.proxies.checks.engine import Path, WorkbenchError, _backup_target, emit, tr
 
     target = _backup_target(args, workbench)
     if action == 'rollback':
@@ -92,6 +92,11 @@ def _cmd_backup_restore(workbench, args, action):
                 raise WorkbenchError(tr('Нет резервной копии для отката.',
                                         'no backup to roll back to.'), 'E_STATE_NOT_FOUND')
             wanted = found[0]
+        elif not Path(wanted).exists():         # A name from `backup list`.
+            wanted = workbench.backup_dir / wanted
+            if not wanted.is_file():
+                raise WorkbenchError(tr('Нет такой резервной копии. Имена показывает backup list.',
+                                        'there is no such backup. backup list shows the names.'), 'E_STATE_NOT_FOUND')
         report = store.rollback(wanted, target, apply=bool(args.apply))
     elif action == 'restore':
         report = store.restore(workbench.data, target, apply=bool(args.apply),
@@ -111,7 +116,9 @@ def _cmd_backup_restore(workbench, args, action):
                + ', '.join(report.preview.conflicts),
                'the target folder already holds files with these names: '
                + ', '.join(report.preview.conflicts)), 'E_PATH_CONFLICT')
-    return emit(args, report.to_dict(), report.note or tr('Восстановлено.', 'restored.'))
+    return emit(args, report.to_dict(), tr(
+        f'Копия восстановлена в {target}. Прежняя база не изменилась. Чтобы открыть восстановленную, добавьте --data с этой папкой.',
+        f'The copy is restored in {target}. The earlier database has not changed. To open the restored one, add --data with this folder.'))
 
 
 def _retention_policy(args):
