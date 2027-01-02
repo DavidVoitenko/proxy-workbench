@@ -681,6 +681,13 @@ function toast(message, error=false) {
 
 const UNCHANGED = Symbol('unchanged'); // a 304 from a conditional request: the answer is the one already on screen
 
+// AbortController + timer works in older embedded browsers without timed signals.
+function abortAfter(ms) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  return {signal: controller.signal, clear: () => clearTimeout(timer)};
+}
+
 // The browser supplies Origin and Fetch Metadata. Keep the grant in this
 // closure only, never on a URL, in the DOM, in storage or in a cookie.
 const guiFetch = (() => {
@@ -695,12 +702,17 @@ const guiFetch = (() => {
   });
 
   async function openSession() {
-    const response = await ask('/api/session', {
-      ...local, method: 'POST', headers: marker, signal: AbortSignal.timeout(10000)
-    });
-    const data = response.ok && await response.json();
-    if (!data.session) throw Object.assign(new Error(t('error.session')), {code: 'session_required'});
-    return data.session;
+    const timeout = abortAfter(10000);
+    try {
+      const response = await ask('/api/session', {
+        ...local, method: 'POST', headers: marker, signal: timeout.signal
+      });
+      const data = response.ok && await response.json();
+      if (!data.session) throw Object.assign(new Error(t('error.session')), {code: 'session_required'});
+      return data.session;
+    } finally {
+      timeout.clear();
+    }
   }
 
   return async (path, options = {}) => {
@@ -751,12 +763,13 @@ async function requestApi(path, body, opts) {
   const headers = {'Content-Type': 'application/json'};
   if (wantsEtag && opts.etag) headers['If-None-Match'] = opts.etag;
   let response;
+  const timeout = abortAfter(timeoutMs);
   try {
     response = await guiFetch(path, {
       method: body === undefined ? 'GET' : 'POST',
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(timeoutMs)
+      signal: timeout.signal
     });
   } catch (error) {
     const reason = error?.name === 'TimeoutError' || error?.name === 'AbortError' ? 'LOCAL_TIMEOUT'
@@ -767,6 +780,8 @@ async function requestApi(path, body, opts) {
     if (error instanceof TypeError) throw new Error(t('error.network'));
     if (error?.code === 'session_required') throw Object.assign(new Error(t('error.session')), {code:'session_required'});
     throw new Error(t('error.unexpected'));
+  } finally {
+    timeout.clear();
   }
   if (opts?.download) {
     if (!response.ok) globalThis.pwbErrorHelp?.record(path, '', response.status);

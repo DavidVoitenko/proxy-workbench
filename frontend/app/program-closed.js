@@ -45,10 +45,12 @@ const programClosed = (() => {
 
   // Our program, an older or a newer start of it. Another program on this port is not meant.
   async function answers() {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4000);
     try {
-      const reply = await fetch('/bootstrap.js', {cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(4000)});
+      const reply = await fetch('/bootstrap.js', {cache: 'no-store', credentials: 'omit', signal: controller.signal});
       return String(reply.headers.get('Server')).startsWith('ProxyWorkbench/');
-    } catch { return false; }
+    } catch { return false; } finally { clearTimeout(timer); }
   }
   const rest = time => new Promise(resolve => { wake = resolve; setTimeout(resolve, time); });
 
@@ -106,7 +108,7 @@ const programClosed = (() => {
   // The rules of the page itself, so that there is one style and not two.
   function style() {
     const found = [], walk = rules => {
-      for (const rule of rules) if (/\.gone\b|@keyframes gone-/.test(rule.cssText)) rule instanceof CSSLayerBlockRule ? walk(rule.cssRules) : found.push(rule.cssText);
+      for (const rule of rules) if (/\.gone\b|@keyframes gone-/.test(rule.cssText)) (typeof CSSLayerBlockRule === 'function' && rule instanceof CSSLayerBlockRule) ? walk(rule.cssRules) : found.push(rule.cssText);
     };
     for (const sheet of document.styleSheets) try { walk(sheet.cssRules); } catch { /* Not a sheet of ours. */ }
     return found.join('\n');
