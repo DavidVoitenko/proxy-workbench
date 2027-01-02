@@ -346,7 +346,8 @@ class Files(unittest.TestCase):
             (root / 'fresh.txt').write_bytes(b'\xff\xfe')
             (root / 'servers/DE.txt').write_text('# signed 1\nnonsense\ntrojan://\n' + links.to_link(one) + '\n', encoding='utf-8')
             (root / 'servers/DE.reliable.txt').write_text(links.to_link(node('trojan', '45.2.1.1')), encoding='utf-8')
-            (root / 'servers/NL.txt').symlink_to(root / 'servers/DE.txt')
+            with contextlib.suppress(OSError):          # Windows wants a special right for links
+                (root / 'servers/NL.txt').symlink_to(root / 'servers/DE.reliable.txt')
             self.assertEqual([item.key for item in known.previous(root)], [one.key])
 
     def test_the_file_of_lives_is_read_with_three_and_with_four_numbers(self):
