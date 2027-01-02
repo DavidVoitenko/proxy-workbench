@@ -231,7 +231,7 @@ func TestRefusedConnectionWakesOnlyWithTheScreenOn(t *testing.T) {
 			localSignals(t)
 			defer asleep.Store(asleep.Load())
 			asleep.Store(dark)
-			broken := relay{ProxyAdapter: refusing{}, failed: new(atomic.Int32)}
+			broken := relay{ProxyAdapter: deadNode{}, failed: new(atomic.Int32)}
 			for range 5 {
 				if _, err := broken.DialContext(t.Context(), &C.Metadata{NetWork: C.TCP, Host: "site.example", DstPort: 443}); err == nil {
 					t.Fatal("connected")
@@ -244,9 +244,9 @@ func TestRefusedConnectionWakesOnlyWithTheScreenOn(t *testing.T) {
 	}
 }
 
-// refusing is a server that closes every connection at once.
-type refusing struct{ C.ProxyAdapter }
+// deadNode is a server that closes every connection at once.
+type deadNode struct{ C.ProxyAdapter }
 
-func (refusing) DialContext(context.Context, *C.Metadata) (C.Conn, error) {
+func (deadNode) DialContext(context.Context, *C.Metadata) (C.Conn, error) {
 	return nil, errors.New("refused")
 }
