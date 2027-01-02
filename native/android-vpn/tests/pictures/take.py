@@ -84,9 +84,6 @@ def shoot(work, serial, folder, codes):
         rule = ("OUTPUT", "!", "-o", "lo", "-j", "REJECT")
         shell(table, "-I", *rule)
         shell(table, "-C", *rule)
-    # Without a SIM card Android 16 shows a satellite in the bar of the system. In flight mode with Wi-Fi it does not.
-    shell("cmd", "connectivity", "airplane-mode", "enable")
-    shell("svc", "wifi", "enable")
     shell("wm", "size", f"{SIZE[0]}x{SIZE[1]}")
     shell("wm", "density", DENSITY)
     shell("cmd", "uimode", "night", "yes")
@@ -122,6 +119,7 @@ def shoot(work, serial, folder, codes):
             time.sleep(4)
         else:
             failed.append(code)
+            require(len(failed) < 3, f"No pictures in {failed}. The others would fail as well")
     require(not failed, f"No pictures in {failed}")
 
 

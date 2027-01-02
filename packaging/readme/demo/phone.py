@@ -32,6 +32,14 @@ FILM = (('off', 1200), ('off search-1', 90), ('search-1', 420), ('search-2', 620
         ('on-1', 900), ('on', 2000), ('on countries', 90), ('countries', 1700))
 
 
+def without_sign(image):
+    """Android shows a satellite beside the battery when a phone has no SIM card, as no phone of a reader does. The sky of the app
+    behind it goes on from the left, where the bar of the system is empty."""
+    left, top, right, bottom = (round(image.width * part) for part in (.838, .036, .892, .086))
+    image.paste(image.crop((2 * left - right, top, left, bottom)), (left, top))
+    return image
+
+
 def framed(image, width):
     """The screen with round corners and the thin edge of a phone."""
     height, sharp = round(image.height * width / image.width), 4
@@ -64,7 +72,7 @@ def language(folder, code):
     def screen(state):
         if state not in raw:
             with Image.open(folder / code / f'{state}.png') as image:
-                raw[state] = image.convert('RGB')
+                raw[state] = without_sign(image.convert('RGB'))
             if max(high for _, high in raw[state].getextrema()) < 40:
                 raise SystemExit(f'{code}: the screen {state} is black. The window of the app was still protected.')
         return raw[state]
