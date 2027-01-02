@@ -16,6 +16,7 @@ a privileged system helper still require their own setup.
 For a signed Windows kit, use the [Windows upgrade](#upgrade-a-signed-windows-kit-and-keep-the-previous-copy)
 to keep the previous folder available for rollback.
 On Linux, use the [side-by-side upgrade](#upgrade-a-linux-appimage-and-keep-the-previous-copy) to retain the old image and its own profile.
+With the names of our releases you can also just [open the new version beside the old one](old-versions.md#linux-and-the-portable-kit): at its first start it copies the data, and the old copy stays whole.
 Newer builds also support [backup and recovery directly from the AppImage](#manage-a-linux-appimage-without-a-python-installation).
 For [a private WireGuard port](../gateway/wireguard-port.md), run the image once with
 `--print-paths` and install the pinned core in its own data directory. Pass

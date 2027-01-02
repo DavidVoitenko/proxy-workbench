@@ -75,6 +75,7 @@ The old version stays until the new one has answered. For that the new one has t
 - **No space, a program in use or a failed copy of the data:** nothing changes. The app says so on the page and tries again another day.
 - **The new version does not start:** it is ended with everything it has started, and the old one returns by itself. After an installation on quitting this happens at the next start. The page says that the update did not work. If the new version had already converted the database, the converted file stays next to it as `proxies.sqlite3.newer` and the copy takes its place. The same version is not installed silently again.
 - **An older version** is never offered. A release that was withdrawn before its installation is dropped.
+- **Want the earlier version back?** [What to do](old-versions.md#go-back-to-an-earlier-version).
 
 The copies are in `backups` inside your data folder. Two of them are kept: the database `proxies.sqlite3.*.before-update-VERSION.*.bak` and the settings in `settings-before-update-VERSION`. They can contain your keys, so protect them like the data folder. [Restore a database copy](storage.md#recover-the-last-good-database-backup).
 

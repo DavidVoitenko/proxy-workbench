@@ -8,7 +8,7 @@ This page shows what the app can do, sorted by what you want. It is there in the
 
 Under **Tools → Lock keys with the system**, choose **Turn lock on** to encrypt saved servers and passwords using your system key store. It starts off. **Turn lock off** restores ordinary files.
 
-If the system store is locked, unlock it and press **Try again**. **Move aside and turn off** requires confirmation. Files that still open become ordinary files again. The others are set aside as `*.locked-*.vault`, and their keys will be missing from the list. Keep those files: once the system store opens again, quit the app, rename `nodes.locked-….vault` in the `unblock` folder of your data to `nodes.json`, and the servers are back.
+If the system store is locked, unlock it and press **Try again**. On a Mac this is also needed after an update of the app, because the system does not know the new version. Press **Try again**, type the password of your Mac and choose **Always Allow**. **Move aside and turn off** requires confirmation. Files that still open become ordinary files again. The others are set aside as `*.locked-*.vault`, and their keys will be missing from the list. Keep those files: once the system store opens again, quit the app, rename `nodes.locked-….vault` in the `unblock` folder of your data to `nodes.json`, and the servers are back.
 
 ## How to use it
 

@@ -227,6 +227,29 @@ class VaultIntegrationTests(base.Case):
         self.assertFalse((self.data / '.pwb-tmp-0123456789abcdef').exists())
         self.assertTrue((self.data / 'keep-me.txt').exists())
 
+    def test_only_a_press_about_the_lock_lets_the_system_ask(self):
+        """Nobody waits for the question of a Mac at a start, and behind it the application would stand still."""
+        asks = []
+
+        def watched(name):
+            real = getattr(vault.ProfileVault, name)
+
+            def call(self, *args, **options):
+                asks.append((name, getattr(vault._ASKS, 'now', False)))
+                return real(self, *args, **options)
+            return mock.patch.object(vault.ProfileVault, name, call)
+        with watched('enable'), watched('disable'), watched('reset'):
+            for name, options in (('enable', {}), ('disable', {}), ('reset', dict(agree=True))):
+                self.ok('vault.' + name, **options)
+        self.assertEqual(asks, [('enable', True), ('disable', True), ('reset', True)])
+        asks.clear()
+        with watched('status'):
+            self.ok('vault.retry')
+            self.assertIn(('status', True), asks)
+            asks.clear()
+            self.ok('state')
+        self.assertEqual(set(asks), {('status', False)})
+
     def test_vault_cli_offline_status_on_off_reset(self):
         self.service.store.add_text(base.link('One'))
         self.service.close()
