@@ -1,5 +1,5 @@
 ---
-title: "All 1,453 functions"
+title: "All 1,457 functions"
 ---
 
 <!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->
@@ -8,7 +8,7 @@ title: "All 1,453 functions"
 
 [Русский](functions.ru.md)
 
-Version 4.7.0 includes 1,453 functions. Everyday tasks come first, followed by advanced tools.
+Version 4.7.0 includes 1,457 functions. Everyday tasks come first, followed by advanced tools.
 
 - For everybody: [VPN and connected devices](#simple-vpn) · [Proxies](#simple-proxies) · [The gateway and the API](#simple-gateway) · [The Android app](#simple-phone) · [The program itself](#simple-system)
 - For experienced people: [VPN and connected devices](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)
@@ -419,6 +419,8 @@ Version 4.7.0 includes 1,453 functions. Everyday tasks come first, followed by a
 - [Save settings for the next check](../proxies/proxy-check-settings.md). Reuse the form settings on the next run.
 - [Set the required success rate](guide.md). Each service must meet the required fraction of successful attempts.
 - [Learn that the network answers for every address](../proxies/check-services.md). A Wi-Fi page, a VPN or an antivirus can answer instead of any address. The program notices it before a large check, does not trust the quick filter and says what may help. · `Scan → Find and check`
+- [Choose how many proxies to find on the simple Check page](manual.en.md). Pick 20, 50 or 100 addresses next to the country without opening More settings. Export status appears inside the filters dialog. · `Check → How many to find; Proxies → Save the file`
+- [Turn on the offered eco mode on a smaller computer](manual.en.md). On a smaller computer or on battery, the Check page offers in one line to lower parallel checks without switching automatically. · `Check → Turn on eco mode`
 
 **Search for proxies**
 
@@ -760,6 +762,7 @@ Version 4.7.0 includes 1,453 functions. Everyday tasks come first, followed by a
 - [Backup download places on Android](../start/without-internet.md). Optionally looks for server lists and new versions at your own address too. A file is accepted only with our signature. The backup addresses of the project have no updates yet. The source appears on Is everything all right. · `More → For experienced people → Update → More details → Backup download places`
 - [Use the app on Android 8 and 9](../phone/old-android.md). The app installs on old phones and TV boxes with Android 8.0, 8.1 and 9. That system does not tell whether the internet is closed without the VPN, so the app says so and opens the right page of the settings. · `More → Turn on automatically → Open the Android settings`
 - [Go back to the previous server](../start/phone-android.md). For two minutes after you have changed the server. Checks the previous one first, then switches. · `Main page or notification → Back to the previous server`
+- [Get sing-box first in the iPhone picker](../start/iphone.md). The site picker offers the auto-updating sing-box profile first, desktop folds older methods under Other ways using this computer, and the Telegram mini-app shows step progress and country latency. · `Site → Your iPhone; Phone and other devices → iPhone and Apple TV`
 
 **Rules for sites and apps**
 
@@ -1060,7 +1063,7 @@ Version 4.7.0 includes 1,453 functions. Everyday tasks come first, followed by a
 
 ### The gateway and the API
 
-[169 functions in this part](functions-expert.md#expert-gateway)
+[170 functions in this part](functions-expert.md#expert-gateway)
 
 <a id="expert-phone"></a>
 

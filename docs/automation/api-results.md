@@ -11,7 +11,7 @@ Your script can pick proxies from the latest results, look up past checks and sa
 4. Set your script’s server address to the one shown by the app, usually `http://127.0.0.1:8765` (without `/v1`, because the paths below already include `/v1`).
 5. Add the header `Authorization: Bearer <key>` to each request. Replace `<key>` with your secret.
 
-The key needs access to your collection. Use `read.results` for lists, `read.results.detail` for history, `export.create` to create files and `read.export.artifact` to read them.
+The key needs access to your collection. After the first administrator key is issued, the form starts with read-only permissions selected; tick more only if your script needs them. Use `read.results` for lists, `read.results.detail` for history, `export.create` to create files and `read.export.artifact` to read them.
 
 Keep the key on your computer. Never enter passwords or use online banking through a stranger’s proxy.
 

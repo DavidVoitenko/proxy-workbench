@@ -1,5 +1,5 @@
 ---
-title: "Функции для опытных (713)"
+title: "Функции для опытных (714)"
 ---
 
 <!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->
@@ -8,7 +8,7 @@ title: "Функции для опытных (713)"
 
 [English](functions-expert.md)
 
-Инструменты версии 4.7.0 для опытных пользователей: 713 функций. Повседневные задачи собраны на странице [Все функции](functions.ru.md).
+Инструменты версии 4.7.0 для опытных пользователей: 714 функций. Повседневные задачи собраны на странице [Все функции](functions.ru.md).
 
 - [VPN и другие устройства](#expert-vpn) · [Прокси](#expert-proxies) · [Шлюз и API](#expert-gateway) · [Приложение для Android](#expert-phone) · [Сама программа](#expert-system)
 
@@ -765,6 +765,7 @@ title: "Функции для опытных (713)"
 - [Запустить свой прокси для WhatsApp или Signal](../gateway/whatsapp-proxy.ru.md). На своём сервере Linux можно посмотреть план, запустить прокси в Docker и остановить его. · `proxy-workbench chat-proxy --help`
 - [Собирать данные через местный шлюз](../automation/data-collection-tools.ru.md). Пять примеров показывают, как направить запросы из Python, Node.js, Go и R через шлюз. · `Инструкции → Ещё пять открытых инструментов сбора данных через локальный шлюз`
 - [Импортировать пример для n8n](../automation/n8n-proxy-workflow.ru.md). Скачайте файл JSON из инструкции, импортируйте его в n8n за три шага, задайте адрес страницы и порт в узле Settings; при пустом пуле или отказе схема остановится с явной ошибкой. · `docs/automation/n8n-proxy-workflow.json`
+- [Отбирать /v1/results/top и /random по стране и протоколу](../automation/api-results.ru.md). Оба адреса принимают country и protocol, а форма нового ключа API после первого административного ключа сразу предлагает права только на чтение и пример curl. · `Ключи API; GET /v1/results/top?country=CC&protocol=socks5`
 
 **Шлюз API**
 
