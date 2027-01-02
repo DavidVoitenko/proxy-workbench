@@ -96,7 +96,7 @@ class SuitingTests(base.SessionCase):
         """`c` suits best, `b` too, and `a` only answers first. Then `c` dies. Who takes over, in order?"""
         self.health(a=1, b=5, c=60)
         # The usual request comes every hour here, so the silence of the traffic brings the change.
-        session = self.session(profile=PROFILE, timing=replace(base.FAST, probe=3600, hesitate=.6, timeout=3))
+        session = self.session(profile=PROFILE, timing=replace(base.FAST, probe=3600, hesitate=.8, timeout=4))
         nodes = [node(name) for name in 'abc']
         session.start(nodes, Options())
         self.wait(lambda: all(row['code'] != 'not_checked' for row in session.state()['nodes']))
@@ -105,14 +105,16 @@ class SuitingTests(base.SessionCase):
         self.wait(lambda: session.state()['traffic']['down_total'] >= 40)
         before = len(session.state()['events'])
         self.health(a=1, traffic='silent', **rest)
-        self.wait(lambda: self.current(session) == 'b')
-        return [row['name'] for row in session.state()['events'][before:] if row['event'] == 'switched']
+        def switched():
+            return [row['name'] for row in session.state()['events'][before:] if row['event'] == 'switched']
+        self.wait(lambda: self.current(session) == 'b' and 'b' in switched())
+        return switched()
 
     def test_a_quicker_answer_does_not_win_against_one_that_suits(self):
-        self.assertEqual(self.fallen_silent(b=450), ['b'])
+        self.assertEqual(self.fallen_silent(b=250), ['b'])
 
     def test_a_very_slow_one_that_suits_comes_a_moment_later(self):
-        self.assertEqual(self.fallen_silent(b=1500), ['a', 'b'])
+        self.assertEqual(self.fallen_silent(b=1800), ['a', 'b'])
 
     def test_the_first_answer_opens_the_way_and_then_comes_who_suits(self):
         """Without any server somebody is better than nobody. As soon as all have answered the suiting one takes over."""

@@ -102,14 +102,18 @@ class Session(runtime.Ruled):
         self.waits = lambda: False
 
     def start(self, nodes, options):
-        self._needs_core(nodes)
-        self.phase, self.nodes, self.options = 'starting', tuple(nodes), options
-        self.log.append('start')
-        if self.gate is not None:
-            self.gate.wait(10)
-        if self.phase != 'off':
-            self.settle()
-        return self.state()
+        with self._op:
+            self._needs_core(nodes)
+            self.phase, self.nodes, self.options = 'starting', tuple(nodes), options
+            self.log.append('start')
+            gate = self.gate
+        if gate is not None:
+            gate.wait(10)
+        with self._op:
+            found = self._settle_locked() if self.phase != 'off' else None
+            state = self._state_locked()
+        self._emit(found)
+        return state
 
     def _needs_core(self, nodes):
         if not self.component and [node.key for node in nodes] != [service_promise.CLOSED.key]:
@@ -124,7 +128,11 @@ class Session(runtime.Ruled):
         """The options as the document of the core has them."""
         return self.strict(self.options)
 
-    def settle(self):
+    def _emit(self, found):
+        if found is not None:
+            self.on_event(dict(event='node_found', name=found))
+
+    def _settle_locked(self):
         """What the real one does by the same rule, see `runtime.Ruled`."""
         if not self.nodes and self.rule is not None and not self.rule.back():
             self.nodes, self.options = (service_promise.CLOSED,), self.options and replace(self.options, mode='all')
@@ -134,42 +142,59 @@ class Session(runtime.Ruled):
         before, self.now = self.now, (pinned or good or [None])[0]
         self.phase = 'on' if good or not self.nodes else 'no_node'     # Without nodes only the bypass works.
         self.code = 'exit_unproven' if answers and not good else None
-        if self.now and self.now is not before:
-            self.on_event(dict(event='node_found', name=self.now.name))
+        return self.now.name if self.now and self.now is not before else None
+
+    def settle(self):
+        with self._op:
+            found = self._settle_locked()
+        self._emit(found)
 
     def look(self):
-        if self.phase in ('on', 'no_node') and self.options is not None:
-            self.settle()
+        with self._op:
+            found = self._settle_locked() if self.phase in ('on', 'no_node') and self.options is not None else None
+        self._emit(found)
 
     def reload(self, nodes, options, finish=False):
-        self._needs_core(nodes)
-        self.nodes, self.options = tuple(nodes), options
-        self.log.append('reload')
-        self.settle()
-        return self.state()
+        with self._op:
+            self._needs_core(nodes)
+            self.nodes, self.options = tuple(nodes), options
+            self.log.append('reload')
+            found = self._settle_locked()
+            state = self._state_locked()
+        self._emit(found)
+        return state
 
     def part_port(self):
         self.log.append('part_port')
 
     def change(self, **options):
-        self.options = replace(self.options, **options)
-        self.log.append('change')
-        self.look()
-        return self.state()
+        with self._op:
+            self.options = replace(self.options, **options)
+            self.log.append('change')
+            found = self._settle_locked() if self.phase in ('on', 'no_node') and self.options is not None else None
+            state = self._state_locked()
+        self._emit(found)
+        return state
 
     def select(self, ident):
-        if ident and ident not in {node.key[:16] for node in self.nodes}:
-            raise UnblockError('unknown_node')
-        self.chosen = ident
-        self.settle()
-        return self.state()
+        with self._op:
+            if ident and ident not in {node.key[:16] for node in self.nodes}:
+                raise UnblockError('unknown_node')
+            self.chosen = ident
+            found = self._settle_locked()
+            state = self._state_locked()
+        self._emit(found)
+        return state
 
     def decline(self):
         """Another wish while the system still asks about the first one."""
-        if self.phase == 'starting' and self.gate is not None:
-            self.phase = 'off'
-            self.log.append('decline')
-            self.gate.set()
+        with self._op:
+            gate = self.gate if self.phase == 'starting' else None
+            if gate is not None:
+                self.phase = 'off'
+                self.log.append('decline')
+        if gate is not None:
+            gate.set()
 
     def test(self, names=None):
         if names is None:
@@ -178,19 +203,25 @@ class Session(runtime.Ruled):
                 for node in self.nodes if names is None or node.key[:16] in names]
 
     def stop(self):
-        if self.system is not None:
-            self.system.disable()
-        self.log.append('stop')
-        self.phase, self.nodes, self.now = 'off', (), None
-        if self.gate is not None:
-            self.gate.set()
+        with self._op:
+            system, gate = self.system, self.gate
+            self.log.append('stop')
+            self.phase, self.nodes, self.now = 'off', (), None
+        if system is not None:
+            system.disable()
+        if gate is not None:
+            gate.set()
 
-    def state(self):
+    def _state_locked(self):
         rows = [dict(node.public(), delay=20 if node.name in self.alive else None,
                      code=None if node.name in self.alive else self.failure) for node in self.nodes]
         return dict(state=self.phase, code=self.code, nodes=rows, selected=self.chosen or 'auto', started_at=1.0,
                     current=next((row for row in rows if self.now and row['id'] == self.now.key[:16]), None),
                     traffic=dict(up_total=3, down_total=4))
+
+    def state(self):
+        with self._op:
+            return self._state_locked()
 
     def serving(self):
         return self.phase == 'on' or (self.closes or self.waits()) and self.phase != 'off'

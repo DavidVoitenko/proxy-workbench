@@ -84,11 +84,15 @@ class Case(unittest.TestCase):
             line.note('all lists are here')
             return public_nodes.Collected(tuple(self.lists), ())
 
+        async def probe(owner, strategy, wanted):
+            return dict.fromkeys(wanted, 'site_unreachable')
+
         async def clock(*_, **__):
             return False
         for patch in (mock.patch.object(controller, 'Core', core), mock.patch.object(runtime, 'Core', core),
                       mock.patch.object(controller, 'Cores', slow_phone.no_copy), mock.patch.object(runtime, 'Cores', slow_phone.no_copy),
                       mock.patch.object(sites.Sites, 'network', through), mock.patch.object(auto, 'exit_address', address),
+                      mock.patch.object(auto.Auto, 'probe', probe),
                       mock.patch.object(diagnose, 'whitelist', whitelist), mock.patch.object(public_nodes, 'collect', collect),
                       mock.patch.object(service_truth, 'clock_wrong', clock),
                       mock.patch.object(service_truth, '_other_vpn', lambda: False),
