@@ -402,6 +402,114 @@ class Places(Signed):
             self.assertFalse(app.status()['spare_configured'])
             status = self.look(app)
             self.assertEqual((status['version'], status['code']), ('', 'offline'))
+            self.assertEqual(self.raw.hits + self.cdn.hits, [])
+            with self.assertRaises(release.Problem) as caught:
+                self.source().digests(NEW)
+            self.assertEqual(caught.exception.code, 'offline')
+            self.assertEqual(self.raw.hits + self.cdn.hits, [])
+            with self.assertRaises(release.Problem):
+                self.source().fetch(NEW, NAME, sha(self.PROGRAM), self.home / 'dl-unset')
+            self.assertEqual(self.raw.hits + self.cdn.hits, [])
+
+    def test_partial_placeholder_and_builtin_mirror_non_spare_are_refused(self):
+        valid_hex = self.key.public_key().public_bytes_raw().hex()
+        with patch.object(spare_note, 'KEYS', ('UNSET_SPARE_KEY_PRIMARY', valid_hex)):
+            self.assertFalse(spare_note.configured())
+            self.refused(self.good, 'not_signed')
+            self.assertEqual(pack._keys(None), ())
+        # Built-in spare place serving non-spare JSON must never fall through to legacy catalog parsing.
+        legacy = json.dumps(dict(version=NEW, entries={})).encode()
+        self.serve_notes(legacy, legacy)
+        src = self.source()
+        src._public_key = self.key.public_key().public_bytes_raw().hex()
+        with self.assertRaises(release.Problem) as caught:
+            src.latest()
+        self.assertEqual(caught.exception.code, 'not_signed')
+        # fetch() must never request whole installers directly from built-in spare places.
+        self.raw.hits.clear()
+        self.cdn.hits.clear()
+        self.raw.serve(f'{PROJECT}/spare/v{NEW}/{NAME}', self.PROGRAM)
+        self.cdn.serve(f'/gh{PROJECT}@spare/v{NEW}/{NAME}', self.PROGRAM)
+        self.serve_notes(b'{}', b'{}')
+        dl = self.home / 'dl-no-whole'
+        dl.mkdir()
+        with self.assertRaises(release.Problem):
+            self.source().fetch(NEW, NAME, sha(self.PROGRAM), dl)
+        self.assertFalse(any(h.endswith(f'/v{NEW}/{NAME}') for h in self.raw.hits + self.cdn.hits))
+
+    def test_digests_and_fetch_check_all_mirrors_for_withdrawal_and_replay(self):
+        stale = self.note(NEW, {NAME: self.PROGRAM}, made=NOW + 10, piece=4096)
+        withdrawal = self.note('', {}, withdrawn=(NEW,), places={}, made=NOW + 20)
+        self.serve_notes(stale, withdrawal)
+        self.serve_pieces()
+        with self.assertRaises(release.Problem) as caught:
+            self.source().digests(NEW)
+        self.assertEqual(caught.exception.code, 'not_ready')
+        self.assertTrue(rollout.stopped(self.data, NEW))
+        self.assertGreaterEqual(rollout.spare_made(self.data), NOW + 20)
+
+        # Fresh data dir: fetch() discovers withdrawal on second mirror and must NOT fall through to custom mirror.
+        data2 = self.home / 'data2'
+        data2.mkdir(mode=0o700)
+        own = _MirrorServer()
+        self.addCleanup(own.close)
+        own.serve(f'/pwb/v{NEW}/{NAME}', self.PROGRAM)
+        src2 = self.source(origins=(*self.origins, ('custom', own.base + '/pwb')))
+        src2.data = data2
+        dl = self.home / 'dl-withdrawn'
+        dl.mkdir()
+        with self.assertRaises(release.Problem) as caught:
+            src2.fetch(NEW, NAME, sha(self.PROGRAM), dl)
+        self.assertEqual(caught.exception.code, 'not_ready')
+        self.assertTrue(rollout.stopped(data2, NEW))
+        self.assertFalse(any(NAME in h for h in own.hits), own.hits)
+
+    def test_rollout_observe_spare_made_accepts_str_path(self):
+        rollout.observe_spare_made(str(self.data), NOW + 77)
+        self.assertEqual(rollout.spare_made(self.data), NOW + 77)
+        self.assertEqual(rollout.spare_made(str(self.data)), NOW + 77)
+
+    def test_receive_rejects_huge_or_unicode_content_length_and_unsolicited_206(self):
+        from types import SimpleNamespace
+        from contextlib import contextmanager
+        dl = self.home / 'dl-headers'
+        dl.mkdir()
+        target = dl / 'piece.bin'
+        for status, headers in (
+            (200, {'content-encoding': 'identity', 'content-length': '9' * 5000}),
+            (200, {'content-encoding': 'identity', 'content-length': '\u0661\u0662'}),
+            (206, {'content-encoding': 'identity', 'content-range': 'bytes 0-3/4', 'content-length': '4'}),
+        ):
+            with self.subTest(status=status, headers=headers):
+                resp = SimpleNamespace(status_code=status, headers=headers, close=lambda: None, iter_raw=lambda: iter([b'1234']))
+                @contextmanager
+                def fake_client(_self, _proxy):
+                    yield SimpleNamespace()
+                with (patch.object(release.Release, '_client', fake_client),
+                      patch.object(release.Release, '_open_mirror', return_value=resp)):
+                    with self.assertRaises(release.Problem) as caught:
+                        self.source()._receive(f'{self.raw.base}/x', target, None, lambda: None, lambda _: None,
+                                               mirror_host=self.raw.host, max_bytes=1024)
+                    self.assertEqual(caught.exception.code, 'bad_release')
+
+    def test_file_digest_and_stage_verified_reject_symlinks_and_clean_up(self):
+        real = self.home / 'real.bin'
+        real.write_bytes(b'abc')
+        link = self.home / 'link.bin'
+        link.symlink_to(real)
+        with self.assertRaises(release.Problem) as caught:
+            release.file_digest(link)
+        self.assertEqual(caught.exception.code, 'not_writable')
+        ex = install.Exchange(install.Installation('appimage', self.home / 'app', 'linux-x86_64.AppImage'), NEW)
+        staged = self.home / 'staged.bin'
+        with self.assertRaises(release.Problem) as caught:
+            ex._stage_verified(link, staged, sha(b'abc'))
+        self.assertEqual(caught.exception.code, 'wrong_checksum')
+        self.assertFalse(staged.exists())
+        with self.assertRaises(release.Problem) as caught:
+            ex._stage_verified(real, staged, sha(b'wrong'))
+        self.assertEqual(caught.exception.code, 'wrong_checksum')
+        self.assertFalse(staged.exists())
 
     def test_an_own_place_with_whole_files_works_as_before(self):
         own = _MirrorServer()

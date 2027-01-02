@@ -51,6 +51,13 @@ def lost(now, before, looked):
     return found
 
 
+def missing(before, looked):
+    """(program, system) pairs present in the last table and absent from this run."""
+    return [f'{name} on {system}: missing from this run'
+            for name, systems in before.get('programs', {}).items()
+            for system in systems if (name, system) not in looked]
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.partition('\n')[0])
     parser.add_argument('folder', type=Path)
@@ -65,14 +72,16 @@ def main(argv=None):
     for name, systems in now['programs'].items():
         for system, row in systems.items():
             print(f'| {name} {row["version"]} | {system} | {", ".join(row["opens"])} | {", ".join(row["ways"])} |')
-    worse = lost(now, before, {(row['program'], row['system']) for row in rows})
-    for line in worse:
+    looked = {(row['program'], row['system']) for row in rows}
+    worse = lost(now, before, looked)
+    absent = missing(before, looked)
+    for line in worse + absent:
         print(f'::error title=Our keys in other applications::{line}', file=sys.stderr)
-    if args.write:
+    if args.write and not (args.strict and absent):
         text = ('"""Written by packaging/client_apps/table.py from what its checks have seen. Not by hand."""\n\nTABLE = '
                 + json.dumps(now, indent=1, ensure_ascii=False) + '\n')
         (ROOT / 'proxy_workbench/unblock/sharing/app_proof_table.py').write_text(text, 'utf-8')
-    return int(args.strict and bool(worse))
+    return int(args.strict and bool(worse or absent))
 
 
 if __name__ == '__main__':

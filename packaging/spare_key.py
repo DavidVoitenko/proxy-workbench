@@ -55,13 +55,20 @@ def _read_regular(path: Path) -> str:
 def _atomic_write(path: Path, text: str) -> None:
     _need(not path.is_symlink() and not path.parent.is_symlink(), f'Unsafe path: {path.name}')
     fd, tmp_name = tempfile.mkstemp(prefix=f'.{path.name}.', dir=path.parent)
+    owned = True
     try:
         if hasattr(os, 'fchmod'):
             os.fchmod(fd, 0o644)
+        owned = False
         with os.fdopen(fd, 'w', encoding='utf-8', newline='\n') as handle:
             handle.write(text)
         os.replace(tmp_name, path)
     except BaseException:
+        if owned:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
         try:
             os.unlink(tmp_name)
         except OSError:
@@ -81,12 +88,60 @@ def _extract_keys(root: Path) -> tuple[tuple[str, str], tuple[str, str]]:
     return (py_match.group(2), py_match.group(4)), (java_match.group(2), java_match.group(4))
 
 
+_ED_P = (1 << 255) - 19
+_ED_D = (-121665 * pow(121666, -1, _ED_P)) % _ED_P
+_ED_SQRT_M1 = pow(2, (_ED_P - 1) // 4, _ED_P)
+
+
+def _ed_add(a: tuple[int, int, int, int], b: tuple[int, int, int, int]) -> tuple[int, int, int, int]:
+    p = _ED_P
+    low = ((a[1] - a[0]) * (b[1] - b[0])) % p
+    high = ((a[1] + a[0]) * (b[1] + b[0])) % p
+    c = (a[3] * b[3] * _ED_D * 2) % p
+    d = (a[2] * b[2] * 2) % p
+    e = (high - low) % p
+    f = (d - c) % p
+    g = (d + c) % p
+    h = (high + low) % p
+    return ((e * f) % p, (g * h) % p, (f * g) % p, (e * h) % p)
+
+
+def _valid_public_hex(key: str) -> bool:
+    if not _HEX64.fullmatch(key):
+        return False
+    raw = bytes.fromhex(key)
+    p = _ED_P
+    y = int.from_bytes(raw, 'little') & ((1 << 255) - 1)
+    if y >= p:
+        return False
+    sign = raw[31] >> 7
+    y2 = (y * y) % p
+    x2 = ((y2 - 1) * pow((_ED_D * y2 + 1) % p, -1, p)) % p
+    if x2 == 0:
+        if sign:
+            return False
+        x = 0
+    else:
+        x = pow(x2, (p + 3) // 8, p)
+        if (x * x) % p != x2:
+            x = (x * _ED_SQRT_M1) % p
+        if (x * x) % p != x2:
+            return False
+        if (x & 1) != sign:
+            x = p - x
+    # Reject all 8 RFC 8032 small-order points (8 * A == identity (0, 1)).
+    pt = (x, y, 1, (x * y) % p)
+    for _ in range(3):
+        pt = _ed_add(pt, pt)
+    return not (pt[0] == 0 and pt[1] == pt[2])
+
+
 def _list_keys(root: Path) -> set[str]:
-    list_path = root / LIST_REL
-    if not list_path.is_file() or list_path.is_symlink():
-        return set()
-    match = _LIST_KEYS_RE.search(list_path.read_text(encoding='utf-8'))
-    return {match.group(1), match.group(2)} if match else set()
+    text = _read_regular(root / LIST_REL)
+    match = _LIST_KEYS_RE.search(text)
+    _need(match is not None and _LIST_KEYS_RE.search(text, match.end()) is None,
+          f'Could not find unique KEYS tuple in {LIST_REL}')
+    return {match.group(1), match.group(2)}
 
 
 def check_keys(root: Path) -> tuple[str, str]:
@@ -97,6 +152,7 @@ def check_keys(root: Path) -> tuple[str, str]:
     _need(py_keys == java_keys, 'Python and Java spare update keys do not match')
     for label, key in zip(('primary', 'backup'), py_keys):
         _need(bool(_HEX64.fullmatch(key)), f'Spare {label} public key is not configured (placeholder or invalid hex)')
+        _need(_valid_public_hex(key), f'Spare {label} public key is not a valid Ed25519 key')
         try:
             Ed25519PublicKey.from_public_bytes(bytes.fromhex(key))
         except ValueError as exc:
@@ -113,26 +169,56 @@ def _write_backup_key(path: Path, encoded: bytes, root: Path) -> None:
     resolved_target = path.resolve(strict=False)
     _need(not resolved_target.is_relative_to(resolved_root), 'Backup key must be saved outside the repository')
     _need(path.parent.is_dir() and not path.parent.is_symlink(), 'Backup key directory does not exist or is a symlink')
-    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_NOFOLLOW', 0)
-    fd = os.open(str(path), flags, 0o600)
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0)
+    try:
+        fd = os.open(str(path), flags, 0o600)
+    except OSError as exc:
+        raise KeyError_(f'Cannot create backup key file ({type(exc).__name__})') from None
+    owned = True
     try:
         if hasattr(os, 'fchmod'):
             os.fchmod(fd, 0o600)
+        owned = False
         with os.fdopen(fd, 'wb') as handle:
             handle.write(encoded)
             handle.flush()
             os.fsync(handle.fileno())
-    except BaseException:
+        if os.name == 'nt':
+            sys.path.insert(0, str(ROOT))
+            from proxy_workbench.base import vault as os_vault
+            os_vault.restrict_path(path, 0o600)
+    except BaseException as exc:
+        if owned:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
         try:
             os.unlink(path)
         except OSError:
             pass
+        if isinstance(exc, OSError):
+            raise KeyError_(f'Cannot write backup key file ({type(exc).__name__})') from None
         raise
 
 
 def _scrub(text: str, *secrets: str) -> str:
     cleaned = text or ''
+    variants: list[str] = []
     for item in secrets:
+        if not item:
+            continue
+        variants.append(item)
+        stripped = item.rstrip('=')
+        if stripped and stripped != item:
+            variants.append(stripped)
+        if re.fullmatch(r'[0-9a-fA-F]+', item):
+            variants.append(item.lower())
+            variants.append(item.upper())
+        else:
+            variants.append(item.replace('+', '-').replace('/', '_'))
+            variants.append(stripped.replace('+', '-').replace('/', '_'))
+    for item in sorted(set(variants), key=len, reverse=True):
         if item:
             cleaned = cleaned.replace(item, '[redacted]')
     return cleaned
@@ -255,6 +341,9 @@ def main(argv=None) -> int:
         return 0
     except KeyError_ as error:
         print(str(error), file=sys.stderr)
+        return 1
+    except OSError as error:
+        print(f'Operation failed ({type(error).__name__})', file=sys.stderr)
         return 1
 
 

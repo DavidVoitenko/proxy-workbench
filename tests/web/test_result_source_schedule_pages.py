@@ -201,6 +201,33 @@ pressed.click();
 assert.deepEqual(shown, ['gateway', 'focus true']);
 """)
 
+    def test_large_proxy_list_caps_editor_gutter_while_keeping_exact_line_count(self):
+        self.run_page(r"""
+const listeners = {};
+const mk = id => {
+  const node = $(id);
+  node.addEventListener = (name, fn) => { listeners[id + ':' + name] = fn; };
+  return node;
+};
+for (const id of ['sources', 'sources-gutter', 'sources-line-count', 'proxies', 'proxies-gutter', 'proxies-line-count']) mk(id);
+const timers = [];
+const setTimeout = fn => { timers.push(fn); return timers.length; };
+const clearTimeout = () => {};
+const updateSourceCount = () => {};
+""", ws.js_slice('function bindCodeEditor(', 'if ($(\'request-profile\'))'), r"""
+$('sources').value = 'https://example.invalid/a\nhttps://example.invalid/b';
+$('sources-line-count').textContent = 'untouched';
+$('proxies').value = Array.from({length: 100000}, (_, i) => `198.51.100.1:${i}`).join('\n');
+$('proxies').oninput();
+assert.equal($('proxies-line-count').textContent, '100000 sources.lines');
+assert.equal($('sources-line-count').textContent, 'untouched');
+while (timers.length) timers.shift()();
+const breaks = ($('proxies-gutter').innerHTML.match(/<br>/g) || []).length;
+assert.ok(breaks <= 5005, 'expected capped gutter, got <br> count=' + breaks);
+assert.match($('proxies-gutter').innerHTML, /…$/);
+assert.equal($('sources-gutter').innerHTML, '');
+""")
+
 
 if __name__ == '__main__':
     unittest.main()

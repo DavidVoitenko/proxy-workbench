@@ -66,6 +66,11 @@ func TestSpareRedirectHardening(t *testing.T) {
 		if err := check(same, []*http.Request{start}); err != nil {
 			t.Errorf("same-host redirect from %s was blocked: %v", orig, err)
 		}
+		portChange, _ := http.NewRequest("GET", strings.Replace(orig, ".com/", ".com:8443/", 1), nil)
+		portChange.URL.Host = start.URL.Hostname() + ":8443"
+		if check(portChange, []*http.Request{start}) == nil {
+			t.Errorf("port-changing redirect from %s was allowed", orig)
+		}
 	}
 	const custom = "https://mirror.example/updates.json"
 	check := (&fetchTask{URL: custom, Follow: true}).client(nil).CheckRedirect
@@ -73,6 +78,10 @@ func TestSpareRedirectHardening(t *testing.T) {
 	for _, target := range []string{
 		"https://127.0.0.1/updates.json",
 		"https://10.0.0.1/updates.json",
+		"https://100.64.0.1/updates.json",
+		"https://198.18.0.1/updates.json",
+		"https://localhost/updates.json",
+		"https://sub.localhost/updates.json",
 		"https://[::1]/updates.json",
 		"https://[::ffff:127.0.0.1]/updates.json",
 	} {

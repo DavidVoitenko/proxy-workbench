@@ -823,13 +823,17 @@ class SSHSession(unittest.TestCase):
             home = unix_ssh.start_server(machine, spaced, 'runner', 'ssh-ed25519 AAA', 'priv')
         (home / 'sshd.pid').write_text('999999\n', encoding='ascii')
         undo = machine.change.call_args.args[2][0]
-        done = subprocess.run(undo, capture_output=True, text=True, timeout=10)
-        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(undo[:2], ['/bin/sh', '-c'])
+        self.assertEqual(undo[3:], ['_', str(home)])
+        self.assertIn('"$1/sshd.pid"', undo[2])
+        if os.name == 'posix':
+            done = subprocess.run(undo, capture_output=True, text=True, timeout=10)
+            self.assertEqual(done.returncode, 0, done.stderr)
 
     def test_unix_run_restores_previous_ssl_cert_file_on_error(self):
         with patch.dict(os.environ, {'SSL_CERT_FILE': '/previous/ca.pem'}), \
                 patch.object(unix_ssh, 'disposable'), \
-                patch.object(unix_ssh.os, 'getuid', return_value=1000), \
+                patch.object(unix_ssh.os, 'getuid', return_value=1000, create=True), \
                 patch.object(unix_ssh.os, 'access', return_value=True), \
                 patch.object(unix_ssh.os, 'chdir'), \
                 patch.object(unix_ssh, 'Machine') as machine, \

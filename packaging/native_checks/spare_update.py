@@ -88,6 +88,17 @@ def certificates(out):
         pem, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()))
 
 
+def _trial_keys(current, public):
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    hex64 = re.compile(r'[0-9a-f]{64}')
+    if len(current) == 2 and all(isinstance(k, str) and hex64.fullmatch(k) for k in current):
+        return (current[0], public)
+    other = Ed25519PrivateKey.from_private_bytes(bytes(32)).public_key().public_bytes_raw().hex()
+    if other == public:
+        other = Ed25519PrivateKey.from_private_bytes(b'\x01' + bytes(31)).public_key().public_bytes_raw().hex()
+    return (other, public)
+
+
 def make(release, fresh, out, key=None):
     """The same steps as spare-places.yml, with a key of its own in the place of that of the project."""
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -96,7 +107,7 @@ def make(release, fresh, out, key=None):
 
     key = key or Ed25519PrivateKey.generate()
     public = key.public_key().public_bytes_raw().hex()
-    spare_note.KEYS = (spare_note.KEYS[0], public)
+    spare_note.KEYS = _trial_keys(spare_note.KEYS, public)
     version = next(path.name for path in release.glob('workbench-vpn-*-android-*.apk')).split('-')[2]
     out.mkdir(exist_ok=True)
     pieces = out / 'pieces'
@@ -124,9 +135,14 @@ def before(trial):
     """Change this checkout, so that the program built from it is the one of the day before."""
     import certifi
     row = json.loads((trial / 'trial.json').read_text(encoding='utf-8'))
+    spare_path = ROOT / 'proxy_workbench/delivery/spare_note.py'
+    spare_text = spare_path.read_text(encoding='utf-8')
+    match = re.search(r"KEYS = \('([^']+)',\s*'([^']+)'\)", spare_text)
+    require(match is not None, 'source_changed', str(spare_path))
+    k0, k1 = _trial_keys((match.group(1), match.group(2)), row['public'])
     for path, old, new in ((ROOT / 'proxy_workbench/base/branding.py', r'PRODUCT_VERSION = "[0-9.]+"', f'PRODUCT_VERSION = "{OLDER}"'),
                            (ROOT / 'pyproject.toml', r'(?m)^version = "[0-9.]+"', f'version = "{OLDER}"'),
-                           (ROOT / 'proxy_workbench/delivery/spare_note.py', r"(KEYS = \('[0-9a-f]{64}',\s+')[0-9a-f]{64}", rf'\g<1>{row["public"]}')):
+                           (spare_path, r"(KEYS = \(')[^']*(',\s*')[^']*('\))", rf'\g<1>{k0}\g<2>{k1}\g<3>')):
         text, count = re.subn(old, new, path.read_text(encoding='utf-8'))
         require(count == 1, 'source_changed', str(path))
         path.write_text(text, encoding='utf-8', newline='\n')
@@ -419,7 +435,7 @@ def check_open(trial):
     from proxy_workbench.unblock.nodes.model import UnblockError
     from proxy_workbench.unblock.sharing import open_kit
     row = json.loads((trial / 'trial.json').read_text(encoding='utf-8'))
-    spare_note.KEYS = (spare_note.KEYS[0], row['public'])
+    spare_note.KEYS = _trial_keys(spare_note.KEYS, row['public'])
     path, data = trial / 'one.pwpack', trial / 'data'
     folder = data / 'unblock/received'
     data.mkdir(mode=0o700)
@@ -471,11 +487,25 @@ def phone_before(trial):
     key = Ed25519PrivateKey.generate()
     (trial / 'trial.key').write_bytes(key.private_bytes_raw())
     certificates(trial)
-    app, second = ROOT / 'native/android-vpn', spare_note.KEYS[1]
-    for path in (app / 'src/update/SpareNote.java', ROOT / 'proxy_workbench/delivery/spare_note.py'):
-        text = path.read_text(encoding='utf-8')
-        require(text.count(second) == 1, 'source_changed', str(path))
-        path.write_text(text.replace(second, key.public_key().public_bytes_raw().hex()), encoding='utf-8')
+    app = ROOT / 'native/android-vpn'
+    public = key.public_key().public_bytes_raw().hex()
+    java_path = app / 'src/update/SpareNote.java'
+    py_path = ROOT / 'proxy_workbench/delivery/spare_note.py'
+    py_text = py_path.read_text(encoding='utf-8')
+    py_match = re.search(r"KEYS = \('([^']+)',\s*'([^']+)'\)", py_text)
+    require(py_match is not None, 'source_changed', str(py_path))
+    k0, k1 = _trial_keys((py_match.group(1), py_match.group(2)), public)
+    py_next, py_count = re.subn(r"(KEYS = \(')[^']*(',\s*')[^']*('\))", rf'\g<1>{k0}\g<2>{k1}\g<3>', py_text)
+    require(py_count == 1, 'source_changed', str(py_path))
+    py_path.write_text(py_next, encoding='utf-8', newline='\n')
+    java_text = java_path.read_text(encoding='utf-8')
+    java_next, java_count = re.subn(
+        r'(public static final String\[\] KEYS = \{\s*")[^"]*(",\s*")[^"]*("\s*\};)',
+        rf'\g<1>{k0}\g<2>{k1}\g<3>',
+        java_text,
+    )
+    require(java_count == 1, 'source_changed', str(java_path))
+    java_path.write_text(java_next, encoding='utf-8', newline='\n')
     (app / 'engine/trial.go').write_text(
         'package main\n\nimport "crypto/x509"\n\nfunc init() {\n\tusual := publicRoots\n\tpublicRoots = func() *x509.CertPool {\n'
         '\t\tpool := usual().Clone()\n\t\tpool.AppendCertsFromPEM([]byte(`' + (trial / 'authority.pem').read_text() + '`))\n\t\treturn pool\n\t}\n}\n', encoding='utf-8')

@@ -67,7 +67,9 @@ def _keys(path):
     """
     if path is not None or check._BUILTIN_PUBLISHER is not None:
         return (_publisher(path),)
-    return tuple(bytes.fromhex(key) for key in spare_note.KEYS if type(key) is str and spare_note._HEX64.fullmatch(key))
+    if not spare_note.configured():
+        return ()
+    return tuple(bytes.fromhex(key) for key in spare_note.KEYS)
 
 
 def _signature(keys, line, signature):

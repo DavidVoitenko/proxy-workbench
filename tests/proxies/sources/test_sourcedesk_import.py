@@ -328,6 +328,29 @@ class HonestImportTests(unittest.TestCase):
         for found in self.both(*rows, limits=sd.ImportLimits(max_entries=2)):
             self.assertEqual((len(found.endpoints), found.outcome, found.rejected), (2, 'partial', (('E_LIMIT_BODY', '2 / 5'),)))
 
+    def test_json_document_enforces_depth_and_node_limits(self):
+        deep_res = sd.import_clash('{"a":' * 20 + '1' + '}' * 20, normalize=normalize,
+                                   limits=sd.ImportLimits(max_depth=5))
+        self.assertEqual(deep_res.outcome, 'limit_exceeded')
+        self.assertEqual(deep_res.rejected[0][0], 'E_LIMIT_BODY')
+
+        wide_res = sd.import_clash(json.dumps({'proxies': [], 'extra': list(range(50))}),
+                                   normalize=normalize, limits=sd.ImportLimits(max_nodes=10))
+        self.assertEqual(wide_res.outcome, 'limit_exceeded')
+        self.assertEqual(wide_res.rejected[0][0], 'E_LIMIT_BODY')
+
+        flow_res = sd.import_clash('extra: ' + '{"a":' * 12 + '1' + '}' * 12 + '\n',
+                                   normalize=normalize, limits=sd.ImportLimits(max_depth=5))
+        self.assertEqual(flow_res.outcome, 'limit_exceeded')
+        self.assertEqual(flow_res.rejected[0][0], 'E_LIMIT_BODY')
+
+        # Truncation with zero surviving endpoints reports limit_exceeded, not partial.
+        bad_rows = [{'name': f'p{i}', 'type': 'vmess', 'server': f'198.51.100.{i + 1}', 'port': 443}
+                    for i in range(4)]
+        cut_none = sd.import_clash({'proxies': bad_rows}, normalize=normalize, limits=sd.ImportLimits(max_entries=1))
+        self.assertEqual(cut_none.outcome, 'limit_exceeded')
+        self.assertTrue(any(code == 'E_LIMIT_BODY' for code, _ in cut_none.rejected))
+
 
 if __name__ == '__main__':
     unittest.main()

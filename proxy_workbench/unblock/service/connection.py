@@ -1566,6 +1566,7 @@ class Connection:
     async def _drop(self):
         session, helper = self.session, self._helper
         self.wants_system = False
+        self._service._keep_way(None)
         if session is not None:
             await blocking(session.stop)
             await self._settled()
@@ -1583,8 +1584,8 @@ class Connection:
             self._service._lists._found.clear()
         if helper is not None:
             await helper[0].close()
-        self._notify_state()
         await self._service.connected(None)
+        self._notify_state()
 
     # What the interface shows
 
