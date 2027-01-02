@@ -42,9 +42,15 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update --quiet
-          sudo apt-get install --yes --no-install-recommends xvfb iproute2
+          sudo apt-get install --yes --no-install-recommends xvfb openbox imagemagick iproute2
           sudo -E "$(command -v python)" -B -m proxy_workbench.vpn.distribution --data "$RUNNER_TEMP/core" --download
-          xvfb-run --auto-servernum sudo -E "$(command -v python)" -B packaging/native_checks/hotel_linux.py --core "$RUNNER_TEMP/core"
+          xvfb-run --auto-servernum --server-args='-screen 0 1100x800x24' sh -c 'openbox & sleep 2; sudo -E "$(command -v python)" -B packaging/native_checks/hotel_linux.py --core "$RUNNER_TEMP/core" --pictures "$RUNNER_TEMP/pictures"'
+      - if: ${{ runner.os == 'Linux' && !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: window
+          path: ${{ runner.temp }}/pictures
+          retention-days: 3
       - name: The break, programs past the VPN and the faults
         if: ${{ !cancelled() }}
         shell: bash

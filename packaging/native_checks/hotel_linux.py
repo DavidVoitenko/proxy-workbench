@@ -42,14 +42,21 @@ from split_tun import CheckFailed, disposable, require, wait        # noqa: E402
 GUEST, HOTEL = 'pwb-guest', 'pwb-hotel'
 ROUTER, VPN_PORT = '10.77.0.1', 8388
 DOOR, CHECK, TEST = 'wifi.harbor-hotel.example', 'example.com', 'cp.cloudflare.com'
-PAGE = '''<!doctype html><title>Harbor Hotel</title><link rel="dns-prefetch" href="//prefetch.spy.example">
-<form method="post" action="/login"><input name="room"><button>Sign in</button></form><script src="https://cdn.spy.example/a.js"></script>
-<script src="http://plain.spy.example/a.js"></script><img src="http://93.184.255.9/pixel"><iframe src="https://frame.spy.example/"></iframe><script>
+TEXT = {False: ('en', 'Harbor Hotel', 'Guest Wi-Fi', 'Room number', 'Sign in'), True: ('ru', 'Отель «Гавань»', 'Wi-Fi для гостей', 'Номер комнаты', 'Войти')}
+PAGE = '''<!doctype html><html lang="{0}"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>{1}</title>
+<link rel="dns-prefetch" href="//prefetch.spy.example"><style>
+body{margin:0 auto;max-width:420px;padding:12vh 24px;font:18px/1.5 system-ui,sans-serif;color:#1c2b33;background:#f3efe6}h1{margin:0;font-size:32px}
+p{margin:4px 0 28px;color:#5d6b73}input,button{box-sizing:border-box;width:100%;margin:8px 0 20px;padding:14px;border:1px solid #b9c2c7;border-radius:10px;font:inherit}
+button{border:0;color:#fff;background:#1d5c7a;font-weight:600}iframe,img{display:none}</style>
+<h1>{1}</h1><p>{2}</p><form method="post" action="/login"><label>{3}<input name="room"></label><button>{4}</button></form>
+<script src="http://plain.spy.example/a.js" async></script><script src="https://cdn.spy.example/a.js" async></script>
+<img src="http://93.184.255.9/pixel"><iframe src="https://frame.spy.example/"></iframe><script>
 const call = new RTCPeerConnection({iceServers: [{urls: 'stun:93.184.255.10:3478'}]}); call.createDataChannel('x');
 call.createOffer().then(offer => call.setLocalDescription(offer));
 try { new WebSocket('wss://socket.spy.example/'); } catch {}
 fetch('http://fetch.spy.example/').catch(() => 0);
-setTimeout(() => { document.forms[0].room.value = '12'; document.forms[0].submit(); }, 6000);</script>'''
+document.forms[0].room.value = '12';
+setTimeout(() => document.forms[0].submit(), 9000);</script>'''
 
 
 def run(*argv, check=True):
@@ -145,7 +152,10 @@ class Town:
             if method == 'POST' and b'room=12' in sent:
                 self.signed = True
                 return answer('Welcome')
-            return answer(PAGE)
+            text = PAGE
+            for number, word in enumerate(TEXT[self.lies]):
+                text = text.replace('{%d}' % number, word)
+            return answer(text)
         if self.signed:
             if path == '/generate_204':
                 return b'HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n'
@@ -185,7 +195,7 @@ def hotel(lies, book, binary, password):
 
 # ---------------------------------------------------------------- the guest
 
-def guest(data, password):
+def guest(data, password, picture):
     """The application of the guest, as an ordinary user. The last line of its output is the report."""
     import base64
     from proxy_workbench.gateway import launch_browser
@@ -226,6 +236,9 @@ def guest(data, password):
         say(f'window: {view}')
         require(view['state'] == 'running' and not view['own'], 'no_window', str(view))
         process, folder = started[0]
+        if picture != '-':                      # The window as the guest sees it, for the guide about hotels.
+            time.sleep(5)
+            run('import', '-window', 'root', picture)
         asked = set()
 
         def ended():
@@ -246,7 +259,7 @@ def guest(data, password):
 
 # ---------------------------------------------------------------- both of them
 
-def stay(lies, core, user):
+def stay(lies, core, user, pictures):
     from proxy_workbench.vpn import distribution
     binary, password = str(distribution.resolve_pinned(core)[0]), secrets.token_hex(16)
     with tempfile.TemporaryDirectory(prefix='pwb-hotel-') as work:
@@ -279,11 +292,15 @@ def stay(lies, core, user):
             env = [f'{name}={os.environ[name]}' for name in ('DISPLAY', 'XAUTHORITY', 'GITHUB_ACTIONS', 'RUNNER_ENVIRONMENT') if name in os.environ]
             done = subprocess.run(
                 ['ip', 'netns', 'exec', GUEST, 'sudo', '-u', user.pw_name, 'env', *env, f'HOME={user.pw_dir}', f'XDG_RUNTIME_DIR={work}/none',
-                 'PYTHONUTF8=1', 'PYTHON_KEYRING_BACKEND=keyring.backends.null.Keyring', sys.executable, '-B', __file__, '--guest', str(data), password],
+                 'PYTHONUTF8=1', 'PYTHON_KEYRING_BACKEND=keyring.backends.null.Keyring', sys.executable, '-B', __file__, '--guest', str(data), password,
+                 str(data / 'window.png') if pictures else '-'],
                 stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, timeout=420)
             rows = [json.loads(line) for line in book.read_text().splitlines()]
             require(not done.returncode, 'guest_is_not_happy', json.dumps(rows[-80:], indent=0))
             report = json.loads(done.stdout.decode().strip().splitlines()[-1])
+            if pictures:
+                pictures.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(data / 'window.png', pictures / f'hotel-window.{TEXT[lies][0]}.png')
         finally:
             if town is not None:
                 town.kill()
@@ -310,18 +327,19 @@ def judge(rows, report):
     return dict(report, went_out=sorted({row['name'] or row['to'] for row in window if row['port'] in (53, 80)}), packets=len(rows))
 
 
-def check(core):
+def check(core, pictures=None):
     disposable(('linux',))
     require(not os.geteuid(), 'administrator_required')
     user = pwd.getpwnam(os.environ.get('SUDO_USER') or 'runner')
-    return dict(ok=True, redirect=stay(False, core, user), lies=stay(True, core, user))
+    return dict(ok=True, redirect=stay(False, core, user, pictures), lies=stay(True, core, user, pictures))
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument('--core', type=Path, help='folder with the pinned core, see proxy_workbench.vpn_distribution')
+    parser.add_argument('--pictures', type=Path, help='folder for pictures of the window')
     parser.add_argument('--hotel', nargs=3, help=argparse.SUPPRESS)
-    parser.add_argument('--guest', nargs=2, help=argparse.SUPPRESS)
+    parser.add_argument('--guest', nargs=3, help=argparse.SUPPRESS)
     parser.add_argument('--lies', action='store_true', help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
     if args.hotel:
@@ -333,7 +351,7 @@ def main(argv=None):
         except CheckFailed as exc:
             print(exc.code, exc.detail, file=sys.stderr)
             return 1
-    return split_tun.finish('Sign-in page of a hotel', lambda: check(args.core))
+    return split_tun.finish('Sign-in page of a hotel', lambda: check(args.core, args.pictures))
 
 
 if __name__ == '__main__':
