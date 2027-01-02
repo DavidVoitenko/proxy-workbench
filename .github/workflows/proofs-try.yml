@@ -20,10 +20,13 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 2
       matrix:
         include:
-          - {name: votry, os: macos-15, run: python -B .github/vo_try.py}
+          - {name: voiceover, os: macos-15, run: python -B packaging/native_checks/screen_reader_macos.py --out out}
+          - {name: nvda, os: windows-2025, run: python -B packaging/native_checks/screen_reader_windows.py --out out}
+          - {name: ui, os: ubuntu-24.04, chrome: true, run: python -B -m unittest -v tests.unblock.servers.test_unblock_ui tests.web.test_first_page}
+          - {name: spoken, os: ubuntu-24.04, chrome: true, run: python -B -m unittest -v tests.web.test_spoken_way tests.web.test_a11y_desktop tests.web.test_web_accessibility}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:

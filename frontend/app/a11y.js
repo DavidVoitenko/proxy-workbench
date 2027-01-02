@@ -78,6 +78,25 @@
     btn.addEventListener('blur', () => setTimeout(back));
   }
 
+  // The state is a heading. Inside of a heading VoiceOver reads the text that a live region had before: "Not connected" at
+  // the moment of the connection. So a place of its own says the new state, and is empty again afterwards.
+  function setupStateAnnouncer() {
+    const state = $('ob-state');
+    const said = $('ob-state-said');
+    if (!state || !said) return;
+    let text = state.textContent.trim();
+    let later;
+    new MutationObserver(() => {
+      const now = state.textContent.trim();
+      if (now === text) return;
+      text = now;
+      if ($('ob-hero')?.dataset.phase === 'loading') return;
+      said.textContent = now;
+      clearTimeout(later);
+      later = setTimeout(() => { said.textContent = ''; }, 10000);
+    }).observe(state, { childList: true, characterData: true, subtree: true });
+  }
+
   // After a break the button with the focus is gone, and the next Tab would begin at the top of the page.
   // The place of the person is then at the way out of it, and that button also says what has happened.
   function setupConnectFocusKeeper() {
@@ -143,6 +162,7 @@
   setupSkipLink();
   setupThemeToggleState();
   setupConnectButtonState();
+  setupStateAnnouncer();
   setupConnectFocusKeeper();
   setupDialogFocusReturn();
 })();
