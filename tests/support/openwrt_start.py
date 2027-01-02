@@ -1,15 +1,21 @@
-"""Starts the finished router package on a real OpenWrt system and looks at it from a phone of the home network.
+"""Starts the finished router package on a real OpenWrt system and looks at it from the devices of the home network.
 
-Only for a throw-away Linux machine with Docker, as root: `openwrt_start.py IMAGE PACKAGE.ipk`. The workflow
-openwrt.yml does that. Nothing here reaches a real network:
+Only for a throw-away Linux machine with Docker, as root:
 
-    phone, printer  --  router (container with OpenWrt)  --  internet (a second container)
+    openwrt_start.py IMAGE PACKAGE [--disk DISK.img] [--old PACKAGE] [--newer PACKAGE] [--pictures FOLDER]
 
+The workflow openwrt.yml does that. Nothing here reaches a real network:
+
+    phone, TV, printer  --  router with OpenWrt  --  internet (a second container)
+
+The router is a container, or with --disk a virtual machine that starts the official system from its own disk.
 The "internet" is made by this file too: name servers, the list of servers signed with a key made here, a web page that
 says who has opened it, and a VPN server. It writes down every packet that leaves the router, so a leak cannot hide.
 """
 from __future__ import annotations
 
+import argparse
+import contextlib
 import datetime
 import ipaddress
 import json
@@ -34,6 +40,12 @@ LISTS, CHECK, SITE, DOH, SITE6 = '198.18.0.20', '198.18.0.30', '198.18.0.80', '1
 NAMES = {'raw.githubusercontent.com': LISTS, 'raw.githack.com': LISTS, 'cdn.jsdelivr.net': LISTS, 'cp.cloudflare.com': CHECK,
          'vpn.example.com': VPN}
 LAN, LAN6 = '192.168.1', '2001:db8:2:'
+#: The devices at home: address, network card, the bridge they hang on. The TV gets its address from the router.
+DEVICES = {'phone': (f'{LAN}.50', '02:00:00:00:00:50', 'br-l'), 'tv': (None, '02:00:00:00:00:51', 'br-l'),
+           'printer': ('192.168.2.60', '02:00:00:00:00:60', 'br-p')}
+#: The own server of the story. The word must never show up anywhere.
+SECRET = 'own-secret-word'
+OWN_LINK = f'trojan://{SECRET}@{VPN}:443?sni=vpn.example.com#%D0%94%D0%BE%D0%BC%20%F0%9F%87%B3%F0%9F%87%B1'
 PACKAGE = 'luci-app-proxy-workbench'
 
 
@@ -86,7 +98,10 @@ def internet(folder):
                 pages(client=self.client_address[0], host=self.headers.get('Host'))
                 self.reply(f'you came from {self.client_address[0]}\n'.encode())
             elif here == CHECK:
-                self.reply(b'', 204)
+                if self.path.endswith('/trace'):
+                    self.reply(b'fl=1\nloc=NL\ntls=TLSv1.3\n')
+                else:
+                    self.reply(b'', 204)
             else:
                 path = folder / 'www' / self.path.rsplit('/servers/', 1)[-1].lstrip('/')
                 self.reply(path.read_bytes() if path.is_file() else b'', 200 if path.is_file() else 404)
@@ -149,8 +164,8 @@ def read_frame(frame):
         source, target = (socket.inet_ntop(socket.AF_INET6, packet[at:at + 16]) for at in (8, 24))
     else:
         return None
-    port = struct.unpack('!H', rest[2:4])[0] if proto in (6, 17) and len(rest) >= 4 else 0
-    return {'proto': proto, 'source': source, 'target': target, 'port': port}
+    answer, port = struct.unpack('!HH', rest[:4]) if proto in (6, 17) and len(rest) >= 4 else (0, 0)
+    return {'proto': proto, 'source': source, 'target': target, 'port': port, 'from': answer}
 
 
 # ------------------------------------------------------------------------------------------------------------ the checks
@@ -169,10 +184,6 @@ for device in wan0 lan0 lan1; do
 	while [ ! -e "/sys/class/net/$device" ]; do sleep 1; done
 done
 mkdir -p /var/run/ubus /var/lock /var/run
-if ! uci get firewall.@zone[0].network | grep -q rooms; then
-	uci add_list firewall.@zone[0].network=rooms
-	uci commit firewall
-fi
 /sbin/ubusd &
 /sbin/procd &
 ubus -t 20 wait_for service
@@ -196,7 +207,7 @@ NETWORK = f'''config interface 'loopback'
 config device
 	option name 'br-lan'
 	option type 'bridge'
-	list ports 'lan0'
+	list ports '%(lan)s'
 
 config interface 'lan'
 	option device 'br-lan'
@@ -206,13 +217,13 @@ config interface 'lan'
 	option ip6addr '{LAN6}:1/64'
 
 config interface 'rooms'
-	option device 'lan1'
+	option device '%(rooms)s'
 	option proto 'static'
 	option ipaddr '192.168.2.1'
 	option netmask '255.255.255.0'
 
 config interface 'wan'
-	option device 'wan0'
+	option device '%(wan)s'
 	option proto 'static'
 	option ipaddr '{ROUTER}'
 	option netmask '255.255.255.0'
@@ -220,7 +231,7 @@ config interface 'wan'
 	option dns '{PROVIDER}'
 
 config interface 'wan6'
-	option device 'wan0'
+	option device '%(wan)s'
 	option proto 'static'
 	option ip6addr '{ROUTER6}/64'
 	option ip6gw '{PROVIDER6}'
@@ -283,76 +294,119 @@ class Home:
         (self.folder / 'vpn.json').write_text(json.dumps({
             'log': {'level': 'warn'},
             'dns': {'servers': [{'type': 'udp', 'tag': 'names', 'server': PROVIDER}]},
-            'inbounds': [{'type': 'trojan', 'listen': VPN, 'listen_port': 443, 'users': [{'password': 'test'}],
+            'inbounds': [{'type': 'trojan', 'listen': VPN, 'listen_port': 443, 'users': [{'password': 'test'}, {'password': SECRET}],
                           'tls': {'enabled': True, 'certificate_path': '/test/server.pem', 'key_path': '/test/server.key'}}],
             'outbounds': [{'type': 'direct', 'inet4_bind_address': VPN}],
             'route': {'default_domain_resolver': 'names'}}))
         (self.folder / 'boot').write_text(BOOT)
         (self.folder / 'boot').chmod(0o755)
-        (self.folder / 'network').write_text(NETWORK)
         (self.folder / 'system').write_text(SYSTEM)
 
     def start(self):
         run('modprobe', 'tun')
-        common = ('docker', 'run', '-d', '--privileged', '--network', 'none', '--sysctl', 'net.ipv6.conf.all.disable_ipv6=0',
-                  '--sysctl', 'net.ipv6.conf.default.disable_ipv6=0',
-                  # OpenWrt leaves the check of the way back switched off, the machine of the test switches it on.
-                  '--sysctl', 'net.ipv4.conf.all.rp_filter=0', '--sysctl', 'net.ipv4.conf.default.rp_filter=0',
-                  '-v', f'{self.folder}:/test:ro')
-        run(*common, '--name', 'internet', self.image, '/bin/sh', '-c', 'while :; do sleep 1000; done')
-        # A folder in memory for /tmp and /var, so it is empty after every start like on a router.
-        run('docker', 'create', *common[3:], '--name', 'router', '--init', '--tmpfs', '/tmp:exec,mode=1777',
-            '-v', f'{self.package}:/mnt/{self.package.name}:ro', self.image, '/test/boot')
-        for source, target in (('network', '/etc/config/network'), ('system', '/etc/config/system'),
-                               ('root.crt', '/etc/ssl/certs/test-root.crt')):
-            run('docker', 'cp', self.folder / source, f'router:{target}')
-        for name in ('phone', 'printer'):
+        run('docker', 'run', '-d', *self.container_options(), '--name', 'internet', self.image, '/bin/sh', '-c',
+            'while :; do sleep 1000; done')
+        # Every cable of the home ends at a bridge of this machine. Docker would filter what goes over them.
+        run('sh', '-c', 'for f in /proc/sys/net/bridge/bridge-nf-call-*; do [ ! -e "$f" ] || echo 0 > "$f"; done')
+        for bridge in ('br-w', 'br-l', 'br-p'):
+            run('ip', 'link', 'add', bridge, 'type', 'bridge', 'mcast_snooping', '0')
+            run('ip', 'link', 'set', bridge, 'up')
+        for name, (_, card, bridge) in DEVICES.items():
             run('ip', 'netns', 'add', name)
             Path(f'/etc/netns/{name}').mkdir(parents=True, exist_ok=True)
             Path(f'/etc/netns/{name}/resolv.conf').write_text(f'nameserver {LAN}.1\n')
             run('ip', '-n', name, 'link', 'set', 'lo', 'up')
+            self.cable(f'{name}0', name, bridge, card)
         inet = self.inside('internet')
+        self.cable('inet0', inet[2], 'br-w')
+        run(*inet, 'ip', 'addr', 'add', f'{PROVIDER}/24', 'dev', 'inet0')
+        run(*inet, 'ip', '-6', 'addr', 'add', f'{PROVIDER6}/64', 'dev', 'inet0', 'nodad')
+        run(*inet, 'ip', 'link', 'set', 'inet0', 'up')
+        run(*inet, 'ip', '-6', 'route', 'add', f'{LAN6}:/64', 'via', ROUTER6)
         for address in (VPN, LISTS, CHECK, SITE, DOH):
             run(*inet, 'ip', 'addr', 'add', f'{address}/32', 'dev', 'lo')
         run(*inet, 'ip', '-6', 'addr', 'add', f'{SITE6}/128', 'dev', 'lo', 'nodad')
         run(*inet, 'ip', 'link', 'set', 'lo', 'up')
+        for name, (address, _, _) in DEVICES.items():
+            run('ip', '-n', name, 'link', 'set', f'{name}0', 'up')
+            if address:
+                run('ip', '-n', name, 'addr', 'add', f'{address}/24', 'dev', f'{name}0')
+                run('ip', '-n', name, 'route', 'add', 'default', 'via', address.rsplit('.', 1)[0] + '.1')
+        for name, last in (('phone', 50), ('tv', 51)):
+            run('ip', '-n', name, '-6', 'addr', 'add', f'{LAN6}:{last}/64', 'dev', f'{name}0', 'nodad')
+            run('ip', '-n', name, '-6', 'route', 'add', 'default', 'via', f'{LAN6}:1')
         log = open(self.folder / 'internet.out', 'w', encoding='utf-8')
         subprocess.Popen([*inet, sys.executable, __file__, 'internet', str(self.folder)], stdout=log, stderr=log)
         for home in ('phone', 'printer'):
-            subprocess.Popen(['ip', 'netns', 'exec', home, sys.executable, '-m', 'http.server', '8000', '--directory',
+            subprocess.Popen(['ip', 'netns', 'exec', home, sys.executable, '-m', 'http.server', '8000', '--bind', '::', '--directory',
                               str(self.folder / 'www')], stdout=log, stderr=log)
         self.wait('the internet of the test', lambda: (self.folder / 'internet-ready').exists(), 20)
-        run('docker', 'start', 'router')
-        self.cables()
+        self.start_router()
+
+    @staticmethod
+    def container_options():
+        return ('--privileged', '--network', 'none', '--sysctl', 'net.ipv6.conf.all.disable_ipv6=0',
+                '--sysctl', 'net.ipv6.conf.default.disable_ipv6=0',
+                # OpenWrt leaves the check of the way back switched off, the machine of the test switches it on.
+                '--sysctl', 'net.ipv4.conf.all.rp_filter=0', '--sysctl', 'net.ipv4.conf.default.rp_filter=0')
+
+    @staticmethod
+    def cable(end, place, bridge, card=None):
+        """From a bridge into a namespace: its name or the number of a process there."""
+        run('ip', 'link', 'del', f'h-{end}', ok=False)              # The old cable may still hang there.
+        run('ip', 'link', 'add', f'h-{end}', 'type', 'veth', 'peer', 'name', end)
+        if card:
+            run('ip', 'link', 'set', end, 'address', card)
+        run('ip', 'link', 'set', f'h-{end}', 'master', bridge, 'up')
+        run('ip', 'link', 'set', end, 'netns', place)
 
     def inside(self, container):
         pid = run('docker', 'inspect', '-f', '{{.State.Pid}}', container).strip()
         return 'nsenter', '-t', pid, '-n'
 
-    def cables(self):
+    # ---- the router, here as a container
+
+    def start_router(self):
+        # A folder in memory for /tmp and /var, so it is empty after every start like on a router.
+        run('docker', 'create', *self.container_options(), '-v', f'{self.folder}:/test:ro', '--name', 'router', '--init',
+            '--tmpfs', '/tmp:exec,mode=1777', self.image, '/test/boot')
+        (self.folder / 'network').write_text(NETWORK % {'wan': 'wan0', 'lan': 'lan0', 'rooms': 'lan1'})
+        for source, target in (('network', '/etc/config/network'), ('system', '/etc/config/system'),
+                               ('root.crt', '/etc/ssl/certs/test-root.crt')):
+            run('docker', 'cp', self.folder / source, f'router:{target}')
+        run('docker', 'start', 'router')
+        self.plug()
+
+    def plug(self):
         """After every start the router has new, empty sockets, so all cables are plugged in again."""
-        router, inet = self.inside('router')[2], self.inside('internet')[2]
-        for ours, far, place in (('wan0', 'inet0', inet), ('lan0', 'phone0', 'phone'), ('lan1', 'printer0', 'printer')):
-            run('nsenter', *(('-t', place, '-n') if place.isdigit() else (f'--net=/run/netns/{place}',)),
-                'ip', 'link', 'del', far, ok=False)                # The old cable may still hang there.
-            run('ip', 'link', 'add', ours, 'type', 'veth', 'peer', 'name', far)
-            run('ip', 'link', 'set', far, 'netns', place)
-        inet = self.inside('internet')
-        run(*inet, 'ip', 'addr', 'add', f'{PROVIDER}/24', 'dev', 'inet0')
-        run(*inet, 'ip', '-6', 'addr', 'add', f'{PROVIDER6}/64', 'dev', 'inet0', 'nodad')
-        run(*inet, 'ip', 'link', 'set', 'inet0', 'up')
-        run(*inet, 'ip', '-6', 'route', 'add', f'{LAN6}:/64', 'via', ROUTER6)
-        for name, address, gateway in (('phone', f'{LAN}.50', f'{LAN}.1'), ('printer', '192.168.2.60', '192.168.2.1')):
-            run('ip', '-n', name, 'addr', 'add', f'{address}/24', 'dev', f'{name}0')
-            run('ip', '-n', name, 'link', 'set', f'{name}0', 'up')
-            run('ip', '-n', name, 'route', 'add', 'default', 'via', gateway)
-        run('ip', '-n', 'phone', '-6', 'addr', 'add', f'{LAN6}:50/64', 'dev', 'phone0', 'nodad')
-        run('ip', '-n', 'phone', '-6', 'route', 'add', 'default', 'via', f'{LAN6}:1')
-        for ours in ('wan0', 'lan0', 'lan1'):
-            run('ip', 'link', 'set', ours, 'netns', router)
+        router = self.inside('router')[2]
+        for end, bridge in (('lan0', 'br-l'), ('lan1', 'br-p'), ('wan0', 'br-w')):
+            self.cable(end, router, bridge)
         self.wait('the start of the router', lambda: 'booted' in self.router('ls /tmp'), 60)
+        self.names_ready()
+
+    def names_ready(self):
         self.wait('the names of the home', lambda: 'cgi-bin/luci' in run(
-            'ip', 'netns', 'exec', 'phone', 'curl', '-sS', '-m', '3', 'http://openwrt.lan/', ok=False), 60)
+            'ip', 'netns', 'exec', 'phone', 'curl', '-sS', '-m', '3', 'http://openwrt.lan/', ok=False), 90)
+
+    def new_start(self):
+        run('docker', 'restart', '-t', '1', 'router')
+        assert 'state.json' not in self.router('ls /tmp/run/proxy-workbench-vpn 2>&1', ok=False)
+        self.plug()
+
+    @staticmethod
+    def router(script, ok=True, timeout=60):
+        return run('docker', 'exec', 'router', '/bin/sh', '-c', script, ok=ok, timeout=timeout)
+
+    def bring(self, source, target):
+        """A file of the test into the router."""
+        run('docker', 'exec', '-i', 'router', '/bin/sh', '-c', f'cat > {target}', stdin=open(source, 'rb'))
+
+    def stop_router(self):
+        run('docker', 'rm', '-f', 'router', ok=False)
+
+    def own_words(self):
+        print(run('docker', 'logs', '--tail', '80', 'router', ok=False))
 
     # ---- looking at it
 
@@ -366,15 +420,11 @@ class Home:
             time.sleep(0.3)
         raise AssertionError(f'{what}: not within {seconds} seconds')
 
-    @staticmethod
-    def router(script, ok=True, timeout=60):
-        return run('docker', 'exec', 'router', '/bin/sh', '-c', script, ok=ok, timeout=timeout)
-
     def page(self, name='a', *options, device='phone', seconds=6):
         """Opens the test page. Every time under a new name, so that no memory of names can help."""
         self.count += 1
         return run('ip', 'netns', 'exec', device, 'curl', '-sS', '-m', seconds, *options,
-                   f'http://{name}{self.count}.example.com/', ok=False)
+                   f'http://{name}{"-tv" if device == "tv" else ""}{self.count}.example.com/', ok=False)
 
     def opens(self, client, *options, **more):
         got = self.page(*options, **more)
@@ -418,16 +468,46 @@ class Home:
         lines = map(json.loads, path.read_text().splitlines()) if path.exists() else ()
         return [line for line in lines if line['at'] >= since]
 
-    def nothing_leaked(self, since, *allowed):
-        """All that left the router. The rest is talk between neighbours about their addresses."""
+    def nothing_leaked(self, since, *allowed, tv=False, answers=False):
+        """All that left the router. The rest is talk between neighbours about their addresses. With `tv` the TV goes directly:
+        its pages and names have "-tv" in them, so everything else still counts. With `answers` the opened ports answer."""
         time.sleep(0.5)
-        allowed = {(VPN, 443), *allowed}
+        allowed = {(VPN, 443), *allowed, *(((SITE, 80), (SITE6, 80), (PROVIDER, 53)) if tv else ())}
         lines = [line for line in self.log('wire', since) if (line['target'], line['port']) not in allowed
+                 and not (answers and line['from'] in (80, 8000, 8080) and line['target'] in (SITE, SITE6))
                  and not (line['proto'] in (0, 58) and line['target'].startswith(('ff02:', 'fe80:', PROVIDER6)))
                  and not line['target'].startswith('224.0.0.')]
         assert not lines, f'left the router: {lines[:20]}'
-        pages = [line for line in self.log('pages', since) if line['client'] != VPN]
+        pages = [line for line in self.log('pages', since) if line['client'] != VPN and not (tv and '-tv' in line['host'])]
         assert not pages, f'opened around the VPN: {pages[:5]}'
+        names = {line['name'] for line in self.log('dns', since)} - set(NAMES)
+        names = {name for name in names if not (tv and '-tv' in name)}
+        assert not names, f'names of the home asked in the open: {names}'
+
+    def reached(self):
+        """Who knocks from the internet: a port that leads to the phone, a port of the router itself, and the phone over IPv6."""
+        inet = self.inside('internet')
+        return [word in run(*inet, 'curl', '-sS', '-m', '4', '--interface', source, url, ok=False) for word, source, url in (
+            ('fresh.txt', SITE, f'http://{ROUTER}:8080/'), ('cgi-bin/luci', SITE, f'http://{ROUTER}/'),
+            ('fresh.txt', SITE6, f'http://[{LAN6}:50]:8000/'))]
+
+    def lease(self, name, device):
+        """The TV asks the router for an address and says its name, as every device does."""
+        address = run('ip', 'netns', 'exec', device, sys.executable, __file__, 'lease', f'{device}0', DEVICES[device][1], name).strip()
+        run('ip', '-n', device, '-4', 'addr', 'flush', 'dev', f'{device}0')
+        run('ip', '-n', device, 'addr', 'add', f'{address}/24', 'dev', f'{device}0')
+        run('ip', '-n', device, 'route', 'replace', 'default', 'via', f'{LAN}.1')
+
+    def call(self, method, **params):
+        """The same way as the page in a browser: over HTTP, with a session, and under the rights that it has there."""
+        def post(session, *what):
+            body = json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': 'call', 'params': [session, *what]})
+            out = run('ip', 'netns', 'exec', 'phone', 'curl', '-sS', '-m', '40', '--data-binary', '@-', f'http://{LAN}.1/ubus', input=body)
+            result = json.loads(out).get('result')
+            assert result and result[0] == 0, f'{what[:2]}: {out}'
+            return result[1]
+        session = post('0' * 32, 'session', 'login', {'username': 'root', 'password': ''})['ubus_rpc_session']
+        return post(session, 'luci.proxy_workbench', method, params)
 
     def rules(self):
         """The firewall without counters, the routing rules and the routes."""
@@ -447,7 +527,7 @@ class Home:
             run('docker', 'exec', 'internet', 'killall', '-9', 'sing-box')
 
     def connect(self):
-        answer = json.loads(self.router('''ubus -t 20 call luci.proxy_workbench connect '{"country":"auto","kill_switch":true,"core":"auto"}' '''))
+        answer = self.call('connect', country='auto', kill_switch=True, core='auto')
         assert answer['ok'] and answer['status']['runtime']['state'] == 'connecting', answer
 
     def tunnel_works(self):
@@ -456,20 +536,75 @@ class Home:
         self.opens(VPN)
         self.home_works()
 
+    # ---- the package
+
+    def put_in(self, package):
+        self.bring(package, f'/tmp/{package.name}')
+        if package.suffix == '.ipk':
+            print(self.router(f'opkg install /tmp/{package.name}', timeout=120))
+        else:
+            print(self.router(f'apk add --no-network --allow-untrusted /tmp/{package.name}', timeout=120))
+        self.router('ubus -t 20 wait_for luci.proxy_workbench')
+        self.bring(self.folder / 'list-key.pem', '/usr/share/proxy-workbench-vpn/keys/test.pem')
+
+    def take_out(self):
+        self.router('rm /usr/share/proxy-workbench-vpn/keys/test.pem')
+        print(self.router(f'opkg remove {PACKAGE}' if self.package.suffix == '.ipk' else f'apk del --no-network {PACKAGE}', timeout=120))
+
+    def work_of_the_watcher(self, seconds=30):
+        """Processor time of the watcher in thousandths of the time that has passed."""
+        script = ("""pid=$(ubus call service list '{"name":"proxy-workbench-vpn"}' | jsonfilter -e '@["proxy-workbench-vpn"].instances.watch.pid'); """
+                  """awk '{ print $14 + $15 + $16 + $17 }' /proc/$pid/stat""")
+        before = int(self.router(script))
+        time.sleep(seconds)
+        return (int(self.router(script)) - before) * 10 / seconds
+
     # ---- the story
 
     def story(self):
         print('Before the package', flush=True)
+        self.router("""uci add_list firewall.@zone[0].network=rooms
+            uci set firewall.opened=redirect; uci set firewall.opened.src=wan; uci set firewall.opened.dest=lan
+            uci set firewall.opened.proto=tcp; uci set firewall.opened.src_dport=8080
+            uci set firewall.opened.dest_ip=%s.50; uci set firewall.opened.dest_port=8000
+            uci set firewall.login=rule; uci set firewall.login.src=wan; uci set firewall.login.proto=tcp
+            uci set firewall.login.dest_port=80; uci set firewall.login.target=ACCEPT
+            uci set firewall.six=rule; uci set firewall.six.src=wan; uci set firewall.six.dest=lan; uci set firewall.six.proto=tcp
+            uci set firewall.six.family=ipv6; uci set firewall.six.dest_port=8000; uci set firewall.six.target=ACCEPT
+            uci commit firewall; /etc/init.d/firewall restart""" % LAN)
+        self.lease('living-room-tv', 'tv')
         self.home_works()
-        self.opens(ROUTER)
+        for device in ('phone', 'tv', 'printer'):
+            self.opens(ROUTER, device=device)
         self.opens(f'{LAN6}:50', 'six', '-6')
+        assert self.reached() == [True, True, True], self.reached()
         self.router('sleep 1')
         before = self.rules()
 
-        print('Installation', flush=True)
-        print(self.router(f'opkg install /mnt/{self.package.name}'))
-        self.router('cp /test/list-key.pem /usr/share/proxy-workbench-vpn/keys/test.pem')
-        self.router('ubus -t 20 wait_for luci.proxy_workbench')
+        if self.old:
+            print('The version before this one is connected and gets the update', flush=True)
+            self.put_in(self.old)
+            self.vpn_server(True)
+            self.connect()
+            self.wait_state('connected', 120)
+            self.router('uci set proxy_workbench_vpn.main.core=sing-box; uci commit proxy_workbench_vpn')
+            old_work = self.work_of_the_watcher()
+            self.put_in(self.package)
+            self.wait_state('connected', 180)
+            self.tunnel_works()
+            assert self.router('uci get proxy_workbench_vpn.main.core').strip() == 'sing-box'
+            assert self.reached() == [False, False, False], 'an update must not open anything by itself'
+            time.sleep(10)
+            work = self.work_of_the_watcher()
+            print(f'  work of the watcher, thousandths of one processor: {old_work:.1f} before, {work:.1f} now', flush=True)
+            assert work <= old_work * 2 + 3, 'the watcher must not load the router'
+            self.call('disconnect')
+            self.router('uci set proxy_workbench_vpn.main.core=auto; uci commit proxy_workbench_vpn')
+            self.vpn_server(False)
+            self.same_rules(before)
+        else:
+            print('Installation', flush=True)
+            self.put_in(self.package)
         assert self.status()['enabled'] is False and self.state() == ('disconnected', '')
         self.same_rules(before)
         word = self.router('''ucode -l core=luci.core -e 'core.load_catalog("ru", "/usr/lib/lua/luci/i18n"); '''
@@ -491,16 +626,44 @@ class Home:
         time.sleep(2)
         since = time.time()
         self.tunnel_works()
-        self.opens(VPN, device='printer')
+        for device in ('tv', 'printer'):
+            self.opens(VPN, device=device)
         self.blocked('six', '-6')                               # The server has no IPv6, and nothing goes around it.
         self.opens(VPN, 'six')                                  # A name with both kinds of addresses still opens.
-        assert self.log('doh', since) and not self.log('dns', since), 'names must be asked through the tunnel'
+        assert self.log('doh', since), 'names must be asked through the tunnel'
+        assert self.reached() == [False, False, False], self.reached()
         self.nothing_leaked(since)
+
+        print('The opened ports answer when the owner wants it', flush=True)
+        assert status['ports'] == {'open': False, 'count': 3}, status['ports']
+        assert self.call('set_options', open_ports=True)['status']['ports']['open'] is True
+        self.wait('the opened ports', lambda: self.reached() == [True, True, True], 20)
+        self.tunnel_works()
+        self.nothing_leaked(since, answers=True)
+
+        print('The TV goes directly, everything else through the VPN', flush=True)
+        tv = next(one for one in self.call('devices')['devices'] if one['mac'] == DEVICES['tv'][1])
+        assert (tv['name'], tv['home'], tv['direct']) == ('living-room-tv', True, False), tv
+        answer = self.call('set_device', mac=tv['mac'], direct=True, name=tv['name'])
+        assert answer['ok'] and [one['mac'] for one in answer['devices'] if one['direct']] == [tv['mac']], answer
+        self.wait('the TV goes directly', lambda: 'you came from ' + ROUTER in self.page(device='tv', seconds=3), 20)
+        time.sleep(1)
+        since = time.time()
+        self.opens(ROUTER, device='tv')
+        self.opens(f'{LAN6}:51', 'six', '-6', device='tv')
+        assert self.log('dns', since) and all('-tv' in line['name'] for line in self.log('dns', since))
+        assert 'cgi-bin/luci' in run('ip', 'netns', 'exec', 'tv', 'curl', '-sS', '-m', '6', 'http://openwrt.lan/')
+        self.tunnel_works()
+        self.opens(VPN, device='printer')
+        self.blocked('six', '-6')
+        self.nothing_leaked(since, tv=True, answers=True)
 
         print('A new start of the firewall', flush=True)
         self.router('/etc/init.d/firewall restart')
         self.tunnel_works()
-        self.nothing_leaked(since)
+        self.opens(ROUTER, device='tv')
+        assert self.reached() == [True, True, True], self.reached()
+        self.nothing_leaked(since, tv=True, answers=True)
 
         print('The core is killed and cannot start', flush=True)
         self.router('mv /usr/bin/sing-box /usr/bin/away; killall -9 sing-box')
@@ -509,35 +672,44 @@ class Home:
         for _ in range(3):
             self.blocked(seconds=3)
         self.blocked('six', '-6', seconds=3)
-        self.home_works_without_names()
+        self.blocked(device='printer', seconds=3)
+        self.opens(ROUTER, device='tv')
+        assert self.reached() == [True, True, True], self.reached()
+        self.home_works()
         assert self.state() == ('reconnecting', 'tunnel_down'), self.state()
         self.router('mv /usr/bin/away /usr/bin/sing-box')
         self.wait_state('connected', 60)
         self.tunnel_works()
-        self.nothing_leaked(since)
+        self.nothing_leaked(since, tv=True, answers=True)
 
         print('The core is killed and procd starts it again', flush=True)
         self.router('killall -9 sing-box')
         self.wait_state('connected', 60)
         self.wait('page through the tunnel', lambda: 'you came from ' + VPN in self.page(), 30)
         self.tunnel_works()
-        self.nothing_leaked(since)
+        self.nothing_leaked(since, tv=True, answers=True)
 
-        print('The server goes away and comes back', flush=True)
-        self.vpn_server(False)
-        self.wait_state('reconnecting', 120, ['no_traffic'])
+        print('The server goes away while a phone is in use, and comes back', flush=True)
+        time.sleep(4)
+        with self.busy_phone():
+            self.vpn_server(False)
+            began = time.time()
+            # Without asking for the state: that would count as somebody who looks at the page.
+            self.wait('the page knows it', lambda: '"reconnecting"' in self.router('cat /tmp/run/proxy-workbench-vpn/state.json'), 40)
+            took = time.time() - began
+        assert took < 25, f'{took:.0f} seconds are too long'
         self.blocked(seconds=3)
         self.vpn_server(True)
         self.wait_state('connected', 120)
         self.tunnel_works()
-        self.nothing_leaked(since, (VPN, 444), (LISTS, 443), (PROVIDER, 53))    # A new search may have begun.
+        self.nothing_leaked(since, (VPN, 444), (LISTS, 443), tv=True, answers=True)     # A new search may have begun.
 
         print('Without the protection the home has internet while the core is down', flush=True)
-        self.router('''ubus -t 20 call luci.proxy_workbench set_options '{"kill_switch":false}' ''')
+        self.call('set_options', kill_switch=False)
         self.router('mv /usr/bin/sing-box /usr/bin/away; killall -9 sing-box')
         self.wait('page without the VPN', lambda: 'you came from ' + ROUTER in self.page(seconds=3), 30)
         assert self.state() == ('reconnecting', 'tunnel_down'), self.state()
-        self.router('''ubus -t 20 call luci.proxy_workbench set_options '{"kill_switch":true}' ''')
+        self.call('set_options', kill_switch=True)
         self.wait('protection', lambda: 'curl:' in self.page(seconds=3), 30)
         self.router('mv /usr/bin/away /usr/bin/sing-box')
         self.wait_state('connected', 90)
@@ -549,47 +721,129 @@ class Home:
             self.router('/etc/init.d/proxy-workbench-vpn restart')
             self.wait_state('connected', 60)
         self.tunnel_works()
-        self.nothing_leaked(since)
+        self.nothing_leaked(since, tv=True, answers=True)
+
+        if self.newer:
+            print('A newer version of the package while the phone is in use', flush=True)
+            since = time.time()
+            with self.busy_phone():
+                self.put_in(self.newer)
+                self.wait_state('connected', 120)
+            self.tunnel_works()
+            self.opens(ROUTER, device='tv')
+            self.nothing_leaked(since, (VPN, 444), (LISTS, 443), tv=True, answers=True)
 
         print('A new start of the router', flush=True)
         since = time.time()
         with self.busy_phone():
-            run('docker', 'restart', '-t', '1', 'router')
-            assert 'state.json' not in self.router('ls /tmp/run/proxy-workbench-vpn 2>&1', ok=False)
-            self.cables()
+            self.new_start()
             self.router('ubus -t 20 wait_for luci.proxy_workbench')
             assert self.state()[0] in ('connecting', 'reconnecting', 'connected'), self.state()
             self.wait_state('connected', 180)
+        self.lease('living-room-tv', 'tv')
         self.tunnel_works()
-        self.nothing_leaked(since, (VPN, 444), (LISTS, 443), (PROVIDER, 53))
-        asked = {line['name'] for line in self.log('dns', since)} - set(NAMES)
-        assert not asked, f'names of the home asked in the open: {asked}'
+        self.opens(ROUTER, device='tv')
+        assert self.reached() == [True, True, True], self.reached()
+        self.nothing_leaked(since, (VPN, 444), (LISTS, 443), tv=True, answers=True)
+
+        self.own_server(since)
+
+        print('The TV goes through the VPN again, and the ports are closed', flush=True)
+        self.call('set_device', mac=tv['mac'], direct=False, name='')
+        self.call('set_options', open_ports=False)
+        self.wait('the TV goes through the VPN', lambda: 'you came from ' + VPN in self.page(device='tv', seconds=3), 30)
+        since = time.time() + 1
+        time.sleep(1)
+        self.opens(VPN, device='tv')
+        assert self.reached() == [False, False, False], self.reached()
+        self.nothing_leaked(since)
+
+        if self.pictures:
+            print('The page in a browser', flush=True)
+            self.look()
 
         print('Disconnection', flush=True)
-        self.router('ubus -t 20 call luci.proxy_workbench disconnect')
+        self.call('disconnect')
         assert self.status()['enabled'] is False and self.state() == ('disconnected', '')
+        assert self.call('forget_server')['ok'] is True
         self.same_rules(before)
         self.wait('page without the VPN', lambda: 'you came from ' + ROUTER in self.page(), 20)
         self.opens(f'{LAN6}:50', 'six', '-6')
+        assert self.reached() == [True, True, True], self.reached()
 
         print('Removal while the VPN is on', flush=True)
         self.connect()
         self.wait_state('connected', 90)
         self.tunnel_works()
-        self.router('rm /usr/share/proxy-workbench-vpn/keys/test.pem')
-        print(self.router(f'opkg remove {PACKAGE}'))
+        self.take_out()
         self.wait('the end of the core', lambda: 'sing-box' not in self.router('ps w'), 10)
         self.same_rules(before)
         self.wait('page without the VPN', lambda: 'you came from ' + ROUTER in self.page(), 20)
         self.home_works()
         left = self.router("find /etc /usr /tmp /www -name '*proxy-workbench*' -o -name '*proxy_workbench*'").split()
-        # opkg keeps settings that the owner has changed, but the VPN is off in them.
-        assert set(left) <= {'/etc/config/proxy_workbench_vpn', '/tmp/.uci/proxy_workbench_vpn'}, left
-        assert self.router('uci get proxy_workbench_vpn.main.enabled').strip() == '0'
+        # The package manager keeps settings that the owner has changed, but the VPN is off in them.
+        allowed = {'/etc/config/proxy_workbench_vpn', '/tmp/.uci/proxy_workbench_vpn', '/etc/config/proxy_workbench_vpn.apk-new',
+                   *(f'/tmp/{package.name}' for package in (self.old, self.package, self.newer) if package)}
+        assert set(left) <= allowed, left
+        if '/etc/config/proxy_workbench_vpn' in left:
+            assert self.router('uci get proxy_workbench_vpn.main.enabled').strip() == '0'
 
-    def home_works_without_names(self):
-        """While nothing may leave, the names of the internet do not work, all that is at home does."""
-        self.home_works()
+    def own_server(self, since):
+        print('An own server: the check beside the VPN that is on, then the change to it', flush=True)
+        # Looks at the arguments of all programs again and again. The word itself comes from a file.
+        (self.folder / 'word').write_text(SECRET + '\n')
+        self.bring(self.folder / 'word', '/etc/word-of-the-test')
+        self.router("""(while [ ! -e /tmp/enough ]; do cat /proc/[0-9]*/cmdline 2>/dev/null | tr '\\0' '\\n'; done |
+            grep -F -f /etc/word-of-the-test > /tmp/seen) >/dev/null 2>&1 </dev/null &""")
+        since = time.time()
+        answer = self.call('check_server', links='trojan://x@192.168.1.1:443#Home')
+        assert answer['status']['own']['check']['error'] == 'link_home', answer
+        answer = self.call('check_server', links=OWN_LINK)
+        check = answer['status']['own']['check']
+        assert answer['ok'] and check['state'] == 'checking' and check['servers'] == [
+            {'name': 'Дом \U0001F1F3\U0001F1F1', 'address': f'{VPN}:443', 'type': 'trojan', 'error': ''}], check
+        self.opens(VPN)                                         # The VPN goes on meanwhile.
+        self.wait('the answer of the server', lambda: self.status()['own']['check']['state'] == 'works', 60)
+        assert self.status()['own']['check']['country'] == 'NL' and self.status()['own']['saved'] is False
+        assert self.call('use_server')['ok'] is True
+        self.wait_state('connected', 120)
+        status = self.status()
+        assert (status['runtime']['source'], status['runtime']['server_label']) == ('own', 'Дом \U0001F1F3\U0001F1F1'), status
+        assert status['own']['saved'] is True and status['own']['check'] is None, status
+        self.tunnel_works()
+        self.opens(ROUTER, device='tv')
+        self.nothing_leaked(since, tv=True, answers=True)
+
+        print('The own server goes away: no stranger takes its place', flush=True)
+        since = time.time()
+        self.vpn_server(False)
+        self.wait_state('reconnecting', 180, ['own_no_answer'])
+        time.sleep(5)
+        self.blocked(seconds=3)
+        assert not [line for line in self.log('wire', since) if (line['target'], line['port']) in ((LISTS, 443), (VPN, 444))]
+        self.vpn_server(True)
+        self.wait_state('connected', 120)
+        self.tunnel_works()
+        self.nothing_leaked(since, tv=True, answers=True)
+
+        print('The link of the own server is in no list of programs, no log and no open file', flush=True)
+        self.router('touch /tmp/enough; sleep 1')
+        seen = self.router('cat /tmp/seen')
+        assert not seen, f'{len(seen.splitlines())} times in the arguments of a program:\n' + seen.replace(SECRET, '***')
+        assert SECRET not in self.router('logread; cat /tmp/run/proxy-workbench-vpn/state.json; proxy-workbench-vpn status') + json.dumps(self.call('status'))
+        places = self.router("find /etc /root /tmp /usr /www -type f -exec grep -l -F -f /etc/word-of-the-test {} ';' 2>/dev/null; true")
+        places = set(places.split()) - {'/etc/word-of-the-test'}
+        assert places == {'/etc/proxy-workbench-vpn/own-server', '/tmp/run/proxy-workbench-vpn/config.json'}, places
+        rights = self.router('ls -ln /etc/proxy-workbench-vpn/own-server /tmp/run/proxy-workbench-vpn/config.json')
+        assert rights.count('-rw-------') == 2, rights
+        self.router('rm -f /tmp/enough /tmp/seen')
+
+    def look(self):
+        """The page as people see it: in a browser of a device at home, in English on a computer and in Russian on a phone."""
+        pictures = Path(self.pictures)
+        pictures.mkdir(parents=True, exist_ok=True)
+        self.router("uci set luci.languages.ru='Russian'; uci commit luci")
+        print(run('ip', 'netns', 'exec', 'phone', sys.executable, Path(__file__).with_name('openwrt_page.py'), f'http://{LAN}.1', pictures, timeout=300))
 
     def busy_phone(self):
         return BusyPhone(self)
@@ -608,8 +862,7 @@ class Home:
             uclient-fetch -T 8 -O /dev/null $url; echo "directly: $?"
             http_proxy=http://127.0.0.1:10809 https_proxy=http://127.0.0.1:10809 uclient-fetch -T 8 -O /dev/null $url; echo "through the core: $?"
             tail -n 40 /tmp/loud.log; killall sing-box''', ok=False))
-        for name in ('router', 'internet'):
-            print(run('docker', 'logs', '--tail', '80', name, ok=False))
+        self.own_words()
         print((self.folder / 'internet.out').read_text()[-4000:])
         for name in ('wire', 'pages', 'dns', 'doh'):
             print(name, *self.log(name)[-15:], sep='\n')
@@ -636,14 +889,118 @@ class BusyPhone:
         self.thread.join()
 
 
+class Machine(Home):
+    """The same home with a virtual machine as its router: the official kernel, start, shutdown and package manager."""
+
+    SSH = ('ip', 'netns', 'exec', 'phone', 'ssh', '-i', '/root/.ssh/router-of-the-test', '-o', 'StrictHostKeyChecking=no',
+           '-o', 'UserKnownHostsFile=/dev/null', '-o', 'LogLevel=ERROR', '-o', 'ConnectTimeout=5', f'root@{LAN}.1')
+
+    def start_router(self):
+        cards = []
+        for number, (tap, bridge) in enumerate((('tap-l', 'br-l'), ('tap-w', 'br-w'), ('tap-p', 'br-p'))):
+            run('ip', 'tuntap', 'add', tap, 'mode', 'tap')
+            run('ip', 'link', 'set', tap, 'master', bridge, 'up')
+            cards += ['-netdev', f'tap,id=n{number},ifname={tap},script=no,downscript=no',
+                      '-device', f'virtio-net-pci,netdev=n{number},mac=02:00:00:00:01:0{number}']
+        self.console = open(self.folder / 'console', 'wb')
+        # Half a gigabyte and one processor, like a router of today.
+        self.machine = subprocess.Popen(['qemu-system-x86_64', '-enable-kvm', '-cpu', 'host', '-smp', '1', '-m', '512', '-nographic',
+                                         '-drive', f'file={self.disk},format=raw,if=virtio', *cards],
+                                        stdin=subprocess.DEVNULL, stdout=self.console, stderr=self.console)
+        self.ready()
+        self.bring(self.folder / 'root.crt', '/etc/ssl/certs/test-root.crt')
+        print(self.router('cat /etc/openwrt_release; uname -a; free; df -h /'))
+
+    def ready(self):
+        self.wait('the start of the router', lambda: 'up' in run(*self.SSH, 'ubus -t 1 wait_for network.interface.lan dnsmasq && echo up', ok=False), 120)
+        self.names_ready()
+
+    def new_start(self):
+        mark = self.router('cat /proc/sys/kernel/random/boot_id')
+        self.router('sync; reboot')
+        self.wait('the end of the old run', lambda: mark not in run(*self.SSH, 'cat /proc/sys/kernel/random/boot_id', ok=False), 60)
+        self.ready()
+        assert self.router('cat /proc/sys/kernel/random/boot_id') != mark
+
+    def router(self, script, ok=True, timeout=60):
+        return run(*self.SSH, script, ok=ok, timeout=timeout, stdin=subprocess.DEVNULL)
+
+    def bring(self, source, target):
+        run(*self.SSH, f'cat > {target}', stdin=open(source, 'rb'))
+
+    def stop_router(self):
+        if getattr(self, 'machine', None):
+            self.machine.kill()
+
+    def own_words(self):
+        print((self.folder / 'console').read_bytes()[-6000:].decode('utf-8', 'replace'))
+
+
+def ask_for_an_address(device, card, name):
+    """The four messages of DHCP, with the name of the device in them."""
+    import secrets
+    number, hardware = secrets.token_bytes(4), bytes.fromhex(card.replace(':', ''))
+
+    def message(*options):
+        head = struct.pack('!BBBB4sHH', 1, 1, 6, 0, number, 0, 0x8000) + bytes(16) + hardware.ljust(16, b'\0') + bytes(192)
+        return head + b'\x63\x82\x53\x63' + b''.join(bytes((kind, len(value))) + value for kind, value in options) + b'\xff'
+
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as link:
+        link.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        link.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+        link.setsockopt(socket.SOL_SOCKET, 25, device.encode() + b'\0')         # SO_BINDTODEVICE
+        link.bind(('', 68))
+        link.settimeout(3)
+
+        def talk(*options):
+            for _ in range(10):
+                link.sendto(message(*options, (12, name.encode()), (55, b'\x01\x03\x06')), ('255.255.255.255', 67))
+                with contextlib.suppress(TimeoutError):
+                    while True:
+                        answer = link.recv(2048)
+                        if answer[4:8] == number:
+                            return answer
+            raise SystemExit('no answer of the router')
+
+        offer = talk((53, b'\x01'))
+        address, server = offer[16:20], offer[offer.index(b'\x36\x04', 240) + 2:][:4]
+        talk((53, b'\x03'), (50, address), (54, server))
+    print(socket.inet_ntoa(address))
+
+
+def files_for_a_disk(folder, key):
+    """What the image builder puts into the official system: the network of this home and a key to log in."""
+    for name, text in (('config/network', NETWORK % {'lan': 'eth0', 'wan': 'eth1', 'rooms': 'eth2'}), ('config/system', SYSTEM),
+                       ('dropbear/authorized_keys', Path(key).read_text())):
+        path = Path(folder, 'etc', name)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+        path.chmod(0o600)
+        path.parent.chmod(0o700 if 'dropbear' in name else 0o755)
+
+
 def main():
     if sys.argv[1:2] == ['internet']:
         internet(Path(sys.argv[2]))
         return
-    image, package = sys.argv[1], Path(sys.argv[2]).resolve()
+    if sys.argv[1:2] == ['lease']:
+        ask_for_an_address(*sys.argv[2:5])
+        return
+    if sys.argv[1:2] == ['files']:
+        files_for_a_disk(*sys.argv[2:4])
+        return
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument('image')
+    parser.add_argument('package', type=lambda text: Path(text).resolve())
+    for name, text in (('disk', 'start the router from this disk in a virtual machine'), ('old', 'the version before, to update from'),
+                       ('newer', 'a newer version, to update to')):
+        parser.add_argument(f'--{name}', type=lambda text: Path(text).resolve(), help=text)
+    parser.add_argument('--pictures', help='a folder for pictures of the page')
+    options = parser.parse_args()
     folder = Path(tempfile.mkdtemp(prefix='openwrt-start-'))
     folder.chmod(0o755)
-    home = Home(image, package, folder)
+    home = (Machine if options.disk else Home)(options.image, options.package, folder)
+    home.disk, home.old, home.newer, home.pictures = options.disk, options.old, options.newer, options.pictures
     try:
         home.make_files()
         home.start()
@@ -653,12 +1010,15 @@ def main():
         home.trouble()
         raise
     finally:
-        run('docker', 'rm', '-f', 'router', 'internet', ok=False)
-        for name in ('phone', 'printer'):
+        home.stop_router()
+        run('docker', 'rm', '-f', 'internet', ok=False)
+        for name in DEVICES:
             for pid in run('ip', 'netns', 'pids', name, ok=False).split():
                 run('kill', pid, ok=False)
             run('ip', 'netns', 'del', name, ok=False)
             shutil.rmtree(f'/etc/netns/{name}', ignore_errors=True)
+        for link in ('br-w', 'br-l', 'br-p', 'tap-l', 'tap-w', 'tap-p'):
+            run('ip', 'link', 'del', link, ok=False)
         shutil.rmtree(folder, ignore_errors=True)
 
 
