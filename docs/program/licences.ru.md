@@ -2,7 +2,7 @@
 
 [English](licences.md) · [Части других авторов](../../THIRD_PARTY_NOTICES.md)
 
-**Код программы под лицензией AGPL-3.0-only. Приложение для Android целиком под GPL-3.0, потому что внутри него движок Mihomo. Версии до 4.0.0 остаются под MIT ([COPYRIGHT.md](../../COPYRIGHT.md#ru)). `integrations/n8n`, `integrations/home-assistant`, `examples/` и рецепты в `integrations/` остаются под MIT.**
+**Код программы и [расширения для браузера](../start/extension.ru.md) под лицензией AGPL-3.0-only. Приложение для Android целиком под GPL-3.0, потому что внутри него движок Mihomo. Версии до 4.0.0 остаются под MIT ([COPYRIGHT.md](../../COPYRIGHT.md#ru)). `integrations/n8n`, `integrations/home-assistant`, `examples/` и рецепты в `integrations/` остаются под MIT.**
 
 Здесь написано, что это значит на деле. Это не юридическая консультация. Кто за что отвечает, когда вы пользуетесь программой: [Условия использования](../terms.ru.md).
 
