@@ -21,9 +21,9 @@ const put = (name, text) => {{ const node = document.getElementById(name);
   if (name === 'delta') requestAnimationFrame(() => requestAnimationFrame(() => node.textContent = text));
   else if (name === 'echo') {{ node.textContent = ''; setTimeout(() => node.textContent = text, 150); }}
   else node.textContent = text; }};
-document.getElementById('b').addEventListener('click', () => {{ let at = 0;
-  const next = () => {{ if (at >= names.length * words.length) return; put(names[Math.floor(at / 3)], names[Math.floor(at / 3)] + ' ' + words[at % 3]); at++; setTimeout(next, 5000); }}; next(); }});
-document.getElementById('b').focus();
+const start = () => {{ let at = 0;
+  const next = () => {{ if (at >= names.length * words.length) return; put(names[Math.floor(at / 3)], names[Math.floor(at / 3)] + ' ' + words[at % 3]); at++; setTimeout(next, 5000); }}; next(); }};
+setTimeout(() => document.getElementById('b').focus(), 12000); setTimeout(start, 32000);
 </script>'''
 class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
@@ -36,7 +36,4 @@ vo.allow()
 reader = vo.VoiceOver()
 subprocess.run(['/usr/bin/open', '-a', 'Safari', f'http://127.0.0.1:{server.server_port}/'], check=True)
 time.sleep(8); wait(vo.front, 'front', 60, 1); time.sleep(6)
-reader.press('tab'); time.sleep(6)
-print('---- start', file=sys.stderr, flush=True)
-reader.press('enter')
-time.sleep(150)
+time.sleep(170)
