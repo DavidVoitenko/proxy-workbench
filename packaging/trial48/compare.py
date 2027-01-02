@@ -23,11 +23,12 @@ def main():
         for part in lists[name].values():
             for n in part: union.setdefault(n.key, n)
     from proxy_workbench.unblock.nodes.model import Node
-    body = json.loads((ROOT / 'proxy_workbench/unblock/seed_servers.json').read_text())
-    packed = [Node(r['name'], r['options'], 'public') for r in body['nodes']]
-    lists['packed'] = {'fresh': packed}
-    print('packed', body['date'], len(packed))
-    for n in packed: union.setdefault(n.key, n)
+    for title, where in (('packed', ROOT / 'proxy_workbench/unblock/seed_servers.json'), ('packnew', Path(__file__).with_name('seed_new.json'))):
+        body = json.loads(where.read_text())
+        packed = [Node(r['name'], r['options'], 'public') for r in body['nodes']]
+        lists[title] = {'fresh': packed}
+        print(title, body['date'], len(packed))
+        for n in packed: union.setdefault(n.key, n)
     nodes = list(union.values()); random.shuffle(nodes)
     rows1, *_ = fs.run_engine(engine, nodes, budget=600, speed_budget=0)
     time.sleep(30)
