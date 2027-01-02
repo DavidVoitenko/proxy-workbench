@@ -49,11 +49,14 @@ class Files(unittest.TestCase):
             self.assertIn(f'"ui/{name}.js"', listed)
 
     def test_the_program_signs_its_answers_with_the_name_that_the_page_waits_for(self):
-        reply = self.server.client.get('/favicon.ico')         # Small, open to everybody and never an error.
-        self.assertEqual(reply.status_code, 204)
+        reply = self.server.client.get('/bootstrap.js')        # Small, open to everybody and never an error.
+        self.assertEqual(reply.status_code, 200)
         self.assertTrue(reply.headers['server'].startswith('ProxyWorkbench/'))
         for path in (ROOT / 'frontend/app/program-closed.js', UI / 'program-closed-page.js'):
             self.assertIn("startsWith('ProxyWorkbench/')", path.read_text('utf-8'))
+            self.assertIn("fetch('/bootstrap.js'", path.read_text('utf-8'))
+        # The worker never answers this question from its store: then a closed program would seem to run.
+        self.assertNotIn('bootstrap', (UI / 'program-closed-worker.js').read_text('utf-8'))
 
     def test_the_worker_keeps_nothing_of_the_person(self):
         worker = (UI / 'program-closed-worker.js').read_text('utf-8')

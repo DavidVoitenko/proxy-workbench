@@ -1,7 +1,7 @@
 name: First page proof
 
 # The page of a closed program, the settings that differ and the two lines after a connection, in real browsers of three
-# systems. The program is a real process that is ended and started again. Nothing leaves the machine and nothing is published.
+# systems. The program is a real process that is ended and started again. Nothing leaves the machine, nothing is published.
 on:
   workflow_dispatch:
   push:
