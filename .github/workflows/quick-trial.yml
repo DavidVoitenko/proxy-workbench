@@ -92,5 +92,6 @@ jobs:
         env:
           OUT_DIR: ${{ runner.temp }}/android
           ABIS: x86_64
-        run: native/android-vpn/build.sh --test-only 2>&1 | grep -v "go: downloading" | tail -150
-        shell: bash -o pipefail {0}
+        run: |
+          set -o pipefail
+          native/android-vpn/build.sh --test-only 2>&1 | tail -150
