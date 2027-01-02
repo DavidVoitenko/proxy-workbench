@@ -9,6 +9,7 @@ the copy on this computer can say it without asking the network once more.
 """
 from __future__ import annotations
 
+from contextlib import suppress
 import time
 
 from .jobs import action, blocking, job
@@ -21,19 +22,22 @@ NEWS = 3600
 RECENT = 12 * 3600
 
 
-def keep(service, now=None):
-    """Called at the press of "Disconnect", while the connection still knows its numbers."""
+def keep(service):
+    """Called at the press of "Disconnect", while the connection still knows its numbers. Nothing here may stand in its way."""
     service.last_session = None
-    now, view = time.time() if now is None else now, service.connection.view()
+    with suppress(Exception):
+        service.last_session = _summary(service, time.time())
+
+
+def _summary(service, now):
+    view = service.connection.view()
     seconds = int(now - view['since']) if view['since'] else 0
     if not WORTH <= seconds < 366 * 86400:
-        return
-    current = view['current'] or {}
-    auto = service.auto
-    country = (auto._country if current and auto._exit[0] == current['id'] else None) or service.private.get('seen', {}).get(current.get('id'))
-    if view['way'] in ('double', 'sealed', 'chain'):
-        country = None                          # Two servers, two countries. One name would be half of the truth.
-    service.last_session = dict(seconds=seconds, bytes=int(view['up'] + view['down']), country=country, at=int(now))
+        return None
+    auto, current, country = service.auto, view['current'] or {}, None
+    if current and view['way'] not in ('double', 'sealed', 'chain'):        # Two servers, two countries: one name would be half of the truth.
+        country = (auto._country if auto._exit[0] == current['id'] else None) or service.private.get('seen', {}).get(current['id'])
+    return dict(seconds=seconds, bytes=int(view['up'] + view['down']), country=country, at=int(now))
 
 
 @action('session.last', forget=(bool, False))

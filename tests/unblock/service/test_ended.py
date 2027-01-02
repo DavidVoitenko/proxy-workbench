@@ -54,15 +54,21 @@ class Ended(Case):
 
     def test_nothing_of_it_is_written_to_the_disk(self):
         self.ok('session.last')                 # The first question of all makes the folder ready.
-        before = dict(self.service.private.get('options', {})), sorted(path.name for path in self.service.folder.rglob('*'))
-        self.keep(600)
-        self.assertEqual((dict(self.service.private.get('options', {})), sorted(path.name for path in self.service.folder.rglob('*'))), before)
-        self.assertNotIn('private.set', Path(ended.__file__).read_text('utf-8'))
+        with mock.patch.object(type(self.service.private), 'set') as written:
+            self.assertIsNotNone(self.keep(600))
+            self.ok('session.last', forget=True)
+        written.assert_not_called()
+        self.assertNotRegex(Path(ended.__file__).read_text('utf-8'), r'private\.set|open\(|write')
 
     def test_disconnect_keeps_it_before_the_numbers_are_gone(self):
         with mock.patch.object(ended, 'keep') as keep:
             self.ok('stop')
         keep.assert_called_once_with(self.service)
+
+    def test_whatever_goes_wrong_here_the_connection_still_ends(self):
+        with mock.patch.object(ended, '_summary', side_effect=RuntimeError('broken')):
+            self.ok('stop')
+        self.assertIsNone(self.ok('session.last')['last'])
 
     def test_the_robots_answer_comes_from_the_signed_copy_on_the_disk(self):
         nodes = (object(),) * 87

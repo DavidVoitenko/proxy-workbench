@@ -68,4 +68,4 @@ jobs:
         env:
           PROXY_WORKBENCH_TEST_CHROME: "1"
           NO_PROXY: "127.0.0.1,localhost"
-        run: python -m unittest tests.unblock.servers.test_unblock_ui tests.web.test_first_run_and_help tests.web.test_quick_start_browser tests.web.test_self_update_page tests.web.test_state_stream_recovery tests.web.test_light_start tests.web.test_first_page
+        run: python -m unittest tests.unblock.servers.test_unblock_ui tests.unblock.servers.test_desk_controls_ui tests.project.test_simple_view_browser tests.web.test_all_tools tests.web.test_first_run_and_help tests.web.test_quick_start_browser tests.web.test_self_update_page tests.web.test_state_stream_recovery tests.web.test_light_start tests.web.test_first_page
