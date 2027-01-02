@@ -30,6 +30,9 @@ class Together(unittest.TestCase):
             for key in ('link', 'title', 'hint', 'drop', 'err.ext', 'err.manyFiles'):
                 with self.subTest(code=code, key=key):
                     self.assertRegex(pack['workspace.unblock.wgConf.' + key], '\u200e\\.conf')
+            for key in ('link', 'hint', 'drop', 'err.ext'):
+                with self.subTest(code=code, key=key, ext='.ovpn'):
+                    self.assertRegex(pack['workspace.unblock.wgConf.' + key], '\u200e\\.ovpn')
 
 
 @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome tests are opt-in')
