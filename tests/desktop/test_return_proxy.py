@@ -3,6 +3,7 @@ from contextlib import contextmanager
 import json
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import threading
 from types import SimpleNamespace
