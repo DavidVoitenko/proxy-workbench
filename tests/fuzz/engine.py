@@ -21,6 +21,7 @@ from urllib.parse import quote
 PACKAGE = str(Path(__file__).resolve().parents[2] / 'proxy_workbench') + os.sep
 LARGEST = 1 << 16                       # Larger inputs are only made by the targets themselves.
 STUCK = 60                              # Seconds in one input after which the process gives up and shows it.
+HUNGRY = 1536                           # MiB. A small input must never need so much memory.
 TEXTS = ('', ' ', '0', '-1', '1', '255', '65535', '65536', '9' * 30, '1e999', '-0', '0x7f', '1.5', 'NaN', 'null', 'true', '\0',
          '\x7f', '\n', '\r', '\t', '\u2028', '\ufeff', '\u202e', '\ud800', '²', '٣', 'é', '😀', '%', '%00', '%zz', '%25', '%ff', '%0a',
          '..', '../', '\\', '/', '//', '?', '#', '&', '=', ':', '::', '@', ',', ';', '|', '"', "'", '`', '$', '<', '>', '{', '}', '[', ']',
@@ -173,18 +174,29 @@ class NewLines:
             sys.monitoring.free_tool_id(4)
 
 
+def peak():
+    """The most memory of this process so far in MiB, or 0 where Python cannot tell."""
+    try:
+        import resource
+    except ImportError:
+        return 0
+    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss >> (20 if sys.platform == 'darwin' else 10)
+
+
 class Watch(threading.Thread):
-    """An endless loop in a reader cannot be stopped. Show its input and end the process."""
+    """An endless loop or an endless list in a reader cannot be stopped. Show its input and end the process."""
 
     def __init__(self, target):
         super().__init__(daemon=True)
         self.target, self.now, self.stop = target, None, threading.Event()
 
     def run(self):
-        while not self.stop.wait(1):
+        while not self.stop.wait(.5):
             now = self.now
-            if now is not None and time.monotonic() - now[0] > STUCK:
-                print(Finding(self.target, f'no end after {STUCK} seconds', '?', now[1]), file=sys.stderr, flush=True)
+            slow = now is not None and time.monotonic() - now[0] > STUCK
+            if slow or now is not None and peak() > HUNGRY:
+                what = f'no end after {STUCK} seconds' if slow else f'more than {HUNGRY} MiB of memory'
+                print(Finding(self.target, what, '?', now[1]), file=sys.stderr, flush=True)
                 os._exit(70)
 
 
@@ -238,22 +250,27 @@ def fuzz(target, seconds, seed=0, most=5):
     rng, found, tried = random.Random(f'{seed} {target.name}'), {}, 0
     watch = Watch(target.name)
     watch.start()
+
+    def look(data, how=problem, *more):
+        watch.now = (time.monotonic(), data)
+        result = how(target, *more or (data,))
+        watch.now = None
+        return result
     try:
         with NewLines() as lines:
             for data in target.seeds:
-                problem(target, data)
+                look(data)
             corpus, end = list(target.seeds), time.monotonic() + seconds
             while time.monotonic() < end and len(found) < most:
                 # New examples are tried more often than old ones.
                 data = change(rng, corpus[-1 - int(len(corpus) * rng.random() ** 2)], corpus, target.words)
                 if len(data) > LARGEST:
                     data = data[:LARGEST]
-                before, watch.now = lines.seen, (time.monotonic(), data)
-                finding = problem(target, data)
-                watch.now = None
+                before = lines.seen
+                finding = look(data)
                 tried += 1
                 if finding and (key := (finding.place, finding.what.partition(':')[0])) not in found:
-                    found[key] = shorten(target, finding)
+                    found[key] = look(data, shorten, finding)
                 elif lines.seen > before and finding is None:
                     corpus.append(data)
     finally:
