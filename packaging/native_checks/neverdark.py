@@ -286,6 +286,12 @@ def play(bench, case):
         row['story'] = parts.spans_of(watch.pages)
         row['words'] = words(watch.claims)
 
+        # Nobody has asked for an end, and a server works: then the connection has to be there, not only the internet.
+        stays = alive and not silent and not {'administrator', 'second'} & {*case.victims} and case.act not in (
+            'disconnecting', 'pausing')
+        if stays and (program.view() or {}).get('phase') != 'connected':
+            faults.append(f'the connection is gone: {(program.view() or {}).get("phase")} {(program.view() or {}).get("code")}')
+
         # -- the next start
         if silent or case.victims == ('server',):
             for server in bench.servers:

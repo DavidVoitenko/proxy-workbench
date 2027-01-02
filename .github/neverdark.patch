@@ -19,10 +19,31 @@ index 8cad90a51..f7e706e35 100644
      def _heard(self, message):
          run = message.get('run')
 diff --git a/proxy_workbench/unblock/connection/runtime.py b/proxy_workbench/unblock/connection/runtime.py
-index 9280a1813..0fe547a31 100644
+index 9280a1813..08eda89d7 100644
 --- a/proxy_workbench/unblock/connection/runtime.py
 +++ b/proxy_workbench/unblock/connection/runtime.py
-@@ -100,7 +100,7 @@ class Ruled:
+@@ -12,6 +12,7 @@ from contextlib import ExitStack, suppress
+ from dataclasses import dataclass, replace
+ import ipaddress
+ import secrets
++import socket
+ import sys
+ import threading
+ import time
+@@ -77,6 +78,12 @@ def _device(data, cancelled):
+     return elevated.Device(data, cancelled=cancelled)
+ 
+ 
++def _served(port):
++    with socket.socket() as probe:
++        probe.settimeout(.5)
++        return probe.connect_ex((LOOPBACK, port)) == 0
++
++
+ def _past_the_adapter(on):
+     """The local bypass leaves the adapter aside while there is one, or its own connections would return to it."""
+     from ..ways import desync_strategy
+@@ -100,7 +107,7 @@ class Ruled:
      Without a rule a session is a tool of its own, and then `kill_switch` alone decides.
      """
  
@@ -31,7 +52,7 @@ index 9280a1813..0fe547a31 100644
  
      @property
      def paused(self):
-@@ -119,9 +119,9 @@ class Ruled:
+@@ -119,9 +126,9 @@ class Ruled:
  
      def strict(self, options, nodes=None):
          """The options without anything that goes past the servers, while the address is to stay hidden. In a pause it is
@@ -43,7 +64,16 @@ index 9280a1813..0fe547a31 100644
              return replace(options, paused=True, proving='', dns_guard=False)
          if self.rule is None or self.rule.past():
              return options
-@@ -639,6 +639,9 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
+@@ -257,7 +264,7 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
+             try:
+                 options = self._accept(options)
+                 self._state, self._started = 'starting', time.time()
+-                self._barrier = self._hold()
++                self._barrier = self._hold(options)
+                 self._stack = ExitStack()
+                 if self._shuts(nodes, options):
+                     self._wall(options)
+@@ -639,6 +646,9 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
              return dict(
                  state=state,
                  code=self._code, host=LOOPBACK, port=self.port,
@@ -53,7 +83,7 @@ index 9280a1813..0fe547a31 100644
                  password=self._password is not None, kill_switch=self.kill_switch,
                  selected=chosen.key[:16] if chosen else 'auto',
                  two_paths=bool(state == 'on' and getattr(self._loaded, 'two_paths', False) and not chosen
-@@ -671,6 +674,17 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
+@@ -671,6 +681,17 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
              self._system = SystemProxy(self, manager)
          return self._system
  
@@ -71,7 +101,7 @@ index 9280a1813..0fe547a31 100644
      def serving(self):
          """Whether a system proxy may keep pointing at the port."""
          if self._stop.is_set() or self._state == 'off':
-@@ -802,6 +816,7 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
+@@ -802,18 +823,26 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
              device.__enter__()
          finally:
              self._asking = False
@@ -79,7 +109,42 @@ index 9280a1813..0fe547a31 100644
          self._event('device_allowed')
          if sys.platform == 'win32':
              from . import elevated
-@@ -1058,7 +1073,8 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
+             self._metered = elevated.metered()      # Asked before the adapter hides it.
+         return device
+ 
+-    def _hold(self):
++    def _hold(self, options=None):
++        """The port for this session. None is a port that this process cannot have and the next core can.
++
++        macOS keeps a port that a core of the administrator has used for half a minute, for him alone. The next core of a
++        card is his again, and the programs that know the port find it where it was.
++        """
+         try:
+             barrier = Barrier(self.port)
+         except UnblockError:
+             if not self.port:
+                 raise
++            if self._make_device is not None and getattr(options, 'tun', False) and not _served(self.port):
++                return None
+             barrier = Barrier()
+             self._event('port_changed', port=barrier.port)
+         self.port = barrier.port
+@@ -887,9 +916,11 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
+     def _wall(self, options):
+         """Hold the port without any core. It cannot fail with a component that is gone, and nothing gets past it."""
+         device, self._device = self._device, None
+-        self._drop_core()
+-        if device is not None:
+-            device.close()
++        try:
++            self._drop_core(moves=device is not None)
++        finally:                            # Or his process would go on and keep the whole computer closed.
++            if device is not None:
++                device.close()
+         with self._lock:
+             self._walled, self._current, self._epoch = True, None, self._epoch + 1
+             self._pool = self._live = (CLOSED,)
+@@ -1058,7 +1089,8 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
              known = self._current if self._current in members and self._still(self._current, options) else None
              if known or self.closes:
                  core.controller.select(OPEN, known or REJECT)
@@ -89,7 +154,44 @@ index 9280a1813..0fe547a31 100644
              try:
                  core.listen(self.port)
              except UnblockError:
-@@ -1586,7 +1602,9 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
+@@ -1098,7 +1130,7 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
+         before = self._options
+         with self._lock:
+             self._epoch += 1
+-        self._drop_core()
++        self._drop_core(moves=self._device is not None)
+         old, self._device = self._device, device
+         try:
+             self._launch(pool, live, options)
+@@ -1113,7 +1145,17 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
+         if old is not None:
+             old.close()
+ 
+-    def _drop_core(self):
++    def part_port(self):
++        """Before the card goes and the browser is sent to our port: on a Mac that has to be another one from the start, see
++        `_hold`. Nobody answers there but us, and nothing gets through until the next core is ready.
++        """
++        with self._op:
++            if sys.platform == 'darwin' and self._device is not None and self._core is not None:
++                self._barrier = Barrier()
++                self.port = self._barrier.port
++                self._event('port_changed', port=self.port)
++
++    def _drop_core(self, moves=False):
+         if self._closer is not None:
+             self._closer.set()
+         core, self._core = self._core, None
+@@ -1124,6 +1166,8 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
+                 base, last, self._traffic = self._base, self._traffic, Traffic()
+                 self._base = Traffic(0, 0, base.up_total + last.up_total, base.down_total + last.down_total)
+         self._keep_port()
++        if self._barrier is None and moves:
++            self._barrier = self._hold()
+         if self._barrier is None:
+             raise UnblockError('port_unavailable')
+ 
+@@ -1586,7 +1630,9 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
                  return
              self._keep_port()               # Windows can refuse it while connections of the old core are closing.
              try:
@@ -100,7 +202,7 @@ index 9280a1813..0fe547a31 100644
                      raise UnblockError('port_unavailable')
                  self._launch(self._pool, live if epoch == self._epoch else self._live, self._options)
              except UnblockError as exc:
-@@ -1770,6 +1788,8 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
+@@ -1770,6 +1816,8 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
              if self._state != 'on':
                  self._enter('on')
                  self._event('node_found', self._node(self._current))
@@ -124,10 +226,18 @@ index 6255aece3..9eab0df14 100644
  
      def _note_vain(self, sure):
 diff --git a/proxy_workbench/unblock/service/connection.py b/proxy_workbench/unblock/service/connection.py
-index c52b6d36d..4dedb3440 100644
+index c52b6d36d..b1ab292f3 100644
 --- a/proxy_workbench/unblock/service/connection.py
 +++ b/proxy_workbench/unblock/service/connection.py
-@@ -1545,6 +1545,8 @@ class Connection:
+@@ -1150,6 +1150,7 @@ class Connection:
+             # stranger without a yes, and to him the programs are not sent for a moment either.
+             with suppress(UnblockError):
+                 await blocking(self.session.reload, [CLOSED], self._card)
++                await blocking(self.session.part_port)
+             self.wants_system = True
+             await self._switch()
+         state = await blocking(self.session.reload, nodes, options, finish=self._may_finish())
+@@ -1545,6 +1546,8 @@ class Connection:
              phase = 'checking'              # A moment: what sites see behind this server in this network.
          else:
              phase = _PHASES.get(row['state']) or ('blocked' if self._service.guard.closed(session) else 'reconnecting')
@@ -136,7 +246,7 @@ index c52b6d36d..4dedb3440 100644
          running, on = phase != 'stopped', phase == 'connected'
          settings = self.settings if running and (session is not None or phase != 'paused') else self._service.options()
          current, traffic = row and row['current'], row['traffic'] if row else {}
-@@ -1567,7 +1569,7 @@ class Connection:
+@@ -1567,7 +1570,7 @@ class Connection:
          if not ours and captured and row and row['state'] == 'restarting':
              # Between two cores only the kill switch holds the computer, and it lets the bypass through.
              captured = self._service.guard.closed(session) and not (settings['use_desync'] and settings['mode'] == 'blocked')
@@ -176,10 +286,10 @@ index d29c4af36..ad87cebc7 100644
          if row['event'] == 'node_rejected' and row.get('node'):
 diff --git a/tests/unblock/connection/test_silent_servers.py b/tests/unblock/connection/test_silent_servers.py
 new file mode 100644
-index 000000000..a225d917e
+index 000000000..d4f82cb1d
 --- /dev/null
 +++ b/tests/unblock/connection/test_silent_servers.py
-@@ -0,0 +1,118 @@
+@@ -0,0 +1,181 @@
 +"""No server answers any more, and no machine says "no" either: the worst line there is. What the session does and says.
 +
 +On Windows every refused connection looks like this for two seconds, and behind a dead router all of them do for ever. The
@@ -192,6 +302,8 @@ index 000000000..a225d917e
 +import unittest
 +from unittest import mock
 +
++from proxy_workbench.unblock.connection import runtime
++from proxy_workbench.unblock.nodes.model import UnblockError
 +from proxy_workbench.unblock.nodes.profile import Options
 +from tests.unblock.connection import test_unblock_elevated as card_tests, test_unblock_runtime as runtime_tests
 +from tests.unblock.service import test_unblock_service as service_tests
@@ -283,6 +395,67 @@ index 000000000..a225d917e
 +        self.assertFalse(session.state()['direct'])
 +
 +
++@unittest.skipUnless(os.name == 'posix', 'the stand-in for the administrator speaks over a Unix socket')
++class PortOfTheAdministrator(card_tests.DeviceCase):
++    """macOS keeps a port for half a minute after a core of the administrator has used it, and gives it to him alone. Every
++    return of a dead core took 38 seconds there, and the whole computer was without internet meanwhile.
++    """
++
++    def begin(self, **more):
++        self.health(tun='up', a=1)
++        session = self.session(kill_switch=True, **more)
++        session.start([node('a')], Options(tun=True))
++        self.assertEqual(session.state()['state'], 'on')
++        taken, real = session.port, runtime.Barrier
++
++        def barrier(port=0, **options):
++            if port == taken:
++                raise UnblockError('port_unavailable')
++            return real(port, **options)
++        self.enterContext(mock.patch.object(runtime, 'Barrier', barrier))
++        return session, taken
++
++    def test_a_dead_core_is_replaced_at_once_on_the_same_port(self):
++        session, port = self.begin(timing=replace(FAST, restart=(.1, 60)))
++        os.kill(self.core_pid(), 9)
++        self.wait(lambda: session.state()['restarts'] == 1 and session.state()['state'] == 'on', 20)
++        self.assertEqual((session.port, runtime_tests.request(port)), (port, 'a'))
++        self.assertEqual(self.questions, 1)
++
++    def test_the_next_start_with_a_card_keeps_the_port(self):
++        session, port = self.begin()
++        session.stop()
++        session.start([node('a')], Options(tun=True))
++        self.assertEqual((session.port, runtime_tests.request(port)), (port, 'a'))
++
++    def test_without_the_card_the_connection_goes_on_at_another_port(self):
++        session, port = self.begin()
++        session.reload([node('a')], Options())
++        self.assertNotEqual(session.port, port)
++        self.assertEqual((session.state()['state'], session.state()['device']), ('on', None))
++        self.assertEqual(runtime_tests.request(session.port), 'a')
++        self.wait(lambda: not [item for item in self.left() if item == 'process'])
++
++    def test_a_closed_internet_moves_before_the_card_goes(self):
++        """The browser is sent to the new port first, so there is no moment in which it is sent nowhere."""
++        session, port = self.begin()
++        with mock.patch.object(runtime.sys, 'platform', 'darwin'):
++            session.part_port()
++        moved = session.port
++        self.assertNotEqual(moved, port)
++        self.assertIn(b'503', runtime_tests.refusal(moved))
++        session.reload([node('a')], Options())
++        self.assertEqual((session.port, runtime_tests.request(moved)), (moved, 'a'))
++
++    def test_a_wall_that_cannot_be_built_gives_the_computer_back(self):
++        session, _ = self.begin()
++        device = session._device
++        with mock.patch.object(session, '_drop_core', side_effect=UnblockError('port_unavailable')):
++            with session._op, self.assertRaises(UnblockError):
++                session._wall(Options())
++        self.assertTrue(device._ended.is_set(), 'the process of the administrator would keep everything closed')
++
++
 +class Window(service_tests.Case):
 +    def test_the_window_does_not_say_connected_while_nothing_answers(self):
 +        self.connect('One', system_proxy=True)
@@ -298,3 +471,17 @@ index 000000000..a225d917e
 +
 +if __name__ == '__main__':
 +    unittest.main()
+diff --git a/tests/unblock/service/test_unblock_service.py b/tests/unblock/service/test_unblock_service.py
+index c553c1e1b..c0481ee1b 100644
+--- a/tests/unblock/service/test_unblock_service.py
++++ b/tests/unblock/service/test_unblock_service.py
+@@ -148,6 +148,9 @@ class Session(runtime.Ruled):
+         self.settle()
+         return self.state()
+ 
++    def part_port(self):
++        self.log.append('part_port')
++
+     def change(self, **options):
+         self.options = replace(self.options, **options)
+         self.log.append('change')

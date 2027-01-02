@@ -32,7 +32,7 @@ jobs:
       max-parallel: 4
       matrix:
         include:
-          - {os: ubuntu-24.04, way: power, only: '(connected|[+]0.8s)$'}
+          - {os: macos-15, way: computer, only: '^(connected without core|leaving|entering|connecting|changing|disconnecting)'}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
