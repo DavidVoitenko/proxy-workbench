@@ -277,16 +277,9 @@ class Errands:
     def airplay(self):
         """A short tone over AirPlay, and the receiver has to get sound that is not silence."""
         def send():
-            text = run(str(Path(sys.executable).parent / 'atvremote'), '-s', HOME, '--id', self._speaker(), '--debug',
-                       f'stream_file={self.work / "tone.wav"}', check=False, seconds=60)
+            text = run(sys.executable, '-B', Path(__file__).resolve(), '--airplay', self.work / 'tone.wav', check=False, seconds=60)
             (self.work / 'airplay.log').write_text(text)
         return self._grows('sound', send, 5)
-
-    def _speaker(self):
-        text = run(str(Path(sys.executable).parent / 'atvremote'), '-s', HOME, 'scan', check=False, seconds=30)
-        found = re.search(r'Identifiers:\s*- (\S+)', text)
-        (self.work / 'scan.log').write_text(text)
-        return found[1] if found else 'none'
 
     def cast(self):
         address = f'http://{COMPUTER}:8000/{secrets.token_hex(4)}.mp4'
@@ -332,6 +325,27 @@ class Errands:
 
     def all(self):
         return {name: getattr(self, name)() for name in self.ALL}
+
+
+def send_airplay(tone):
+    """pyatv as the sender. The card "Can you see devices at home?" finds the receiver, here only the sound counts."""
+    import asyncio
+    import pyatv
+    from pyatv.conf import AppleTV, ManualService
+    from pyatv.const import Protocol
+
+    async def send():
+        speaker = AppleTV(HOME, 'PWB Speaker')
+        speaker.add_service(ManualService('pwb', Protocol.RAOP, RAOP, dict(
+            txtvers='1', ch='2', cn='0,1', et='0,1', sr='44100', ss='16', tp='UDP', vn='65537', pw='false', md='0,1,2')))
+        found = await pyatv.connect(speaker, asyncio.get_running_loop())
+        try:
+            await found.stream.stream_file(tone)
+        finally:
+            await asyncio.gather(*found.close())
+
+    asyncio.run(send())
+    return 0
 
 
 def send_cast(address):
@@ -417,7 +431,7 @@ def computer(work):
 
 def _tail(work):
     return json.dumps(Errands(work).notes(), indent=1) + ''.join(f'\n--- {name}\n' + (Path(work) / name).read_text('utf-8', 'replace')[-2500:]
-                   for name in ('home.log', 'pwbhome.avahi.log', 'pwbcomputer.avahi.log', 'cups.log', 'cast.log', 'scan.log', 'airplay.log') if (Path(work) / name).exists())
+                   for name in ('home.log', 'pwbhome.avahi.log', 'pwbcomputer.avahi.log', 'cups.log', 'cast.log', 'airplay.log') if (Path(work) / name).exists())
 
 
 # ---------------------------------------------------------------- both ends
@@ -487,10 +501,10 @@ def all_of_it():
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    for name in ('home', 'computer', 'camera', 'lamp', 'cast'):
+    for name in ('home', 'computer', 'camera', 'lamp', 'cast', 'airplay'):
         parser.add_argument('--' + name, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
-    for name, work in (('home', home), ('computer', computer), ('camera', camera), ('lamp', lamp), ('cast', send_cast)):
+    for name, work in (('home', home), ('computer', computer), ('camera', camera), ('lamp', lamp), ('cast', send_cast), ('airplay', send_airplay)):
         if value := getattr(args, name):
             try:
                 disposable(('linux',))
