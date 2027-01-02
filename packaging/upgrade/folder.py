@@ -109,13 +109,21 @@ def friends(source, data, what, at):
     return json.loads(done.stdout)
 
 
+def calm(page):
+    """Nothing may begin by itself when a test opens this folder years later on somebody's computer: no look at his network
+    that turns a VPN on, no check of proxies by the clock with a message on his screen, no timetable that is overdue.
+    """
+    page.act('save_options', strange_on=False, home_off=False, auto=False)
+    page.act('watch.every', minutes=0, least=3)
+    page.post('/api/schedules/action', action='disable', id='night')
+
+
 def keep(version, source, out):
     with tempfile.TemporaryDirectory(prefix='pwb-folder-') as work:
         data, home = Path(work, 'data').resolve(), Path(work, 'home').resolve()
         with started(source, data, home) as page:
             refused = person.fill(page, real=False)
-            # A test must not look at the network of the computer on which it runs, and turn a VPN on there.
-            page.act('save_options', strange_on=False, home_off=False, auto=False)
+            calm(page)
         at = int(time.time())
         others = friends(source, data, 'write', at)
         with started(source, data, home) as page:

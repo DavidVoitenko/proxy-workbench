@@ -25,11 +25,14 @@ class OldData(unittest.TestCase):
             work = Path(work).resolve()
             kept = folder.unpack(FOLDERS / f'{version}.zip', work)
             self.assertEqual(kept['version'], version)
+            # A link that was sent to somebody must go on working, without a word from either side. An invitation lasts only
+            # minutes, so it is looked at with the clock of that day, and before the program runs.
+            self.assertEqual(person.compare(kept['friends'], folder.friends(ROOT, work / 'data', 'read', kept['at'])), [])
             with folder.started(ROOT, work / 'data', work / 'home') as page:
                 seen = person.see(page)
             self.assertEqual(person.lost(kept['seen'], seen), [], f'This is lost after an update from {version}')
-            # A link that was sent to somebody must go on working, without a word from either side.
-            self.assertEqual(person.compare(kept['friends'], folder.friends(ROOT, work / 'data', 'read', kept['at'])), [])
+            for who in ('friends', 'own devices at home'):
+                self.assertEqual(person.compare(kept['friends'][who], folder.friends(ROOT, work / 'data', 'read', kept['at'])[who]), [])
 
     def test_nothing_is_lost_after_an_update_from_4_3(self):
         self.update('4.3.0')
@@ -80,6 +83,9 @@ class Person(unittest.TestCase):
         self.assertTrue(seen['servers']['server Hysteria']['star'])
         self.assertFalse(seen['servers']['server Old VMess']['enabled'])
         self.assertTrue(seen['connection']['kill_switch'] and seen['connection']['hide_address'])
+        # And nothing in it begins by itself on the computer that runs this test.
+        self.assertFalse(seen['connection']['strange_on'] or seen['connection']['auto'] or seen['clock']['watch_every'])
+        self.assertFalse(any(row['enabled'] for row in seen['schedules'].values()))
         self.assertTrue(any(type(row) is dict and row.get('favorite') for row in seen['results'].values()))
 
 
