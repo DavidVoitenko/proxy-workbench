@@ -16,7 +16,7 @@ from types import SimpleNamespace
 import unittest
 from unittest import mock
 
-from proxy_workbench.base import vault
+from proxy_workbench.base import held as held_files, vault
 
 
 class FakeMacApi:
@@ -361,6 +361,41 @@ class ProfileVaultTests(unittest.TestCase):
             self.assertTrue(vault.is_sealed(moved.read_bytes()))
             if os.name == 'posix':
                 self.assertEqual(stat.S_IMODE(moved.stat().st_mode), 0o600)
+
+    def test_one_damaged_file_costs_none_of_the_others(self):
+        plain = (self.data / 'unblock/nodes.json').read_bytes()
+        self.pv.enable()
+        damaged = self.data / 'gateway-password.json'
+        damaged.write_bytes(damaged.read_bytes()[:-1] + b'?')
+        result = vault.ProfileVault(self.data, backend=self.backend).reset()
+        self.assertEqual((len(result['moved_aside']), result['state']), (1, 'off'))
+        self.assertEqual((self.data / 'unblock/nodes.json').read_bytes(), plain)
+
+    def test_files_set_aside_while_the_store_was_locked_open_again_later(self):
+        plain = (self.data / 'unblock/nodes.json').read_bytes()
+        self.pv.enable()
+        later = vault.ProfileVault(self.data, backend=self.backend)
+        self.backend.lock()
+        with mock.patch.object(self.backend, 'delete_key', lambda profile: self.backend._keys.pop(profile, None)):
+            result = later.reset()                  # Some stores let an entry go without opening it.
+        self.backend.unlock()
+        aside = next(self.data / rel for rel in result['moved_aside'] if 'nodes' in rel)
+        self.assertEqual(vault.ProfileVault(self.data, backend=self.backend).unseal_bytes(aside.read_bytes(), item='nodes'), plain)
+
+    def test_a_state_that_is_held_for_a_moment_is_no_lock_that_is_off(self):
+        self.pv.enable()
+        opened, calls = os.open, []
+
+        def held(path, *args, **options):
+            if Path(path).name == vault.STATE_FILE and not calls:
+                calls.append(path)
+                raise PermissionError(13, 'held')
+            return opened(path, *args, **options)
+
+        with mock.patch.object(held_files, 'TRIES', 3), mock.patch.object(held_files, 'PAUSE', 0), \
+                mock.patch.object(vault.os, 'open', held):
+            self.assertTrue(self.pv.is_enabled())
+        self.assertEqual(len(calls), 1)
 
     def test_forget_key_removes_os_entry_and_verifies(self):
         self.pv.enable()

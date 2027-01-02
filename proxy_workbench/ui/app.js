@@ -1851,6 +1851,7 @@ const messages = {
     'mobile.android3': 'Tap Connect to route traffic through the proxy pool',
     'toast.banned': 'Added {count} proxies to local denylist.',
     'toast.tested': 'Proxy test completed.',
+    'toast.damagedFiles': 'These files were damaged, so the app has started new ones: {names}. The old ones are kept next to them in the data folder.',
     'region.top': '⭐ Top 5',
     'region.eu': '🇪🇺 Europe',
     'region.na': '🇺🇸 N. America',
@@ -14488,6 +14489,7 @@ const messages = {
     'mobile.android3': 'Нажмите «Подключить» для маршрутизации трафика',
     'toast.banned': 'Добавлено {count} прокси в локальный черный список.',
     'toast.tested': 'Проверка прокси завершена.',
+    'toast.damagedFiles': 'Эти файлы были повреждены, и программа начала новые: {names}. Прежние лежат рядом, в папке данных.',
     'region.top': '⭐ Топ-5',
     'region.eu': '🇪🇺 Европа',
     'region.na': '🇺🇸 Сев. Америка',
@@ -36574,10 +36576,19 @@ let stateTag = null;
 let stateRevision = 0;
 let lastHiddenPoll = 0;
 
+// The start has put a file aside that nobody could read. Without a word the person only sees that his settings are gone.
+let damagedTold = false;
+function tellDamagedFiles(names) {
+  if (damagedTold || !names?.length) return;
+  damagedTold = true;
+  toast(t('toast.damagedFiles', {names: names.join(', ')}), true);
+}
+
 function receiveState(value, etag) {
   stateRevision++;
   stateTag = etag || null;
   try {
+    tellDamagedFiles(value.damaged_files);
     renderState(value);
   } catch (error) {
     // A broken panel must not be reported as the whole app being offline.

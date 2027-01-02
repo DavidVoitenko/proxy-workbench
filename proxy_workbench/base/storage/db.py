@@ -67,6 +67,7 @@ from . import db_startup
 from .backup_guard import (
     contains_credential as contains_credential,
     database_contains_credentials as database_contains_credentials,
+    path_contains_credential as path_contains_credential,
 )
 
 # Preserve the original import paths, including helpers shared by recovery
@@ -1279,6 +1280,8 @@ def write_json(path, payload):
     with temporary.open("w", encoding="utf-8") as handle:
         json.dump(payload, handle, ensure_ascii=False, indent=2, sort_keys=True)
         handle.write("\n")
+        handle.flush()
+        os.fsync(handle.fileno())
     temporary.replace(path)
     return str(path)
 

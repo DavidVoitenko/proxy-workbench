@@ -91,7 +91,10 @@ class SelfUpdate:
 
     def __init__(self, data, cache, *, place=None, source=None, clock=time.time, current=PRODUCT_VERSION,
                  port=lambda: None, leave=lambda: False, start=None):
-        self.data, self.folder = Path(data), Path(cache) / FOLDER
+        data, cache = Path(data), Path(cache)
+        if os.name == 'posix':          # A home or a folder for temporary files that was moved to another disk, behind a link.
+            data, cache = data.resolve(), cache.resolve()
+        self.data, self.folder = data, cache / FOLDER
         self.place = install.detect() if place is None else place
         self.source = release.Release() if source is None else source
         self.current, self.clock, self.port, self.leave = current, clock, port, leave
@@ -441,7 +444,8 @@ class SelfUpdate:
     def _finish_with_handover(self, exchange, installed, arguments, environment):
         from . import handover as update_handover
         lease, self._handover_lease = self._handover_lease, None
-        coordinator = update_handover.HandoverCoordinator(self.data, lease)
+        # The new version takes the connection while it starts, so it has as long for that as for the start itself.
+        coordinator = update_handover.HandoverCoordinator(self.data, lease, timeout=COMES_UP)
         try:
             if not self._now:
                 return 0
@@ -487,9 +491,16 @@ class SelfUpdate:
             self._save(failed=dict(version=ready['version'], code=code, at=int(self.clock())),
                        ready=ready if file.is_file() else None)
             return False
-        self._save(ready=None, failed=None, version='', notes='', code='', installed=dict(
-            version=ready['version'], before=self.current, backup=backup, at=int(self.clock()), confirmed=False, starts=0,
-            token=secrets.token_hex(16), old=install.myself()))
+        earlier = dict(self._state)
+        if not self._save(ready=None, failed=None, version='', notes='', code='', installed=dict(
+                version=ready['version'], before=self.current, backup=backup, at=int(self.clock()), confirmed=False, starts=0,
+                token=secrets.token_hex(16), old=install.myself())):
+            # Without this record nobody would give the old version back when the new one does not start.
+            exchange.undo()
+            install.list_version(self.place, self.current)
+            self._state = earlier
+            self._save(failed=dict(version=ready['version'], code='in_use', at=int(self.clock())))
+            return False
         self._clear()
         return True
 

@@ -476,10 +476,19 @@ let stateTag = null;
 let stateRevision = 0;
 let lastHiddenPoll = 0;
 
+// The start has put a file aside that nobody could read. Without a word the person only sees that his settings are gone.
+let damagedTold = false;
+function tellDamagedFiles(names) {
+  if (damagedTold || !names?.length) return;
+  damagedTold = true;
+  toast(t('toast.damagedFiles', {names: names.join(', ')}), true);
+}
+
 function receiveState(value, etag) {
   stateRevision++;
   stateTag = etag || null;
   try {
+    tellDamagedFiles(value.damaged_files);
     renderState(value);
   } catch (error) {
     // A broken panel must not be reported as the whole app being offline.

@@ -1830,6 +1830,7 @@ export default {
     'mobile.android3': 'Tap Connect to route traffic through the proxy pool',
     'toast.banned': 'Added {count} proxies to local denylist.',
     'toast.tested': 'Proxy test completed.',
+    'toast.damagedFiles': 'These files were damaged, so the app has started new ones: {names}. The old ones are kept next to them in the data folder.',
     'region.top': '⭐ Top 5',
     'region.eu': '🇪🇺 Europe',
     'region.na': '🇺🇸 N. America',

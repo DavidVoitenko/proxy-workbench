@@ -1,6 +1,7 @@
 """The application updates itself: a local imitation of a release, and every way it can go wrong."""
 from __future__ import annotations
 
+from contextlib import closing
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -334,7 +335,8 @@ finish([], None)
             conn.execute(f'PRAGMA user_version = {db.SCHEMA_VERSION + 1}')
         for _ in range(self_update.STARTS):
             self.assertIsNone(self.updater(current=NEW).before_start(quiet=False))
-        back = self.updater(current=NEW).before_start(quiet=False)
+        with patch.object(db, 'SCHEMA_VERSION', db.SCHEMA_VERSION + 1):     # It reads what it has converted, the old one does not.
+            back = self.updater(current=NEW).before_start(quiet=False)
         self.assertIsNotNone(back)
         self.assertEqual(self.version(), OLD)
         self.assertEqual(desktop.data_schema_version(self.data), db.SCHEMA_VERSION)
@@ -344,6 +346,23 @@ finish([], None)
         again.look()
         self.assertEqual((again.status()['phase'], again.wanted()), ('ready', False))
 
+    def test_a_full_disk_on_the_way_back_loses_no_data(self):
+        live = self.data / db.DB_FILENAME
+        backup = install.copy_data(self.data, OLD)
+        with closing(sqlite3.connect(live)) as conn:
+            conn.execute(f'PRAGMA user_version = {db.SCHEMA_VERSION + 1}')
+        before = live.read_bytes()
+
+        def full(source, target):
+            Path(target).write_bytes(b'half')
+            raise OSError(28, 'full')
+
+        with patch.object(install.shutil, 'copyfile', side_effect=full) as copied:
+            install.give_data_back(self.data, backup)
+        copied.assert_called_once()
+        self.assertEqual(live.read_bytes(), before)
+        self.assertEqual([path.name for path in self.data.glob(f'{db.DB_FILENAME}*')], [db.DB_FILENAME])
+
     def refused(self, code, **changes):
         updater = self.updater(**changes)
         updater.look()
@@ -352,6 +371,39 @@ finish([], None)
         self.assertIsNone(self.quit(updater))
         self.assertEqual((self.version(), self.left()), (OLD, [self.program.name]))
         return updater
+
+    def test_folders_that_were_moved_to_another_disk(self):
+        (self.home / 'other disk').mkdir()
+        self.cache.symlink_to(self.home / 'other disk')
+        self.data = self.data.rename(self.home / 'other data')
+        (self.home / 'data').symlink_to(self.data)
+        self.data = self.home / 'data'
+        updater = self.updater()
+        updater.action({'action': 'self-fallback', 'enabled': True})
+        self.assertTrue(updater.status()['fallback_enabled'])
+        updater.look()
+        self.assertEqual((updater.status()['phase'], updater.status()['code']), ('ready', ''))
+        self.quit(updater)
+        self.assertEqual(self.version(), NEW)
+        self.assertFalse(list((self.cache / self_update.FOLDER).glob('proxy*')))
+
+    def test_an_update_that_cannot_be_written_down_is_taken_back(self):
+        write = desktop._write_json
+
+        def held(path, payload):
+            if payload.get('installed'):
+                raise PermissionError(13, 'held')
+            return write(path, payload)
+
+        updater = self.updater()
+        updater.look()
+        with patch.object(desktop, '_write_json', side_effect=held):
+            self.quit(updater)
+        self.assertEqual((self.version(), self.left()), (OLD, [self.program.name]))
+        again = self.updater()
+        self.assertEqual((again.status()['code'], again._state['installed'], again.wanted()), ('in_use', None, False))
+        self.now += self_update.DAY + 1
+        self.assertTrue(again.wanted())
 
     def test_a_wrong_checksum_is_thrown_away(self):
         self.github.sums[self.name] = '0' * 64
@@ -425,6 +477,19 @@ finish([], None)
         self.quit(updater)
         self.assertEqual((updater.status()['code'], self.version()), ('backup_failed', OLD))
 
+    def test_the_key_in_the_address_of_a_list_stops_no_update(self):
+        address = 'https://lists.example.com/get?token=0123456789abcdef'
+        with sqlite3.connect(self.data / db.DB_FILENAME) as conn:
+            conn.execute("INSERT INTO source_state(source_id, endpoint_id, final_url) VALUES ('mine', '', ?)", (address,))
+        with self.assertRaises(db.BackupError):     # A copy to be kept or carried away is still refused.
+            db.create_backup(self.data / db.DB_FILENAME, self.home / 'elsewhere')
+        updater = self.updater()
+        updater.look()
+        self.quit(updater)
+        self.assertEqual((updater.status()['code'], self.version()), ('', NEW))
+        copy, = (self.data / 'backups').glob('*.bak')
+        self.assertEqual(copy.stat().st_mode & 0o777, 0o600)
+
     def test_two_copies_of_the_data_are_kept(self):
         for version in ('9.0.1', '9.0.2', '9.0.3'):
             install.copy_data(self.data, version)
@@ -432,6 +497,22 @@ finish([], None)
         names = {item.reason for item in db.list_backups(self.data / 'backups')}
         self.assertEqual(names, {'before-update-9.0.2', 'before-update-9.0.3'})
         self.assertFalse((self.data / 'backups' / 'settings-before-update-9.0.1').exists())
+
+    def test_the_copy_of_this_update_stays_when_the_clock_has_gone_back(self):
+        with patch.object(time, 'time', side_effect=iter((1_800_000_000, 1_800_000_100, 1_500_000_000)).__next__):
+            made = [install.copy_data(self.data, version) for version in ('9.0.1', '9.0.2', '9.0.3')]
+        self.assertTrue(db.verify_backup(made[2]))
+        self.assertEqual([Path(path).exists() for path in made], [False, True, True])
+
+    def test_the_settings_stay_when_one_version_tries_again_and_again(self):
+        (self.data / 'backups').mkdir()
+        (self.data / 'backups' / f'{db.DB_FILENAME}.v21.before-update-9-0-0.20270101T000000.bak').write_bytes(b'half of a copy')
+        with patch.object(time, 'time', side_effect=iter(range(1_800_000_000, 1_800_001_000, 10)).__next__):
+            for _ in range(3):
+                install.copy_data(self.data, OLD)
+        self.assertEqual(len(db.list_backups(self.data / 'backups')), 2)
+        self.assertEqual(len(list((self.data / 'backups').glob('*.bak'))), 2, 'the half copy has gone')
+        self.assertTrue((self.data / 'backups' / f'settings-before-update-{OLD}' / 'gui-settings.json').is_file())
 
     def test_the_limit_of_the_api_and_other_addresses(self):
         self.github.limited = True
