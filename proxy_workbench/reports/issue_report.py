@@ -205,7 +205,7 @@ def _unblock_sentences(lang):
     match = re.search(rf'^  {lang}: \{{\n(.*?)^  \}},?$', messages, re.M | re.S)
     if not match:
         return {}
-    return dict(re.findall(r"'workspace\.unblock\.err\.([A-Za-z0-9_]+)':\s*\"((?:\\.|[^\"])*)\"", match.group(1)))
+    return dict(re.findall(r"'workspace\.unblock\.err\.([A-Za-z0-9_]+)':\s*\"((?:\\.|[^\"\\])*)\"", match.group(1)))
 
 
 def _clean_sentence(text):

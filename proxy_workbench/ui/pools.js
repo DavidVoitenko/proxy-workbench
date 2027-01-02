@@ -44,11 +44,11 @@ function poolPhases(row) {
 function renderPools(view) {
   document.dispatchEvent?.(new Event('pwb:pools-updated'));
   poolsState.pools = view.pools || [];
-  poolsState.collections = view.collections || [];
+  poolsState.collections = typeof withCollectionNames === 'function' ? withCollectionNames(view.collections) : view.collections || [];
   poolsState.profiles = view.profiles || [];
   const list = $('pool-list');
   fillSelect($('pool-collection'), poolsState.collections,
-    {empty: t('pool.collection'), label: item => `${item.name} (${item.kind})`});
+    {empty: t('pool.collection'), label: item => `${item.name} (${t(item.kind === 'public' ? 'col.public' : 'col.private')})`});
   if (list) {
     list.innerHTML = poolsState.pools.length ? poolsState.pools.map(row => `
       <div class="catalog-row pool-row" data-pool-id="${esc(row.id)}">

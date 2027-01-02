@@ -223,4 +223,7 @@ html[data-theme="light"] #page-unblock :is(#ob-trial-call-verdict, #ob-call-apps
     grid-row: 2;
     justify-self: start;
   }
+
+  #page-unblock #ob-hero .ob-hero-text .ob-faster-switch { min-height: 44px !important; }
+  .ob-purpose-btn { min-width: 44px; }
 }

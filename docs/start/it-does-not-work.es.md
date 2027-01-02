@@ -55,7 +55,7 @@ Pulse el botón para detener la búsqueda y vuelva a pulsarlo.<br>[Abra sitios b
 **¿Qué red?**
 
 - **En casa o con internet móvil**<br>Active el punto de acceso del teléfono, selecciónelo en la lista de redes Wi‑Fi del ordenador y vuelva a intentarlo.<br>[Abra sitios bloqueados con un botón](connect.es.md)
-- **En un hotel, una cafetería o un aeropuerto**<br>Esta red primero le pide que inicie sesión o pague. Abra cualquier sitio en el navegador y hágalo: la búsqueda continuará sola.<br>[Wi-Fi de hotel, cafetería o aeropuerto](hotel-wifi.es.md)
+- **En un hotel, una cafetería o un aeropuerto**<br>Esta red le pide iniciar sesión o pagar primero. Pulse «Abrir la página de acceso»: después la búsqueda continuará sola.<br>[Wi-Fi de hotel, cafetería o aeropuerto](hotel-wifi.es.md)
 - **En el trabajo o en la escuela**<br>En un ordenador del trabajo o de la escuela, pregunte al administrador. En su propio dispositivo, pase a internet móvil.<br>[Un sitio está bloqueado en la red del colegio o la universidad](school-or-university-block.es.md)
 - **Aquí solo se abren algunos sitios**<br>En esta red ahora solo se abren sitios permitidos. Pruebe otra red, como el Wi-Fi de casa, o una clave pensada para estas restricciones.<br>[Solo se abren los sitios permitidos](allowed-sites-only.es.md)
 
@@ -69,7 +69,7 @@ Pulse el botón para detener la búsqueda y vuelva a pulsarlo.<br>[Abra sitios b
 **¿Qué red?**
 
 - **En casa o con internet móvil**<br>No hay internet. Revise el Wi-Fi o el cable y vuelva a intentarlo.<br>[Conectado, pero no se abre nada](connected-but-nothing-opens.es.md)
-- **En un hotel, una cafetería o un aeropuerto**<br>Esta red le pide iniciar sesión o pagar primero, y el acceso a internet está bloqueado para ocultar su dirección. Pulse «Desconectar», inicie sesión y vuelva a conectar.<br>[Wi-Fi de hotel, cafetería o aeropuerto](hotel-wifi.es.md)
+- **En un hotel, una cafetería o un aeropuerto**<br>Esta red le pide iniciar sesión o pagar primero, y el acceso a internet está cerrado para ocultar su dirección. Pulse «Abrir la página de acceso»: solo se abrirá esa página y luego la aplicación seguirá sola.<br>[Wi-Fi de hotel, cafetería o aeropuerto](hotel-wifi.es.md)
 - **En el trabajo o en la escuela**<br>En un ordenador del trabajo o de la escuela, pregunte al administrador. En su propio dispositivo, pase a internet móvil.<br>[Un sitio está bloqueado en la red del colegio o la universidad](school-or-university-block.es.md)
 
 </details>
@@ -106,7 +106,7 @@ La conexión ya está activa. Recargue la página del sitio.<br>[No se abre un s
 <details markdown="1">
 <summary>Conectado, pero no se abre nada</summary>
 
-El servidor no funciona ahora. Compruébelo más tarde o use otro.<br>[Conectado, pero no se abre nada](connected-but-nothing-opens.es.md)
+Elija otro servidor. Si tampoco se abre nada, pulse «Desconectar» y revise su internet, la fecha y la hora, y si hay otra VPN activa.<br>[Conectado, pero no se abre nada](connected-but-nothing-opens.es.md)
 
 </details>
 
@@ -160,7 +160,7 @@ Consulte [cómo abrirla de forma segura](../program/download-warnings.md#if-your
 - **En casa o con internet móvil**<br>Elegir otra red<br>[Abra sitios bloqueados en un teléfono Android](phone-android.es.md)
 - **En un hotel, una cafetería o un aeropuerto**<br>Esta red le pide iniciar sesión primero en su propia página. Después, la búsqueda empieza automáticamente.<br>[Wi-Fi de hotel, cafetería o aeropuerto](hotel-wifi.es.md)
 - **En el trabajo o en la escuela**<br>En un ordenador del trabajo o de la escuela, pregunte al administrador. En su propio dispositivo, pase a internet móvil.<br>[Un sitio está bloqueado en la red del colegio o la universidad](school-or-university-block.es.md)
-- **Aquí solo se abren algunos sitios**<br>En esta red ahora solo se abren sitios autorizados.<br>[Solo se abren los sitios permitidos](allowed-sites-only.es.md)
+- **Aquí solo se abren algunos sitios**<br>En esta red ahora solo se abren sitios autorizados. Con datos móviles, a veces ayuda activar y desactivar el modo avión una vez.<br>[Solo se abren los sitios permitidos](allowed-sites-only.es.md)
 
 </details>
 

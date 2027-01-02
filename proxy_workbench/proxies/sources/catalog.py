@@ -675,7 +675,7 @@ def decode_catalog_bytes(body, current=None, *, max_bytes=8 * 1024 * 1024):
         raise CatalogError("catalog: превышен лимит размера")
     try:
         value = json.loads(bytes(body).decode('utf-8-sig'))
-    except (UnicodeError, json.JSONDecodeError) as exc:
+    except (UnicodeError, json.JSONDecodeError, RecursionError) as exc:
         raise CatalogError("catalog: невалидный JSON") from exc
     return accept_catalog(current, value) if current is not None else validate_catalog(value, allow_research=False, allow_unsafe=False)
 

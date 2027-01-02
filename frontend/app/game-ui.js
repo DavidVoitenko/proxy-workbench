@@ -421,7 +421,7 @@ function setupGameUi(refresh) {
         if (list(createdInvite.ports).length) rows.push([label('invite.factPort'), formatPortList(createdInvite.ports)]);
         rows.push([label('invite.factScope'), label('invite.scopeValue')]);
         rows.push([label('invite.factNat'), inviteNatLabel(createdInvite.nat), createdInvite.nat?.mode === 'direct' ? 'good' : 'warn']);
-        const nextFactsSig = JSON.stringify([lang, rows]);
+        const nextFactsSig = JSON.stringify([wordsNow(), rows]);
         if (nextFactsSig !== factsSig) {
           addFactsRows(facts, rows);
           factsSig = nextFactsSig;

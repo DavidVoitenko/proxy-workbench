@@ -398,7 +398,9 @@ class Window(unittest.TestCase):
         panel.locator('#ob-sd-host').fill('shop.example')
         names = panel.locator('#ob-sd-server option').all_inner_texts()
         self.assertEqual((len(names), 'Beta' in names[1], 'Public 11' in names[2]), (51, True, True))
-        spent = self.page.evaluate('() => { const start = performance.now(); for (let turn = 0; turn < 20; turn++) pwbSiteDoctor(); return (performance.now() - start) / 20; }')
+        # A letter in the field draws the whole card anew.
+        spent = self.page.locator('#ob-sd-host').evaluate('''field => { const start = performance.now();
+            for (let turn = 0; turn < 20; turn++) field.dispatchEvent(new Event('input')); return (performance.now() - start) / 20; }''')
         self.assertLess(spent, 40)
         self.done()
 

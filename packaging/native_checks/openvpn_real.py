@@ -90,6 +90,7 @@ CASES = (
     Case('udp, compress stub-v2', server='allow-compression yes\ncompress stub-v2', client='compress stub-v2'),
     Case('udp, new keys every 12 seconds', rekey=True, server='reneg-sec 12'),
     Case('tcp, the first place is silent', proto='tcp', dead_first=True),
+    Case('udp, the first place is silent', dead_first=True),
     Case('udp, login, addresses in pairs', login=True, certificate=False, topology='net30'),
     Case('wrong password', login=True, certificate=False, word='other', works=False),
     Case('server of another authority', forged='other', works=False),
@@ -220,7 +221,7 @@ def free_port(kind=socket.SOCK_STREAM):
 
 class Lab:
     def __init__(self, folder, program, data, before=()):
-        self.folder, self.program, self.data, self.before = folder, program, data, before
+        self.folder, self.program, self.data, self.before, self.mute = folder, program, data, before, []
         self.core = str(resolve_pinned(data)[0])
         self.version = subprocess.run([program, '--version'], capture_output=True, text=True, timeout=60).stdout.split('\n')[0]
         self.ca = certificate('Example office CA')
@@ -246,6 +247,15 @@ class Lab:
         path.chmod(0o600)
         return path.as_posix()
 
+    def silent(self):
+        """A port that takes everything and answers nothing, like a network that throws such packets away."""
+        port = free_port()
+        for kind in (socket.SOCK_DGRAM, socket.SOCK_STREAM):
+            self.mute.append(socket.socket(socket.AF_INET, kind))
+            self.mute[-1].bind(('127.0.0.1', port))
+        self.mute[-1].listen(8)
+        return port
+
     def files(self, case, number, port):
         """(the configuration of the server, the client file as somebody would get it)."""
         net, static = f'10.{60 + number}.0', (self.folder / 'static.key').read_text()
@@ -255,7 +265,7 @@ class Lab:
                   'keepalive 5 60', 'verb 4', 'duplicate-cn', 'push "redirect-gateway def1"', f'push "dhcp-option DNS {net}.1"',
                   f'ca "{self.path("ca.pem", text_of(self.ca[0]))}"', f'cert "{self.path("server.pem", text_of(shown[0]))}"',
                   f'key "{self.path("server.key", text_of(shown[1]))}"', case.server]
-        places = [f'remote 127.0.0.1 {free_port()}'] if case.dead_first else []
+        places = [f'remote 127.0.0.1 {self.silent()}'] if case.dead_first else []
         client = ['client', 'dev tun', f'proto {case.proto}', *places, f'remote 127.0.0.1 {port}', 'resolv-retry infinite', 'nobind',
                   'persist-key', 'persist-tun', 'remote-cert-tls server', 'verb 3', f'dhcp-option DNS {net}.1', case.client,
                   f'<ca>\n{text_of(self.ca[0])}</ca>']
@@ -327,7 +337,8 @@ class Lab:
     def ask(self, case, nodes, inside):
         """First the check every server of the program goes through, then the document of a connection."""
         url, began = f'http://{inside}:{WEB}/generate_204', time.monotonic()
-        rows = controller.check(self.data, nodes, url=url, timeout=20)
+        # Of several places the first one that answers is taken, as `servers.first` does it.
+        rows = controller.check(self.data, nodes, url=url, **(dict(timeout=8, want=1) if case.dead_first else dict(timeout=20)))
         took, good = time.monotonic() - began, [row.node for row in rows if row.ok]
         if not case.works:
             assert not good and not Web.asked, 'a server that must be refused was accepted'

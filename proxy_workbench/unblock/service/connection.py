@@ -1159,6 +1159,7 @@ class Connection:
             # stranger without a yes, and to him the programs are not sent for a moment either.
             with suppress(UnblockError):
                 await blocking(self.session.reload, [CLOSED], self._card)
+                await blocking(self.session.part_port)
             self.wants_system = True
             await self._switch()
         state = await blocking(self.session.reload, nodes, options, finish=self._may_finish())
@@ -1555,6 +1556,8 @@ class Connection:
             phase = 'checking'              # A moment: what sites see behind this server in this network.
         else:
             phase = _PHASES.get(row['state']) or ('blocked' if self._service.guard.closed(session) else 'reconnecting')
+        if phase == 'connected' and row.get('silent'):
+            phase = 'reconnecting'              # Pages meet nothing now, and the other servers are being asked.
         running, on = phase != 'stopped', phase == 'connected'
         settings = self.settings if running and (session is not None or phase != 'paused') else self._service.options()
         current, traffic = row and row['current'], row['traffic'] if row else {}
@@ -1573,11 +1576,11 @@ class Connection:
             'chain') if settings['chain'] else current and (
             'public' if current['source'] == 'public' else 'key')
         # What a browser of this computer meets now. Without our proxy settings it goes past the connection.
-        captured = ours or running and self.captured(settings)
+        captured = ours or running and self.captured(settings) and not self._card_waits(row)
         if not ours and captured and row and row['state'] == 'restarting':
             # Between two cores only the kill switch holds the computer, and it lets the bypass through.
             captured = self._service.guard.closed(session) and not (settings['use_desync'] and settings['mode'] == 'blocked')
-        sites = 'direct' if not captured or phase == 'paused' else 'connection' if on else 'closed'
+        sites = 'direct' if not captured or phase == 'paused' or row and row.get('direct') else 'connection' if on else 'closed'
         return dict(
             running=running, phase=phase, mode=settings['mode'], strategy=settings['strategy'],
             weak_link=bool(running and settings.get('weak_link')), two_paths=bool(on and row.get('two_paths')),
@@ -1599,6 +1602,11 @@ class Connection:
             up=traffic.get('up_total', 0), down=traffic.get('down_total', 0),
             since=int(row['started_at']) if running and row and row['started_at'] else None,
             stopping=self.stopping, selected=self._service.private.get('selected'))
+
+    @staticmethod
+    def _card_waits(row):
+        """Whether the card of the whole computer is still to come: the system asks for a password, or starts it."""
+        return bool(row) and row['state'] == 'starting' and row.get('device', 'on') != 'on'
 
     def _identity(self, settings, current, tool):
         """Link identity quality to the active server: 'checked', 'unverified', 'plain' or None."""

@@ -43,7 +43,7 @@ public final class AwayScreen extends Screen {
         p.lead(page, t("daily_away_lead"), false);
         now = p.note(page, "");
         now.setAccessibilityLiveRegion(android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        Parts.Field search = p.new Field(page, "search", Face.word("find"), "", false);
+        Parts.Field search = p.new Field(page, "search", Face.word("find"), Face.word("find"), false);
         search.search();
         search.edit.setText(query);
         search.edit.addTextChangedListener(new TextWatcher() {

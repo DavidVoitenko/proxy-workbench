@@ -101,8 +101,8 @@ function renderResultRows(rowsContainer, data, page, start) {
       `<option value="${client}">${client}</option>`).join('');
     const chooser = `<select class="compact-select" data-row-action="copy" data-copy-proxy="client"
       data-client-select data-fresh="${row.freshness === 'fresh'}"
-      aria-label="${esc(t('results.copyProxy') + ' · ' + rawProxy)}" ${row.freshness === 'fresh' ? '' : 'disabled'}>
-      <option value="">${esc(t('results.copyProxy'))}…</option>${formats}</select>`;
+      title="${esc(t('results.copyProxy'))}" aria-label="${esc(t('results.copyProxy') + ' · ' + rawProxy)}" ${row.freshness === 'fresh' ? '' : 'disabled'}>
+      <option value="">${esc(t('api.copy'))}…</option>${formats}</select>`;
     const proxyCell = `<div class="proxy-cell">${protoBadge}<span class="proxy-text">${esc(addrText)}</span>${copies}${chooser}</div>`;
     const detailsBtn = `<button class="button chip details-btn" data-details="${index}"><span class="details-icon">↗</span> <span>${esc(t('results.details'))}</span></button>`;
     const isChecked = selectedProxies.has(row.proxy) ? 'checked' : '';

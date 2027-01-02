@@ -76,8 +76,9 @@ def take_store(store, part):
             idents.append(ident)
         owners = {MANUAL: [], OWN: [], **{ident: [] for ident in idents if ident}}
         for node, row in nodes:
-            places = [group for group in row.get('groups') or () if group in (MANUAL, OWN)]
-            places += [idents[index] for index in row.get('subscriptions') or ()
+            groups, lists = (rows if type(rows := row.get(name)) is list else () for name in ('groups', 'subscriptions'))
+            places = [group for group in groups if group in (MANUAL, OWN)]
+            places += [idents[index] for index in lists
                        if type(index) is int and 0 <= index < len(idents) and idents[index]]
             for owner in places or [MANUAL]:
                 owners[owner].append(node)

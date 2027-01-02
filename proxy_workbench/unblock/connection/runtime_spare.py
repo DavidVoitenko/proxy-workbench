@@ -374,6 +374,9 @@ class Spare(Faster):
                 self._failed, self._seek, self._sweep_now = 0, True, True
                 return self._kick.set()
         self._note_vain(sure is not False)
+        if not self._failed:                # Nobody has answered: the first of the failures that condemn the server in use.
+            self._failed = 1
+            self._event('probe_failed', node)
         self._next = min(self._next, time.monotonic())
 
     def _note_vain(self, sure):

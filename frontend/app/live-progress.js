@@ -10,27 +10,26 @@ const LIVE_FEED_LIMIT = 40;
 const liveFeed = {cursor: '', items: [], busy: false, lastKey: ''};
 
 const CODE_TEXT = {
-  'OK': {en: 'measured', ru: 'измерено'},
-  'E_STATE_MEASUREMENT_FAILED': {en: 'measurement failed', ru: 'измерение неуспешно'},
-  'E_STATE_NO_OBSERVATION': {en: 'no measurement', ru: 'нет измерения'},
-  'E_TIME_TTL_EXPIRED': {en: 'evidence expired', ru: 'доказательство истекло'},
-  'E_TIME_UNKNOWN': {en: 'check time unknown', ru: 'время проверки неизвестно'},
-  'E_TIME_FUTURE': {en: 'check time in the future', ru: 'время проверки из будущего'},
-  'UNREACHABLE': {en: 'unreachable', ru: 'недоступен'},
-  'DNS_TIMEOUT': {en: 'DNS timeout', ru: 'таймаут DNS'},
-  'DNS_ERROR': {en: 'DNS error', ru: 'ошибка DNS'},
-  'HTTP_3XX': {en: 'redirect', ru: 'перенаправление'},
-  'HTTP_4XX': {en: '4xx answer', ru: 'ответ 4xx'},
-  'HTTP_5XX': {en: '5xx answer', ru: 'ответ 5xx'},
-  'CONTENT_MISMATCH': {en: 'unexpected content', ru: 'неожиданное содержимое'},
-  'CHECK_FAILED': {en: 'check failed', ru: 'проверка не пройдена'}
+  'OK': 'feed.code.ok',
+  'E_STATE_MEASUREMENT_FAILED': 'feed.code.measurementFailed',
+  'E_STATE_NO_OBSERVATION': 'feed.code.noObservation',
+  'E_TIME_TTL_EXPIRED': 'feed.code.ttlExpired',
+  'E_TIME_UNKNOWN': 'feed.code.unknown',
+  'E_TIME_FUTURE': 'feed.code.future',
+  'UNREACHABLE': 'feed.code.unreachable',
+  'DNS_TIMEOUT': 'feed.code.dnsTimeout',
+  'DNS_ERROR': 'feed.code.dnsError',
+  'HTTP_3XX': 'feed.code.http3xx',
+  'HTTP_4XX': 'feed.code.http4xx',
+  'HTTP_5XX': 'feed.code.http5xx',
+  'CONTENT_MISMATCH': 'feed.code.contentMismatch',
+  'CHECK_FAILED': 'feed.code.checkFailed'
 };
 
 function codeLabel(code) {
-  const entry = CODE_TEXT[String(code || '')];
-  // The machine code stays visible next to the text: a missing translation
-  // must never hide the code itself.
-  return entry ? (lang === 'ru' ? entry.ru : entry.en) : String(code || '\u2014');
+  const key = CODE_TEXT[String(code || '')];
+  // The machine code stays visible where there is no word for it: it must never be hidden.
+  return key ? t(key) : String(code || '\u2014');
 }
 
 function eventTone(event) {
@@ -324,7 +323,7 @@ function renderState(value) {
       $('gateway-stats').removeAttribute('title');
     }
   }
-  if ($('api-example')) $('api-example').textContent = value.api ? `${value.api}/random?protocol=socks5&format=txt` : '';
+  if ($('api-example')) $('api-example').textContent = value.api ? `${value.api}/random?format=txt` : '';
   const snapshotUnavailable = exportReport.reader_state === 'broken' ||
     Boolean(exportReport.profile && (snapshot.stale || snapshot.state === 'error'));
   document.querySelectorAll('[data-download]').forEach(node => { node.disabled = Boolean(node.dataset.downloadBusy) || snapshotUnavailable || !(value.downloads || []).includes(node.dataset.download) || (value.running && progress.phase === 'exporting'); });
@@ -412,10 +411,10 @@ function renderPublicationExpiry(report) {
     return;
   }
   if (root.hidden) root.hidden = false;
-  const locale = lang === 'ru' || lang === 'uk' ? lang : 'en';
   const expired = !f.current && (report.state_detail === 'all_expired' ||
     (report.state === 'stale' && !report.state_detail));
-  const signature = [locale, expired, ...counts, f.next_expiry, f.last_expiry].join('|');
+  const title = t(expired ? 'expiry.over' : f.current ? 'expiry.current' : 'expiry.none', {count: fmt(f.current), total: fmt(total)});
+  const signature = [lang, title, expired, ...counts, f.next_expiry, f.last_expiry].join('|');
   if (root.dataset.expiryView === signature) return;
 
   // Preserve the native disclosure's open state and keyboard focus across polls.
@@ -429,34 +428,19 @@ function renderPublicationExpiry(report) {
       </div>
     </details>`;
   }
-  const text = (en, ru, uk) => locale === 'ru' ? ru : locale === 'uk' ? uk : en;
-  const heading = expired
-    ? text('Snapshot expired', 'Срок действия снимка истёк', 'Строк дії знімка минув')
-    : f.current
-      ? text('Current measurements in the full snapshot', 'Актуальные замеры во всём снимке', 'Актуальні вимірювання в усьому знімку')
-      : text('No current measurements in the snapshot', 'В снимке нет актуальных замеров', 'У знімку немає актуальних вимірювань');
-  const of = text('of', 'из', 'із');
-  root.querySelector('summary').textContent = `${heading} · ${fmt(f.current)} ${of} ${fmt(total)}`;
-  const forecast = [[5, f.after_5m], [15, f.after_15m], [60, f.after_60m]].map(([minutes, n]) =>
-    text(`In ${minutes} min`, `Через ${minutes} мин`, `Через ${minutes} хв`) + ' — ' + fmt(n));
-  root.querySelector('.expiry-forecast').textContent =
-    text('Still current', 'Останутся актуальными', 'Залишаться актуальними') + ' · ' + forecast.join(' · ');
+  root.querySelector('summary').textContent = title;
+  const forecast = [[5, f.after_5m], [15, f.after_15m], [60, f.after_60m]].map(([minutes, count]) => t('expiry.after', {minutes, count: fmt(count)}));
+  root.querySelector('.expiry-forecast').textContent = [t('expiry.still'), ...forecast].join(' · ');
 
   const dates = root.querySelector('.expiry-dates');
   dates.hidden = f.current === 0;
   if (f.current) {
-    const time = new Intl.DateTimeFormat(locale, {dateStyle: 'medium', timeStyle: 'medium'});
-    const next = text('Next expiry', 'Первый замер устареет', 'Перше вимірювання застаріє');
-    const last = text('Last expiry', 'Последний', 'Останнє');
-    dates.textContent = `${next} — ${time.format(f.next_expiry * 1000)} · ${last} — ${time.format(f.last_expiry * 1000)}`;
+    const time = new Intl.DateTimeFormat(lang, {dateStyle: 'medium', timeStyle: 'medium'}), at = seconds => time.format(seconds * 1000);
+    dates.textContent = t('expiry.dates', {next: at(f.next_expiry), last: at(f.last_expiry)});
   } else {
     dates.textContent = '';
   }
-  root.querySelector('.expiry-scope').textContent = text(
-    'Local time. The forecast covers the entire published snapshot, regardless of table filters. It assumes no new checks and cannot guarantee network availability.',
-    'Время местное. Прогноз охватывает весь опубликованный снимок независимо от фильтров таблицы. Он рассчитан без новых проверок и не гарантирует доступность сети.',
-    'Час місцевий. Прогноз охоплює весь опублікований знімок незалежно від фільтрів таблиці. Він розрахований без нових перевірок і не гарантує доступності мережі.'
-  );
+  root.querySelector('.expiry-scope').textContent = t('expiry.note');
   root.dataset.expiryView = signature;
 }
 
@@ -497,6 +481,23 @@ function receiveState(value, etag) {
   }
 }
 
+// The program was started again, most often by its own update. A page from before has no right to ask it any more, and its
+// texts belong to the version before. It opens itself anew, unless somebody is in the middle of something here.
+const WRITING_MS = 600000, AGAIN_MS = 60000;
+let typedAt = -Infinity;
+function noticeTyping(event) {
+  if (event.isTrusted && event.target.matches?.('textarea, [contenteditable], input:not([type=checkbox], [type=radio], [type=range])')) typedAt = Date.now();
+}
+
+function openAnew() {
+  if (Date.now() - typedAt < WRITING_MS || document.querySelector('dialog[open]')) return;
+  try {
+    if (Date.now() - Number(sessionStorage.getItem('pw-opened-anew')) < AGAIN_MS) return; // Something else is wrong. The words stay.
+    sessionStorage.setItem('pw-opened-anew', String(Date.now()));
+  } catch { return; }
+  location.reload();
+}
+
 // Explicit refresh after an action and fallback for browsers without streams.
 async function poll() {
   if (polling) return;
@@ -512,6 +513,7 @@ async function poll() {
   } catch (error) {
     if (revision !== stateRevision) return;
     stateTag = null;
+    if (error?.code === 'session_required') openAnew();
     collectPollFailed(error);
     const gwBadge = document.querySelector('.gateway-status-badge');
     const gwPulse = document.querySelector('.status-pulse-large');
@@ -628,6 +630,7 @@ function startStateUpdates() {
     update();
   }
 
+  document.addEventListener('input', noticeTyping, true);
   document.addEventListener('visibilitychange', start);
   window.addEventListener('pagehide', stop);
   window.addEventListener('pageshow', event => { if (event.persisted) start(); });

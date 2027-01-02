@@ -1,5 +1,5 @@
 ---
-title: "All 1,401 functions"
+title: "All 1,453 functions"
 ---
 
 <!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->
@@ -8,7 +8,7 @@ title: "All 1,401 functions"
 
 [Русский](functions.ru.md)
 
-Version 4.7.0 includes 1,401 functions. Everyday tasks come first, followed by advanced tools.
+Version 4.7.0 includes 1,453 functions. Everyday tasks come first, followed by advanced tools.
 
 - For everybody: [VPN and connected devices](#simple-vpn) · [Proxies](#simple-proxies) · [The gateway and the API](#simple-gateway) · [The Android app](#simple-phone) · [The program itself](#simple-system)
 - For experienced people: [VPN and connected devices](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)
@@ -18,6 +18,40 @@ Version 4.7.0 includes 1,401 functions. Everyday tasks come first, followed by a
 <a id="simple-vpn"></a>
 
 ### VPN and connected devices
+
+**Connection**
+
+- [Open sites in Safari through the app](../start/safari-mac.md). Safari needs no extension: the app sets the system proxy of macOS and puts the old settings back when you disconnect. · `Internet → Connect`
+- [Next-step buttons in empty states and dead ends](../start/connect.md). The first screen notes how to change the start page, and empty states and error messages show one clear next-step button. · `Internet → first screen, empty states and error messages`
+- [Connect without a personal key](../vpn/connection-control.md). The app looks for a working connection and asks before using other people's servers.
+- [Avoid other people's servers](../vpn/connection-control.md). The search uses only your servers, proxies and methods that need no server.
+- [Reuse a connection on a familiar network](../vpn/connection-control.md). The app remembers which method worked on this network and tries it again.
+- [Resume connecting after Wi-Fi sign-in](../vpn/connection-control.md). The search resumes once the network stops showing its sign-in page.
+- [Recover after sleep or a network change](../vpn/internet-connection.md). The program checks available routes again. Reconnecting may take time. · `Internet → Connect`
+- [Disconnect and restore normal internet access](../vpn/connection-control.md). The computer returns to its previous network settings.
+- [Connect when the computer starts](../vpn/connection-control.md). After sign-in the app starts and attempts to restore the connection.
+- [Check connection status and data usage](../vpn/connection-control.md). See how long the session has lasted and how much data moved in each direction.
+- [Monitor live transfer speeds](../vpn/connection-control.md). The main screen shows the current download and upload rates.
+- [View the connection event log](../vpn/connection-control.md). See when servers changed and what interrupted the connection.
+- [Restore network settings after a crash](../start/it-does-not-work.md). If a crash left a proxy enabled, restore the previous settings or keep the current ones.
+- [Connect the browser alongside another VPN](../vpn/connection-control.md). When a VPN is already active, use browser proxy settings instead of a second system tunnel.
+- Connect for the first time without downloading Mihomo separately. Packaged Windows, Mac and Linux builds use the verified component included with the app.
+- [Resume the connection on app restart](../vpn/connection-control.md). If you closed the app with the system proxy connected, it tries to reconnect next time.
+- [Switch to a personal server when available](../vpn/connection-control.md). If a new key opens your required sites, the app can use it in place of a public server.
+- [The browser through the VPN on any Linux desktop](../start/free-vpn-linux.md). Connect points the browser at the VPN on GNOME, KDE, Cinnamon, MATE, XFCE and other desktops. If a browser does not follow, the page says so and opens a separate window of it through the VPN.
+- [Get the internet back on Linux after a power cut](../start/free-vpn-linux.md). If the computer lost its power with the VPN on, the previous proxy settings come back at the next login, before the app is opened.
+- [Connect only the browser with the extension](../start/extension.md). One button in Chrome, Edge, Brave, Opera or Firefox: a checked free proxy, your own proxy or your gateway. For a computer on which programs cannot be installed. A ready archive is on the website.
+- [Go on when a server falls silent](../start/connect.md). Notices the silence and changes to another server of the list in about four seconds.
+- [A spare server at hand](../vpn/internet-connection.md). When the server falls silent, the app changes in about three seconds to a spare one that is known to work.
+- [Open the first page sooner on a slow line](../vpn/server-lists.md). The servers that are already on the computer go first, and the lists are read after connecting.
+- [Only this site or tab in the browser extension](../start/extension.md). Routes only the current site (or a single tab in Firefox) through the proxy, warning that other traffic goes directly.
+- [Quick site groups in the browser extension](../start/extension.md). Adds preset domain groups for video, AI services and social media in one click.
+- Stay on a working public server without jumping. When a connection moves to another public server, it stays there while that server works. It returns only to your own server, a favourite, a pair with one of them or an order you set yourself.
+- [Show one connection button](look-and-reading.md). Simple view keeps safety warnings visible. Choose Full view to bring the settings back. · `Internet → Simple view`
+- [Pause the VPN for 5, 15 or 60 minutes](../start/connect.md). Sites open directly, and then the same server takes over by itself. If you hide your address, the app asks first. · `Internet → Pause; menu of the icon next to the clock → Pause`
+- [Turn the VPN off in an hour](../start/connect.md). The VPN works as usual and ends by itself. The end can be cancelled. · `Internet → Pause → Turn off in an hour`
+- [See what you have changed and go back to the usual settings](everyday-help.md). Shows only what differs from the usual settings, takes it back one by one or together and leaves the protection alone. · `Internet → All ways and settings → What you have changed`
+- [See how long the connection lasted](everyday-help.md). After a disconnection it names the time, the checked country and the amount of data. The numbers stay in memory. · `Internet, after Disconnect`
 
 **Double protection**
 
@@ -52,8 +86,11 @@ Version 4.7.0 includes 1,401 functions. Everyday tasks come first, followed by a
 - [Control local network access](../vpn/nearby-devices.md). You can allow local discovery outside the VPN until you disconnect or block local access. DNS protection stays in place. · `Internet → All ways and settings → Can I see my home devices?`
 - [Install the TV app from your computer](../start/android-tv.md). Find an Android TV, Google TV or Fire TV device and confirm APK installation. Local discovery and transfer bypass the VPN with your permission. · `Internet → All ways and settings → Connect a phone, a TV, a console or a router → TV and console → Android TV, Google TV or Fire TV → Find a TV → Install on the TV`
 - [Share your VPN with a console from Windows 11](../start/xbox.md). Use Windows 11 24H2 or later with a whole-computer VPN and the kill switch on. Set DNS manually on the console. · `Internet → All ways and settings → Connect a phone, a TV, a console or a router → TV and console → Share VPN over Wi-Fi`
+- [Open one port of the home computer by invitation](../start/home-pc-remote.md). Make an invitation to the screen, files or a game and paste it on the other computer. Only the chosen port is open, the access closes by itself at the hour you set, and you see who is connected. Your home has to be reachable from outside. · `Internet → All ways and settings → Home computer from another city`
 - [Go online through your home while travelling](../start/home-exit.md). The app checks whether your home can be reached from outside, explains the reason in plain words, opens a port, gives each of your devices a QR code and shows which of them are online. · `Internet → All ways and settings → For experienced people → Exit through your home while travelling → Check my home network`
-- [Invite a friend to Minecraft from the window](../start/minecraft-with-friend.md). Choose Java or Bedrock and give your friend a WireGuard link or QR code. Close the other ports in the firewall. One button revokes the invitations. · `Internet → All ways and settings → Games → Invite a friend to Minecraft`
+- [Go online through your home without an open port on the router](../start/home-exit.md). If the provider gives your home no address of its own, the computer and the phone find each other through a meeting point and then talk directly. When the address of the home changes, the code stays the same. The meeting point learns the addresses of both sides but does not see the traffic. · `Internet → All ways and settings → For experienced people → Exit through your home while travelling → Check my home network → Check this way`
+- [Find out on the way why your home does not answer](../start/home-exit.md). The app tells apart a home that is off, a network that lets no UDP through or cannot meet your home, and a meeting point that does not answer. · `Internet → All ways and settings → Family and friends → A home that does not answer → Find out why`
+- [Invite a friend to Minecraft from the window](../start/minecraft-with-friend.md). Your friend pastes one message, and your world shows up in the game by itself. Only the port of the game is open, and the access closes at the hour you set. Both computers need Proxy Workbench. · `Internet → All ways and settings → Games → Invite a friend to Minecraft`
 
 **Access for others**
 
@@ -68,35 +105,10 @@ Version 4.7.0 includes 1,401 functions. Everyday tasks come first, followed by a
 - [Share a server with someone close to you](../start/family.md). Share the link or QR code privately. On the computer and on Android you can review what will be added and undo it within ten minutes. · `Internet → All ways and settings → Family and friends`
 - [Invite family members individually](../start/family.md). Share your connection first. Each guest has separate limits and an expiry date. The last change of limits can be taken back. · `Internet → All ways and settings → Family and friends → Give a server or send a replacement`
 - [Prepare a request for help](../start/family.md). Review a short report without addresses or keys and choose who to share it with. · `Internet → All ways and settings → Family and friends → Ask for help`
-- [Share results over home Wi-Fi](../start/family.md). Two devices, for example a phone and a computer, pass each other servers that worked today. The exchange by code stays in the home network, outside the VPN, and needs your consent. · `Internet → All ways and settings → Family and friends → Share finds on home Wi-Fi`
+- [Share results over home Wi-Fi](../start/family.md). Two devices, for example a phone and a computer, pass each other servers that worked today. The exchange by code stays in the home network, outside the VPN, and needs your consent. · `Internet → All ways and settings → Family and friends → Hand over free servers on home Wi-Fi`
 - [Move everyone to a new server address at once](../start/family.md). One signed message changes the address for all guests. It holds no keys, and only those with access can open it. No new invitations are needed, and the old address can be brought back. · `Internet → All ways and settings → Family and friends → Give a server or send a replacement → Make a message with the new address`
 - [See guests and limits on a phone or tablet](../start/family.md). A page opened with a code shows one device in the home network the traffic, term and limits of the guests. Limits can be changed and brought back. The page has no keys. · `Internet → All ways and settings → Family and friends → Give a server or send a replacement → Show the guests on a phone or tablet`
-
-**Connection**
-
-- [Next-step buttons in empty states and dead ends](../start/connect.md). The first screen notes how to change the start page, and empty states and error messages show one clear next-step button. · `Internet → first screen, empty states and error messages`
-- [Connect without a personal key](../vpn/connection-control.md). The app looks for a working connection and asks before using other people's servers.
-- [Avoid other people's servers](../vpn/connection-control.md). The search uses only your servers, proxies and methods that need no server.
-- [Reuse a connection on a familiar network](../vpn/connection-control.md). The app remembers which method worked on this network and tries it again.
-- [Resume connecting after Wi-Fi sign-in](../vpn/connection-control.md). The search resumes once the network stops showing its sign-in page.
-- [Recover after sleep or a network change](../vpn/internet-connection.md). The program checks available routes again. Reconnecting may take time. · `Internet → Connect`
-- [Disconnect and restore normal internet access](../vpn/connection-control.md). The computer returns to its previous network settings.
-- [Connect when the computer starts](../vpn/connection-control.md). After sign-in the app starts and attempts to restore the connection.
-- [Check connection status and data usage](../vpn/connection-control.md). See how long the session has lasted and how much data moved in each direction.
-- [Monitor live transfer speeds](../vpn/connection-control.md). The main screen shows the current download and upload rates.
-- [View the connection event log](../vpn/connection-control.md). See when servers changed and what interrupted the connection.
-- [Restore network settings after a crash](../start/it-does-not-work.md). If a crash left a proxy enabled, restore the previous settings or keep the current ones.
-- [Connect the browser alongside another VPN](../vpn/connection-control.md). When a VPN is already active, use browser proxy settings instead of a second system tunnel.
-- Connect for the first time without downloading Mihomo separately. Packaged Windows, Mac and Linux builds use the verified component included with the app.
-- [Resume the connection on app restart](../vpn/connection-control.md). If you closed the app with the system proxy connected, it tries to reconnect next time.
-- [Switch to a personal server when available](../vpn/connection-control.md). If a new key opens your required sites, the app can use it in place of a public server.
-- [Connect only the browser with the extension](../start/extension.md). One button in Chrome, Edge, Brave, Opera or Firefox: a checked free proxy, your own proxy or your gateway. For a computer on which programs cannot be installed. A ready archive is on the website.
-- [Go on when a server falls silent](../start/connect.md). Notices the silence and changes to another server of the list in about four seconds.
-- [A spare server at hand](../vpn/internet-connection.md). When the server falls silent, the app changes in about three seconds to a spare one that is known to work.
-- [Only this site or tab in the browser extension](../start/extension.md). Routes only the current site (or a single tab in Firefox) through the proxy, warning that other traffic goes directly.
-- [Quick site groups in the browser extension](../start/extension.md). Adds preset domain groups for video, AI services and social media in one click.
-- Stay on a working public server without jumping. When a connection moves to another public server, it stays there while that server works. It returns only to your own server, a favourite, a pair with one of them or an order you set yourself.
-- [Show one connection button](look-and-reading.md). Simple view keeps safety warnings visible. Choose Full view to bring the settings back. · `Internet → Simple view`
+- [Share your internet with someone close without an open port](../vpn/access-for-others.md). When the provider lets nobody in from outside, your guest and your computer find each other through a meeting point. You can enter one of your own. · `Internet → All ways and settings → With other people → Share internet with someone close → Without an open port: through a meeting point`
 
 **Protection from strangers’ servers**
 
@@ -116,7 +128,9 @@ Version 4.7.0 includes 1,401 functions. Everyday tasks come first, followed by a
 
 - [Connect with a VPN key](../vpn/keys-and-subscriptions.md). Paste a VLESS, Trojan or Shadowsocks link to test the server and connect.
 - [Save multiple keys without connecting](../vpn/keys-and-subscriptions.md). The app parses pasted lines, skips duplicates and flags errors.
-- [Choose a WireGuard .conf file on the Internet tab](../start/wireguard-linux-window.md). Choose or drop a .conf file, review the country and server address without keys, and connect. · `Internet → I have a .conf file`
+- [Choose a WireGuard .conf file on the Internet tab](../start/wireguard-linux-window.md). Choose or drop a .conf file, review the country and server address without keys, and connect. · `Internet → I have a .conf or .ovpn file`
+- [Open an OpenVPN file (.ovpn)](../start/i-have-a-key.md). Choose the file from work, studies or another VPN, review the country and address, enter the name and the password if asked, and connect. Programs named in the file are never started. · `Internet → I have a .conf or .ovpn file`
+- [Open server links by a click](../start/i-have-a-key.md). Once you allow it, a server link from a chat or a site opens in the program. It shows the server and asks before it adds anything. · `Internet → All ways and settings → Open server links in this app`
 - [Load servers from a subscription](../vpn/keys-and-subscriptions.md). One link adds a server list that the app refreshes later.
 - [Check subscription expiry and usage](../vpn/keys-and-subscriptions.md). When the provider supplies them, see data usage, allowance and expiry date.
 - [Refresh subscription servers manually](../vpn/keys-and-subscriptions.md). Fetch the latest list without waiting for the next update.
@@ -171,6 +185,7 @@ Version 4.7.0 includes 1,401 functions. Everyday tasks come first, followed by a
 - [Require specific sites to be reachable](../vpn/connection-rules.md). The search accepts only methods that open all required sites, up to eight at once.
 - [Always hide your IP address](../vpn/connection-rules.md). Automatic search skips serverless methods that expose your IP address.
 - [Block internet access if the connection drops](../vpn/linux-server.md). Covered apps cannot switch to direct access when the server is lost.
+- [Get the connection back after a fault, a sleep or a power cut](../vpn/when-it-breaks.md). The app replaces a crashed component or a silent server by itself and puts the old internet settings back after a fault.
 - [Get notified when the connection drops](../vpn/internet-connection.md). The computer reports connection loss and recovery even when the page is closed.
 - [Block ads and tracking](../vpn/internet-connection.md). While connected the app blocks requests to domains on a blocklist.
 - [Save your server's data allowance](../vpn/connection-rules.md). The app can use a direct bypass when the site needs no server.
@@ -250,6 +265,8 @@ Version 4.7.0 includes 1,401 functions. Everyday tasks come first, followed by a
 - [Public report on free servers and proxies](../vpn/server-lists.md). See how long servers last, how often proxies forge sites and how often a connection works.
 - [Remember server quality by hour of day](../vpn/site-fit.md). Keeps bounded local memory by hour (up to 14 days) and changes only check order without removing servers or overriding your choice, favourites, refusals or protection.
 - [See how the server country was determined](../start/check-connection.md). Server details show the source of the country and the last check time when known. · `Internet → My servers / Countries`
+- [Return to the previous server](../start/connect.md). For two minutes after a change you can go back. The app checks that the server answers and fits your protection. · `Internet → Return to the previous server; menu of the icon next to the clock`
+- [Choose one of the last countries](../start/connect.md). The list stays on this computer and is erased with one button. · `Internet → Country → Last countries; menu of the icon next to the clock → Country`
 
 **Phones**
 
@@ -287,6 +304,11 @@ Version 4.7.0 includes 1,401 functions. Everyday tasks come first, followed by a
 - [Allow Minecraft to connect directly](../vpn/game-mode.md). Once you confirm, the game bypasses the VPN and the server sees your IP. Stronger protection takes priority. · `Internet → All ways and settings → Games → Minecraft direct rule`
 - [Find a connection method for this network](../vpn/network-modes.md). With your permission, the app contacts servers and encrypted DNS directly and opens the site through the server being tested. You can use the suggestion once or forget it. · `Internet → All ways and settings → Choose which sites go through the connection → More settings → Find a way through this network`
 - [Encrypt DNS queries inside the VPN](../vpn/protected-dns.md). Choose and test a DNS resolver for the VPN or restore the default. System DNS settings stay the same. · `Internet → All ways and settings → Protect site addresses (encrypted DNS)`
+- [Check which sites open right now](../vpn/site-fit.md). One button checks YouTube, Telegram, Instagram, ChatGPT, eight more services and your own sites. For a closed site you can look for another server, and the present connection goes on until it is found. · `Internet → What opens`
+- [Learn what to repair first](../start/it-does-not-work.md). One press looks at the internet, date and time, the network, another VPN, servers, the connection, free space and the version, and gives one button for what to begin with. The report for a letter has no addresses or names. · `Internet → All ways and settings → Is everything all right?`
+- [Sign in to hotel Wi-Fi in a separate window](../start/hotel-wifi.md). A separate window of Chrome, Chromium or Edge lets out only the sign-in page of this network and the check address. After the sign-in it closes by itself and the connection goes on; after ten minutes at the latest. · `Internet → All ways and settings → Is everything all right? → Sign in to hotel or cafe Wi-Fi`
+- [See the programs that go past the VPN](../start/it-does-not-work.md). Shows once the names of programs of your account that have a connection past the VPN right now. No sites, no administrator password, and nothing is saved. · `Internet → All ways and settings → Is everything all right? → Programs past the VPN`
+- [Learn whether the network or the servers are to blame](everyday-help.md). When no server was found, the program looks into the signed list: whether the servers answered the robots of the project. · `Internet, below “Not yet”`
 
 **Export and import of settings**
 
@@ -295,6 +317,14 @@ Version 4.7.0 includes 1,401 functions. Everyday tasks come first, followed by a
 **Countries and free servers**
 
 - [Try a shortlist of public servers first](../vpn/server-lists.md). If you allow public servers, the app can start with locally saved servers and the signed reliable.txt list. Connection time depends on the network. · `Internet → Connect`
+- [A server for what you do: video, calls, games or AI](../vpn/test-call.md). Compares the servers of the connection and takes the one that suits: a fast one for video, a steady one for calls and games, one with open services for AI. The choice stays when the server changes. · `Internet → What for`
+- [A faster server when a download is slow](../vpn/test-call.md). If a download stays slow, compares your server with three spare ones and offers a faster one. Not during calls and games. Changes nothing by itself unless you allow it. · `Internet, the line below What for`
+
+**Games and calls**
+
+- [Decide what to do when the game server goes silent](../start/connect.md). The reason and three buttons are on the first page: switch server, keep waiting or disconnect. Until then the internet stays closed. · `Internet, while game mode is on`
+- [A trial call in ten seconds](../vpn/test-call.md). Sends as much as a voice takes through the server and says whether it passes cleanly, with gaps or not at all. No real call with an account is made. · `Internet → Speed and cleanliness → Trial call`
+- [Check Telegram, WhatsApp, Discord and Zoom in the window](../vpn/test-call.md). Looks whether the apps answer through your server and whether the data of calls gets through. If not, offers a server through which everything passes. · `Internet → Speed and cleanliness → Apps for calls`
 
 <a id="simple-proxies"></a>
 
@@ -358,6 +388,7 @@ Version 4.7.0 includes 1,401 functions. Everyday tasks come first, followed by a
 - [Choose individual feeds to collect](../proxies/proxy-sources.md). You decide which feeds supply addresses.
 - [Update the built-in feed catalogue](../proxies/proxy-sources.md). The app identifies new, changed and retired entries.
 - [Add your own feed by URL](../proxies/proxy-sources.md). The app will collect addresses from the specified feed.
+- [Find proxy lists that stopped being updated](../proxies/proxy-sources.md). The catalog shows for how many days a list has not changed. The ones that stopped can be shown alone and switched off with one button. The program switches nothing off by itself. · `Sources → Source catalog → Switch off the ones that stopped`
 
 **Collections**
 
@@ -387,6 +418,7 @@ Version 4.7.0 includes 1,401 functions. Everyday tasks come first, followed by a
 - [Validate settings without sending requests](../proxies/proxy-check-settings.md). See form issues and estimated requests per address.
 - [Save settings for the next check](../proxies/proxy-check-settings.md). Reuse the form settings on the next run.
 - [Set the required success rate](guide.md). Each service must meet the required fraction of successful attempts.
+- [Learn that the network answers for every address](../proxies/check-services.md). A Wi-Fi page, a VPN or an antivirus can answer instead of any address. The program notices it before a large check, does not trust the quick filter and says what may help. · `Scan → Find and check`
 
 **Search for proxies**
 
@@ -509,6 +541,7 @@ Version 4.7.0 includes 1,401 functions. Everyday tasks come first, followed by a
 - [Forecast when saved checks expire](guide.md). See how many results remain current in 5, 15 and 60 minutes.
 - [One page from many countries](../proxies/page-from-countries.md). Compare prices and see where a page opens. Save the table as CSV or JSON.
 - [Watch prices and availability](../proxies/page-from-countries.md). The app checks the page hourly, keeps the history and tells you when the page itself changes.
+- [Save the found proxies as a file for your program](../proxies/export-formats.md). A ready file for 3proxy, Squid, nginx, Glider, Xray, ProxyChains, Surge, Quantumult X, Playwright, Prometheus, ZeroOmega, curl, Telegram or Markdown. You see how many proxies are in it and why the others are not. An empty file lets nothing out directly. · `Proxies → Filters and export → For another program`
 
 **Your own proxies**
 
@@ -548,6 +581,7 @@ Version 4.7.0 includes 1,401 functions. Everyday tasks come first, followed by a
 - [Apply a preset service set](../proxies/check-services.md). Use preset check criteria for a specific task.
 - [Check access to the Steam store](../proxies/check-services.md). The check expects status 200 from the storefront.
 - [Check YouTube connectivity](../proxies/check-services.md). A 204 response confirms access to the test endpoint without testing playback.
+- [Ready checks for WhatsApp and LinkedIn](../proxies/check-services.md). Two ready checks open the home pages of WhatsApp and LinkedIn through a proxy. An opened page does not prove that calls work. · `Scan → Service catalog`
 
 **Speed and clean address**
 
@@ -699,6 +733,7 @@ Version 4.7.0 includes 1,401 functions. Everyday tasks come first, followed by a
 - [Send the app and servers as files](../phone/personal-vpn-android.md). Sends the app installer offline and optionally chosen servers in a .pwb file under a one-time password.
 - [Transfer your servers via QR codes](../phone/phone-servers.md). Encrypts chosen servers with a one-time password and shows them as sequential QR codes for another phone.
 - [Open a received .pwopen or .pwb file](../phone/phone-servers.md). Opens .pwopen or .pwb files offline, unlocks servers, checks signatures, and offers to add them or update.
+- [Open the project file or a travel kit on Android](../start/without-internet.md). Opens a .pwpack file and a ZIP kit from a computer without internet. Says whether the file is from the developers and how old the servers are, installs the newer app and adds the servers. · `More → Help → I was given a file → Open the file`
 - [Move servers, stars and settings to another phone](../start/phone-android.md). A code on the screen, a file or Wi-Fi without internet, under a one-time phrase. The new phone replaces everything or adds to it.
 
 **Connection**
@@ -724,6 +759,7 @@ Version 4.7.0 includes 1,401 functions. Everyday tasks come first, followed by a
 - [Save mobile data](../start/phone-android.md). Automatic updates to the app and server lists wait for Wi-Fi. To check for new lists manually, tap “Update server lists now” in the phone settings. · `More → Phone → Phone settings → Save mobile data`
 - [Backup download places on Android](../start/without-internet.md). Optionally looks for server lists and new versions at your own address too. A file is accepted only with our signature. The backup addresses of the project have no updates yet. The source appears on Is everything all right. · `More → For experienced people → Update → More details → Backup download places`
 - [Use the app on Android 8 and 9](../phone/old-android.md). The app installs on old phones and TV boxes with Android 8.0, 8.1 and 9. That system does not tell whether the internet is closed without the VPN, so the app says so and opens the right page of the settings. · `More → Turn on automatically → Open the Android settings`
+- [Go back to the previous server](../start/phone-android.md). For two minutes after you have changed the server. Checks the previous one first, then switches. · `Main page or notification → Back to the previous server`
 
 **Rules for sites and apps**
 
@@ -756,6 +792,8 @@ Version 4.7.0 includes 1,401 functions. Everyday tasks come first, followed by a
 - [Send a refusing site directly past VPN](../phone/phone-extras.md). Adds a site that refuses VPN to the direct-access list straight from its check screen.
 - [Check what opens through the current server](../start/phone-android.md). Checks YouTube, Telegram, Instagram, ChatGPT and others through the server and offers to find another server for blocked ones.
 - [Check whether everything is all right](../start/it-does-not-work.md). One button checks the phone, the network and the app and says what to repair first.
+- [Share a site that does not open with the app](../start/phone-android.md). Finds out why the site does not open, or looks for a server that opens it. Takes only the name of the site from the address. · `Browser → Share → Workbench VPN`
+- [See traffic for a day, a week and a month](../start/phone-android.md). Mobile data apart from Wi-Fi, for the last two months. · `More → Traffic`
 
 **Your own servers and subscriptions**
 
@@ -763,6 +801,7 @@ Version 4.7.0 includes 1,401 functions. Everyday tasks come first, followed by a
 - [Add and refresh a server subscription](../phone/phone-servers.md). Downloads a server list from a link and lets you refresh it later with one tap.
 - [Check a list and keep working servers](../phone/personal-vpn-android.md). Checks a pasted list before saving and lets you keep only servers that respond.
 - [Open server links and files from apps](../phone/phone-servers.md). Opens server links and .pwopen or .pwb files from other apps and checks them before saving.
+- [Open an OpenVPN file (.ovpn) on Android](../start/i-have-a-key.md). The app opens an .ovpn file from mail, downloads or another app, asks for the name and the password if the VPN wants them, and checks the server. · `Tap the .ovpn file → Workbench VPN, or More → My own server or proxy → Open a file`
 - [Add servers from QR camera or picture](../phone/phone-servers.md). Reads a key, link, task, or QR code series with the camera or from a picture.
 
 **Countries and free servers**
@@ -775,6 +814,7 @@ Version 4.7.0 includes 1,401 functions. Everyday tasks come first, followed by a
 - [Open a country page with up to 20 servers](../start/choose-country.md). Shows response time and check age for a country's servers, letting you switch, star, disable or find more beside the connection.
 - [Use the server list checked every three hours](../start/choose-country.md). GitHub checks open lists every three hours and publishes live servers with their real country; the phone reads it first and rechecks locally.
 - [Switch to recent countries from Home](../start/choose-country.md). Shows recently used countries on Home for quick switching.
+- [Do not connect through chosen countries](../start/phone-android.md). The app does not choose servers in these countries by itself. If the country becomes known only after connecting, it looks for another server at once. · `Countries → Do not connect through…`
 
 **Language, theme and updates**
 
@@ -799,6 +839,7 @@ Version 4.7.0 includes 1,401 functions. Everyday tasks come first, followed by a
 - [Send a translation fix, list, or bug](../phone/personal-vpn-android.md). Opens ready GitHub forms to fix a translation, suggest a server list, or report a problem.
 - [Open releases and source code on GitHub](../phone/personal-vpn-android.md). Opens new releases or source code in your browser without a GitHub account.
 - [Write to us from the app](../start/phone-android.md). The app makes a plain report without addresses and keys. You read all of it and send it yourself.
+- [See what happened to the VPN](../start/phone-android.md). Connections, changes of server with the reason, changes of network and pauses, without sites and addresses. Kept for up to 7 days only if you turn that on. · `More → What happened`
 
 **Messages and the quick button**
 
@@ -808,6 +849,7 @@ Version 4.7.0 includes 1,401 functions. Everyday tasks come first, followed by a
 - [Get alerts after a drop or reboot](../phone/personal-vpn-android.md). Restores regular VPN after reboot or update, or shows a notification with a Connect button on failure.
 - [View status and stop VPN from notification](../phone/personal-vpn-android.md). Shows a persistent notification with connection status or server number and a quick Disconnect button.
 - [Control VPN with notification buttons](../start/phone-android.md). Lets you control the connection directly from the notification shade without opening the app.
+- [Get a notice about your own traffic limit](../start/phone-android.md). A notice at 80 and 100 percent of a month. The app switches nothing off. · `More → Traffic → Tell me about my limit`
 
 **Games and calls**
 
@@ -828,6 +870,7 @@ Version 4.7.0 includes 1,401 functions. Everyday tasks come first, followed by a
 - [Start the app with your computer](start-and-background.md). Starts the app in the background at login without opening a browser window.
 - [Recover work after sleep and network changes](start-and-background.md). Pauses jobs during sleep, merges missed runs on wake, and restores the gateway after network changes.
 - [Open the app faster on a weak computer](start-and-background.md). The page with your settings appears first, while the connection, the gateway and the local API load behind it. · `Works by itself at every start`
+- [Get the internet back in Windows after a power cut](../start/fix-internet.md). If the power goes out while the VPN is on, the previous proxy settings come back at the next sign-in to Windows, even if you do not open the app. The proxy of another program and your wish to let nothing past a server stay in force. · `By itself while the system proxy is on`
 
 **Look**
 
@@ -845,15 +888,15 @@ Version 4.7.0 includes 1,401 functions. Everyday tasks come first, followed by a
 
 - [Navigate the interface using the keyboard](look-and-reading.md). Lets you move across tabs, menus, lists, and dialogs with a visible outline and restored focus.
 - [Disable animations using your system setting](look-and-reading.md). Turns off transitions, smooth scrolling, number motion, and chart animations when reduced motion is enabled.
-- [Use the app with screen readers](look-and-reading.md). Labels dialogs, icon buttons, and status updates without re-reading the whole results table on changes.
+- [Use the app with screen readers](look-and-reading.md). Labels dialogs, buttons and status updates and says the main thing once. NVDA and VoiceOver go the way of a connection every night.
 - [Tell connection state by icon shape](../vpn/internet-connection.md). Shows connected, off, and lost states with distinct tray icon shapes rather than color alone.
 - [Use the app and website with a keyboard and screen reader](look-and-reading.md). Skip link to main content, clear button labels, accessible world map popups with Escape handling, and support for reduced motion and forced colors. · `Desktop app and website`
 
 **The icon next to the clock**
 
 - [Monitor the app from Mac menu bar](start-and-background.md). Shows proxy count, connection status, and a control menu in the top bar while browser is closed.
-- [Enable tray icon on Windows and Linux](platform-tray.md). Shows a status icon and menu in the tray, falling back to a minimized window if blocked.
-- [Control internet connection from the tray](../vpn/internet-connection.md). Lets you connect, switch servers, disconnect, and turn off the system proxy without opening the browser.
+- [Enable tray icon on Windows and Linux](platform-tray.md). Shows next to the clock whether the VPN is on, also when the page is closed. The app offers the icon after you connect and never turns it on by itself. · `Internet → Show the icon; How it works → The background layer → Show the system tray icon → Apply; or --platform-tray`
+- [Control internet connection from the tray](../vpn/internet-connection.md). Connect, pause, choose a country, take another or the previous server and disconnect in the menu next to the clock, in all 24 languages of the app. · `Menu of the icon next to the clock → Internet: connect / Pause / Country / Another server / Return to the previous server / Internet: disconnect`
 - [Control checks and gateway from tray](platform-tray.md). Opens the interface, starts or pauses checks, starts or stops the local gateway, and quits the app.
 
 **Tools and search**
@@ -876,6 +919,8 @@ Version 4.7.0 includes 1,401 functions. Everyday tasks come first, followed by a
 - [Check for a staged update early](auto-update.md). Use Check now to get an available release before the 48-hour wait ends. If the program learns that a release has been withdrawn, it cancels installation. · `How it works → Updates → Check now`
 - [Keep the connection during an update](auto-update.md). On Mac and Linux the new version takes over the running connection, so downloads and open pages are not cut. It is off at first. · `How it works → Updates → Keep the connection during an update`
 - [Backup download places on desktop](../start/without-internet.md). Optionally looks for server lists at your own HTTPS address too when GitHub does not respond. Only lists with our signature are accepted. For now updates are only on GitHub. The source appears in Diagnostics. · `How it works → Updates → Backup download places`
+- [See when an antivirus checked the release files](download-warnings.md). Before a version becomes the newest one, Microsoft Defender with fresh data looks at all of its files. A finding stops the release. The date of the check is on the download page. · `Download page → Check the file`
+- [Open a new version while the old one is running](old-versions.md). The old app closes, and the new one takes its place and connects again. An AppImage and the portable kit take the data of the earlier version from the same folder, and that copy stays whole. · `Open the downloaded file of the new version`
 
 **Finding a fault**
 
@@ -914,15 +959,17 @@ Version 4.7.0 includes 1,401 functions. Everyday tasks come first, followed by a
 
 **Installing, moving, removing**
 
-- [Install the app on Windows with installer](download-warnings.md). Installs the app and built-in engine without admin rights, adds a Start Menu shortcut and terminal command.
+- [Install the app on Windows with installer](download-warnings.md). Installs the app and built-in engine without admin rights, adds a Start Menu shortcut and terminal command. Setup speaks the language of your Windows.
 - [Run the portable Windows app from folder](portable.md). Runs from an extracted folder or USB drive without installing, keeping all data and logs alongside.
 - [Install the app on Mac from download](download-warnings.md). Installs the ready app on Apple or Intel Macs by dragging it into the Applications folder.
 - [Run the portable AppImage file on Linux](portable.md). Runs from a single file on Linux without extra packages and keeps its profile beside it.
+- [Install the app on Linux with a double click](../start/free-vpn-linux.md). A .deb file for Ubuntu, Debian, Mint, Kali and Zorin OS, an .rpm file for Fedora and openSUSE. The app appears in the menu, a new version goes over the old one, and removing it gives the proxy settings back.
 - [Install Workbench VPN app on Android](../start/phone-android.md). Installs a standalone app on Android 8 and newer devices with built-in connection engine and proxy finder.
 - [Move servers and settings to another computer](uninstall.md). Saves servers, subscriptions, personal proxies, and settings into a password-protected .pwopen file for another computer or Android.
 - [Revert system settings and erase all data](uninstall.md). Reverts network and startup settings step by step, erases app folders and saved passwords, and quits.
 - [Move Internet tab setup with one file](uninstall.md). Saves servers, subscriptions, your proxies, names, and Internet settings into a password-protected .pwopen file.
 - [Install with one command](../start/mac.md). The installer selects the right file and checks its SHA-256. On Mac it extracts the ZIP. After a crash the app can restore the previous proxy for the original network service. · `Website → Download → One command`
+- [Install the version made for Windows on ARM](../start/free-vpn-windows.md). Laptops with an ARM processor, such as Snapdragon, have an installer and a ZIP of their own. An x64 copy moves to them by itself with an update and keeps servers and settings. · `Download page → Windows → Installer for ARM`
 
 **Safety of the page**
 
@@ -940,6 +987,7 @@ Version 4.7.0 includes 1,401 functions. Everyday tasks come first, followed by a
 - [Share app and keys over Wi-Fi](kits-and-safety.md). Opens a temporary local page with a QR code, public Wi-Fi warning, and resumable downloads without internet.
 - [Share project link and QR with friend](about-page.md). Shows the GitHub link, QR code, and ready text without an account, plus an offline handover link.
 - [Build a travel kit in one click](../start/before-a-trip.md). Choose a country, format (folder or ZIP), optional installers and iPhone profiles. The app shows the size before downloading, checks signatures and checksums, and adds a memo in your language. · `Tools → Travel kit (or proxy-workbench unblock tripkit)`
+- [Open a file from a USB stick: a new version and servers without internet](../start/without-internet.md). Drop a .pwpack file or a travel kit into the window. The app says whether it is real, fresh and for which systems, then updates itself from it and adds the servers. It refuses a foreign, changed or older file. · `Internet → drop the file on the page (or Tools → Open a file from a USB stick)`
 
 **Damaged data**
 
@@ -983,6 +1031,7 @@ Version 4.7.0 includes 1,401 functions. Everyday tasks come first, followed by a
 - [Check on the website whether VPN is on](../start/check-connection.md). On one click shows country and a partially masked IP address, compares time zone and checks WebRTC; makes no requests before clicking and stores nothing.
 - [Check DNS leaks and WebRTC on the website](../start/check-connection.md). Select “Run deeper check”. The browser contacts bash.ws to test DNS and stun.cloudflare.com to test WebRTC. · `Website → /vpn-check.html → Run deeper check`
 - [See what works by operator](manual.en.md). The networks page shows groups with at least five contributors in the last eight weeks. Groups with fewer than twenty are marked. The table may be empty. · `Website → /networks.html`
+- [Return to the page after closing the program](everyday-help.md). A tab or a bookmark says that the program is closed, tells how to open it and comes back by itself. · `An open tab or a bookmark while the program is closed`
 
 **Language, theme and updates**
 
@@ -990,7 +1039,8 @@ Version 4.7.0 includes 1,401 functions. Everyday tasks come first, followed by a
 
 **Proxies and free servers**
 
-- [Find stable public servers](../vpn/server-lists.md). The shortlist uses repeat checks and 24 hours of stability data to filter out duplicates and misleading results. · `GitHub → servers → reliable.txt`
+- [Find stable public servers](../vpn/server-lists.md). For the shortlist servers are checked twice, also for false pages, repeats are removed, and the stability of the last 24 hours counts. · `GitHub → servers → reliable.txt`
+- [A server list that does not hang on one owner](../vpn/server-lists.md). Every country starts with different machines, and one owner gets at most half of the beginning. If he stops or your network closes his port, the others are still there. Works by itself. · `Internet → Connect; the iPhone profiles; GitHub → servers`
 
 ## For experienced people
 
@@ -998,7 +1048,7 @@ Version 4.7.0 includes 1,401 functions. Everyday tasks come first, followed by a
 
 ### VPN and connected devices
 
-[236 functions in this part](functions-expert.md#expert-vpn)
+[241 functions in this part](functions-expert.md#expert-vpn)
 
 <a id="expert-proxies"></a>
 

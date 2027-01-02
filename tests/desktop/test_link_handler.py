@@ -4,6 +4,7 @@ import os
 from dataclasses import replace
 from pathlib import Path
 import plistlib
+import re
 import subprocess
 import sys
 import tempfile
@@ -13,6 +14,8 @@ from unittest.mock import patch
 
 from proxy_workbench import __main__ as launcher
 from proxy_workbench.desktop import commands, host as desktop, link_handler as links
+from proxy_workbench.proxies.jobs import runner as jobrunner
+from proxy_workbench.web import app as gui
 
 PYTHON = sys.executable
 LINK = 'vless://11111111-2222-4333-8444-555555555555@192.0.2.1:443?security=none#My server'
@@ -107,6 +110,34 @@ class Windows(Place):
         self.assertEqual(registry.user['Software\\Classes\\ss\\shell\\open\\command'][''], 'other.exe "%1"')
         self.assertNotIn(links.MARK, registry.user['Software\\Classes\\ss'])
 
+    def test_a_choice_in_the_settings_of_windows_counts(self):
+        registry = self.registry(**{'Their.Url': 'their.exe "%1"'})
+        registry.user[f'{links._CHOICES}\\vless\\UserChoice'] = {'ProgId': 'Their.Url'}
+        registry.user[f'{links._CHOICES}\\ss\\UserChoice'] = {'ProgId': 'Gone.Url'}          # That program is not there any more.
+        before = {path: dict(values) for path, values in registry.user.items()}
+        self.assertEqual(links.status(self.layout)['other'], ['vless'])
+        now = links.turn(self.layout, True)
+        self.assertEqual((now['on'], now['other']), (True, ['vless']))
+        self.assertNotIn('Software\\Classes\\vless', registry.user)
+        links.turn(self.layout, False)
+        self.assertEqual(registry.user, before)
+
+    def test_nothing_stays_when_the_switch_cannot_be_turned_on(self):
+        registry = self.registry(**dict.fromkeys(links.SCHEMES, 'other.exe "%1"'))
+        now = links.turn(self.layout, True)
+        self.assertEqual((now['on'], now['stale'], now['other'], registry.user), (False, False, [*links.SCHEMES], {}))
+        registry = self.registry()
+        write, left = registry.CreateKeyEx, [5]
+
+        def refuse(*args):
+            left[0] -= 1
+            if left[0] < 0:
+                raise PermissionError
+            return write(*args)
+        with patch.object(registry, 'CreateKeyEx', refuse), self.assertRaises(OSError):
+            links.turn(self.layout, True)
+        self.assertEqual(registry.user, {})
+
     def test_the_uninstaller_takes_the_entry_out_and_an_update_does_not(self):
         registry = self.registry()
         links.turn(self.layout, True)
@@ -164,7 +195,24 @@ class Linux(Place):
         self.assertEqual(links.turn(self.layout, True)['reason'], 'unreadable')
         with self.assertRaises(OSError):
             links.turn(self.layout, False)
+        self.assertEqual(links.left_over(), ['links'])                  # The removal of the program goes on and names it.
         self.assertEqual(other.read_bytes(), b'\xff\xfe\x00')
+
+    def test_nothing_stays_when_the_list_cannot_be_written(self):
+        real = links._replace
+
+        def refuse(path, text):
+            if path == self.chosen:
+                raise PermissionError
+            real(path, text)
+        with patch.object(links, '_replace', refuse), self.assertRaises(OSError):
+            links.turn(self.layout, True)
+        self.assertFalse(self.entry.exists())
+        folder = self.home / 'system' / 'applications'
+        folder.mkdir(parents=True)
+        (folder / 'mimeinfo.cache').write_text(''.join(f'x-scheme-handler/{name}=their.desktop;\n' for name in links.SCHEMES))
+        self.assertEqual(links.turn(self.layout, True)['other'], [*links.SCHEMES])
+        self.assertFalse(self.entry.exists() or self.chosen.exists())
 
     def test_a_new_account_without_a_list(self):
         self.assertTrue(links.turn(self.layout, True)['on'])
@@ -253,6 +301,29 @@ class OneLink(Place):
         host._quitting = True
         self.assertEqual(links.received(host, LINK)['error'], 'closing')
         self.assertEqual(links.received(self.host(url=''), LINK)['error'], 'starting')
+
+    def test_the_first_page_of_a_start_by_a_click_is_the_question(self):
+        # The usual first page can be another one, such as the search for proxies, and nobody would be asked there.
+        args = ['--no-tray', '--no-api', '--no-gateway', '--data', str(self.layout.data)]
+        for more, tail in (([], '/'), ([links.FLAG, LINK], '/?ob=open-link#unblock')):
+            with patch.dict(os.environ, {desktop.CACHE_ENV: str(self.layout.cache), desktop.LOGS_ENV: str(self.layout.logs)}), \
+                    patch.object(desktop, 'network_fingerprint', return_value=[]), patch.object(desktop.DesktopHost, 'start_platform'), \
+                    patch.object(links, 'enabled', return_value=True), patch.object(jobrunner, 'runner_for'), \
+                    patch.object(gui.LocalHTTPServer, 'serve_forever', autospec=True), \
+                    patch.object(gui.webbrowser, 'open') as page, patch('sys.stdout'), patch('sys.stderr'):
+                self.assertIn(launcher.main([*args, *more]), (0, None))
+            page.assert_called_once()
+            self.assertRegex(page.call_args.args[0], r'^http://127\.0\.0\.1:[0-9]+' + re.escape(tail) + '$')
+
+    def test_a_link_that_comes_while_the_first_page_opens_gets_a_page_of_its_own(self):
+        host = self.host(url='')
+
+        def slow(_layout):                      # The system is asked who opens links, and meanwhile the program is up.
+            host.url = 'http://127.0.0.1:5000/'
+            return True
+        with patch.object(links, 'enabled', slow):
+            self.assertTrue(links.received(host, LINK, told=False)['ok'])
+        self.assertEqual(host.opened, ['http://127.0.0.1:5000/?ob=open-link#unblock'])
 
     def test_the_launcher_knows_the_same_word(self):
         self.assertEqual(launcher.OPEN_LINK, links.FLAG)

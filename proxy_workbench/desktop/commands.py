@@ -250,7 +250,7 @@ def _quit_running(layout, *, timeout=QUIT_WAIT_S, reason='command', expected_pro
         except (OSError, ValueError, OverflowError):
             return 2
     answer = control_request(running.control, running.token, dict(action='quit', reason=reason))
-    if not answer.get('bye'):
+    if not desktop_control.will_quit(answer):
         print(tr(f'Приложение не ответило на запрос выхода: {answer.get("error") or answer}',
                  f'The application did not accept the quit request: {answer.get("error") or answer}'),
               file=sys.stderr, flush=True)

@@ -55,7 +55,7 @@ Dayandırmaq üçün düyməyə, sonra yenidən başlatmaq üçün bir də bası
 **Hansı şəbəkə?**
 
 - **Evdə və ya mobil internetdə**<br>Telefonunuzda internet paylaşımını yandırın, kompüterdəki Wi‑Fi siyahısından onu seçin və yenidən cəhd edin.<br>[Bloklanmış saytları bir düymə ilə açın](connect.az.md)
-- **Oteldə, kafedə və ya hava limanında**<br>Bu şəbəkə əvvəlcə giriş və ya ödəniş istəyir. Brauzerdə istənilən saytı açıb bunu edin: axtarış özü davam edəcək.<br>[Otel, kafe və ya hava limanı Wi-Fi-si](hotel-wifi.az.md)
+- **Oteldə, kafedə və ya hava limanında**<br>Bu şəbəkə əvvəlcə giriş və ya ödəniş istəyir. “Giriş səhifəsini aç” basın: bundan sonra axtarış özü davam edəcək.<br>[Otel, kafe və ya hava limanı Wi-Fi-si](hotel-wifi.az.md)
 - **İşdə və ya məktəbdə**<br>İş və ya məktəb kompüterində administratordan soruşun. Öz cihazınızda mobil internetə keçin.<br>[Məktəb və ya universitet şəbəkəsində sayt bloklanıb](school-or-university-block.az.md)
 - **Burada yalnız bəzi saytlar açılır**<br>Bu şəbəkədə indi yalnız icazə verilən saytlar açılır. Ev Wi-Fi-si kimi başqa şəbəkəni və ya belə məhdudiyyətlər üçün hazırlanmış açarı sınayın.<br>[Yalnız icazə verilən saytlar açılır](allowed-sites-only.az.md)
 
@@ -69,7 +69,7 @@ Dayandırmaq üçün düyməyə, sonra yenidən başlatmaq üçün bir də bası
 **Hansı şəbəkə?**
 
 - **Evdə və ya mobil internetdə**<br>İnternet yoxdur. Wi-Fi və ya kabeli yoxlayıb yenidən cəhd edin.<br>[Qoşulub, amma heç nə açılmır](connected-but-nothing-opens.az.md)
-- **Oteldə, kafedə və ya hava limanında**<br>Bu şəbəkə əvvəlcə giriş və ya ödəniş istəyir, ünvanınızı gizlətmək üçün isə internet bağlıdır. “Bağlantını kəs” basın, daxil olun, sonra yenidən qoşulun.<br>[Otel, kafe və ya hava limanı Wi-Fi-si](hotel-wifi.az.md)
+- **Oteldə, kafedə və ya hava limanında**<br>Bu şəbəkə əvvəlcə giriş və ya ödəniş istəyir, ünvanınızı gizlətmək üçün isə internet bağlıdır. “Giriş səhifəsini aç” basın: yalnız o səhifə açılacaq, sonra tətbiq özü davam edəcək.<br>[Otel, kafe və ya hava limanı Wi-Fi-si](hotel-wifi.az.md)
 - **İşdə və ya məktəbdə**<br>İş və ya məktəb kompüterində administratordan soruşun. Öz cihazınızda mobil internetə keçin.<br>[Məktəb və ya universitet şəbəkəsində sayt bloklanıb](school-or-university-block.az.md)
 
 </details>
@@ -106,7 +106,7 @@ Bağlantı artıq aktivdir. Saytın səhifəsini yeniləyin.<br>[Sayt və ya mes
 <details markdown="1">
 <summary>Qoşulub, amma heç nə açılmır</summary>
 
-Server hazırda işləmir. Sonra yoxlayın və ya başqasını götürün.<br>[Qoşulub, amma heç nə açılmır](connected-but-nothing-opens.az.md)
+Başqa server seçin. Yenə heç nə açılmasa, “Bağlantını kəsin” düyməsini basıb internetin özünü, tarix-vaxtı və başqa VPN-in açıq olub-olmadığını yoxlayın.<br>[Qoşulub, amma heç nə açılmır](connected-but-nothing-opens.az.md)
 
 </details>
 
@@ -157,7 +157,7 @@ VPN-i söndürdünüz və saytlar açılmır? Bu kompüterin ayarlarını heç n
 
 **Hansı şəbəkə?**
 
-- **Evdə və ya mobil internetdə**<br>Başqa şəbəkə seçin<br>[Android telefonda bloklanmış saytları açın](phone-android.az.md)
+- **Evdə və ya mobil internetdə**<br>Başqa şəbəkə seç<br>[Android telefonda bloklanmış saytları açın](phone-android.az.md)
 - **Oteldə, kafedə və ya hava limanında**<br>Bu şəbəkə əvvəlcə öz səhifəsində daxil olmağınızı istəyir. Sonra axtarış özü başlayacaq.<br>[Otel, kafe və ya hava limanı Wi-Fi-si](hotel-wifi.az.md)
 - **İşdə və ya məktəbdə**<br>İş və ya məktəb kompüterində administratordan soruşun. Öz cihazınızda mobil internetə keçin.<br>[Məktəb və ya universitet şəbəkəsində sayt bloklanıb](school-or-university-block.az.md)
 - **Burada yalnız bəzi saytlar açılır**<br>Bu şəbəkədə indi yalnız icazə verilən saytlar açılır. Mobil internetdə uçuş rejimini bir dəfə yandırıb-söndürmək kömək edə bilər.<br>[Yalnız icazə verilən saytlar açılır](allowed-sites-only.az.md)
@@ -169,7 +169,7 @@ VPN-i söndürdünüz və saytlar açılmır? Bu kompüterin ayarlarını heç n
 <details markdown="1">
 <summary>Şəbəkə var, amma internet cavab vermir.</summary>
 
-İnternet yoxdur. Wi-Fi-ı, mobil məlumatı və ya balansınızı yoxlayıb yenidən cəhd edin.<br>[Qoşulub, amma heç nə açılmır](connected-but-nothing-opens.az.md)
+İnternet yoxdur. Wi-Fi-ni, mobil interneti və ya balansınızı yoxlayıb yenidən cəhd edin.<br>[Qoşulub, amma heç nə açılmır](connected-but-nothing-opens.az.md)
 
 </details>
 
@@ -178,7 +178,7 @@ VPN-i söndürdünüz və saytlar açılmır? Bu kompüterin ayarlarını heç n
 <details markdown="1">
 <summary>Bu ölkədəki heç bir server hazırda cavab vermir.</summary>
 
-Ən sürətli ölkəni seçin<br>[Ölkə seçin](choose-country.az.md)
+Ən sürətli ölkəni seç<br>[Ölkə seçin](choose-country.az.md)
 
 </details>
 
@@ -187,14 +187,14 @@ VPN-i söndürdünüz və saytlar açılmır? Bu kompüterin ayarlarını heç n
 <details markdown="1">
 <summary>Başqa VPN aktivdir və bu tətbiqin işləməsinə mane olur.</summary>
 
-VPN ayarlarını açın<br>[İstənilən VPN-i necə söndürmək və ya silmək olar](turn-off-vpn.az.md)
+VPN ayarlarını aç<br>[İstənilən VPN-i necə söndürmək və ya silmək olar](turn-off-vpn.az.md)
 
 </details>
 
 <a id="android-permission"></a>
 
 <details markdown="1">
-<summary>Qoşulmaq üçün Android-dən icazə verməyinizi gözləyir.</summary>
+<summary>Qoşulmaq üçün Android icazənizi gözləyir.</summary>
 
 Android VPN üçün icazənizi almadı. Düyməyə yenidən toxunun və Android pəncərəsində razılıq verin.<br>[Workbench VPN Android-də hansı icazələri istəyir?](android-permissions.az.md)
 

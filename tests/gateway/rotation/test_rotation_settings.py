@@ -117,6 +117,20 @@ class Page(Case):
         self.post(second, action='save', settings=dict(SETTINGS, enabled=False))
         self.assertIsNone(second.app.gateway.gateway.rotation)
 
+    def test_a_version_before_4_4_still_reads_the_file_until_something_newer_is_used(self):
+        """It refuses a file with an unknown name, and whoever went back to it found the whole choice switched off."""
+        fixture = self.open()
+        file = self.home / rotation_settings.CONFIG_FILE
+        self.post(fixture, action='save', settings=dict(SETTINGS, hosts=['shop.example'], interval_seconds=600))
+        known = rotation_settings.DEFAULTS.keys() - {'skip_paid_media', 'media_domains'}
+        saved = json.loads(file.read_text('utf-8'))
+        self.assertEqual(saved.keys(), known)
+        self.assertEqual(self.post(fixture, action='status')['settings'],
+                         dict(SETTINGS, hosts=['shop.example'], interval_seconds=600))
+        self.post(fixture, action='save', settings=dict(SETTINGS, skip_paid_media=True))
+        self.assertEqual(json.loads(file.read_text('utf-8')).keys(), known | {'skip_paid_media'})
+        self.assertIs(self.post(fixture, action='status')['settings']['skip_paid_media'], True)
+
     def test_own_proxies_come_first_until_the_person_chooses(self):
         stranger, first, second = self.exit(), self.exit(), self.exit()
         write_export(self.home, [stranger.url])

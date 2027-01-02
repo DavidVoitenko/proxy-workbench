@@ -55,7 +55,7 @@ Drücken Sie die Taste zum Anhalten und dann noch einmal.<br>[Gesperrte Websites
 **Welches Netz?**
 
 - **Zu Hause oder im mobilen Internet**<br>Schalten Sie den Hotspot des Handys ein, wählen Sie ihn in der WLAN-Liste des Computers und versuchen Sie es erneut.<br>[Gesperrte Websites mit einer Taste öffnen](connect.de.md)
-- **Im Hotel, Café oder am Flughafen**<br>Dieses Netzwerk verlangt zuerst eine Anmeldung oder Zahlung. Öffnen Sie eine beliebige Website im Browser und erledigen Sie das. Die Suche wird automatisch fortgesetzt.<br>[WLAN im Hotel, Café oder am Flughafen](hotel-wifi.de.md)
+- **Im Hotel, Café oder am Flughafen**<br>Dieses Netzwerk verlangt zuerst eine Anmeldung oder Zahlung. Tippen Sie auf „Anmeldeseite öffnen“: Danach geht die Suche automatisch weiter.<br>[WLAN im Hotel, Café oder am Flughafen](hotel-wifi.de.md)
 - **Bei der Arbeit oder in der Schule**<br>Fragen Sie bei einem Arbeits- oder Schulcomputer den Administrator. Wechseln Sie auf Ihrem eigenen Gerät zum mobilen Internet.<br>[Eine Website ist im Schul- oder Universitätsnetz gesperrt](school-or-university-block.de.md)
 - **Hier öffnen sich nur wenige Websites**<br>In diesem Netz laden gerade nur erlaubte Websites. Versuchen Sie ein anderes Netz, etwa das WLAN zu Hause, oder einen Schlüssel für solche Beschränkungen.<br>[Es öffnen sich nur erlaubte Websites](allowed-sites-only.de.md)
 
@@ -69,7 +69,7 @@ Drücken Sie die Taste zum Anhalten und dann noch einmal.<br>[Gesperrte Websites
 **Welches Netz?**
 
 - **Zu Hause oder im mobilen Internet**<br>Kein Internet. Prüfen Sie WLAN oder Kabel und versuchen Sie es erneut.<br>[Verbunden, aber nichts öffnet sich](connected-but-nothing-opens.de.md)
-- **Im Hotel, Café oder am Flughafen**<br>Dieses Netzwerk verlangt zuerst eine Anmeldung oder Zahlung. Der Internetzugang ist gesperrt, damit Ihre Adresse verborgen bleibt. Wählen Sie „Trennen“, melden Sie sich an und verbinden Sie sich erneut.<br>[WLAN im Hotel, Café oder am Flughafen](hotel-wifi.de.md)
+- **Im Hotel, Café oder am Flughafen**<br>Dieses Netzwerk verlangt zuerst eine Anmeldung oder Zahlung, und der Internetzugang ist gesperrt, damit Ihre Adresse verborgen bleibt. Tippen Sie auf „Anmeldeseite öffnen“: Nur diese Seite öffnet sich, danach macht die App allein weiter.<br>[WLAN im Hotel, Café oder am Flughafen](hotel-wifi.de.md)
 - **Bei der Arbeit oder in der Schule**<br>Fragen Sie bei einem Arbeits- oder Schulcomputer den Administrator. Wechseln Sie auf Ihrem eigenen Gerät zum mobilen Internet.<br>[Eine Website ist im Schul- oder Universitätsnetz gesperrt](school-or-university-block.de.md)
 
 </details>
@@ -106,7 +106,7 @@ Die Verbindung läuft schon. Laden Sie die Seite neu.<br>[Eine Webseite oder ein
 <details markdown="1">
 <summary>Verbunden, aber nichts öffnet sich</summary>
 
-Der Server funktioniert gerade nicht. Prüfen Sie ihn später oder nehmen Sie einen anderen.<br>[Verbunden, aber nichts öffnet sich](connected-but-nothing-opens.de.md)
+Wählen Sie einen anderen Server. Öffnet sich auch dann nichts, drücken Sie „Trennen“ und prüfen Sie das Internet, Datum und Uhrzeit und ob ein weiteres VPN läuft.<br>[Verbunden, aber nichts öffnet sich](connected-but-nothing-opens.de.md)
 
 </details>
 
@@ -196,7 +196,7 @@ VPN-Einstellungen öffnen<br>[Beliebiges VPN ausschalten oder entfernen](turn-of
 <details markdown="1">
 <summary>Android braucht Ihre Erlaubnis für die Verbindung.</summary>
 
-Android hat keine Erlaubnis für das VPN erhalten. Tippen Sie noch einmal auf die Taste und stimmen Sie im Fenster von Android zu.<br>[Welche Berechtigungen braucht Workbench VPN auf Android?](android-permissions.de.md)
+Android hat keine Erlaubnis für das VPN erhalten. Tippen Sie noch einmal auf die Schaltfläche und stimmen Sie im Fenster von Android zu.<br>[Welche Berechtigungen braucht Workbench VPN auf Android?](android-permissions.de.md)
 
 </details>
 
@@ -265,7 +265,7 @@ Fotografieren Sie diesen Abschnitt jetzt. Ohne Internet können Sie ihn später 
 1. Tippen Sie auf **Prüfen**.
 2. Warten Sie ein paar Sekunden. Die App prüft das Internet, die Einstellungen des Handys, die Serverlisten und das VPN und sagt, was zuerst zu reparieren ist.
 3. Jede Zeile zeigt einen Status und, sofern die App helfen kann, eine Taste. Unten steht in einer kurzen Zeile, was zuerst zu tun ist.
-4. Wenn Sie dem Projekt schreiben möchten, tippen Sie auf **Bericht kopieren**. Der Text enthält keine Adressen, Netzwerknamen, Websites oder App-Namen.
+4. Wenn Sie dem Projekt schreiben möchten, tippen Sie auf **Bericht kopieren**. Der Text enthält keine Adressen, Netzwerknamen, Webseiten oder App-Namen.
 
 Wenn Sie Ihre Adresse verbergen oder doppelten Schutz verwenden, wird die direkte Netzwerkprüfung übersprungen, es sei denn, Sie stimmen ihr zu.
 

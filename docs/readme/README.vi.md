@@ -40,7 +40,7 @@
 
 **Trang web không mở được?** Nhấn **Kết nối**. Ứng dụng tìm máy chủ thực sự mở được trang web rồi bật VPN. Nếu máy chủ đó ngừng phản hồi, ứng dụng sẽ chuyển sang máy chủ khác.
 
-<p align="center"><a href="https://proxyworkbench.com/start/phone-android.vi.html"><picture><source media="(max-width: 850px) and (prefers-reduced-motion: reduce)" srcset="../assets/screenshots/readme/android-on.vi.webp" width="210"><source media="(max-width: 850px)" srcset="../assets/screenshots/readme/android-film.vi.webp" width="210"><img src="../assets/readme/vi/vpn.webp" alt="Nhấn “Kết nối” một lần: ứng dụng tự tìm máy chủ và điện thoại được kết nối" width="100%"></picture></a></p>
+<p align="center"><a href="https://proxyworkbench.com/start/phone-android.vi.html"><picture><source media="(max-width: 850px) and (prefers-reduced-motion: reduce)" srcset="../assets/screenshots/readme/android-on.vi.webp" width="210"><source media="(max-width: 850px)" srcset="../assets/screenshots/readme/android-film.vi.webp" width="210"><img src="../assets/readme/vi/vpn.webp" alt="Nhấn «Kết nối» một lần: ứng dụng tự tìm máy chủ và điện thoại được kết nối" width="100%"></picture></a></p>
 
 1. Mở ứng dụng (trên máy tính, chọn **Internet**).
 2. Nhấn **Kết nối** (trên điện thoại chạm **Bắt đầu** trước), đồng ý dùng máy chủ miễn phí rồi cho phép VPN.
@@ -75,17 +75,17 @@ Với kết nối mạng tại nhà, ứng dụng tìm được 20 proxy hoạt 
 | Cách kết nối | Phù hợp để |
 | --- | --- |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-person-dark.svg"><img src="../assets/readme/signs/wide-person-light.svg" width="420" height="26" alt=""></picture><br>**Máy chủ hoặc proxy miễn phí của người lạ**<br><sub>Miễn phí</sub> | Trang web và video không cần đăng nhập<br>**Không bao giờ:** Mật khẩu và ngân hàng<br><sub>Ai thấy các trang web bạn mở: chủ sở hữu, một người lạ</sub> |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-tag-dark.svg"><img src="../assets/readme/signs/wide-tag-light.svg" width="420" height="26" alt=""></picture><br>**Proxy bạn mua**<br><sub>Có phí, người bán đặt giá</sub> | Dùng hằng ngày<br>**Không bao giờ:** Mật khẩu trên trang không mã hóa HTTPS<br><sub>Ai thấy các trang web bạn mở: người bán và nhà mạng của bạn</sub> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-tag-dark.svg"><img src="../assets/readme/signs/wide-tag-light.svg" width="420" height="26" alt=""></picture><br>**Proxy bạn mua**<br><sub>Có phí, người bán đặt giá</sub> | Dùng hằng ngày<br>**Không bao giờ:** Mật khẩu trên trang không mã hóa (HTTPS)<br><sub>Ai thấy các trang web bạn mở: người bán và nhà mạng của bạn</sub> |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-server-dark.svg"><img src="../assets/readme/signs/wide-server-light.svg" width="420" height="26" alt=""></picture><br>**Máy chủ bạn thuê**<br><sub>Có phí thuê máy chủ</sub> | Email, đăng nhập trang web, dùng hằng ngày<br>**Không bao giờ:** Chia sẻ khóa máy chủ cho người lạ<br><sub>Ai thấy các trang web bạn mở: chỉ công ty cho bạn thuê máy chủ</sub> |
 
-Địa chỉ của bạn không phải lúc nào cũng được ẩn. Nếu màn hình hiển thị **Đang bật, không dùng máy chủ**, ứng dụng mở trang web trực tiếp nên trang web thấy địa chỉ thật của bạn. [Luôn ẩn địa chỉ của tôi](https://proxyworkbench.com/start/connect.vi.html) sẽ ngăn việc đó. [Xem đầy đủ ai thấy thông tin gì](https://proxyworkbench.com/start/is-it-safe.vi.html)
+Địa chỉ của bạn không phải lúc nào cũng được ẩn. Nếu màn hình hiển thị **Đang bật, không dùng máy chủ**, các trang web sẽ thấy địa chỉ thật của bạn. [Luôn ẩn địa chỉ của tôi](https://proxyworkbench.com/start/connect.vi.html) sẽ ngăn việc đó. [Xem đầy đủ ai thấy thông tin gì](https://proxyworkbench.com/start/is-it-safe.vi.html)
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Những điều khác cần biết</b></summary>
 
 - Không có cách nào dùng được trên mọi mạng. Ứng dụng thử vài cách, đôi khi không cách nào có tác dụng.
 - Nếu mạng của bạn chỉ mở được vài trang web được phép, ứng dụng có thể không giúp được. Các ứng dụng khác cũng vậy.
-- Mọi trang mở không có mã hóa (không có `https://`, ví dụ qua proxy miễn phí hoặc cổng không chuẩn) đều có thể bị chủ máy chủ đọc và sửa.
+- Mọi trang mở không có mã hóa (không có `https://`, ví dụ qua proxy miễn phí hoặc cổng khác chuẩn) đều có thể bị chủ máy chủ đọc và sửa.
 - Luật về VPN và trang web bị chặn khác nhau giữa các quốc gia.
 
 Không cần tài khoản, không thu thập thống kê sử dụng hay báo cáo lỗi. [Ứng dụng kết nối đến đâu và lưu những gì](../privacy.md)<sup>EN</sup>
@@ -96,14 +96,14 @@ Không cần tài khoản, không thu thập thống kê sử dụng hay báo c�
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Cách kiểm tra chúng tôi</b></summary>
 
 - GitHub tạo các tệp từ mã nguồn này và ký xác nhận: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
-- Hơn 22 000 bài kiểm tra tự động chạy trên Windows, macOS và Linux. [Xem các lần chạy](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
-- Phát hiện lỗ hổng bảo mật? Hãy báo [riêng tư](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new), đừng tạo báo lỗi công khai.
+- Hơn 23 000 bài kiểm tra tự động chạy trên Windows, macOS và Linux. [Xem các lần chạy](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- Phát hiện vấn đề bảo mật? Hãy báo [riêng tư](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new), đừng đăng trong vấn đề công khai.
 
 Có sẵn [Mihomo v1.19.36](https://github.com/MetaCubeX/mihomo), chương trình mã nguồn mở giúp VPN hoạt động. Khi cài bằng pip hoặc Docker, chương trình sẽ được tải xuống lúc kết nối lần đầu, dung lượng khoảng 25 MB.
 
 </details>
 
-[Điều khoản sử dụng](../terms.md)<sup>EN</sup>: ứng dụng miễn phí và được cung cấp nguyên trạng, không có bảo đảm. Máy chủ thuộc về người lạ, không thuộc về dự án.
+[Điều khoản sử dụng](../terms.md)<sup>EN</sup>: ứng dụng miễn phí và được cung cấp nguyên trạng, không có bảo đảm. Máy chủ thuộc về những người chúng tôi không quen biết, không thuộc về dự án.
 
 <a id="download"></a>
 
@@ -136,7 +136,7 @@ Linux · `sha256sum 'FILE'`
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/prompt-dark.svg"><img src="../assets/readme/signs/prompt-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Linux**<br><sub>cho phép chạy tệp trong phần thuộc tính rồi mở tệp</sub> | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-4.7.0-linux-arm64.AppImage) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/box-dark.svg"><img src="../assets/readme/signs/box-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; Mọi hệ thống có Python 3.11 trở lên | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy_workbench-4.7.0-py3-none-any.whl) · [Cài đặt](https://proxyworkbench.com/manual.en.html#install) |
 
-**[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.vi.html)** Cài ứng dụng sing-box miễn phí từ App Store. Mở trang của chúng tôi trong Safari, thêm cấu hình của chúng tôi rồi bật VPN trong sing-box.<br>**[VPN tích hợp](https://proxyworkbench.com/start/iphone-built-in-vpn.vi.html)** Tải hồ sơ VPN Gate chưa ký trong Safari. Kiểm tra rồi cài hồ sơ trong Cài đặt. Bạn tự chọn và đổi máy chủ.<br>[Cài đặt qua bot Telegram](https://t.me/ProxyWorkbenchBot)<br>Không có ứng dụng riêng trên App Store. Người khác vận hành máy chủ công khai, chúng tôi không chịu trách nhiệm.
+**[iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.vi.html)** Cài ứng dụng sing-box miễn phí từ App Store. Mở trang của chúng tôi trong Safari, thêm cấu hình của chúng tôi rồi bật VPN trong sing-box.<br>**[VPN tích hợp](https://proxyworkbench.com/start/iphone-built-in-vpn.vi.html)** Tải hồ sơ VPN Gate chưa ký trong Safari. Kiểm tra rồi cài hồ sơ trong Cài đặt. Bạn tự chọn và đổi máy chủ.<br>[Cài đặt qua bot Telegram](https://t.me/ProxyWorkbenchBot)<br>Chúng tôi không có ứng dụng riêng trên App Store và không chịu trách nhiệm về máy chủ của bên khác.
 
 [Tất cả tệp tải xuống](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.7.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/SHA256SUMS) · [Mã nguồn](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/proxy-workbench-v4.7.0.tar.gz)
 
@@ -168,7 +168,7 @@ Linux · `sha256sum 'FILE'`
 | Chỉ kết nối qua máy chủ mở được các trang web bạn chỉ định | ✓ | ✓ |
 | Hai máy chủ nối tiếp: không ai biết cả bạn lẫn các trang web bạn truy cập | ✓ | ✓ |
 | Ngắt kết nối khỏi máy chủ lạ giả mạo trang web | ✓ | ✓ |
-| Chặn quảng cáo và trình theo dõi | ✓ | ✓ |
+| Chặn quảng cáo và công cụ theo dõi | ✓ | ✓ |
 | Take a server that suits video, calls or games | ✓ | ✓ |
 | Kiểm tra cuộc gọi và trò chơi có hoạt động không | ✓ | ✓ |
 | Dự phòng các máy chủ hoạt động cho mạng chỉ mở được ít trang web | ✓ | ✓ |
@@ -203,24 +203,24 @@ Linux · `sha256sum 'FILE'`
 - [Trang web nào](https://proxyworkbench.com/start/whole-computer.vi.html). Dùng VPN cho tất cả trang web, chỉ các trang trong danh sách của bạn, hoặc tất cả trừ những trang đó, chẳng hạn ngân hàng.
 - [Ứng dụng không dùng VPN](https://proxyworkbench.com/start/one-program.vi.html). Chọn tệp của chương trình (trên Linux không hỗ trợ Snap, Flatpak và AppImage; trên macOS 27, hãy liệt kê các trang web của ứng dụng đó).
 - [Chỉ những chương trình này](https://proxyworkbench.com/start/whole-computer.vi.html). Trên Windows và Linux, VPN có thể chỉ áp dụng cho các chương trình bạn đánh dấu, ví dụ trình duyệt.
-- [Chặn quảng cáo và trình theo dõi](../vpn/internet-connection.md)<sup>EN</sup>. Ban đầu tính năng này tắt. Quảng cáo trong video có thể vẫn còn.
+- [Chặn quảng cáo và công cụ theo dõi](../vpn/internet-connection.md)<sup>EN</sup>. Ban đầu tính năng này tắt. Quảng cáo trong video có thể vẫn còn.
 - [Luôn ẩn địa chỉ của tôi](https://proxyworkbench.com/start/connect.vi.html). Ứng dụng sẽ bỏ qua các cách không dùng máy chủ. Nếu không bật **Toàn bộ máy tính**, cuộc gọi trong trình duyệt và một số ứng dụng vẫn có thể đi ngoài VPN.
 - [Bảo vệ khỏi máy chủ của người lạ](../vpn/strangers-servers.md)<sup>EN</sup>. Máy chủ VPN miễn phí tráo chứng chỉ hoặc sửa trang sẽ bị ngắt, và các cổng không mã hóa chuẩn (`http://`) bị chặn theo mặc định.
 - [Bảo vệ kín](../vpn/double-protection.md)<sup>EN</sup>. Một máy chủ rồi đến lớp VPN miễn phí Cloudflare WARP: chủ máy chủ không thấy các trang bạn mở, còn Cloudflare không thấy địa chỉ của bạn.
 - [Bảo vệ hai lớp](../vpn/double-protection.md)<sup>EN</sup>. Dữ liệu đi qua hai máy chủ ở hai quốc gia. Không ai trên đường truyền biết cả bạn lẫn các trang web bạn truy cập. Kết nối sẽ chậm hơn.
-- [Ngắt mạng nếu mất kết nối](https://proxyworkbench.com/start/whole-computer.vi.html). Ban đầu tính năng này tắt. Khi bật, trang web trong trình duyệt sẽ chờ VPN thay vì mở ngoài VPN. Muốn áp dụng cho mọi ứng dụng, hãy bật thêm **Toàn bộ máy tính**.
+- [Ngắt mạng nếu kết nối VPN bị gián đoạn](https://proxyworkbench.com/start/whole-computer.vi.html). Ban đầu tính năng này tắt. Khi bật, các trang web trong trình duyệt sẽ chờ VPN thay vì mở mà không có VPN. Muốn áp dụng cho mọi ứng dụng, hãy bật thêm **Toàn bộ máy tính**.
 - [Thông báo khi mất kết nối](../vpn/internet-connection.md)<sup>EN</sup>, kể cả khi đã đóng trang.
 - [Tự kết nối lại sau khi khởi động lại](https://proxyworkbench.com/start/connect.vi.html) nếu bạn chọn **Kết nối khi máy tính khởi động**. Khi bật **Toàn bộ máy tính**, hãy tự nhấn **Kết nối** vì hệ thống sẽ yêu cầu cấp quyền mỗi lần.
 - [Telegram](https://proxyworkbench.com/start/telegram.vi.html). Tin nhắn hoạt động trở lại mà không cần máy chủ hay tài khoản ở nơi khác.
 - [Vì sao trang web không mở được](https://proxyworkbench.com/start/site-does-not-open.vi.html). Nhập địa chỉ để xem lý do bằng lời dễ hiểu và nút có thể giúp khắc phục.
-- [Tiện ích trình duyệt](https://proxyworkbench.com/start/extension.vi.html). Một nút cho Chrome, Edge, Brave, Opera hoặc Firefox mà không cần cài ứng dụng. Tệp nén có trên trang web (với Firefox, cần nạp lại sau mỗi lần khởi động lại).
+- [Tiện ích trình duyệt](https://proxyworkbench.com/start/extension.vi.html). Một nút cho Chrome, Edge, Brave, Opera hoặc Firefox khi không cài được ứng dụng. Tệp nén có trên trang web (với Firefox, cần tải lại mỗi khi khởi động lại).
 
 </details>
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Proxy</b>&nbsp;·&nbsp;8</summary>
 
-- [Danh sách miễn phí](https://proxyworkbench.com/start/find-free-proxies.vi.html). **Tìm** kiểm tra 14 danh sách nhanh. Mở **Cài đặt khác** rồi chọn **Mọi nguồn đang bật** để quét cả 93 danh sách. Bạn có thể thêm danh sách riêng.
+- [Danh sách miễn phí](https://proxyworkbench.com/start/find-free-proxies.vi.html). **Tìm** kiểm tra 14 danh sách nhanh. Mở **Cài đặt khác** rồi chọn **Mọi nguồn đang bật** (All enabled sources) để quét cả 93 danh sách. Bạn có thể thêm danh sách riêng.
 - [Proxy riêng ở mọi định dạng](https://proxyworkbench.com/start/own-proxy.vi.html). Dán một dòng, bảng, tin nhắn của người bán hoặc liên kết.
 - [VPN qua proxy miễn phí](https://proxyworkbench.com/start/free-proxies-vpn.vi.html). Ứng dụng chỉ kết nối nếu các trang web bạn cần mở được qua proxy.
 - [Kiểm tra trang web của bạn](https://proxyworkbench.com/start/check-my-list.vi.html). Gửi yêu cầu thật, lặp lại bao nhiêu lần tùy ý và đối chiếu với nội dung phản hồi mong đợi.
@@ -251,14 +251,14 @@ Linux · `sha256sum 'FILE'`
 - [Mọi thứ ổn chứ](https://proxyworkbench.com/start/it-does-not-work.vi.html). Chạm một lần để kiểm tra điện thoại, mạng và ứng dụng, biết việc cần xử lý trước, rồi sao chép báo cáo không có thông tin riêng tư.
 - [Mạng bị hạn chế](https://proxyworkbench.com/start/allowed-sites-only.vi.html). Ứng dụng nhận biết khi mạng chỉ mở một số trang được duyệt và dự trữ tối đa 100 máy chủ cho ngày đó.
 - [Trang web bắt buộc phải mở](../phone/phone-extras.md)<sup>EN</sup>. Chỉ định tối đa bốn trang web. Ứng dụng chỉ chọn máy chủ mở được tất cả.
-- [Chặn quảng cáo và trình theo dõi](../phone/phone-extras.md)<sup>EN</sup>. Danh sách có sẵn trong ứng dụng. Quảng cáo trong video có thể vẫn còn.
+- [Chặn quảng cáo và công cụ theo dõi](../phone/phone-extras.md)<sup>EN</sup>. Danh sách có sẵn trong ứng dụng. Quảng cáo trong video có thể vẫn còn.
 - [Trò chơi và cuộc gọi](../phone/phone-extras.md)<sup>EN</sup>. Kiểm tra độ trễ của máy chủ khi gọi điện và chơi game, tìm máy chủ nhanh hơn, đồng thời chỉ chuyển lưu lượng của trò chơi đã chọn qua VPN.
 - [Chọn theo nhu cầu](https://proxyworkbench.com/start/phone-android.vi.html). Video, cuộc gọi, trò chơi hay AI: ứng dụng kiểm tra vài máy chủ rồi chọn máy chủ phù hợp.
-- [Chia sẻ VPN](https://proxyworkbench.com/start/tv-console-router.vi.html). Điện thoại hoặc máy tính bảng khác quét mã QR để xem hướng dẫn cài đặt. Trên TV, máy chơi game hoặc máy tính, nhập địa chỉ và cổng.
+- [Chia sẻ VPN](https://proxyworkbench.com/start/tv-console-router.vi.html). Điện thoại hoặc máy tính bảng khác quét mã QR để xem các bước cho mình. Trên TV, máy chơi game hoặc máy tính, nhập địa chỉ và cổng.
 - [Tạm dừng và điều khiển nhanh](https://proxyworkbench.com/start/phone-android.vi.html). Tạm dừng 5, 15 hoặc 60 phút, tự tắt sau một giờ, dùng nút trong thông báo và tiện ích trên màn hình chính.
 - [Đổi địa chỉ theo lịch](https://proxyworkbench.com/start/phone-android.vi.html). Tự chuyển sang máy chủ đang hoạt động khác sau mỗi 10, 30 hoặc 60 phút mà không ngắt kết nối.
 - [Tự bật khi dùng Wi-Fi lạ](https://proxyworkbench.com/start/phone-android.vi.html). VPN tự bật khi vào mạng lạ và có thể tự tắt khi ở nhà.
-- [Ứng dụng kín đáo](https://proxyworkbench.com/start/phone-android.vi.html). Đổi tên và biểu tượng, khóa bằng vân tay hoặc PIN điện thoại, kèm nút “Xóa tất cả”.
+- [Ứng dụng kín đáo](https://proxyworkbench.com/start/phone-android.vi.html). Đổi tên và biểu tượng, khóa bằng vân tay hoặc PIN điện thoại, kèm nút «Xóa tất cả».
 - [Chuyển sang điện thoại khác](https://proxyworkbench.com/start/phone-android.vi.html). Máy chủ riêng, máy chủ đã đánh dấu và cài đặt được chuyển bằng một mã.
 - [Nút trong cài đặt nhanh](../phone/phone-extras.md)<sup>EN</sup>. Chạm một lần để bật hoặc tắt VPN.
 - [Android TV, Google TV và Fire TV](../phone/other-devices.md#android-tv)<sup>EN</sup>. Cùng ứng dụng đó, dùng điều khiển từ xa. Máy tính có thể tìm TV trong mạng Wi-Fi và gửi ứng dụng sang TV.
@@ -270,12 +270,12 @@ Linux · `sha256sum 'FILE'`
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>iPhone / iPad</b>&nbsp;·&nbsp;5</summary>
 
 - [iPhone / iPad · sing-box](https://proxyworkbench.com/iphone.vi.html) Cài ứng dụng sing-box miễn phí từ App Store. Mở trang của chúng tôi trong Safari, thêm cấu hình của chúng tôi rồi bật VPN trong sing-box.
-- [Tự động đổi máy chủ](https://proxyworkbench.com/start/iphone-auto-switch.vi.html). Khi một máy chủ ngừng phản hồi, sing-box hoặc Clash Mi chuyển sang máy chủ tiếp theo. Bạn cũng có thể chọn quốc gia khác nhau cho video, trò chơi và các trang web khác.
+- [iPhone: máy chủ tự đổi](https://proxyworkbench.com/start/iphone-auto-switch.vi.html). Khi một máy chủ ngừng phản hồi, sing-box hoặc Clash Mi chuyển sang máy chủ tiếp theo. Bạn cũng có thể chọn quốc gia khác nhau cho video, trò chơi và các trang web khác.
 - [VPN tích hợp](https://proxyworkbench.com/start/iphone-built-in-vpn.vi.html) Tải hồ sơ VPN Gate chưa ký trong Safari. Kiểm tra rồi cài hồ sơ trong Cài đặt. Bạn tự chọn và đổi máy chủ.
 - [Wi-Fi](https://proxyworkbench.com/start/phone-iphone.vi.html) Khi dùng chung mạng Wi-Fi, Safari có thể dùng proxy trên máy tính. Các ứng dụng khác có thể bỏ qua proxy.
 - [Máy chủ của bạn · IKEv2](https://proxyworkbench.com/start/iphone-own-server.vi.html)
 
-Không có ứng dụng riêng trên App Store. Người khác vận hành máy chủ công khai, chúng tôi không chịu trách nhiệm.
+Chúng tôi không có ứng dụng riêng trên App Store và không chịu trách nhiệm về máy chủ của bên khác.
 
 [Cài đặt qua bot Telegram](https://t.me/ProxyWorkbenchBot)
 
@@ -285,7 +285,7 @@ Không có ứng dụng riêng trên App Store. Người khác vận hành máy 
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/spark-dark.svg"><img src="../assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Dịch vụ AI</b>&nbsp;·&nbsp;3</summary>
 
 - [Kiểm tra thực tế](https://proxyworkbench.com/start/ai-services.vi.html). ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney và Mistral: từng dịch vụ có chấp nhận địa chỉ và quốc gia của bạn không?
-- [Nơi dịch vụ mở được](https://proxyworkbench.com/servers.vi.html). Hệ thống tự kiểm tra ba giờ một lần xem ChatGPT, Claude, Gemini và Copilot mở được ở nước nào. Ứng dụng bắt đầu thử từ các nước này.
+- [Nơi chúng mở được](https://proxyworkbench.com/servers.vi.html). Một rô-bốt hỏi ba giờ một lần xem ChatGPT, Claude, Gemini và Copilot mở được ở những quốc gia nào. Ứng dụng bắt đầu từ các quốc gia này.
 - [Tìm cách kết nối](https://proxyworkbench.com/start/ai-services.vi.html). Chọn dịch vụ bạn cần, ứng dụng sẽ tìm địa chỉ được tất cả dịch vụ đó chấp nhận.
 
 </details>
@@ -316,10 +316,10 @@ Không ai có thể đảm bảo sẽ truy cập được từ mạng như vậy
 - [Tất cả công cụ trên một trang](../program/all-tools.md)<sup>EN</sup>, có tìm kiếm theo việc bạn muốn làm.
 - [Ứng dụng tự cập nhật](../program/auto-update.md)<sup>EN</sup> từ GitHub và kiểm tra tệp trước. Trên Mac, bạn tự thực hiện bước cuối; Android có thể yêu cầu xác nhận. Bạn có thể tắt tính năng này.
 - Không cần tài khoản và không thu thập thống kê sử dụng.
-- [Không dùng được? Viết cho chúng tôi](https://proxyworkbench.com/start/it-does-not-work.vi.html). Một nút trong ứng dụng và trên điện thoại. Bạn thấy toàn bộ nội dung trước khi gửi đi.
+- [Không được à? Viết cho chúng tôi](https://proxyworkbench.com/start/it-does-not-work.vi.html). Một nút trong ứng dụng và trên điện thoại. Bạn thấy toàn bộ nội dung trước khi gửi đi.
 - [Liên kết và kết quả được lưu trên máy tính của bạn](../privacy.md)<sup>EN</sup>, trong cùng thư mục với phần cài đặt.
 - [Chuyển sang máy tính khác](https://proxyworkbench.com/start/new-computer.vi.html). Một tệp có mật khẩu sẽ mang theo máy chủ, phần cài đặt và danh sách của bạn.
-- [Gỡ mọi thứ](https://proxyworkbench.com/start/remove-the-app.vi.html). Một nút sẽ khôi phục phần cài đặt riêng của máy tính và kiểm tra lại.
+- [Xóa mọi thứ](https://proxyworkbench.com/start/remove-the-app.vi.html). Một nút sẽ khôi phục phần cài đặt riêng của máy tính và kiểm tra lại.
 
 </details>
 
@@ -399,7 +399,7 @@ Bạn chưa cần đến phần này để bắt đầu.
 - [API](../automation/api.md)<sup>EN</sup>. Bắt đầu kiểm tra và đọc kết quả qua HTTP cục bộ.
 - [MCP](../automation/mcp-status.md)<sup>EN</sup>. Máy chủ cục bộ cho tác nhân AI. Ban đầu chỉ đọc dữ liệu, cho đến khi bạn cho phép thêm.
 - [n8n](../automation/n8n.md)<sup>EN</sup>. Các nút do cộng đồng phát triển `n8n-nodes-proxy-workbench`.
-- [Docker](../automation/docker.md)<sup>EN</sup>. Proxy VPN hoặc cổng kết nối Linux cho cả nhà (máy chơi game, TV, iPhone), cùng công cụ kiểm tra proxy và API trên máy chủ hoặc NAS.
+- [Docker](../automation/docker.md)<sup>EN</sup>. Proxy VPN hoặc cổng mạng Linux cho cả nhà (máy chơi game, TV, iPhone), cùng công cụ kiểm tra proxy và API trên máy chủ hoặc NAS.
 - [Máy chủ Linux không có màn hình](../vpn/linux-server.md)<sup>EN</sup>. Dùng VPN cho toàn bộ máy chủ qua SSH và tự khởi động cùng hệ thống.
 - [Tích hợp](../automation/home-assistant.md)<sup>EN</sup>. Có sẵn tệp cho Home Assistant, [Grafana](../gateway/group-metrics.md)<sup>EN</sup>, [Crawlee](../automation/crawlee.md)<sup>EN</sup> và [tiện ích trình duyệt](../automation/browser-extension.md)<sup>EN</sup>.
 - [Dòng lệnh](../program/guide.md)<sup>EN</sup>. Hầu hết chức năng cũng dùng được trong cửa sổ dòng lệnh: `proxy-workbench --help` với gói Python, `proxy-workbench-cli --help` với bộ cài Windows.
@@ -425,7 +425,7 @@ Nhiều proxy miễn phí ngừng hoạt động chỉ sau vài phút. Hãy tìm
 - **Mỗi lần tìm:** proxy có mở được trang web của bạn không, phản hồi nhanh đến đâu và vì sao không mở được.
 - **Thêm một nút nữa,** **Kiểm tra tốc độ và độ sạch:** tốc độ tính bằng Mbit/s và địa chỉ có nằm trong danh sách đen không.
 - **Sau một lần tải miễn phí:** quốc gia của từng proxy. **Cơ sở dữ liệu quốc gia** nằm trong trang **Nguồn**.
-- **Trong chế độ Nâng cao:** proxy có chuyển tiếp địa chỉ của bạn hay không và có nằm trong danh sách spam công khai (DNSBL) không.
+- **Trong Advanced mode:** proxy có chuyển tiếp địa chỉ của bạn hay không và có tên trong danh sách spam công khai (DNSBL) hay không.
 
 </details>
 
@@ -444,7 +444,7 @@ Hoặc nhập một địa chỉ, `127.0.0.1:8899`, rồi ứng dụng tự thay
 
 </details>
 
-[Toàn bộ chức năng, mỗi dòng một mục · 1447](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[Toàn bộ chức năng, mỗi dòng một mục · 1453](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 
@@ -512,7 +512,7 @@ Chưa biết bắt đầu từ đâu? [Trả lời bốn câu hỏi để đến
 - [Wi-Fi khách sạn](https://proxyworkbench.com/start/hotel-wifi.vi.html)
 - [du thuyền](https://proxyworkbench.com/start/cruise-wifi.vi.html)
 - [VPN trường đại học](https://proxyworkbench.com/start/university-vpn.vi.html)
-- [chặn ở trường học hoặc đại học](https://proxyworkbench.com/start/school-or-university-block.vi.html)
+- [chặn ở trường học](https://proxyworkbench.com/start/school-or-university-block.vi.html)
 - [proxy Janitor AI](https://proxyworkbench.com/start/janitor-ai-proxy.vi.html)
 
 </details>
@@ -586,7 +586,7 @@ Chưa biết bắt đầu từ đâu? [Trả lời bốn câu hỏi để đến
 - [quyền trên Android](https://proxyworkbench.com/start/android-permissions.vi.html)
 - [có hợp pháp không?](https://proxyworkbench.com/start/is-vpn-legal.vi.html)
 - [ở nơi làm việc](https://proxyworkbench.com/start/use-at-work.vi.html)
-- [sửa Internet sau VPN](https://proxyworkbench.com/start/fix-internet.vi.html)
+- [sửa internet sau VPN](https://proxyworkbench.com/start/fix-internet.vi.html)
 - [iPhone sau khi cập nhật](https://proxyworkbench.com/start/iphone-after-update.vi.html)
 - [chuyển từ ứng dụng khác](https://proxyworkbench.com/start/move-from-another-app.vi.html)
 - [VPN Gate](https://proxyworkbench.com/start/vpn-gate.vi.html)
@@ -601,7 +601,7 @@ Chưa biết bắt đầu từ đâu? [Trả lời bốn câu hỏi để đến
 - [máy chủ mới](https://proxyworkbench.com/start/own-server.vi.html)
 - [máy chủ đầu vào riêng](https://proxyworkbench.com/start/own-entry-server.vi.html)
 - [chia sẻ Internet của bạn](https://proxyworkbench.com/start/help-relatives.vi.html)
-- [tệp bộ định tuyến cho máy chủ riêng](https://proxyworkbench.com/start/home-router.vi.html)
+- [tệp router cho máy chủ riêng](https://proxyworkbench.com/start/home-router.vi.html)
 - [proxy Home Assistant](https://proxyworkbench.com/start/home-assistant-vpn.vi.html)
 - [nhà báo](https://proxyworkbench.com/start/for-journalists.vi.html)
 - [giáo viên và thư viện](https://proxyworkbench.com/start/teachers-and-libraries.vi.html)
@@ -693,7 +693,7 @@ Các trang có nhãn EN được viết bằng tiếng Anh.
 - **5 phút.** [Sửa câu dịch chưa tự nhiên](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=translation.yml) bằng ngôn ngữ của bạn.
 - **5 phút.** [Gửi danh sách](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=list.yml) proxy hoặc máy chủ miễn phí bạn tìm được hay tự lưu.
 
-Có thêm thời gian? Mỗi [nhiệm vụ cho người mới](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) đều nêu rõ tệp, các bước và cách kiểm tra. [Cách bắt đầu](../../CONTRIBUTING.md) · [Thảo luận](https://github.com/DavidVoitenko/proxy-workbench/discussions), bằng bất kỳ ngôn ngữ nào
+Có thêm thời gian? Một [vấn đề phù hợp cho người mới](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) nêu rõ tệp, các bước và cách kiểm tra. [Bắt đầu như thế nào](../../CONTRIBUTING.md) · [Thảo luận](https://github.com/DavidVoitenko/proxy-workbench/discussions), bằng bất kỳ ngôn ngữ nào
 
 Những người đã đóng góp:
 
@@ -701,7 +701,7 @@ Những người đã đóng góp:
 
 <h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-code-dark.svg"><img src="../assets/readme/signs/chapter-code-light.svg" width="48" alt=""></picture><br>Dành cho nhà phát triển</h2>
 
-Dịch vụ Python chạy trên máy tính của bạn, có trang web, dữ liệu lưu bằng SQLite và dùng Mihomo làm VPN. Ứng dụng Android riêng biệt, viết bằng Java và dùng lõi Go.
+Dịch vụ Python chạy trên máy tính của bạn, có trang web, dữ liệu lưu bằng SQLite và dùng Mihomo làm VPN. Ứng dụng Android riêng biệt, viết bằng Java và dùng bộ máy Go.
 
 [Cấu trúc mã nguồn và cách kiểm tra](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [Kế hoạch](../development/next.vi.md) · [Nhật ký thay đổi](../../CHANGELOG.md)
 
@@ -734,7 +734,7 @@ flowchart LR
 
 <h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-paper-dark.svg"><img src="../assets/readme/signs/chapter-paper-light.svg" width="48" alt=""></picture><br>Giấy phép</h2>
 
-Mã nguồn chương trình: [AGPL-3.0](../../LICENSE). Toàn bộ ứng dụng Android: [GPL-3.0](../../native/android-vpn/LICENSE), bên trong có lõi Mihomo. [Tất cả thành phần và giấy phép](../../THIRD_PARTY_NOTICES.md) · [Tên và logo](../../TRADEMARKS.md)
+Mã nguồn chương trình: [AGPL-3.0](../../LICENSE). Toàn bộ ứng dụng Android: [GPL-3.0](../../native/android-vpn/LICENSE), bên trong có bộ máy Mihomo. [Tất cả thành phần và giấy phép](../../THIRD_PARTY_NOTICES.md) · [Tên và biểu trưng](../../TRADEMARKS.md)
 
 <a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=phi%C3%AAn%20b%E1%BA%A3n&amp;color=0f9d6b" alt="phiên bản" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=l%C6%B0%E1%BB%A3t%20t%E1%BA%A3i&amp;color=0f9d6b" alt="lượt tải" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=gi%E1%BA%A5y%20ph%C3%A9p&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="giấy phép" height="20"></a> [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 

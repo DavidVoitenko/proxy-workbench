@@ -82,6 +82,18 @@ class ClassifyTests(unittest.TestCase):
         self.assertEqual(self.code(broken), 'STARTUP_DATABASE')
         self.assertIsNone(self.code(RuntimeError(SECRET)))
 
+    def test_a_database_that_does_not_open_on_a_full_disk(self):
+        """Windows gives SQLite no better reason, and "close other copies" helped nobody who only had to free some space."""
+        refused = sqlite3.OperationalError('unable to open database file')
+        for free, code in ((0, 'STARTUP_DISK_FULL'), (2 ** 30, 'STARTUP_DATABASE')):
+            with patch.dict(os.environ, PROXY_WORKBENCH_DATA='/data'), \
+                    patch.object(startup_help.shutil, 'disk_usage', return_value=Mock(free=free)) as asked:
+                self.assertEqual(self.code(refused), code)
+                self.assertEqual(self.code(db.DbCorruptError(db.E_DB_CORRUPT, SECRET, path=PRIVATE)), code)
+            asked.assert_called_with('/data')
+        with patch.dict(os.environ, PROXY_WORKBENCH_DATA=str(Path(PRIVATE) / 'no such folder')):
+            self.assertEqual(self.code(refused), 'STARTUP_DATABASE')
+
     def test_programming_errors_and_control_flow_are_not_explained(self):
         for exc in (RuntimeError(SECRET), ValueError(SECRET), TypeError(), KeyError('x'),
                     AttributeError('x'), FileNotFoundError(errno.ENOENT, SECRET),

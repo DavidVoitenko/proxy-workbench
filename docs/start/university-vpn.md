@@ -27,7 +27,7 @@ Never send university accounts, exams or internal resources through strangers’
 
 You can open it in Proxy Workbench itself, without a second program: **Internet → I have a .conf or .ovpn file** ([how it works](i-have-a-key.md#openvpn)). All sites then go through the university, and it sees their names.
 
-Keep the program of the university when it asks for a one-time code at every sign-in, or when the file leads only to its library and portal and not to the whole internet. Ask the campus helpdesk whether another program is allowed.
+Keep the program of the university when it asks for a one-time code at every sign-in, when the file leads only to its library and portal and not to the whole internet, or when you need pages that exist only inside its network. Ask the campus helpdesk whether another program is allowed.
 
 ## If it did not work
 

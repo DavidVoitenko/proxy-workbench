@@ -4,6 +4,10 @@
 
 People keep the app open for days. The long check shows whether memory, threads, open files, connections, journals and databases grow in that time, and whether answers get slower. All servers are its own, on the same computer. It contacts nothing outside.
 
+**The last whole day on Linux passed on 30 December 2026:** 518,592 checks in 24 hours, and [nothing grew over its limit](https://github.com/DavidVoitenko/proxy-workbench/actions/runs/52604396078). The app needed 100 to 128 MiB of memory. In each part it takes about 15 MiB more in the first hours and then stays level. Threads, open files and connections were the same at the end as at the beginning, and answers were as fast.
+
+![Twelve graphs of 24 hours: memory, threads, files and connections stay level, only the database grows with its history](../assets/day-check.svg)
+
 ## What runs for all 24 hours
 
 - The queue of checks and four clients that read its state through the API.
@@ -13,9 +17,9 @@ People keep the app open for days. The long check shows whether memory, threads,
 
 ## How to run it
 
-On GitHub open **Actions → Long local checks → Run workflow** and choose `day`. A job there may last six hours at most, so the day has five parts of 288 minutes. Each part gets the databases, journals and lists of the one before, like the app after a restart. For a short trial enter `10` minutes, for example. That checks how the folder is handed over, but not the growth, which needs at least one hour.
+It starts by itself every Saturday, on Linux and on Windows. To start it at another time, open **Actions → Long local checks → Run workflow** on GitHub and choose `day`. A job there may last six hours at most, so the day has five parts of 288 minutes. Each part gets the databases, journals and lists of the one before, like the app after a restart. For a short trial enter `10` minutes, for example. That checks how the folder is handed over, but not the growth, which needs at least one hour.
 
-On your own computer with macOS or Linux:
+On your own computer with macOS, Linux or Windows:
 
 ```sh
 python packaging/soak_day.py part --home /tmp/pwb-day --minutes 60 --of 1 --out /tmp/part-1.jsonl
@@ -24,7 +28,7 @@ python packaging/soak_day.py report /tmp/part-1.jsonl --out /tmp/pwb-day-report
 
 ## The result
 
-The `soak-day` report has the graph `day.svg`, the table `day.md` and all measurements by the minute in `day.csv`. The job fails when any limit is exceeded:
+The page of the run shows the table and four graphs: memory, open files, the time of a job and of the page. Its files `soak-day-ubuntu-24.04` and `soak-day-windows-2025` hold all twelve graphs in `day.svg` and every minute in `day.csv`. On Windows memory means what belongs only to the app, because Windows takes pages away from a program that waits. The job fails when any limit is exceeded:
 
 | Measured | Limit |
 | --- | --- |

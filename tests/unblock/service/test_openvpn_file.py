@@ -5,12 +5,13 @@ import json
 from pathlib import Path
 import tempfile
 import threading
+import time
 from types import SimpleNamespace
 import unittest
 from unittest import mock
 
 from proxy_workbench.desktop import link_handler
-from proxy_workbench.unblock.connection import runtime
+from proxy_workbench.unblock.connection import controller, runtime
 from proxy_workbench.unblock.service import service
 from proxy_workbench.web import app as gui
 from tests.unblock.nodes import test_openvpn as files
@@ -47,6 +48,15 @@ class Page(unittest.TestCase):
             return json.loads(conn.getresponse().read())
         finally:
             conn.close()
+
+    def finished(self, action, **fields):
+        ident, end = self.send(action, **fields)['job'], time.monotonic() + 20
+        while time.monotonic() < end:
+            row = next(row for row in self.send('state')['jobs'] if row['id'] == ident)
+            if row['state'] != 'running':
+                return row['result']
+            time.sleep(.02)
+        raise AssertionError(action)
 
     def nodes(self):
         return [*self.panel.service.store.nodes(enabled=None)]
@@ -97,6 +107,27 @@ class Page(unittest.TestCase):
         self.send('openvpn.preview', text='bad')            # A new file takes the place of the one before, also a wrong one.
         self.assertEqual(self.send('openvpn.add', confirm=shown['confirm'])['code'], 'confirm_expired')
         self.assertEqual(self.nodes(), [])
+
+    def test_of_several_places_the_one_that_answers_is_taken(self):
+        text = files.FILE.replace('remote vpn.example.com 1194\n', 'remote one.example 1194\nremote one.example 443 tcp\nremote two.example 443 tcp\n')
+        shown = self.send('openvpn.preview', text=text, name='a.ovpn')
+        ids = self.send('openvpn.add', confirm=shown['confirm'])['ids']
+        self.assertEqual(len(ids), 3)
+        for answers, chosen in (((False, True, True), 1), ((False, False, False), 0)):
+            asked = []
+
+            def check(_data, nodes, *, want, on_result, timeout, cancelled, **_options):
+                for node, ok in zip(nodes, answers, strict=True):
+                    asked.append((node.server, node.port))
+                    on_result(controller.Result(node, 5) if ok else controller.Result(node, code='timeout'))
+                    if ok and want == 1:
+                        break
+            with mock.patch.object(controller, 'check', check):
+                self.assertEqual(self.finished('servers.first', ids=ids)['id'], ids[chosen])
+            self.assertEqual(asked[0], ('one.example', 1194))           # In the order of the file, and no more than needed.
+            self.assertEqual(len(asked), 2 if chosen else 3)
+        with mock.patch.object(controller, 'check', side_effect=AssertionError('there is nothing to choose')):
+            self.assertEqual(self.finished('servers.first', ids=ids[1:2])['id'], ids[1])
 
     def test_a_pasted_file_that_needs_an_answer_says_so(self):
         self.assertEqual(self.send('add', text=files.FILE)['added'], 1)

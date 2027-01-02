@@ -227,7 +227,14 @@ function draw() {
   const words = terms(current.q).split(/\s+/);
   const visible = pool.filter(x => (!current.state || stateOf(x) === current.state) &&
       (exactId ? x === exactId : words.every(word => searchIndex.get(x.id).includes(word))));
-  byId('found').textContent = 'Найдено ' + visible.length + ' из ' + pool.length;
+  const found = byId('found'), said = byId('found-said'), result = 'Найдено ' + visible.length + ' из ' + pool.length;
+  // Said beside the heading: inside of one VoiceOver reads the number that was there before.
+  if (found.textContent && found.textContent !== result) {
+    said.textContent = result;
+    clearTimeout(said.later);
+    said.later = setTimeout(() => { said.textContent = ''; }, 10000);
+  }
+  found.textContent = result;
   byId('clear').disabled = !Object.values(current).some(Boolean);
   byId('filters').replaceChildren();
   for (const [field,title] of [['list',sources[current.list]?.[0]],['topic',topics[current.topic]],['state',states[current.state]?.[0]],['version',step && 'Версия ' + step.version]]) {

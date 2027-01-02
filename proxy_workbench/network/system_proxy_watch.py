@@ -5,9 +5,10 @@ specific existing record. No PID, proxy settings or paths are accepted.
 """
 from __future__ import annotations
 
-from contextlib import contextmanager, suppress
+from contextlib import ExitStack, contextmanager, suppress
 import hashlib
 import os
+from pathlib import Path
 import secrets
 import stat
 import subprocess
@@ -16,6 +17,7 @@ import threading
 import time
 
 from proxy_workbench.base import paths
+from proxy_workbench.base.maintenance import exclusive_lock
 from . import system_proxy as sp
 
 
@@ -23,6 +25,10 @@ from . import system_proxy as sp
 #: reads them. With eight seconds a busy Windows had no system proxy at all after some starts. One that has ended is seen
 #: at once.
 BEGINS = 60
+#: Seconds that a command for the settings can live without the program that has started it: `gdbus` waits ten.
+OUTLIVES = 12
+#: Held by the recovery process as long as it lives, see `standing_by`.
+WATCHES = 'system-proxy-watch.lock'
 
 
 def _fingerprint(record):
@@ -66,39 +72,123 @@ def _arm(child, record, proof):
         raise sp.ProxyError('watch_failed')
 
 
-@contextmanager
-def watch(record, proof):
-    child = None
-    try:
-        try:
-            child = _spawn()
-            _arm(child, record, proof)
-        except Exception:
-            raise sp.ProxyError('watch_failed') from None
+class Standby:
+    """The recovery process of one session, and another one when it has died although the session goes on.
 
-        def check():
+    A virus scanner, a lack of memory or a hand in the list of processes can end it. Giving the settings back for that
+    would send every browser past the connection, also of somebody who was promised that nothing goes past it. The
+    settings stay, and for the second or two without a recovery process they are as safe as they were before there was one.
+    """
+
+    TRIES, LASTING = 3, 60.0            # Ends in a row, each sooner than this, after which the session gives up.
+
+    def __init__(self, record, proof):
+        self._record, self._proof, self._lock = record, proof, threading.Lock()
+        self._child = self._arming = self._thread = None
+        self._over, self._ended, self._begun = False, 0, 0.0
+
+    def begin(self):
+        """Blocks until the process stands by. Nothing may be written before that."""
+        child = _spawn()
+        with self._lock:
+            self._arming = child
+            over = self._over
+        try:
+            if over:
+                raise sp.ProxyError('watch_failed')
+            _arm(child, self._record, self._proof)
             if child.poll() is not None:
                 raise sp.ProxyError('watch_failed')
+        except BaseException:
+            _dismiss(child)
+            raise
+        finally:
+            with self._lock:
+                self._arming = None
+        with self._lock:
+            if not self._over:
+                self._child, self._begun = child, time.monotonic()
+                return
+        _dismiss(child)                     # The session has ended meanwhile.
 
-        check()
-        yield check
-    finally:
+    def _again(self):
+        try:
+            self.begin()
+        except Exception:                   # `check` counts it and tries once more, or gives up.
+            self._ended += 1
+
+    def check(self):
+        """Once a second, from the session. Never waits for the new process."""
+        if self._thread is not None and self._thread.is_alive():
+            return
+        child = self._child
         if child is not None:
-            # Explicit disarm even on conflict. A failed normal restore
-            # requires a user decision, never a second write by this child.
-            with suppress(OSError):
-                child.stdin.write(b'D')
-            child.stdin.close()
-            try:
-                child.wait(timeout=1)
-            except subprocess.TimeoutExpired:
-                # A child stuck during startup may never read the disarm
-                # byte. Release the ready reader and reap our process.
-                with suppress(OSError, subprocess.TimeoutExpired):
-                    child.kill()
-                    child.wait(timeout=1)
-            finally:
-                child.stdout.close()
+            if child.poll() is None:
+                return
+            self._ended = 1 if time.monotonic() - self._begun > self.LASTING else self._ended + 1
+            self._child = None
+            _dismiss(child)
+        if self._ended > self.TRIES:
+            raise sp.ProxyError('watch_failed')
+        self._thread = threading.Thread(target=self._again, name='proxy-watch-again', daemon=True)
+        self._thread.start()
+
+    def end(self):
+        with self._lock:
+            self._over, child, arming = True, self._child, self._arming
+        for each in (child, arming):
+            if each is not None:
+                _dismiss(each)
+        if self._thread is not None:
+            self._thread.join(3)
+
+
+def _dismiss(child):
+    """Explicit disarm even on conflict. A failed normal restore requires a user decision, never a second write by this child."""
+    with suppress(OSError, ValueError):
+        child.stdin.write(b'D')
+    with suppress(OSError):
+        child.stdin.close()
+    try:
+        child.wait(timeout=1)
+    except subprocess.TimeoutExpired:
+        # A child stuck during startup may never read the disarm
+        # byte. Release the ready reader and reap our process.
+        with suppress(OSError, subprocess.TimeoutExpired):
+            child.kill()
+            child.wait(timeout=1)
+    finally:
+        child.stdout.close()
+
+
+@contextmanager
+def watch(record, proof):
+    standby = Standby(record, proof)
+    try:
+        try:
+            standby.begin()
+        except Exception:
+            raise sp.ProxyError('watch_failed') from None
+        yield standby.check
+    finally:
+        standby.end()
+
+
+def standing_by(directory):
+    """Whether a recovery process is there that will give the settings back by itself.
+
+    After a power cut, or when everything was ended at once, nobody is, and then there is nobody to wait for.
+    """
+    lock = Path(directory) / WATCHES
+    if not lock.exists():
+        return False
+    try:
+        with exclusive_lock(lock):
+            return False
+    except RuntimeError:
+        return True
+    except OSError:
+        return False
 
 
 def _pipe(fd):
@@ -135,24 +225,33 @@ def _receive(fd):
     return bytes.fromhex(packet[:64].decode('ascii')), bytes(packet[64:])
 
 
-def _recover(switch, record):
-    # EOF and the release of the process's file locks can arrive in either
-    # order. Retry only lock contention, never an uncertain native write.
-    for attempt in range(40):
+def _recover(switch, record, untouched=lambda: None):
+    """Put the settings back, or close the record when nothing was changed. `untouched` is called when it looks like that.
+
+    GNOME is changed by a command of its own. A program that was killed in that very moment leaves it behind: the settings
+    look untouched, and a moment later the command sends every browser to a port where nobody is. With a closed record
+    nothing would ever put that back. So untouched settings are looked at until every such command has given up.
+    """
+    deadline, attempts = time.monotonic() + OUTLIVES, 40
+    while True:
         locked = False
         try:
             with switch._guard():
                 locked = True
                 if switch._load() != record:
-                    return 1
-                switch._restore(record, after_crash=True)
-                return 0
+                    return 1                    # Also the next start of the program, which was quicker.
+                if switch._restore(record, after_crash=True, early=time.monotonic() < deadline):
+                    return 0
+            untouched()
         except RuntimeError:
+            # EOF and the release of the process's file locks can arrive in either
+            # order. Retry only lock contention, never an uncertain native write.
+            attempts -= 1
             if locked:
                 raise
-            if attempt < 39:
-                time.sleep(0.1)
-    return 1
+            if not attempts:
+                return 1
+        time.sleep(0.1)
 
 
 def main():
@@ -172,18 +271,21 @@ def main():
                 or not secrets.compare_digest(record['watch'], hashlib.sha256(proof).hexdigest())
                 or not secrets.compare_digest(digest, _fingerprint(record))):
             return 1
-        if os.write(writer, b'R') != 1:
-            return 1
-        # The parent alone holds the non-inheritable write end. Its lifetime
-        # is independent of PID recycling. Any byte means normal disarm.
-        try:
-            disarmed = os.read(reader, 1)
-        except BrokenPipeError:
-            disarmed = b''
-        if disarmed:
-            return 0
-        check_storage(directory)
-        return _recover(switch, record)
+        with ExitStack() as held:
+            with suppress(RuntimeError, OSError):       # It only tells others that somebody is here.
+                held.enter_context(exclusive_lock(directory / WATCHES))
+            if os.write(writer, b'R') != 1:
+                return 1
+            # The parent alone holds the non-inheritable write end. Its lifetime
+            # is independent of PID recycling. Any byte means normal disarm.
+            try:
+                disarmed = os.read(reader, 1)
+            except BrokenPipeError:
+                disarmed = b''
+            if disarmed:
+                return 0
+            check_storage(directory)
+            return _recover(switch, record, held.close)     # Without anything to give back nobody has to wait for us.
     except Exception:
         # The next launch can still offer explicit recovery from the journal.
         return 1

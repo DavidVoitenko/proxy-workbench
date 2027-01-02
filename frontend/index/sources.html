@@ -139,11 +139,12 @@
           <label>
             <span data-i18n="imp.mode">Mode</span>
             <select id="import-mode" data-i18n-aria-label="imp.mode" aria-label="Mode">
-              <option value="merge" data-i18n="imp.modeMerge">Merge — add, keep what is already in the list</option>
-              <option value="replace" data-i18n="imp.modeReplace">Replace — the list becomes exactly this file</option>
+              <option value="merge" data-i18n="imports.merge">Merge</option>
+              <option value="replace" data-i18n="imports.replace">Replace</option>
             </select>
           </label>
         </div>
+        <p class="hint" id="import-mode-note" role="status" data-i18n="imp.modeMerge">Merge — add, keep what is already in the list</p>
 
         <details class="advanced-accordion" id="import-paste-box">
           <summary id="import-text-label" data-i18n="imp.pasteTitle">Or paste the text</summary>
@@ -230,7 +231,7 @@
           </label>
           <label>
             <span data-i18n="col.newName">Name of a new collection</span>
-            <input id="collection-name" maxlength="160" spellcheck="false" placeholder="My lists">
+            <input id="collection-name" maxlength="160" spellcheck="false" data-i18n-placeholder="col.nameExample" placeholder="My lists">
           </label>
           <div class="align-end">
             <button class="button light" id="collection-create" data-i18n="col.create">Create</button>
@@ -266,11 +267,11 @@
             </div>
             <p id="pair-summary" class="hint"></p>
             <div class="button-row" id="pair-groups" role="group" aria-label="List membership" data-i18n-aria-label="col.overlap">
-              <button type="button" class="button chip" data-pair-group="all" disabled>All</button>
-              <button type="button" class="button chip" data-pair-group="left" disabled>A only</button>
-              <button type="button" class="button chip" data-pair-group="shared" disabled>Both</button>
-              <button type="button" class="button chip" data-pair-group="right" disabled>B only</button>
-              <button type="button" class="button chip" data-pair-group="different" disabled>Differences</button>
+              <button type="button" class="button chip" data-pair-group="all" data-i18n="pair.all" disabled>All</button>
+              <button type="button" class="button chip" data-pair-group="left" data-i18n="pair.left" disabled>A only</button>
+              <button type="button" class="button chip" data-pair-group="shared" data-i18n="pair.shared" disabled>Both</button>
+              <button type="button" class="button chip" data-pair-group="right" data-i18n="pair.right" disabled>B only</button>
+              <button type="button" class="button chip" data-pair-group="different" data-i18n="pair.different" disabled>Differences</button>
             </div>
             <div class="button-row">
               <button type="button" class="button chip" id="pair-first" data-i18n="col.first" disabled>First</button>

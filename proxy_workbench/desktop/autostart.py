@@ -18,6 +18,7 @@ import tempfile
 import time
 
 from .profile import DesktopError, _preferences_lock, _unlink
+from proxy_workbench.base.branding import PRODUCT_VERSION
 from proxy_workbench.base.i18n import tr
 from proxy_workbench.base.paths import PACKAGE
 
@@ -156,6 +157,17 @@ def _windows_approved_allow():
         raise
 
 
+def _windows_gone(value, kind):
+    """Our own entry for a program that no longer exists: each ZIP opens in a folder of its own, and the old one went.
+
+    A disk that is not connected now proves nothing.
+    """
+    text = re.fullmatch(r'(?:"([^"]+)"|(\S+)) --background(?: --data .+)?', value[0]) if value[1] == kind else None
+    path = Path(text[1] or text[2]) if text else None
+    return (path is not None and path.name.lower() in ('proxy-workbench-gui.exe', 'proxy-workbench-cli.exe')
+            and path.is_absolute() and os.path.isdir(path.anchor) and not os.path.lexists(path))
+
+
 def _windows_login_status(command, executable, value):
     import winreg
     if value is not None:
@@ -172,6 +184,10 @@ def _windows_login_status(command, executable, value):
                     return AutostartStatus('win32', True, True, None, candidate,
                                            tr('запуск при входе: ключ Run в профиле пользователя',
                                               'start at login: the Run key of the current user'))
+        if _windows_gone(value, winreg.REG_SZ):
+            return AutostartStatus('win32', True, False, None, command, tr(
+                'Автозапуск ведёт к программе, которой больше нет. Включите его заново.',
+                'The login item starts a copy that is gone. Turn it on again.'))
         return AutostartStatus('win32', False, False, reason=tr(
             'Автозапуск занят другой установкой.', 'Another installation owns the login item.'))
     return AutostartStatus('win32', True, False, None, command,
@@ -226,7 +242,7 @@ def autostart_status(layout=None, *, platform=None, environ=None, executable=Non
             'запуск при входе на этой платформе не настроен',
             'start at login is not configured for this platform'))
     from .macos_login import status
-    return status(path, command)
+    return status(path, command, data=layout.data if layout is not None else None)
 
 
 def _launch_agent_plist(command, *, environment=None, working_directory=None,
@@ -354,7 +370,7 @@ def _set_windows_login(layout, enabled, executable, now, tray_enabled, gateway=F
         if not current.supported:
             raise DesktopError(current.reason)
         prefs = read_preferences(layout, strict=True)
-        prefs['autostart'] = dict(enabled=enabled, changed_at=stamp, platform='win32',
+        prefs['autostart'] = dict(enabled=enabled, changed_at=stamp, platform='win32', version=PRODUCT_VERSION,
                                   gateway=enabled and gateway is True, command=list(command) if enabled else [])
         if tray_enabled is not None:
             from .platform_tray import PREFERENCE_KEY
@@ -408,7 +424,7 @@ def enable_autostart(layout, *, platform=None, environ=None, executable=None, no
                               'Start at login is not supported on this platform.'))
     stamp = time.time() if now is None else now
     update_preferences(layout, autostart=dict(enabled=True, changed_at=stamp,
-                                              gateway=gateway is True and platform == 'linux',
+                                              gateway=gateway is True and platform == 'linux', version=PRODUCT_VERSION,
                                               platform=platform, command=list(command)))
     journal(layout, 'autostart.enabled', platform=platform, command=list(command))
     return autostart_status(layout, platform=platform, environ=environ, executable=executable)

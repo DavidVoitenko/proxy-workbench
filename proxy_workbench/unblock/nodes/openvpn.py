@@ -69,7 +69,8 @@ _HARMLESS = frozenset((
     'management-forget-disconnect management-log-cache machine-readable-output echo parameter keysize dev-node lladdr '
     'compat-mode providers mark bind-dev chroot cd writepid passtos allow-pull-fqdn allow-recursive-routing vlan-tagging '
     'dns tls-cert-verify capath crl-verify x509-track test-crypto disable-occ opt-verify remap-usr1 '
-    'http-proxy-retry http-proxy-timeout http-proxy-option socks-proxy-retry askpass mode').split())
+    'http-proxy-retry http-proxy-timeout http-proxy-option socks-proxy-retry askpass mode '
+    'tun-ipv6 ncp-disable comp-noadapt pause-exit mlock shaper tmp-dir').split())      # Of older files. New servers do without.
 #: What stands in a certificate of a public authority. Everybody gets one there, so behind such a file only a check of
 #: the name could prove the server, and the core does not make it.
 _PUBLIC = tuple(name.encode() for name in (
@@ -77,6 +78,8 @@ _PUBLIC = tuple(name.encode() for name in (
     'COMODO', 'The USERTRUST Network', 'AddTrust', 'Google Trust Services', 'Amazon', 'GoDaddy', 'Starfield', 'Entrust',
     'Baltimore', 'Buypass', 'ZeroSSL', 'SSL Corporation', 'Actalis', 'Certum', 'QuoVadis', 'IdenTrust', 'VeriSign',
     'thawte', 'GeoTrust', 'Microsoft Corporation', 'T-Systems', 'SwissSign', 'WISeKey', 'TWCA', 'GEANT'))
+#: More lines that a part `<connection>` may hold.
+_PLACE = ('proto', 'port', 'rport', 'tun-mtu', 'setenv', 'verify-x509-name', 'tls-remote')
 _HEX = re.compile(r'-----BEGIN OpenVPN Static key V1-----(.*?)-----END OpenVPN Static key V1-----', re.S)
 _V2 = re.compile(r'-----BEGIN OpenVPN tls-crypt-v2 client key-----(.*?)-----END OpenVPN tls-crypt-v2 client key-----',
                  re.S)
@@ -410,7 +413,8 @@ def read(text, files=None) -> File:
                 raise UnblockError('ovpn_setting', name)
             seen[name] = values[0]
         elif name in ('data-ciphers', 'ncp-ciphers'):
-            seen['data-ciphers'] = [item.lstrip('?').upper() for item in ''.join(values[:1]).split(':') if item]
+            wanted = [item.lstrip('?').upper() for item in ''.join(values[:1]).split(':') if item]
+            seen['data-ciphers'] = [one for item in wanted for one in (AEAD if item == 'DEFAULT' else (item,))]    # A word of 2.7.
         elif name == 'comp-lzo':
             # Also with `no` every packet carries one more byte, and the core writes it only with `yes`. It compresses
             # nothing itself, it only reads what comes compressed.
@@ -492,10 +496,13 @@ def _remotes(parts, seen):
     result = {}
     for part in parts:
         common = {name: values[0] for _, name, values, _ in part if name in ('proto', 'port', 'rport') and values}
-        for _, name, values, _ in part:
+        for _, name, values, block in part:
             if name in SCRIPTS or name in _REFUSED or name in _CHANGES:
                 raise UnblockError('ovpn_script' if name in SCRIPTS else _REFUSED.get(name, 'ovpn_setting'))
             if name != 'remote':
+                # A key of its own for one place. Without it that place would only stay silent.
+                if name not in _HARMLESS and name not in _PLACE and block is not False:
+                    raise UnblockError('ovpn_setting', name if name in (*BLOCKS, 'key-direction') else None)
                 continue
             if not values or _BLANK.fullmatch(values[0]):
                 raise UnblockError('ovpn_no_remote')

@@ -371,9 +371,13 @@ class Service:
 
     def _give_back(self, port, confirmed, keep):
         from proxy_workbench.network.system_proxy import ProxyError
+        from proxy_workbench.network.system_proxy_watch import standing_by
         from ..connection.runtime import SystemProxy
         system = SystemProxy(None, self.manager)
-        manager, end = system._manager, time.monotonic() + (0 if confirmed else self.patience)
+        manager = system._manager
+        # After a power cut nobody is left who would do it, and then every second here is one without internet.
+        helped = not confirmed and standing_by(manager.switch.directory)
+        end = time.monotonic() + (self.patience if helped else 0)
         while (waiting := system.status()['state'] == 'recovery') and time.monotonic() < end:
             time.sleep(.1)
         if not waiting:                     # The recovery process of the switch usually finishes first.
@@ -949,6 +953,9 @@ class Service:
         if row['event'] in ('online', 'network_changed', 'woke'):
             from . import wake as service_wake
             service_wake.on_session_event(self, row['event'])
+        if row['event'] == 'device_lost':       # Other programs go directly already. The browser is closed now, not in a second.
+            from . import wake as service_wake
+            service_wake.nudge(self)
         if row['event'] == 'probe_failed':
             return None if self.pause.active else self.loop.submit(self.auto.doubt())
         if row['event'] == 'node_rejected' and row.get('node'):

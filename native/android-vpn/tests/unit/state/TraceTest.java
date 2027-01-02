@@ -45,6 +45,11 @@ public final class TraceTest {
         expect(text.equals("the app did not answer\n  Parts$Backdrop.paint:1070\n  android.os.Looper.loop:288\n  java.lang.Object.wait\n"), text);
         text = Trace.ended(false, 11, "\u0001\u0012my.host.example\u0002libhwui.so\u0003libhwui.so\u0004android::uirenderer::RenderNode::draw\u0005bob:pass1234\u0006_ZN7android6Canvas4drawEv\n");
         expect(text.equals("crash below Java, signal 11\n  libhwui.so\n  android::uirenderer::RenderNode::draw\n  _ZN7android6Canvas4drawEv\n"), text);
+        // Names in code may have many of these signs. Each of them once doubled the time of the next one.
+        long began = System.nanoTime();
+        String lambda = "java.util." + "$".repeat(60);
+        expect(Trace.message("Lost " + lambda + "\u00e9 here").equals("Lost \u2026 here") && Trace.message("Lost " + lambda + "x; here").contains(lambda + "x;"), "A long name");
+        expect(System.nanoTime() - began < 2_000_000_000L, "A name of 60 signs takes seconds");
         System.out.println("Trace OK");
     }
 }

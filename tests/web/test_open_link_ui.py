@@ -123,6 +123,26 @@ class OpenLinkPage(unittest.TestCase):
         self.assertEqual(self.last('select')['id'], self.service.store.nodes()[0].key[:16])
         self.assertEqual(self.last('start')['strategy'], 'manual')
 
+    def test_a_file_with_several_places_connects_to_the_one_that_answers(self):
+        self.stub.replies['servers.first'] = lambda body: dict(ok=True, id=body['ids'][-1])
+        self.open()
+        self.page.locator('#ob-home-conf').click()
+        text = files.FILE.replace('remote vpn.example.com 1194\n', 'remote one.example 1194\nremote one.example 443 tcp\n')
+        self.page.locator('#ob-wg-conf-file').set_input_files([upload('two.ovpn', text)])
+        self.page.locator('#ob-ovpn-connect').click()
+        self.wait_action('start')
+        places = {node.port: node.key[:16] for node in self.service.store.nodes()}
+        self.assertEqual(self.last('servers.first')['ids'], [places[1194], places[443]])
+        self.assertEqual(self.last('select')['id'], places[443])
+        # A core that cannot be asked does not stand in the way: the connection then says what is wrong.
+        self.stub.replies['servers.first'] = dict(ok=False, code='core_missing')
+        self.stub.calls.clear()
+        self.open('wg-conf')
+        self.page.locator('#ob-wg-conf-file').set_input_files([upload('two.ovpn', text)])
+        self.page.locator('#ob-ovpn-connect').click()
+        self.wait_action('start')
+        self.assertEqual(self.last('select')['id'], places[1194])
+
     def test_files_that_are_refused(self):
         from playwright.sync_api import expect
         self.open()
@@ -170,6 +190,15 @@ class OpenLinkPage(unittest.TestCase):
         self.wait_action('start')
         self.assertEqual(self.last('select')['id'], self.service.store.nodes()[0].key[:16])
 
+    def test_the_button_names_a_download_that_it_starts(self):
+        from playwright.sync_api import expect
+        self.stub.state['core'].update(installed=False, download_bytes=25_000_000)
+        link_handler.WAITING.put(LINK, told=True)
+        self.stub.state['tools']['links'] = dict(waiting=link_handler.WAITING.look())
+        self.open('open-link')
+        expect(self.page.locator('#ob-open-link-connect')).to_contain_text('Add and connect')
+        expect(self.page.locator('#ob-open-link-connect')).to_contain_text('MB')
+
     def test_a_link_that_is_gone(self):
         from playwright.sync_api import expect
         self.open('open-link')
@@ -185,6 +214,7 @@ class OpenLinkPage(unittest.TestCase):
             switch, card = self.page.locator('#ob-links-switch'), self.page.locator('#ob-links')
             expect(card).to_contain_text(other)
             expect(switch).to_have_attribute('aria-checked', 'false')
+            expect(self.page.locator('#ob-links-kinds')).to_contain_text('\u2066vless:// ss://\u2069')         # In Arabic "ss://" is not torn.
             self.shot(f'links-{lang}')
             switch.click()
             expect(switch).to_have_attribute('aria-checked', 'true')

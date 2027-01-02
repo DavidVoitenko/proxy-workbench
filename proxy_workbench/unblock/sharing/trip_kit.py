@@ -34,6 +34,7 @@ import re
 import stat
 import time
 import zipfile
+import zlib
 
 from proxy_workbench.base.branding import PRODUCT_NAME, PRODUCT_VERSION
 from proxy_workbench.base.local_files import local_path
@@ -274,9 +275,9 @@ def _read_pack_header(pack_path: Path, public_key_file: Path | None) -> dict:
             if size != info.st_size:
                 raise VpnError('incomplete_pack')
         return document
-    except VpnError as exc:
-        raise UnblockError(exc.code) from None
-    except (OSError, ValueError, TypeError):
+    except (VpnError, preflight.Refusal) as exc:
+        raise UnblockError(str(exc)) from None
+    except (OSError, ValueError, TypeError, RecursionError):
         raise UnblockError('invalid_pack') from None
 
 
@@ -305,9 +306,9 @@ def _extract_pack_payload(pack_path: Path, public_key_file: Path | None, wanted_
                 else:
                     pack._copy(source, None, row)
         return report, fresh_raw, nodes, installers
-    except VpnError as exc:
-        raise UnblockError(exc.code) from None
-    except (OSError, ValueError, TypeError):
+    except (VpnError, preflight.Refusal) as exc:
+        raise UnblockError(str(exc)) from None
+    except (OSError, ValueError, TypeError, RecursionError):
         raise UnblockError('invalid_pack') from None
 
 
@@ -1060,6 +1061,8 @@ def _read_zip_files(archive_path: Path) -> dict[str, bytes]:
                 mode = info.external_attr >> 16
                 if mode and stat.S_ISLNK(mode):
                     raise UnblockError('unsafe_path')
+                if info.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
+                    raise UnblockError('invalid_kit')
                 if info.file_size < 0 or info.file_size > pack.MAX_APP:
                     raise UnblockError('file_too_large')
                 buf = bytearray()
@@ -1079,7 +1082,7 @@ def _read_zip_files(archive_path: Path) -> dict[str, bytes]:
                 files[name] = bytes(buf)
     except UnblockError:
         raise
-    except (zipfile.BadZipFile, zipfile.LargeZipFile, RuntimeError, OSError, ValueError):
+    except (zipfile.BadZipFile, zipfile.LargeZipFile, zlib.error, EOFError, RuntimeError, OSError, ValueError):
         raise UnblockError('invalid_kit') from None
     return files
 
@@ -1134,7 +1137,7 @@ def _opened(path, password, clock, allow_expired) -> Kit:
 
     try:
         manifest = json.loads(files[MANIFEST].decode('utf-8'), object_pairs_hook=preflight._unique)
-    except (UnicodeDecodeError, ValueError, preflight.Refusal):
+    except (ValueError, RecursionError, preflight.Refusal):
         raise UnblockError('invalid_kit') from None
 
     expected_keys = {
