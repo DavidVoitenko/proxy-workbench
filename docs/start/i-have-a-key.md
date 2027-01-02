@@ -2,7 +2,7 @@
 layout: guide
 lang: en
 title: "Connect your own server"
-description: "Paste the link of your own server, VLESS, Shadowsocks, Trojan and others, and connect."
+description: "Paste the link of your own server, open a WireGuard or OpenVPN file, or let links open by a click."
 entrance: expert
 order: 30
 ---
@@ -13,7 +13,7 @@ order: 30
 
 You do not need this to begin: [one button](connect.md) finds free servers by itself. You bought a VPN? Then use the app of that VPN. This page is for people who run a server.
 
-A server gives you a link that starts with `vless://`, `vmess://`, `ss://`, `trojan://`, `hysteria2://`, `tuic://`, `anytls://` or `wireguard://`. A link that starts with `https://` can bring several servers at once. No server yet? [The app sets one up](own-server.md).
+A server gives you a link that starts with `vless://`, `vmess://`, `ss://`, `trojan://`, `hysteria2://`, `tuic://`, `anytls://`, `tt://` (TrustTunnel) or `wireguard://`. Some servers come as a file: `.conf` (WireGuard) or `.ovpn` (OpenVPN), see [below](#openvpn). A link that starts with `https://` can bring several servers at once. No server yet? [The app sets one up](own-server.md).
 
 **The button you need: Check and connect**
 
@@ -28,6 +28,36 @@ A server gives you a link that starts with `vless://`, `vmess://`, `ss://`, `tro
 <img src="../assets/screenshots/open/own-server-added.webp" alt="The field with a pasted link and the button Check and connect" width="440">
 
 **One thing to know.** The hosting company of your server sees where its traffic goes. The link opens your server: keep it to yourself.
+
+<a id="openvpn"></a>
+## You have a file: .ovpn or .conf
+
+Work, a university, a VPN service or a home router often gives a file instead of a link.
+
+1. On the page **Internet** press **I have a .conf or .ovpn file**.
+2. Choose the file or drop it there. Are there `.crt` and `.key` files next to it? Choose all of them at once.
+3. The program shows the address and the country of the server, never the keys. Does the VPN ask for a name and a password? Type them: whoever gave you the file knows them.
+4. Press **Connect**, or **Add only** to keep the server for later.
+
+On Android open the file in any app, or tap **More**, **My own server or proxy**, **Open a file**. In a terminal: `proxy-workbench unblock add --file office.ovpn`.
+
+**What the program does not do with a .ovpn file**
+
+- It never starts programs that the file names (`up`, `down`, `plugin`). Such a file is refused.
+- A whole virtual network (`dev tap`), one shared key without certificates, a way through another proxy and a one-time code at every sign-in do not work. The program says which of them it is.
+- It sends all traffic into this VPN, like any other server here. Does the file lead only into the closed network of your work? Then ordinary sites do not open through it, and the program says that the server does not answer. Keep the client of your work for that.
+- It checks who signed the certificate of the server, but not the name in it. If anybody can get a certificate of that authority, the server counts as not checked, and you see that.
+
+<a id="links"></a>
+## Links that open by a click
+
+Somebody sent you a server as a link in a chat, or it stands on a site? The program can open it, but only after you allow it:
+
+1. Press **All ways and settings**, then **Open server links in this app**, and turn the switch on.
+2. Click a link such as `vless://`, `trojan://`, `ss://`, `hysteria2://` or `tt://`. The program opens and shows the name, the country and the address of the server.
+3. Choose **Add and connect**, **Add only** or **Do not add**. Before your answer nothing is saved and nothing connects.
+
+Kinds of links that another program opens already stay with it, and the page names them. The entry is made only for your account of this computer, and it is gone when you turn the switch off. A portable copy writes nothing into the system, so there you paste links by hand. On Android the links of servers open without a switch.
 
 ## Several servers
 

@@ -7,8 +7,13 @@ on:
     paths: &files
       - .github/workflows/openvpn-real.yml
       - packaging/native_checks/openvpn_real.py
+      - packaging/native_checks/openvpn_softether.py
       - proxy_workbench/unblock/nodes/**
       - tests/unblock/nodes/test_newest_live.py
+      - native/android-vpn/tests/device/ovpn_file.py
+      - native/android-vpn/src/servers/OvpnFile.java
+      - native/android-vpn/src/screens/keys/OvpnScreen.java
+      - native/android-vpn/engine/policy.go
   pull_request:
     paths: *files
   workflow_dispatch:
@@ -52,6 +57,11 @@ jobs:
           sudo apt-get install --yes --no-install-recommends openvpn
           sudo "$(which python)" -m proxy_workbench.vpn_distribution --data /var/tmp/pinned-core --download
           sudo GITHUB_ACTIONS=true "$(which python)" packaging/native_checks/openvpn_real.py --core /var/tmp/pinned-core
+      - name: Linux, a file of SoftEther as VPN Gate gives it
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        run: |
+          sudo apt-get install --yes --no-install-recommends softether-vpnserver softether-vpncmd
+          python packaging/native_checks/openvpn_softether.py --core "$CORE"
       - name: macOS
         if: ${{ !cancelled() && runner.os == 'macOS' }}
         run: |
@@ -65,3 +75,59 @@ jobs:
           netsh advfirewall set allprofiles state off
           & 'C:\Program Files\OpenVPN\bin\tapctl.exe' list
           python packaging/native_checks/openvpn_real.py --core $env:CORE --openvpn 'C:\Program Files\OpenVPN\bin\openvpn.exe'
+
+  phone:
+    name: OpenVPN files / Android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961  # v5.7.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: python -m pip install --requirement requirements.txt
+      - name: Test the rules of the core for these kinds
+        working-directory: native/android-vpn/engine
+        run: go test -count=1 -mod=readonly -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -timeout 600s -run 'Clean|PhoneRequest|Fields|Authority|Model' -v . | grep -E '^(---|FAIL|ok|PASS|\s+\w+_test.go)'
+        shell: bash
+      - name: Build a test package
+        env:
+          OUT_DIR: ${{ runner.temp }}/android
+          ABIS: x86_64
+          WITHOUT_TOR: '1'
+        run: |
+          # Words that are not translated yet are English in this build.
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          res = Path('native/android-vpn/res')
+          row = re.compile(r'    <string name="([^"]+)">.*?</string>\n', re.S)
+          english = {found[1]: found[0] for found in row.finditer((res / 'values/strings.xml').read_text(encoding='utf-8'))}
+          for path in res.glob('values-*/strings.xml'):
+              text = path.read_text(encoding='utf-8')
+              known = {found[1] for found in row.finditer(text)}
+              if path.parent.name != 'values-zh' or known:
+                  lines = ''.join(line for name, line in english.items() if name not in known)
+                  path.write_text(text.replace('</resources>', lines + '</resources>'), encoding='utf-8')
+          PY
+          native/android-vpn/build.sh --test-only
+      - name: Install the core of the desktop and the server
+        run: |
+          sudo apt-get update --quiet
+          sudo apt-get install --yes --no-install-recommends openvpn
+          python -m proxy_workbench.vpn_distribution --data "$RUNNER_TEMP/core" --download
+      - name: Start the emulator
+        run: native/android-vpn/tests/device/emulator.sh 'system-images;android-36;google_apis;x86_64' pixel swiftshader_indirect
+      - name: Open the files
+        timeout-minutes: 15
+        run: python native/android-vpn/tests/device/ovpn_file.py "$RUNNER_TEMP"/android/build.*/workbench-vpn-x86_64-test.apk emulator-5554 "$RUNNER_TEMP/core"

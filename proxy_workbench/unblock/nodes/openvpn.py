@@ -328,6 +328,16 @@ def _login(text):
     return (name, password) if name and password else None
 
 
+def named(text):
+    """Names of other files that the settings point to, without their folders."""
+    try:
+        rows = [*_rows(re.sub(r'\r\n?', '\n', text.lstrip('\ufeff')))]
+    except UnblockError:
+        return ()
+    return tuple(dict.fromkeys(re.split(r'[\\/]', values[0])[-1] for _, name, values, block in rows
+                               if name in (*BLOCKS, 'auth-user-pass') and values and values[0] != '[inline]' and type(block) is not str))
+
+
 def _base(name):
     return re.split(r'[\\/]', name)[-1].strip().lower()
 

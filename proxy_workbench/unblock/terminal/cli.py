@@ -25,7 +25,7 @@ from proxy_workbench.base.i18n import tr, utf8_output
 from ..nodes.model import UnblockError, port
 from ..connection import remote_access
 from ..servers import unit as server_unit
-from . import commands as service_commands, leave as service_leave, vault as service_vault
+from . import commands as service_commands, leave as service_leave, openvpn as service_openvpn, vault as service_vault
 from .shared import Client, Failed, Parser, agree, foreground, hold, latency, pause, private_input, say, secret
 from .texts import ADVICE, FINDINGS, PHASES, STEPS, TEXT
 
@@ -313,6 +313,8 @@ def _parser():
 
 def _add(args):
     text = private_input(args.file, tr('Вставьте ключи и нажмите Ctrl+D.', 'Paste the keys and press Ctrl+D.'))
+    if service_openvpn.openvpn.looks(text):
+        return service_openvpn.add(args, text)
     with Client(args) as client:
         reply, failed = client.act('add', text=text, kind=args.kind), []
         if reply['detecting']:

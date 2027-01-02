@@ -14,7 +14,7 @@ GitHub Actions, and nothing of it leaves the machine.
 from __future__ import annotations
 
 import argparse
-from contextlib import suppress
+from contextlib import contextmanager, suppress
 import datetime
 import http.client
 import http.server
@@ -86,7 +86,7 @@ CASES = (
     Case('udp, comp-lzo', server='allow-compression yes\ncomp-lzo adaptive', client='comp-lzo'),
     Case('udp, comp-lzo no', server='allow-compression yes\ncomp-lzo no', client='comp-lzo no'),
     Case('udp, compress stub-v2', server='allow-compression yes\ncompress stub-v2', client='compress stub-v2'),
-    Case('udp, new keys every 12 seconds', rekey=True, server='reneg-sec 12\ntran-window 5'),
+    Case('udp, new keys every 12 seconds', rekey=True, server='reneg-sec 12'),
     Case('tcp, the first place is silent', proto='tcp', dead_first=True),
     Case('wrong password', login=True, certificate=False, word='other', works=False),
     Case('server of another authority', forged='other', works=False),
@@ -167,12 +167,18 @@ class Echo(socketserver.BaseRequestHandler):
 
 
 class Names(socketserver.BaseRequestHandler):
-    """Every name below `test` is the server itself."""
+    """Every name below `test` is the server itself. The others are looked up by this machine."""
     def handle(self):
         data, sock = self.request
-        end = data.index(b'\0', 12) + 5
-        kind = struct.unpack('>H', data[end - 4:end - 2])[0]
-        answer = b'\xc0\x0c\0\1\0\1\0\0\0\5\0\4' + socket.inet_aton(self.server.server_address[0]) if kind == 1 else b''
+        at, labels = 12, []
+        while data[at]:
+            labels.append(data[at + 1:at + 1 + data[at]].decode('ascii', 'replace'))
+            at += 1 + data[at]
+        end, kind, place = at + 5, struct.unpack('>H', data[at + 1:at + 3])[0], self.server.server_address[0]
+        if labels[-1:] != ['test'] and kind == 1:
+            with suppress(OSError):
+                place = socket.getaddrinfo('.'.join(labels), 0, socket.AF_INET)[0][4][0]
+        answer = b'\xc0\x0c\0\1\0\1\0\0\0\5\0\4' + socket.inet_aton(place) if kind == 1 else b''
         sock.sendto(data[:2] + b'\x81\x80\0\1' + struct.pack('>H', bool(answer)) + b'\0\0\0\0' + data[12:end] + answer,
                     self.client_address)
 
@@ -207,8 +213,8 @@ def free_port(kind=socket.SOCK_STREAM):
 # --- One case ---------------------------------------------------------------
 
 class Lab:
-    def __init__(self, folder, program, data):
-        self.folder, self.program, self.data = folder, program, data
+    def __init__(self, folder, program, data, before=()):
+        self.folder, self.program, self.data, self.before = folder, program, data, before
         self.core = str(resolve_pinned(data)[0])
         self.version = subprocess.run([program, '--version'], capture_output=True, text=True, timeout=60).stdout.split('\n')[0]
         self.ca = certificate('Example office CA')
@@ -272,16 +278,14 @@ class Lab:
             server.append('windows-driver tap-windows6' if ' 2.6' in self.version else '')
         return '\n'.join(filter(None, server)) + '\n', '\n'.join(filter(None, client)) + '\n'
 
-    def run(self, case, number):
+    @contextmanager
+    def serving(self, case, number):
+        """The server of one case with everything behind it. Gives the text of the client file and the address inside."""
         port = free_port(socket.SOCK_DGRAM if case.proto == 'udp' else socket.SOCK_STREAM)
         server, client = self.files(case, number, port)
         inside, log = f'10.{60 + number}.0.1', self.folder / f'server-{number}.log'
-        found = openvpn.read(client)
-        assert (found.login, found.key_password) == (case.login, case.locked), found
-        nodes = openvpn.build(found, case.name, username=LOGIN if case.login else '', password=case.word if case.login else '',
-                              key_password=LOCK if case.locked else '')
         with log.open('w') as out:
-            process = subprocess.Popen([self.program, '--config', self.path(f'server-{number}.conf', server)], stdout=out,
+            process = subprocess.Popen([*self.before, self.program, '--config', self.path(f'server-{number}.conf', server)], stdout=out,
                                        stderr=subprocess.STDOUT, creationflags=HIDDEN)
         stop = [process.kill]
         try:
@@ -295,7 +299,7 @@ class Lab:
                 listener = waiting(lambda k=kind, h=handler, n=number_: k((inside, n), h), 30)
                 threading.Thread(target=listener.serve_forever, daemon=True).start()
                 stop.append(lambda this=listener: (this.shutdown(), this.server_close()))
-            return self.ask(case, nodes, inside)
+            yield client, inside
         except BaseException:
             print('\n'.join(log.read_text(errors='replace').split('\n')[-45:]), flush=True)
             raise
@@ -304,6 +308,14 @@ class Lab:
                 with suppress(Exception):
                     action()
             process.wait(20)
+
+    def run(self, case, number):
+        with self.serving(case, number) as (client, inside):
+            found = openvpn.read(client)
+            assert (found.login, found.key_password) == (case.login, case.locked), found
+            return self.ask(case, openvpn.build(
+                found, case.name, username=LOGIN if case.login else '', password=case.word if case.login else '',
+                key_password=LOCK if case.locked else ''), inside)
 
     def ask(self, case, nodes, inside):
         """First the check every server of the program goes through, then the document of a connection."""

@@ -4,6 +4,9 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- **[Файлы OpenVPN и ссылки нажатием](docs/start/i-have-a-key.ru.md#openvpn).** Файл .ovpn от работы, учёбы или другого VPN подключается прямо в программе и в приложении для Android, имя и пароль она спросит сама. На компьютере можно включить переключатель, и ссылка на сервер из чата откроется одним нажатием: программа покажет сервер и спросит, добавить ли его. Читаются и ссылки TrustTunnel (tt://), а в файлах Clash ещё ShadowQUIC и Sudoku.
+- **[OpenVPN files and links by a click](docs/start/i-have-a-key.md#openvpn).** An .ovpn file from work, studies or another VPN connects right in the program and in the Android app, which ask for the name and the password themselves. On a computer you can turn on a switch, and a server link from a chat opens by one click: the program shows the server and asks whether to add it. TrustTunnel links (tt://) are read too, and ShadowQUIC and Sudoku in Clash files.
+
 ## [4.7.0] — 2026-12-30
 
 **Домашний интернет в поездке, набор в дорогу, помощь за три вопроса и приложение для Android 8. Новые функции выключены или ждут, пока вы сами их выберете.**
