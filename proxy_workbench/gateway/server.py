@@ -895,8 +895,7 @@ class Gateway(GatewayClientMixin, GatewayRelayMixin, RotationMixin):
     def _client_authenticated(self, user, password, writer):
         # A password-protected personal port is not a pool selector. Never
         # interpret extra session or provider options on that local account.
-        # The container is private only in what it shows: it serves the shared pool.
-        if self._traffic.private and not self._public_pool and self.token and user != b'workbench':
+        if self._traffic.private and self.token and user != b'workbench':
             return False
         return self.password_ok(password, writer)
 

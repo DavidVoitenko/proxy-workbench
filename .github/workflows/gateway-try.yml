@@ -26,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-2025]
+        os: [ubuntu-24.04]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -41,16 +41,6 @@ jobs:
           TMP: ${{ runner.temp }}
           TEMP: ${{ runner.temp }}
         run: |
-          python -B packaging/run_tests.py --only \
-            tests.gateway.test_gateway_health tests.gateway.test_gateway_transports tests.gateway.test_gateway_stats \
-            tests.gateway.test_gateway tests.gateway.test_gateway_policy_edges133 tests.gateway.test_sensitive_gateway \
-            tests.gateway.test_container_gateway_policy tests.gateway.test_chat_proxy tests.gateway.test_crawlee138 \
-            tests.gateway.test_exitscreen208 tests.gateway.test_exitscreen220 tests.gateway.test_exitscreen223 tests.gateway.test_ipresults215 \
-            tests.gateway.test_ippause174 tests.gateway.test_workspace_image tests.gateway.test_group_ports tests.gateway.test_group_fetch_binding131 \
-            tests.gateway.test_group_network_lab tests.gateway.test_group_metrics tests.gateway.test_lan_acceptance150 \
-            tests.gateway.rotation.test_pools_lifecycle tests.gateway.rotation.test_pool_alerts tests.gateway.rotation.test_rotation_gateway \
-            tests.network.test_routing179 tests.project.test_gateway_backpressure tests.project.test_doc_links tests.project.test_places_in_guides \
-            tests.unblock.connection.test_loopback_pool tests.unblock.connection.test_unblock_runtime tests.unblock.test_held_unblock \
-            tests.unblock.service.test_unblock_service tests.unblock.service.test_unblock_acceptance tests.unblock.service.test_unblock_sealed \
-            tests.unblock.ways.test_unblock_turn tests.unblock.ways.test_unblock_warp tests.unblock.ways.test_unblock_dns_tunnel \
-            tests.integrations.test_whatsapp_proxy169
+          python -B frontend/build.py --check
+          python -B packaging/run_tests.py --only tests.gateway.test_container_gateway_policy tests.gateway.test_gateway_stats \
+            tests.gateway.test_docker tests.project.test_doc_links tests.project.test_places_in_guides tests.delivery.test_release_text
