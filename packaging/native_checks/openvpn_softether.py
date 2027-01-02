@@ -56,6 +56,9 @@ def main():
     tell('HubCreate', HUB, '/PASSWORD:none')
     tell('UserCreate', USER, '/GROUP:none', '/REALNAME:none', '/NOTE:none', hub=True)
     tell('UserPasswordSet', USER, f'/PASSWORD:{WORD}', hub=True)
+    # As the administrator it writes packets to the cable itself, and those never come back to this machine, where the page is.
+    for option in ('DisableIpRawModeSecureNAT', 'DisableKernelModeSecureNAT'):
+        tell('ExtOptionSet', option, '/VALUE:1', hub=True)
     tell('SecureNatEnable', hub=True)
     # Two generations of the program have different words for the same switch.
     tell('OpenVpnEnable', 'yes', '/PORTS:1194', check=False)
@@ -82,7 +85,9 @@ def main():
                 row, = controller.check(args.core.resolve(), [node], url=url, timeout=25)
                 if row.ok is not works or bool(real.Web.asked) is not works:
                     raise SystemExit(f'FAIL  {proto}, {"right" if works else "wrong"} password: {row.code}, asked by {real.Web.asked}\n'
-                                     + tell('SessionList', hub=True, check=False)[-1500:])
+                                     + tell('SessionList', hub=True, check=False)[-1500:]
+                                     + tell('SecureNatStatusGet', hub=True, check=False)[-900:]
+                                     + tell('NatTable', hub=True, check=False)[-900:])
                 print(f'ok    {proto}, {"the page came through" if works else f"wrong password refused ({row.code})"}', flush=True)
             mixed = real.free_port()
             run = folder / proto
