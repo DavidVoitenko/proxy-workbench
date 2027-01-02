@@ -6,6 +6,9 @@ if [ "$MODE" = later ]; then
   gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --name trial --dir "$RUNNER_TEMP/then"
   gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --name before --dir "$RUNNER_TEMP/before"
   python packaging/trial48/compare.py "$RUNNER_TEMP/engine" "$T" old="$RUNNER_TEMP/before" new="$RUNNER_TEMP/then/list"
+  # The next run of the new robot, on top of its own last list.
+  python packaging/fresh_servers.py --engine "$RUNNER_TEMP/engine" --prev-dir "$RUNNER_TEMP/then/list" --out-dir "$T/list" --budget 840 --recheck-wait 60 --recheck-budget 300 --honest-budget 90 --least 100
+  python packaging/trial48/kept.py "$RUNNER_TEMP/then/list" "$T/list"
   exit 0
 fi
 if [ "$MODE" = seeds ]; then

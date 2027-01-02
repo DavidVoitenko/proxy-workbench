@@ -23,7 +23,7 @@ def main():
         for part in lists[name].values():
             for n in part: union.setdefault(n.key, n)
     from proxy_workbench.unblock.nodes.model import Node
-    for title, where in (('packed', ROOT / 'proxy_workbench/unblock/seed_servers.json'), ('packnew', Path(__file__).with_name('seed_new.json'))):
+    for title, where in (('packed', ROOT / 'proxy_workbench/unblock/seed_servers.json'), ('packnew', Path(__file__).with_name('seed_new.json')), ('packlong', Path(__file__).with_name('seed_new2.json'))):
         body = json.loads(where.read_text())
         packed = [Node(r['name'], r['options'], 'public') for r in body['nodes']]
         lists[title] = {'fresh': packed}
