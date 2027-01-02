@@ -54,7 +54,8 @@ class Person(Device):
             return self.arrow(text)
         width, height = self.size()
         for _ in range(12):
-            for node in self.there(text):
+            # A button has the same words as the headline above it on some pages.
+            for node in sorted(self.there(text), key=lambda one: one.get("clickable") != "true"):
                 left, top, right, bottom = bounds(node)
                 # Not below the tabs, which lie above the end of a page.
                 if right > left and height // 12 < (top + bottom) // 2 < height * 5 // 6:
