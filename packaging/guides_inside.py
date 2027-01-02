@@ -15,10 +15,12 @@ import json
 import lzma
 import os
 from pathlib import Path, PurePosixPath
+import posixpath
 import re
 import sys
 import tempfile
 import unicodedata
+from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / 'docs'
@@ -114,7 +116,7 @@ IPHONE_DECORATION_RE = re.compile(
 BQ_RE = re.compile(r'^>\s?(.*)$')
 
 # Allowed URL schemes for links.
-ALLOWED_SCHEMES = frozenset({'https', 'http', 'hiddify'})
+ALLOWED_SCHEMES = frozenset({'https', 'http', 'hiddify', 'sing-box'})
 UNSAFE_URL_RE = re.compile(r'[\x00-\x1f\x7f\s"\'<>\\]')
 TAG_LIKE_RE = re.compile(r'</?[A-Za-z!][A-Za-z0-9-]*(?:\s[^<>]*?)?/?>')
 
@@ -161,6 +163,36 @@ def load_excluded_prefixes(docs: Path = DOCS) -> tuple[str, ...]:
             elif not raw.startswith((' ', '\t')):
                 break
     return tuple(excluded)
+
+
+def load_flattened_scopes(docs: Path = DOCS) -> frozenset[str]:
+    """Return doc folders whose Jekyll permalink flattens to /:basename:output_ext."""
+    cfg = docs / '_config.yml'
+    if not cfg.is_file():
+        return frozenset()
+    scopes: set[str] = set()
+    current_path: str | None = None
+    in_defaults = False
+    for raw in cfg.read_text(encoding='utf-8').splitlines():
+        if re.match(r'^defaults\s*:\s*$', raw):
+            in_defaults = True
+            continue
+        if in_defaults:
+            if not raw.strip() or raw.lstrip().startswith('#'):
+                continue
+            if not raw.startswith((' ', '\t')):
+                break
+            if re.match(r'^\s*-\s+scope\s*:', raw):
+                current_path = None
+                continue
+            pm = re.match(r'^\s+path\s*:\s*["\']?([^"\']*)["\']?\s*$', raw)
+            if pm:
+                current_path = pm.group(1).strip().strip('/')
+                continue
+            lm = re.match(r'^\s+permalink\s*:\s*["\']?([^"\']+)["\']?\s*$', raw)
+            if lm and lm.group(1).strip() == '/:basename:output_ext' and current_path:
+                scopes.add(current_path)
+    return frozenset(scopes)
 
 
 def github_slug(heading: str) -> str:
@@ -271,6 +303,7 @@ def _resolve_link(
     current_name: str,
     current_lang: str,
     excluded: tuple[str, ...],
+    flattened: frozenset[str] = frozenset(),
     path: str,
     line_no: int,
     strict: bool,
@@ -303,11 +336,10 @@ def _resolve_link(
     # Relative path inside docs/
     path_part, sep, anchor_part = url.partition('#')
     folder = current_name.split('/', 1)[0] if '/' in current_name else 'start'
-    joined = os.path.normpath(f'{folder}/{path_part}')
-    joined_posix = joined.replace(os.sep, '/')
+    joined_posix = posixpath.normpath(f'{folder}/{path_part}')
 
     if joined_posix.startswith('..'):
-        rel_repo = os.path.normpath(f'docs/{folder}/{path_part}').replace(os.sep, '/')
+        rel_repo = posixpath.normpath(f'docs/{folder}/{path_part}')
         if rel_repo.startswith('..'):
             if strict:
                 raise ParseError(f'{path}:{line_no}: link escapes repository: {url!r}')
@@ -320,7 +352,7 @@ def _resolve_link(
         target_name, explicit_lang = packed
         info: dict = {'guide': target_name}
         if sep and anchor_part:
-            info['anchor'] = anchor_part
+            info['anchor'] = unquote(anchor_part)
         if explicit_lang is not None and explicit_lang != current_lang:
             info['lang'] = explicit_lang
         elif explicit_lang is None and current_lang != 'en':
@@ -337,7 +369,10 @@ def _resolve_link(
             'href': f'{GITHUB_BLOB_URL}/docs/{joined_posix}' + (f'#{anchor_part}' if sep else ''),
             'ext': True,
         }
-    if joined_posix.endswith('.md'):
+    if len(rel.parts) >= 2 and rel.parts[0] in flattened:
+        base_name = rel.name
+        html_path = base_name[:-3] + '.html' if base_name.endswith('.md') else base_name
+    elif joined_posix.endswith('.md'):
         html_path = joined_posix[:-3] + '.html'
     else:
         html_path = joined_posix
@@ -352,14 +387,17 @@ class _Parser:
         name: str,
         lang: str,
         excluded: tuple[str, ...],
+        flattened: frozenset[str] = frozenset(),
         strict: bool,
     ) -> None:
         self.path = path
         self.name = name
         self.lang = lang
         self.excluded = excluded
+        self.flattened = flattened
         self.strict = strict
         self.has_pictures = False
+        self._pending_picture = False
         self.used_slugs: set[str] = set()
         self.slug_counts: dict[str, int] = {}
 
@@ -370,7 +408,14 @@ class _Parser:
         if self.has_pictures:
             return None
         self.has_pictures = True
+        self._pending_picture = False
         return {'t': 'pictures'}
+
+    def _flush_pending_picture(self, blocks: list[dict]) -> None:
+        if self._pending_picture:
+            pic = self._picture_block()
+            if pic is not None:
+                blocks.append(pic)
 
     def _unique_slug(self, heading_text: str) -> str:
         slug = github_slug(heading_text)
@@ -438,9 +483,8 @@ class _Parser:
                 if close_br != -1 and close_br + 1 < n and text[close_br + 1] == '(':
                     close_par = self._find_link_end(text, close_br + 2)
                     if close_par != -1:
-                        pic = self._picture_block()
-                        if pic is not None:
-                            _append_text(nodes, '')  # pictures belong at block level when standalone
+                        if not self.has_pictures:
+                            self._pending_picture = True
                         i = close_par + 1
                         continue
 
@@ -458,6 +502,7 @@ class _Parser:
                             current_name=self.name,
                             current_lang=self.lang,
                             excluded=self.excluded,
+                            flattened=self.flattened,
                             path=self.path,
                             line_no=line_no,
                             strict=self.strict,
@@ -709,6 +754,7 @@ class _Parser:
                     current_name=self.name,
                     current_lang=self.lang,
                     excluded=self.excluded,
+                    flattened=self.flattened,
                     path=self.path,
                     line_no=line_no,
                     strict=self.strict,
@@ -851,9 +897,11 @@ class _Parser:
                 raise self._error(para_start, f'unknown HTML in paragraph: {joined[:80]!r}')
             inlines = self.parse_inline(joined, para_start)
             blocks.append({'t': 'p', 'in': inlines})
+            self._flush_pending_picture(blocks)
 
         if in_details:
             raise self._error(start_line, 'unclosed <details>')
+        self._flush_pending_picture(blocks)
         return blocks, total
 
     def _is_block_start(self, lines: list[str], idx: int, *, in_details: bool) -> bool:
@@ -890,6 +938,7 @@ class _Parser:
         matcher = OL_ITEM_RE if ordered else UL_ITEM_RE
         other_matcher = UL_ITEM_RE if ordered else OL_ITEM_RE
         items: list[dict] = []
+        first_num: int | None = None
         i = 0
         total = len(lines)
 
@@ -898,6 +947,8 @@ class _Parser:
             m = matcher.match(raw)
             if not m or len(m.group('indent')) != base_indent:
                 break
+            if ordered and first_num is None:
+                first_num = int(m.group('marker'))
             item_line_no = start_line + i
             first_text = m.group('rest').strip()
             item_inline = self.parse_inline(first_text, item_line_no)
@@ -975,7 +1026,10 @@ class _Parser:
                 item['blocks'] = sub_blocks
             items.append(item)
 
-        return {'t': 'list', 'ordered': ordered, 'items': items}, i
+        node: dict = {'t': 'list', 'ordered': ordered, 'items': items}
+        if ordered and first_num is not None and first_num > 1:
+            node['start'] = first_num
+        return node, i
 
     @staticmethod
     def _split_table_row(line: str) -> list[str]:
@@ -1014,11 +1068,12 @@ def parse_markdown(
     name: str = '',
     lang: str = 'en',
     excluded: tuple[str, ...] = (),
+    flattened: frozenset[str] = frozenset(),
     strict: bool = True,
 ) -> dict:
     """Convert one guide Markdown document into {'title': str, 'blocks': list}."""
     fm_title, body_lines, first_line = strip_front_matter(text)
-    parser = _Parser(path=path, name=name, lang=lang, excluded=excluded, strict=strict)
+    parser = _Parser(path=path, name=name, lang=lang, excluded=excluded, flattened=flattened, strict=strict)
     blocks, _ = parser.parse_blocks(body_lines, first_line)
     title = fm_title
     if not title:
@@ -1041,6 +1096,7 @@ def encode_pack(data: dict[str, dict]) -> bytes:
 
 def build_packs(docs: Path = DOCS) -> dict[str, bytes]:
     excluded = load_excluded_prefixes(docs)
+    flattened = load_flattened_scopes(docs)
     packs: dict[str, bytes] = {}
     for lang in LANGS:
         data: dict[str, dict] = {}
@@ -1057,6 +1113,7 @@ def build_packs(docs: Path = DOCS) -> dict[str, bytes]:
                 name=name,
                 lang=lang,
                 excluded=excluded,
+                flattened=flattened,
                 strict=True,
             )
         if not data:
