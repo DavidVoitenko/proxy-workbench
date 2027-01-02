@@ -27,6 +27,7 @@ const messages = {
 // @include language-and-api.js
 
 // @include rtl-locales.js
+// @include region-names.js
 
 // @include kit-micro.js
 

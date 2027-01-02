@@ -298,6 +298,11 @@ def function_name(text):
     return [link[1], link[2]] if link else [bold.rstrip(' ,.:。、，'), '']
 
 
+def news(text):
+    """[name, address, the rest, whether the page is only in English] of a line such as **[Pause](start/connect.html#pause).** Five minutes."""
+    return [*function_name(text), re.sub(r'^\*\*.+?\*\*(?:<sup>EN</sup>)?[.。।۔]?\s*', '', text), '<sup>EN</sup>' in text]
+
+
 def app_words(code):
     """What the app itself says on a phone, for the button on the front page of the website."""
     folder = ROOT / 'native/android-vpn/res' / ('values' if code == 'en' else 'values-' + {'zh-CN': 'zh', 'id': 'in'}.get(code, code))
@@ -341,7 +346,9 @@ def front(common, texts, version=PRODUCT_VERSION):
              for code, page in pages.items()}
     parts = [{'id': part, 'lines': lines(part, english), 'note': f'{part}.note' in english, 'expert': part in EXPERT} for part in FEATURES]
     wishes = {code: {name: wish(page[f'guides.{name}']) for name in GUIDE_SIGNS} for code, page in pages.items()}
-    data = {'parts': parts, 'wishes': wishes, 'limits': lines('limits', english), 'choices': CHOICES, 'rows': CHOICE_ROWS, 'names': names, 'app': {code: app_words(code) for code in texts}, 'texts': pages}
+    # What is new in this version, the most useful first.
+    fresh = {code: [news(page[key]) for key in lines('new', english)] for code, page in pages.items()}
+    data = {'parts': parts, 'news': fresh, 'wishes': wishes, 'limits': lines('limits', english), 'choices': CHOICES, 'rows': CHOICE_ROWS, 'names': names, 'app': {code: app_words(code) for code in texts}, 'texts': pages}
     return json.dumps(data, ensure_ascii=False, indent=1) + '\n'
 
 
@@ -530,6 +537,11 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
     promise, *more = SENTENCE.split(tied(t('intro.line')), maxsplit=1)
     *facts_of_it, last = SENTENCE.split(t('intro.check'))
 
+    def name_of(key):
+        """Only the name of a function with its link."""
+        name, address = function_name(t(key))
+        return f'[{name}]({address})' + ('<sup>EN</sup>' if '<sup>EN</sup>' in t(key) else '')
+
     def way_on(key, target):
         return bold(f'[{t(key)}]({link(target)})')
 
@@ -559,8 +571,7 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
         f'<sub>{t("top.files")}<br>Android: [{t("asset.howto")}]({link("start_android")})</sub>',
         tidy_links(t('top.jump')), '</div>',
         f'<table><tr><td>\n\n{wide_sign("lock", 1200)}<br>{t("intro.free")}\n\n</td></tr></table>',
-        f'{bold(t("release.title"))}<br>{tidy_links(t("release.highlights"))}',
-        f'{t("iphone.free")}<br>{t("iphone.builtin")}<br>[{t("links.bot")}]({link("bot")})<br>{t("iphone.note")}',
+        f'{bold(t("release.title"))}<br>{tidy_links(" · ".join([*map(name_of, lines("new", english)), t("release.all")]))}',
 
         # Two roads of three steps. Whoever knows nothing about networks needs nothing below the files.
         chapter('free-vpn', 'power', t('open.heading')), t('intro.vpn'),
@@ -585,6 +596,7 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
                                               ' '.join(t(f'unsigned.{name}') for name in ('warning', 'compare', 'stop', 'meaning')),
                                               t('unsigned.file'), ltr(HASH_COMMANDS), f'{t("unsigned.link")}. {t("unsigned.mac")} {t("unsigned.update")}'),
         table([t('table.system'), t('table.download')], systems),
+        f'{t("iphone.free")}<br>{t("iphone.builtin")}<br>[{t("links.bot")}]({link("bot")})<br>{t("iphone.note")}',
         ' · '.join([f'[{t("asset.all")}]({REPOSITORY}/releases/tag/v{version})', f'[SHA256SUMS]({link("sums")})',
                     f'[{t("asset.source")}]({download}proxy-workbench-v{version}.tar.gz)']),
         # Asked once, after everything a beginner needs.
@@ -592,7 +604,7 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
 
         # Below this line stands everything, first for everybody, then for experienced people.
         f'<p align="center">{RULE}</p>', chapter('everything', 'grid', t('features.title')),
-        scene('more', ', '.join(plain(f'can.{name}') for name in ('speed', 'country', 'ai')), link('features')) + f'<br><sub>{t("top.short")}</sub>',
+        scene('more', ', '.join(plain(f'can.{name}') for name in ('opens', 'country', 'speed')), link('features')) + f'<br><sub>{t("top.short")}</sub>',
         closed('grid', t('easy.title'), works(), count=sum(places != 'later' for places in common['can'].values())), *map(fold, EASY),
 
         chapter('experts', 'sliders', t('expert.title')), t('expert.text'), *map(fold, EXPERT),

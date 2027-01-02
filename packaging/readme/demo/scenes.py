@@ -2,64 +2,58 @@
 
     python packaging/readme/demo/scenes.py              every language
     python packaging/readme/demo/scenes.py ru de        only these
-    python packaging/readme/demo/scenes.py --screens F  keep the raw screens in the folder F and take them from there next time
+    python packaging/readme/demo/scenes.py --screens F  keep the raw screens of the computer in the folder F and take them from there next time
 
 Written to docs/assets/readme/<language>/:
 
     hero, hero-narrow   the instrument of the website: the glass button, the computer and the phone, connected by the cable
     vpn                 one press on the button in three screens of the phone (a page on a phone shows the film instead)
     proxies, -narrow    free proxies in three screens: the site, the search, the list to copy
-    more, -narrow       speed, countries, AI services
+    more, -narrow       what opens now, countries, speed
 
-    screen-...          single screens for the front page of the website: off and searching of the phone, six of the computer, and
-                        idle, wait, done for the display of the instrument, light and dark
+    screen-...          single screens for the front page of the website: six of the computer, and idle, wait, done for the display of
+                        the instrument, light and dark. Those of the phone, off and searching, come from phone.py
 
--light and -dark follow the theme of the reader. The computer has 12 languages: a page in another language shows the English
-pictures, so only hero and vpn exist for it. It needs Google Chrome, Playwright and Pillow, and the demo of build.py.
+-light and -dark follow the theme of the reader. The program and the app speak the same 24 languages, and so does each picture.
+It needs Google Chrome, Playwright and Pillow, the demo of build.py and the pictures of phone.py.
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import io
 from pathlib import Path
-import sys
 import tempfile
 
-from PIL import Image
-from playwright.sync_api import Error, sync_playwright
-
+import camera
+from camera import pass_time
 import pictures
 
-DOCS = pictures.DOCS
-sys.path.insert(0, str(DOCS.parent))
-from proxy_workbench.workspace.yaml import loads_yaml
-
+DOCS = camera.DOCS
 OUT = DOCS / 'assets' / 'readme'
 PHONE = DOCS / 'assets' / 'screenshots' / 'readme'
 MARK = (DOCS / '_includes' / 'mark.html').read_text(encoding='utf-8').replace('width="32" height="32"', 'width="100%" height="100%"')
-#: The languages of the app on a computer.
-COMPUTER = ('en', 'ru', 'uk', 'pl', 'de', 'fr', 'es', 'pt', 'it', 'tr', 'ja', 'zh-CN')
 THEMES = ('light', 'dark')
-WINDOW, CARD, DISPLAY = (1040, 668), (420, 640), (900, 600)
+QUALITY = 76
+CARD, DISPLAY = (420, 640), (1050, 700)
 
 # ---- the raw screens
 
 
 def typed(page):
     page.locator('.nav[data-tab=scan]').first.click()
-    page.wait_for_timeout(600)
+    pass_time(page, 600)
     page.locator('#shell-site input').first.fill('example.org')
 
 
 def search(page):
     typed(page)
     page.locator('#shell-submit button').first.click()
-    page.wait_for_timeout(8000)
+    pass_time(page, 8000)
 
 
 def wait(page):
     page.locator('#ob-connect').click()
     page.locator('#ob-find-agree').click()
-    page.wait_for_timeout(300)
+    pass_time(page, 300)
 
 
 def solid_head(page):
@@ -86,7 +80,7 @@ def found(page):
 def listed(page):
     search(page)
     page.locator('.nav[data-tab=results]').first.click()
-    page.wait_for_timeout(2500)
+    pass_time(page, 2500)
     solid_head(page)
     # The button lies over the list. An address ends where its place begins, and the button above the list stays whole.
     page.evaluate("""() => {
@@ -96,18 +90,30 @@ def listed(page):
       const room = document.querySelector('#shell-check-run').getBoundingClientRect().top - 70;
       scrollBy(0, Math.max(0, ...rows.map(item => wide(item).getBoundingClientRect().bottom - bar).filter(way => way <= room)));
     }""")
-    page.wait_for_timeout(300)
+    pass_time(page, 300)
+
+
+def opens(page):
+    """The answers of popular sites and AI services through the server, and one that needs another server."""
+    pictures.connect(page)
+    button = page.locator('#page-unblock button[data-ob-open="site-doctor"]:visible')
+    if button.count():
+        button.first.click()
+        pass_time(page, 700)
+    else:
+        pictures.ways(page, 'site-doctor')
+    page.locator('#ob-sd-opens-run').click()
+    pass_time(page, 3000)
 
 
 #: The name of a screen: its window and the way to it.
 SCREENS = {
-    'window': (WINDOW, pictures.connect),
     'typed': (CARD, typed),
     'found': (CARD, found),
     'listed': (CARD, listed),
-    'speed': (CARD, pictures.PICTURES['speed-check']),
-    'countries': (CARD, pictures.PICTURES['countries']),
-    'ai': (CARD, pictures.PICTURES['ai-services']),
+    'speed': (CARD, pictures.speed),
+    'countries': (CARD, pictures.countries),
+    'opens': (CARD, opens),
     'idle': (DISPLAY, lambda page: None),
     'wait': (DISPLAY, wait),
     'done': (DISPLAY, pictures.connect),
@@ -117,53 +123,29 @@ SHOWN = ('idle', 'wait', 'done')
 
 
 def take(job):
-    """One screen of the demo in one language and theme."""
-    home, folder, name, code, theme = job
-    file = folder / f'{name}-{theme}.{code}.png'
-    if file.is_file():
-        return
-    (width, height), way = SCREENS[name]
-    with sync_playwright() as playwright:
-        chrome = playwright.chromium.launch(channel='chrome', headless=True)
-        for last in (False, False, True):       # A busy computer misses a moment now and then.
-            page = chrome.new_page(viewport={'width': width, 'height': height}, device_scale_factor=2, color_scheme=theme,
-                                   locale='en-US', reduced_motion='reduce')
-            page.set_default_timeout(20000)
-            try:
-                page.goto(f'{home}?lang={code}')
-                page.locator('.demo-bar').wait_for(state='attached')
-                page.wait_for_timeout(700)
-                page.evaluate("document.querySelector('.demo-bar').remove(); document.documentElement.style.setProperty('--demo-bar', '0px')")
-                way(page)
-                page.mouse.move(1, 1)
-                page.evaluate('document.activeElement?.blur()')
-                page.wait_for_timeout(700)
-                file.write_bytes(page.screenshot())
-                break
-            except Error:
-                if last:
-                    raise
-            finally:
-                page.close()
-        chrome.close()
+    """All screens of the demo in one language and theme."""
+    home, folder, code, theme = job
+    with camera.chrome() as browser:
+        for name, ((width, height), way) in SCREENS.items():
+            file = folder / f'{name}-{theme}.{code}.png'
+            for last in (False, False, True):       # A busy computer misses a moment now and then.
+                if file.is_file():
+                    break
+                try:
+                    with camera.look(browser, home, code, theme, width, height, 2) as page:
+                        way(page)
+                        camera.still(page)
+                        file.write_bytes(page.screenshot())
+                except Exception as error:
+                    if last:
+                        raise RuntimeError(f'{name} {code} {theme}: {error}') from error
 
 
-def phone_states(folder, code):
-    """Off, searching and connected: the first two are frames of the film, the third is its own picture."""
-    def own(name):
-        path = PHONE / f'{name}.{code}.webp'
-        return path if path.is_file() else PHONE / f'{name}.webp'
-
-    film, frames, clock = Image.open(own('android-film')), [], 0
-    for number in range(film.n_frames):
-        film.seek(number)
-        film.load()
-        frames.append((clock, film.convert('RGBA')))
-        clock += film.info.get('duration') or 80
-    # The search is on the screen about two and a half seconds after the start.
-    middle = min(frames, key=lambda item: abs(item[0] - 2700))[1]
-    for name, image in (('off', frames[0][1]), ('searching', middle), ('on', Image.open(own('android-on')).convert('RGBA'))):
-        image.save(folder / f'phone-{name}.{code}.png')
+def phone(state, code):
+    """A screen of the phone, from phone.py: off, searching or on."""
+    if state == 'on':
+        return PHONE / ('android-on.webp' if code == 'en' else f'android-on.{code}.webp')
+    return OUT / code / f'screen-{state}.webp'
 
 
 # ---- the pictures
@@ -236,61 +218,61 @@ def three(kind, files, width, gap, top=0, left=0):
 def compose(code, folder):
     """The pictures of one language as (file name, width, height, theme, HTML)."""
     def screen(which, theme):
-        return folder / f'{which}-{theme}.{code if code in COMPUTER else "en"}.png'
-
-    def phone(state):
-        return folder / f'phone-{state}.{code}.png'
+        return folder / f'{which}-{theme}.{code}.png'
 
     for theme in THEMES:
         yield (f'hero-{theme}', 838, 488, theme, '<div class="face"></div>' + name(43, 38, 34) + button(theme, 42, 134, 226)
                + box('window', screen('done', theme), 304, 138, 318) + '<div class="lamps" style="left:412px;top:384px"><i></i><i></i><i></i><i></i></div>'
-               + '<div class="cradle" style="left:656px;top:38px;width:150px;height:324px"></div>' + box('phone', phone('on'), 669, 52, 124)
+               + '<div class="cradle" style="left:656px;top:38px;width:150px;height:324px"></div>' + box('phone', phone('on', code), 669, 52, 124)
                + '<div class="sleeve" style="left:721.5px;top:320px;height:26px;border-radius:4px 4px 0 0"></div><div class="clamp" style="left:440px;top:425px"></div>'
                + cable((155, 384, 'down 40'), (232, 438, 'right 60'), (650, 438, 'right 60'), (731, 340, 'up 60')))
         yield (f'hero-narrow-{theme}', 324, 344, theme, '<div class="face"></div>' + name(27, 22, 22) + button(theme, 20, 96, 168)
-               + box('phone', phone('on'), 206, 74, 100) + cable((104, 278, 'down 22'), (140, 316, 'right 26'), (220, 316, 'right 26'), (256, 290, 'up 22')))
+               + box('phone', phone('on', code), 206, 74, 100) + cable((104, 278, 'down 22'), (140, 316, 'right 26'), (220, 316, 'right 26'), (256, 290, 'up 22')))
     # The phones stand free, so their edge is the same on both themes of the page.
     tall = round(192 * 1333 / 600) + 10
-    yield 'vpn', 838, 56 + tall + 24, 'dark', three('phone', [phone(state) for state in ('off', 'searching', 'on')], 202, 107, 56, left=9)
-    if code not in COMPUTER:
-        return
+    yield 'vpn', 838, 56 + tall + 24, 'dark', three('phone', [phone(state, code) for state in ('off', 'searching', 'on')], 202, 107, 56, left=9)
     ratio = CARD[1] / CARD[0]
     high, narrow = round((254 - 14) * ratio) + 14, round((300 - 14) * ratio) + 14
     for theme in THEMES:
         yield f'proxies-{theme}', 838, 56 + high + 22, theme, three('card', [screen(which, theme) for which in ('typed', 'found', 'listed')], 254, 37, 56, left=1)
-        yield f'more-{theme}', 838, high + 22, theme, three('card', [screen(which, theme) for which in ('speed', 'countries', 'ai')], 254, 37, left=1)
+        yield f'more-{theme}', 838, high + 22, theme, three('card', [screen(which, theme) for which in ('opens', 'countries', 'speed')], 254, 37, left=1)
         yield f'proxies-narrow-{theme}', 324, narrow + 24, theme, box('card', screen('listed', theme), 12, 2, 300)
-        yield f'more-narrow-{theme}', 324, narrow + 24, theme, box('card', screen('ai', theme), 12, 2, 300)
+        yield f'more-narrow-{theme}', 324, narrow + 24, theme, box('card', screen('opens', theme), 12, 2, 300)
+
+
+def names():
+    """Everything that stands in the folder of one language, without the ending."""
+    return sorted({title for title, *_ in compose('en', DOCS)} | {f'screen-{name}' for name in ('off', 'searching', *SCREENS) if name not in SHOWN}
+                  | {f'screen-{name}-{theme}' for name in SHOWN for theme in THEMES})
 
 
 def single(code, folder):
     """The website moves the screens itself, so it takes them one by one."""
-    names = {'off': f'phone-off.{code}', 'searching': f'phone-searching.{code}'}
-    if code in COMPUTER:
-        names |= {name: f'{name}-dark.{code}' for name in SCREENS if name != 'window' and name not in SHOWN}
-        names |= {f'{name}-{theme}': f'{name}-{theme}.{code}' for name in SHOWN for theme in THEMES}
+    names = {name: f'{name}-dark.{code}' for name in SCREENS if name not in SHOWN}
+    names |= {f'{name}-{theme}': f'{name}-{theme}.{code}' for name in SHOWN for theme in THEMES}
     for name, file in names.items():
-        screen, width = Image.open(folder / f'{file}.png').convert('RGBA'), 960 if name.partition('-')[0] in SHOWN else 520
-        screen = screen.resize((width, round(screen.height * width / screen.width)), Image.LANCZOS)
-        screen.save(OUT / code / f'screen-{name}.webp', quality=78, method=6)
+        camera.webp(folder / f'{file}.png', OUT / code / f'screen-{name}.webp', 960 if name.partition('-')[0] in SHOWN else 520, 76)
 
 
 def steady(page):
-    """A busy computer now and then gives a picture made of repeated pieces. Two equal ones in a row are right."""
-    last = None
-    for _ in range(8):
+    """A busy computer now and then gives a picture made of repeated pieces. One that comes a second time is right."""
+    seen = set()
+    for _ in range(24):
         shot = page.screenshot(omit_background=True)
-        if shot == last:
+        if shot in seen:
             return shot
-        last = shot
+        seen.add(shot)
+        page.wait_for_timeout(100)
     raise RuntimeError('The picture is a different one each time.')
 
 
 def draw(code, folder):
+    from PIL import Image
+
     (OUT / code).mkdir(parents=True, exist_ok=True)
-    with sync_playwright() as playwright:
-        chrome = playwright.chromium.launch(channel='chrome', headless=True)
-        page = chrome.new_page(device_scale_factor=2, reduced_motion='reduce')
+    with camera.chrome() as browser:
+        page = browser.new_page(device_scale_factor=2, reduced_motion='reduce')
+        page.set_default_timeout(120000)        # Chrome waits for its turn on a busy computer, and the picture is large.
         for title, width, height, theme, parts in compose(code, folder):
             page.emulate_media(color_scheme=theme, reduced_motion='reduce')
             page.set_viewport_size({'width': width, 'height': height})
@@ -302,26 +284,28 @@ def draw(code, folder):
             page.evaluate('Promise.all([...document.images].map(image => image.decode()))')
             page.wait_for_timeout(250)      # the cable is laid when its braid has come
             shot = Image.open(io.BytesIO(steady(page)))
-            shot.save(OUT / code / f'{title}.webp', quality=80, alpha_quality=80, method=6)
-        chrome.close()
+            shot.save(OUT / code / f'{title}.webp', quality=QUALITY, alpha_quality=80, method=6)
     single(code, folder)
     print(code, sum(file.stat().st_size for file in (OUT / code).glob('*.webp')) // 1024, 'KB', flush=True)
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('codes', nargs='*', help='languages, all when none is named')
     parser.add_argument('--screens', type=Path, help='a folder for the raw screens')
-    args = parser.parse_args()
-    common = loads_yaml((DOCS.parent / 'packaging/readme/common.yml').read_bytes())
-    codes = args.codes or [item['code'] for item in common['languages']]
-    with tempfile.TemporaryDirectory() as temporary, pictures.site() as home, ThreadPoolExecutor(4) as pool:
+    parser.add_argument('--jobs', type=int, default=4, help='browsers at the same time')
+    args = parser.parse_args(argv)
+    codes = args.codes or camera.languages()
+    for wrong in set(codes) - set(camera.languages()):
+        parser.error(f'unknown: {wrong}')
+    for code in codes:
+        for state in ('off', 'searching', 'on'):
+            if not phone(state, code).is_file():
+                parser.error(f'{phone(state, code).relative_to(DOCS.parent)} is missing. Run phone.py first')
+    with tempfile.TemporaryDirectory() as temporary, camera.site() as home, ThreadPoolExecutor(args.jobs) as pool:
         folder = (args.screens or Path(temporary)).resolve()
         folder.mkdir(parents=True, exist_ok=True)
-        own = {code if code in COMPUTER else 'en' for code in codes}
-        list(pool.map(take, [(home, folder, which, code, theme) for code in sorted(own) for theme in THEMES for which in SCREENS]))
-        for code in codes:
-            phone_states(folder, code)
+        list(pool.map(take, [(home, folder, code, theme) for code in codes for theme in THEMES]))
         list(pool.map(lambda code: draw(code, folder), codes))
 
 
