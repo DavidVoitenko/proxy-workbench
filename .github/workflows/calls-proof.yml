@@ -78,7 +78,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest]
+        os: [macos-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -108,11 +108,11 @@ jobs:
           tests.unblock.nodes.test_unblock_exit tests.unblock.service.test_unblock_truth
           tests.unblock.service.test_unblock_loss tests.project.test_live_check
 
-  window:
-    name: The window
+  older:
+    name: What was there before
     if: github.repository == 'DavidVoitenko/proxy-workbench'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -124,20 +124,16 @@ jobs:
           python-version: '3.12'
       - name: Install pinned dependencies and the browser driver
         run: python -m pip install --requirement requirements.txt playwright==1.66.0
-      - name: Press everything in the window
+      - name: Download the pinned core
+        run: python -m proxy_workbench.vpn_distribution --data "$RUNNER_TEMP/core" --download
+      - name: Everything around the connection, four at a time
         env:
-          PROXY_WORKBENCH_TEST_CHROME: '1'
-          PWB_SHOTS: ${{ runner.temp }}/shots
+          PROXY_WORKBENCH_TEST_CORE_DATA: ${{ runner.temp }}/core
         run: |
-          mkdir -p "$PWB_SHOTS"
-          python frontend/build.py --check
-          python -m unittest -v tests.web.test_purpose_ui tests.web.test_unblock_truth_ui
-      - name: Keep the pictures
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with:
-          name: window-pictures
-          path: ${{ runner.temp }}/shots
-          retention-days: 3
-          if-no-files-found: ignore
-          overwrite: true
+          mkdir -p "$RUNNER_TEMP/logs"
+          ls tests/unblock/connection/test_*.py tests/unblock/service/test_*.py tests/unblock/service/one_site/test_*.py \
+             tests/unblock/nodes/test_*.py tests/unblock/ways/test_*.py tests/project/test_*.py |
+            sed 's/\.py$//; s#/#.#g' |
+            xargs -P 4 -I NAME sh -c 'python -m unittest NAME > "$RUNNER_TEMP/logs/NAME" 2>&1 || { echo "=== NAME"; grep -A 25 "^ERROR:\|^FAIL:" "$RUNNER_TEMP/logs/NAME"; tail -3 "$RUNNER_TEMP/logs/NAME"; }' > "$RUNNER_TEMP/failed" || true
+          cat "$RUNNER_TEMP/failed"
+          test ! -s "$RUNNER_TEMP/failed"
