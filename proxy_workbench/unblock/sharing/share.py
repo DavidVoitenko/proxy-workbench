@@ -136,7 +136,9 @@ _CLIENTS = (
            'links', _SING_BOX | {'mieru'}, 'https://github.com/hiddify/hiddify-app/wiki/URL-Scheme', HIDDIFY,
            unlinked=frozenset({'snell'}),   # its publisher defines no link
            # Its reader leaves an account in base64 undecoded when the password has a dot or a comma.
-           subscribe='hiddify://import/{raw}#{name}', direct='hiddify://import/{raw}', hop='port', account='plain'),
+           # The wiki promises the same for a single key, but 6.5.0 takes every such link for a subscription and fails to
+           # download it (lib/features/profile/notifier/profile_notifier.dart). So a key goes in from the clipboard or the code.
+           subscribe='hiddify://import/{raw}#{name}', hop='port', account='plain'),
     Client('karing', 'Karing', (('ios', _apple(6472431552)),
                                 ('android', 'https://github.com/KaringX/karing/releases/latest'),
                                 ('desktop', 'https://github.com/KaringX/karing/releases/latest')),
