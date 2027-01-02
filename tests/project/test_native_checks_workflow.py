@@ -44,14 +44,32 @@ ALONE = {'neverdark': 'neverdark.yml', 'neverdark_power_linux': 'neverdark.yml',
          'hotel_linux': 'health-checks.yml', 'hotel_android': 'hotel-android.yml'}
 
 
+class LastingHelper(unittest.TestCase):
+    def test_the_lasting_helper_is_tried_on_every_system_with_each_change(self):
+        text = (ROOT / '.github/workflows/stay-allowed.yml').read_text(encoding='utf-8')
+        rows = re.findall(r'- \{program: ([^,]+), os: ([\w.-]+)\}', text)
+        self.assertEqual({system for _, system in rows},
+                         {'ubuntu-24.04', 'macos-15', 'macos-15-intel', 'macos-26', 'windows-2025', 'windows-11-arm'})
+        self.assertEqual({program for program, system in rows if system == 'ubuntu-24.04'}, {'AppImage', 'Installed with pipx'})
+        for path in ('proxy_workbench/unblock/connection/elevated*.py', 'packaging/native_checks/stay_allowed.py'):
+            self.assertIn(f'      - {path}\n', text)
+            self.assertTrue(list(ROOT.glob(path)))
+        self.assertIn('\npermissions:\n  contents: read\n', text)
+        for word in ('secrets.', 'write', 'continue-on-error', 'push:'):
+            self.assertNotIn(word, text)
+        self.assertEqual(len(re.findall(r'uses: actions/checkout@[0-9a-f]{40}\b', text)), text.count('persist-credentials: false'))
+
+
 class Workflow(unittest.TestCase):
     def test_every_check_runs_on_every_system_it_supports(self):
         expected = {'split_tun': {'macos', 'windows'}, 'app_routes': {'macos', 'windows'},
                     'system_dns': {'macos', 'windows', 'ubuntu'}, 'device_vpn': {'macos', 'windows', 'ubuntu'},
-                    'pause': {'macos', 'windows', 'ubuntu'}, 'unix_ssh': {'macos', 'ubuntu'}}
+                    'pause': {'macos', 'windows', 'ubuntu'}, 'unix_ssh': {'macos', 'ubuntu'},
+                    'home_gateway': {'macos', 'windows'}}
         # The others are parts of a script, such as `way_in_linux.py` of `device_vpn.py`.
         scripts = {path.stem for path in FOLDER.glob('*.py') if "__name__ == '__main__'" in path.read_text(encoding='utf-8')}
         self.assertGreaterEqual(len(scripts), 12)
+        scripts -= {'stay_allowed'}              # It needs the finished program, see `LastingHelper`.
         for name, (workflow, wanted) in OWN.items():
             text = (ROOT / '.github/workflows' / workflow).read_text(encoding='utf-8')
             self.assertIn(f'python packaging/native_checks/{name}.py', text.replace('"$(which python)"', 'python'))
@@ -100,6 +118,7 @@ class Workflow(unittest.TestCase):
         self.assertEqual({key for key, row in rows.items() if row.get('root')},
                          {('system_dns.py', 'macos'), ('system_dns.py', 'ubuntu'), ('ipv6_prefix_linux.py', 'ubuntu'),
                           ('friend_router_linux.py', 'ubuntu'), ('home_door_linux.py', 'ubuntu'), ('calls_linux.py', 'ubuntu'),
+                          ('home_gateway.py', 'macos'), ('nearby_linux.py', 'ubuntu'),
                           ('device_vpn.py', 'macos'), ('device_vpn.py', 'ubuntu'),
                           ('pause.py', 'macos'), ('pause.py', 'ubuntu')})
         for (script, _), row in rows.items():  # the core has to belong to the user who runs it

@@ -42,8 +42,12 @@ def configure(config, options):
     first = ['DST-PORT,53,REJECT']
     if options.direct_private:
         # No DIRECT rule for discovery UDP. Mihomo reuses a socket's first outbound for later destinations.
-        outside = config['tun'].setdefault('route-exclude-address', [])
-        for net in HOME_ROUTES:
+        outside, home = config['tun'].setdefault('route-exclude-address', []), HOME_ROUTES
+        if options.platform == 'linux':
+            # Without systemd-resolved the system asks its router by address. That question has to go on finding its answer
+            # in the tunnel, or no name opens any more. Everything else for the router goes past it by the rules of the wall.
+            home = profile.without(home, [host for host in options.near_dns if '%' not in host and _private(host)])
+        for net in home:
             if net not in outside:
                 outside.append(net)
     else:
@@ -253,6 +257,19 @@ def _protected(service, settings=None):
             or settings.get('shield', 'one') != 'one' or settings.get('chain') or settings.get('pairs')
             or settings.get('only') in ('double', 'sealed', 'tor') or settings.get('strict_network')
             or service.options().get('strict_network'))
+
+
+def printer(service):
+    """Whether a printer at home is out of reach because the person has closed the local access once. Blocks for a moment.
+
+    In the other modes printing works, by the address of the printer and by its name: packaging/native_checks/nearby_linux.py.
+    """
+    from . import home_printer
+    connection = service.connection
+    if (service.extra.get('gateway') or not connection.captured() or not connection._card or not connection.steady()
+            or connection.holding or _protected(service) or mode(service) != 'closed'):
+        return False                            # Who has chosen more protection is not led out of it.
+    return home_printer.found()
 
 
 def option_updates(service, settings):

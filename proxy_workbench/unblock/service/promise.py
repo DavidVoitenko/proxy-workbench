@@ -11,7 +11,9 @@ What a server shows is known from one place too: `service_exit.Exits`, for this 
 from __future__ import annotations
 
 from contextlib import suppress
+from contextvars import ContextVar
 
+from .jobs import blocking
 from ..nodes.model import CLOSED, UnblockError      # noqa: F401  (`CLOSED` is used by others from here)
 
 #: What sites see on a way: this computer itself, an unknown address, the person's own one behind a server, another one,
@@ -43,6 +45,24 @@ def may_be_open(options, exit, disconnected):
 WISHES = dict(hide_address=False, kill_switch=False, shield='one')
 
 
+#: Set while the application itself presses "Connect" to the press counter observed when it began, see `Promise.alone`.
+_ITSELF = ContextVar('by_itself', default=None)
+
+
+def background_press():
+    """The manual press counter tied to this automatic launch, or None for a direct manual press."""
+    return _ITSELF.get()
+
+
+async def by_itself(service, request, *, presses=None):
+    """A press that nobody has made: after a restart, or in an unfamiliar network. See `Promise.alone`."""
+    token = _ITSELF.set(service._presses if presses is None else presses)
+    try:
+        return await blocking(service.act, request)
+    finally:
+        _ITSELF.reset(token)
+
+
 class Promise:
     """The rule for one service. `runtime.Session.rule` is one of these."""
 
@@ -50,6 +70,9 @@ class Promise:
         self._service = service
         self._once = {}                         # The wishes of a connection that is not saved. They only add something.
         self._wanted = self._before = None      # Whether the person wants to be connected, and did before his last press.
+        #: Whether the last press was one of the application. What follows from it may open no window of the system, also
+        #: when it goes on for an hour: perhaps nobody sits there, and a question out of nowhere teaches to confirm anything.
+        self.alone = False
 
     # What the person has said
 
@@ -74,7 +97,7 @@ class Promise:
 
     def press(self, changes, once=False):
         """He connects. `changes` are the choices of this press, which are not saved when it is for one time."""
-        self._before = not self.disconnected
+        self._before, self.alone = not self.disconnected, _ITSELF.get() is not None
         self._once = {name: changes[name] for name in WISHES if changes.get(name)} if once else {}
         self._service.connection._refused = False       # What he refused before belonged to the press before.
         self._service.pause.pressed()

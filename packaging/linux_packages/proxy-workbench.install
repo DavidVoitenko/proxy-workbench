@@ -51,13 +51,26 @@ _pwb_leave() {
 # `unblock/connection/elevated_helper.py`. Nobody may keep it after the program has gone.
 _pwb_helper() {
     _pwb_unit=/etc/systemd/system/proxy-workbench-helper
-    [ -e "$_pwb_unit.socket" ] || [ -d /opt/proxy-workbench-helper ] || return 0
+    _pwb_dir=/opt/proxy-workbench-helper
+    _pwb_parent=${_pwb_dir%/*}
+    _pwb_base=${_pwb_dir##*/}
+    _pwb_sock=/run/proxy-workbench-helper.sock
+    _pwb_found=0
+    for _pwb_path in "$_pwb_unit.socket" "$_pwb_unit@.service" "$_pwb_dir" "$_pwb_sock" "$_pwb_parent/.$_pwb_base-"*; do
+        if [ -e "$_pwb_path" ] || [ -L "$_pwb_path" ]; then
+            _pwb_found=1
+            break
+        fi
+    done
+    [ "$_pwb_found" = 1 ] || return 0
     if command -v systemctl >/dev/null 2>&1; then
         systemctl --no-ask-password disable --now proxy-workbench-helper.socket >/dev/null 2>&1 || true
+        systemctl --no-ask-password stop 'proxy-workbench-helper@*.service' >/dev/null 2>&1 || true
     fi
-    rm -rf "$_pwb_unit.socket" "$_pwb_unit@.service" /opt/proxy-workbench-helper
+    rm -rf "$_pwb_unit.socket" "$_pwb_unit@.service" "$_pwb_dir" "$_pwb_sock" "$_pwb_parent/.$_pwb_base-"*
     if command -v systemctl >/dev/null 2>&1; then
         systemctl --no-ask-password daemon-reload >/dev/null 2>&1 || true
+        systemctl --no-ask-password reset-failed proxy-workbench-helper.socket 'proxy-workbench-helper@*.service' >/dev/null 2>&1 || true
     fi
 }
 

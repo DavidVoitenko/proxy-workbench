@@ -90,6 +90,8 @@ class Host(host.Posix):
 host._PINS = folder / 'pins.json'
 if (folder / 'silence').exists():
     host.SILENCE = float((folder / 'silence').read_text())
+if (folder / 'hand').exists():
+    host.HAND = float((folder / 'hand').read_text())
 code = host.main(sys.argv[1:], Host())
 (folder / 'code').write_text(str(code))
 os._exit(code)
@@ -520,6 +522,39 @@ time.sleep(60)
         self.fails('interrupted', session.start, [node('a')], profile.Options(tun=True))
         self.assertEqual(session.state()['state'], 'off')
 
+    def test_stop_before_first_start_never_asks_or_opens_device(self):
+        session = self.session()
+        session.stop()
+        self.fails('interrupted', session.start, [node('a')], profile.Options(tun=True))
+        self.assertEqual((self.questions, session.state()['state']), (0, 'off'))
+
+    def test_cancel_during_helper_session_closes_channel_without_delivering(self):
+        from proxy_workbench.unblock.connection import elevated_helper
+        cancelled = [False]
+        channel = mock.Mock()
+        delivered = []
+
+        def fake_session(**kwargs):
+            cancelled[0] = True
+            return channel
+
+        device = elevated.Device(self.folder, cancelled=lambda: cancelled[0], ask=self.ask)
+        with mock.patch.object(elevated_helper, '_allowed', lambda: True), \
+                mock.patch.object(elevated_helper, 'state', lambda: dict(state='ready', works=True)), \
+                mock.patch.object(elevated_helper, 'session', fake_session), \
+                mock.patch.object(device, '_deliver', lambda *a, **k: delivered.append(a)), \
+                mock.patch.object(elevated, '_summon', side_effect=AssertionError('must not prompt')):
+            self.fails('interrupted', device._helped, self.binary)
+        channel.close.assert_called_once()
+        self.assertEqual(delivered, [])
+        self.assertEqual(self.questions, 0)
+
+    def test_windows_knock_stops_immediately_when_cancelled(self):
+        from proxy_workbench.unblock.connection import elevated_helper_windows
+        here = elevated_helper_windows.Windows()
+        with mock.patch.object(here, '_wake', side_effect=AssertionError('must not wake')):
+            self.fails('interrupted', here.knock, 45, lambda: True)
+
     def test_another_wish_takes_the_question_back(self):
         self.health(tun='up', a=1)
         session, taken = self.session(), []
@@ -699,8 +734,209 @@ class ConfigurationTests(unittest.TestCase):
                 (dict(port=80), 'invalid_port'), (dict(port='7890'), 'invalid_port'), (dict(listen=8080), 'invalid_port'),
                 (dict(password=''), 'invalid_secret'), (dict(password='a\nb'), 'invalid_secret')):
             self.assertEqual(self.code(dict(good, **changes)), code, changes)
-        lan = self.message(options=dict(lan=True), password='pass')
-        self.assertEqual(host.configuration(lan)[0]['authentication'], ['workbench:pass'])
+        lan = self.message(options=dict(lan=True), password='twelve-signs')
+        self.assertEqual(host.configuration(lan)[0]['authentication'], ['workbench:twelve-signs'])
+        self.assertEqual(self.code(dict(lan, password='eleven-sign')), 'weak_secret')
+        self.assertEqual(self.code(dict(good, listen=False)), 'invalid_port')
+
+    def test_a_small_message_does_not_become_a_huge_document(self):
+        """Guests and pairs name a server again and again, and each time the document holds all of it."""
+        large = node('a', password='x' * 8000)
+        for rows, code in ((dict(guests=[f'guest-{number:08d}>' + '>'.join([large.key] * 8) for number in range(1000)]), 'profile_too_large'),
+                           (dict(pairs=[f'{large.key}:{large.key}'] * 4000), 'chain_repeats')):
+            message = self.message(large, options=rows)
+            self.assertLess(len(json.dumps(message)), 1 << 20)
+            self.assertEqual(self.code(message), code)
+        # What the application itself sends at once, see `runtime_guests.AT_ONCE`.
+        host.configuration(json.loads(json.dumps(self.message(large, options=dict(
+            guests=[f'guest-{number:08d}>{large.key}>{large.key}' for number in range(24)])))))
+
+    def test_a_large_server_counts_as_often_as_it_is_named(self):
+        """24 candidates at once are the usual measurement, and the largest server of the list is none of them."""
+        headers = {f'X-{number}': 'x' * 8190 for number in range(64)}
+        large = options.make(dict(type='trojan', server='large.example', port=443, password='p', network='ws', **{
+            'ws-opts': dict(path='/', headers=headers)}), 'large')
+        self.assertGreater(len(json.dumps(large.options)), 520_000)
+        rows = [large, *(node(f'small-{number}') for number in range(4))]
+        for number in (23, 24):
+            message = self.message(*rows, options=dict(
+                guests=[f'guest-{index:08d}>{rows[1].key}>{rows[2].key}' for index in range(number)]))
+            config, _ = host.configuration(json.loads(json.dumps(message)))
+            self.assertEqual(sum(item['name'].startswith('Guest-') for item in config['proxies']), 2 * number)
+            self.assertLess(len(json.dumps(message)), 1 << 20)
+            self.assertLess(len(profile.encode(config)), 1 << 20)
+        named = self.message(*rows, options=dict(guests=[f'guest-{index:08d}>{rows[0].key}>{rows[0].key}' for index in range(24)]))
+        self.assertEqual(self.code(named), 'profile_too_large')
+
+    def test_both_sides_judge_a_password_and_a_size_by_one_rule(self):
+        from proxy_workbench.unblock.service import auto
+        service = SimpleNamespace(connection=SimpleNamespace(session=None, settings={}))
+        for password, code in (('twelve-signs', None), ('x' * 255, None), ('x' * 256, 'weak_secret'), ('eleven-sign', 'weak_secret'),
+                               ('a blank in it', 'weak_secret'), ('двенадцать-букв', 'weak_secret'), ('tab\tin-the-middle', 'weak_secret'),
+                               (123456789012, 'weak_secret'), ('', 'lan_needs_password'), (None, 'lan_needs_password')):
+            found = []
+            for check in (lambda: host.configuration(self.message(options=dict(lan=True), password=password)),
+                          lambda: auto.reached(service, dict(device=False, kill_switch=False), None, dict(port=8080, password=password)),
+                          lambda: profile.build([node('a')], profile.Options(lan=True), mixed_port=8080, password=password)):
+                try:
+                    check()
+                    found.append(None)
+                except UnblockError as exc:
+                    found.append(exc.code)
+            self.assertEqual(found, [code] * 3, password)
+        with mock.patch.object(profile, 'MAX_DOCUMENT', 2000):
+            for check in (lambda: host.configuration(self.message(node('a', password='x' * 3000))),
+                          lambda: profile.encode(dict(text='x' * 3000))):
+                with self.assertRaises(UnblockError) as caught:
+                    check()
+                self.assertEqual(caught.exception.code, 'profile_too_large')
+            tiny = node('a')
+            with mock.patch.object(profile, 'guests', side_effect=AssertionError('built too much')):
+                with self.assertRaises(UnblockError) as caught:
+                    profile.build([tiny], profile.Options(guests=tuple(f'guest-{i:08d}>{tiny.key}' for i in range(15))),
+                                  mixed_port=8080)
+                self.assertEqual(caught.exception.code, 'profile_too_large')
+            multibyte = node('a', password='ж' * 1200)
+            with mock.patch.object(profile, 'guests', side_effect=AssertionError('built too much')):
+                with self.assertRaises(UnblockError) as caught:
+                    profile.build([multibyte], profile.Options(), mixed_port=8080)
+                self.assertEqual(caught.exception.code, 'profile_too_large')
+
+    def test_linux_serializes_final_document_before_changing_wall(self):
+        class FakeWall:
+            def __init__(self):
+                self.calls, self.dns_guard, self.answers, self.multicast = [], False, (), False
+
+            def prepare(self, tun):
+                self.calls.append('prepare')
+                tun.update({'iproute2-table-index': 123, 'iproute2-rule-index': 9000})
+
+            def build(self, *args):
+                self.calls.append('build')
+
+            def open(self, *args):
+                self.calls.append('open')
+                return False
+
+            def core_loading(self):
+                self.calls.append('core_loading')
+
+            def core_loaded(self):
+                self.calls.append('core_loaded')
+
+        wall = FakeWall()
+        core = mock.Mock(number=1)
+        core.child.poll.return_value = None
+        fake_host = SimpleNamespace(wall=wall, folder='/tmp/none')
+        server = host.Server(fake_host, mock.Mock())
+        server._core = core
+        message = self.message(node('a'), run=1, kill_switch=True, options=dict(platform='linux'))
+        with mock.patch.object(host, 'PLATFORM', 'linux'):
+            base_size = len(profile.encode(host.configuration(message)[0]))
+            limit = base_size + 20
+            with mock.patch.object(profile, 'MAX_DOCUMENT', limit):
+                with self.assertRaises(UnblockError) as caught:
+                    server._load(message)
+        self.assertEqual(caught.exception.code, 'profile_too_large')
+        self.assertEqual(wall.calls, ['prepare'])
+        self.assertFalse(server._closed)
+        core.call.assert_not_called()
+
+    def test_openvpn_configuration_works_under_isolated_interpreter(self):
+        """With and without `cryptography`, OpenVPN checks enforce strict anchored PEM/DER and return canonical nodes."""
+        import base64
+        import subprocess
+        from cryptography import x509
+        from cryptography.hazmat.primitives import hashes, serialization
+        from cryptography.hazmat.primitives.asymmetric import dsa, rsa
+        from cryptography.x509.oid import NameOID
+        import datetime
+
+        key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        dsa_key = dsa.generate_private_key(key_size=2048)
+        now = datetime.datetime.now(datetime.timezone.utc)
+        name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, 'test-ovpn')])
+        cert = (x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(key.public_key())
+                .serial_number(x509.random_serial_number()).not_valid_before(now - datetime.timedelta(days=1))
+                .not_valid_after(now + datetime.timedelta(days=10)).sign(key, hashes.SHA256()))
+        ca_pem = cert.public_bytes(serialization.Encoding.PEM).decode()
+        key_pem = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                                    serialization.NoEncryption()).decode()
+        dsa_pkcs8_pem = dsa_key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                                              serialization.NoEncryption()).decode()
+        enc_key_pem = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                                        serialization.BestAvailableEncryption(b'secret')).decode()
+        static_pem = ('-----BEGIN OpenVPN Static key V1-----\n'
+                      + '\n'.join('00' * 16 for _ in range(16))
+                      + '\n-----END OpenVPN Static key V1-----')
+        v2_pem = ('-----BEGIN OpenVPN tls-crypt-v2 client key-----\n'
+                  + base64.b64encode(b'\x11' * 300).decode()
+                  + '\n-----END OpenVPN tls-crypt-v2 client key-----')
+
+        def fake_pem(label, raw):
+            return f'-----BEGIN {label}-----\n{base64.b64encode(raw).decode()}\n-----END {label}-----\n'
+
+        cert_der = cert.public_bytes(serialization.Encoding.DER)
+        dsa_trad_pem = fake_pem('DSA PRIVATE KEY', b'\x30\x03\x02\x01\x00')
+        good = dict(type='openvpn', server='ovpn.example', port=1194, proto='udp', ca=ca_pem, cert=ca_pem, key=key_pem)
+        bads = [
+            dict(good, ca='/etc/passwd'),
+            dict(good, key='not-a-key'),
+            dict(good, key=enc_key_pem),
+            dict(good, ca='/etc/shadow\n' + ca_pem),
+            dict(good, cert='/etc/shadow\n' + ca_pem),
+            dict(good, key='/etc/shadow\n' + key_pem),
+            dict(good, **{'tls-auth': '/etc/shadow\n' + static_pem}),
+            dict(good, **{'tls-crypt': '/etc/shadow\n' + static_pem}),
+            dict(good, **{'tls-crypt-v2': '/etc/shadow\n' + v2_pem}),
+            dict(good, ca=fake_pem('CERTIFICATE', b'\x30')),
+            dict(good, ca=fake_pem('CERTIFICATE', b'0/etc/passwd')),
+            dict(good, ca=fake_pem('CERTIFICATE', b'\x30\x82\x01\x00')),
+            dict(good, ca=fake_pem('CERTIFICATE', b'\x30\x80\x00\x00')),
+            dict(good, ca=fake_pem('CERTIFICATE', cert_der + b'TRAILING')),
+            dict(good, key=dsa_trad_pem),
+            dict(good, key=dsa_pkcs8_pem),
+            dict(good, key=key_pem + '\n' + key_pem),
+            dict(good, **{'remote-dns-resolve': True, 'dns': ['1.1.1.1#DIRECT']}),
+            dict(good, **{'remote-dns-resolve': True, 'dns': ['dhcp://en0']}),
+            dict(good, **{'remote-dns-resolve': True, 'dns': ['not a dns server /etc/passwd']}),
+        ]
+        # Verify with cryptography present in this interpreter.
+        msg = dict(nodes=[dict(name='v', source='personal', options=dict(
+            good, ca='\n  ' + ca_pem + '  \n',
+            **{'remote-dns-resolve': True, 'dns': ['1.1.1.1', 'https://1.1.1.1/dns-query']}))],
+                   options=dict(tun=True, platform=host.PLATFORM), port=7890, listen=0)
+        cfg, _ = host.configuration(msg)
+        self.assertTrue(cfg['proxies'][0]['ca'].startswith('-----BEGIN CERTIFICATE-----'))
+        for idx, bad in enumerate(bads):
+            with self.subTest(with_cryptography=idx):
+                with self.assertRaises(UnblockError) as caught:
+                    host.configuration(dict(msg, nodes=[dict(name='b', source='personal', options=bad)]))
+                self.assertEqual(caught.exception.code, 'invalid_node')
+        # Verify identical rejection under `python -I -S -B` without cryptography.
+        script = (
+            'import json, sys; sys.path.insert(0, sys.argv[1]); '
+            'from proxy_workbench.unblock.connection import elevated_host as h; '
+            'from proxy_workbench.unblock.nodes.model import UnblockError; '
+            'good, bads = json.loads(sys.argv[2]); '
+            'msg = dict(nodes=[dict(name="v", source="personal", options=good)], '
+            'options=dict(tun=True, platform=h.PLATFORM), port=7890, listen=0); '
+            'cfg, _ = h.configuration(msg); '
+            'out = {"ok": cfg["proxies"][0]["ca"].startswith("-----BEGIN CERTIFICATE-----"), "bad": []};\n'
+            'for b in bads:\n'
+            '    try:\n'
+            '        h.configuration(dict(msg, nodes=[dict(name="b", source="personal", options=b)]))\n'
+            '        out["bad"].append("accepted")\n'
+            '    except UnblockError as e:\n'
+            '        out["bad"].append(e.code)\n'
+            'print(json.dumps(out))'
+        )
+        done = subprocess.run([sys.executable, '-I', '-S', '-B', '-c', script, str(ROOT),
+                               json.dumps([dict(good, ca='\n  ' + ca_pem + '  \n'), bads])],
+                              capture_output=True, text=True, timeout=30)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        result = json.loads(done.stdout)
+        self.assertEqual(result, dict(ok=True, bad=['invalid_node'] * len(bads)))
 
     def test_nothing_can_name_a_file(self):
         def row(kind, **more):
@@ -730,7 +966,7 @@ class ConfigurationTests(unittest.TestCase):
             self.assertEqual((caught.exception.code, caught.exception.detail), ('invalid_node', 1))
         # Later defense-in-depth inside host._node when build/limits are bypassed.
         with (mock.patch.object(host.Node, 'build', side_effect=lambda opts, name='', source='personal': host.Node(name, opts, source)),
-              mock.patch.object(host.limits, 'make'),
+              mock.patch.object(host.limits, 'make', side_effect=lambda opts, name='', source='personal': host.Node(name, opts, source)),
               self.assertRaises(UnblockError) as caught):
             host._node(row('ssh', username='u', **{'private-key': torn}))
         self.assertEqual(caught.exception.code, 'unsupported_key_file')
@@ -776,6 +1012,63 @@ class ConfigurationTests(unittest.TestCase):
         self.assertIn(sys.platform.replace('win32', 'windows'), {name.partition('-')[0] for name in manifest['targets']})
         self.assertGreaterEqual(len(host.pins()), 2)
         self.assertTrue(all(re.fullmatch('[0-9a-f]{64}', digest) and size > 1 << 20 for size, digest in host.pins()))
+
+    def test_non_canonical_node_remaps_all_option_key_references(self):
+        """When limits.make() changes a node's key (e.g. trojan with tls=True), every reference must remap."""
+        raw_trojan = dict(type='trojan', server='t.example', port=443, password='pw', tls=True)
+        raw_node = host.Node.build(raw_trojan, 't', 'personal')
+        canon_node = host.limits.make(raw_trojan, 't', 'personal')
+        self.assertNotEqual(raw_node.key, canon_node.key)
+        entry_node = node('entry', server='e.example')
+        raw_row = dict(name='t', source='personal', options=raw_trojan)
+        entry_row = dict(name='entry', source='personal', options=entry_node.options)
+        raw_key, raw_id = raw_node.key, raw_node.key[:16]
+
+        # strangers: plain HTTP protection must NOT silently disappear.
+        cfg, opts = host.configuration(dict(
+            nodes=[raw_row],
+            options=dict(tun=True, platform=host.PLATFORM, strangers=[raw_key], allow_plain_http=False),
+            port=7890, listen=0))
+        self.assertEqual(opts.strangers, (canon_node.key,))
+        self.assertTrue(any(rule.startswith('DST-PORT,') and '/80/' in rule and rule.endswith(',REJECT')
+                            for rule in cfg['rules']), cfg['rules'])
+
+        # chain by short IDs.
+        cfg, opts = host.configuration(dict(
+            nodes=[entry_row, raw_row],
+            options=dict(tun=True, platform=host.PLATFORM, chain=[entry_node.key[:16], raw_id]),
+            port=7890, listen=0))
+        self.assertEqual(opts.chain, (entry_node.key[:16], canon_node.key[:16]))
+        self.assertEqual(len(cfg['proxies']), 2)
+
+        # pairs by short IDs.
+        _, opts = host.configuration(dict(
+            nodes=[entry_row, raw_row],
+            options=dict(tun=True, platform=host.PLATFORM, pairs=[f'{entry_node.key[:16]}:{raw_id}']),
+            port=7890, listen=0))
+        self.assertEqual(opts.pairs, (f'{entry_node.key[:16]}:{canon_node.key[:16]}',))
+
+        # guests, country_exits, site_pins+pin_exits, site_paths, trial.
+        _, opts = host.configuration(dict(
+            nodes=[entry_row, raw_row],
+            options=dict(
+                tun=True, platform=host.PLATFORM,
+                guests=[f'guestuser1>{raw_key}'],
+                site_countries={'example.com': 'DE'},
+                country_exits=[f'DE>{raw_key}'],
+                site_pins={'pin.example': raw_id},
+                pin_exits=[f'{raw_id}>{raw_key}'],
+                two_paths=True,
+                site_paths=[f'one.example>{raw_id}'],
+                trial=[raw_id, 'chrome'],
+            ),
+            port=7890, listen=0))
+        self.assertEqual(opts.guests, (f'guestuser1>{canon_node.key}',))
+        self.assertEqual(opts.country_exits, (f'DE>{canon_node.key}',))
+        self.assertEqual(opts.site_pins, {'pin.example': canon_node.key[:16]})
+        self.assertEqual(opts.pin_exits, (f'{canon_node.key[:16]}>{canon_node.key}',))
+        self.assertEqual(opts.site_paths, (f'one.example>{canon_node.key[:16]}',))
+        self.assertEqual(opts.trial, (canon_node.key[:16], 'chrome'))
 
 
 class CoreTests(unittest.TestCase):

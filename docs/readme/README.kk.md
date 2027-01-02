@@ -444,7 +444,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 </details>
 
-[Әр функция жеке жолда · 1467](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[Әр функция жеке жолда · 1470](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 
@@ -488,6 +488,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [Fire TV](https://proxyworkbench.com/start/fire-tv.kk.html)
 - [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.kk.html)
 - [Apple TV](https://proxyworkbench.com/start/apple-tv.kk.html)
+- [компьютер арқылы теледидар не консоль](https://proxyworkbench.com/start/tv-through-computer.html)<sup>EN</sup>
 - [планшет](https://proxyworkbench.com/start/tablet.kk.html)
 - [Amazon Fire](https://proxyworkbench.com/start/amazon-fire-tablet.kk.html)
 - [Huawei](https://proxyworkbench.com/start/huawei.kk.html)

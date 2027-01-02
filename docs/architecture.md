@@ -66,7 +66,7 @@ An import inside a function may go up, for example when a command starts the pag
 | `unblock/service/checkup/` | Is everything all right: a look at the computer and the network, a sign-in page, a break, programs and browsers past the VPN, hosts the program contacted, and local repairs |
 | `unblock/service/incoming/` | Keys and files brought in from outside: clicked server links, OpenVPN and WireGuard files, and offline kits |
 | `unblock/service/quality/` | How well a server carries the traffic: choosing for video, calls, games or AI, trial calls, and UDP packet loss |
-| `unblock/connection/` | The running core, the whole-computer mode, local ports |
+| `unblock/connection/` | The running core, the whole-computer mode and [its lasting helper](development/whole-computer-helper.md), local ports |
 | `unblock/nodes/` | Servers as data: links, formats, storage, profiles |
 | `unblock/ways/` | Ways around a block: Tor, WARP, Psiphon, DNS, CDN, allowlists |
 | `unblock/servers/` | The person's own server: installation, address, clouds |

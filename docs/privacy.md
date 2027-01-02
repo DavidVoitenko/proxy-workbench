@@ -39,6 +39,7 @@ Bundled destinations come from [source-catalog.json](../proxy_workbench/source-c
 - Gateway password: `gateway-password.json` (readable only by your account; excluded from exports).
 - One line for the next sign-in on Windows, only while the system proxy is on: `ProxyWorkbenchReturnProxy` in the key `RunOnce` of your account, with the paths of the app and its data folder. It gives your previous proxy back after a power cut and goes when you disconnect ([details](start/fix-internet.md)).
 - One-time star prompt counter: `project-sign.json` (deleted after the single prompt; never sent).
+- Helper for the whole computer, only if you allowed it: a copy of the app in a folder of the administrator, and a note with the number of your account, the version and a checksum. No servers, sites or keys. **Ask me every time again** or **Remove everything from this computer** [takes it away](start/whole-computer.md).
 - Browser: your choice of language, theme and view, and the page [“Proxy Workbench is closed”](program/everyday-help.md) that a bookmark shows. There is nothing about you in it.
 - Cleanup: `clear-data --yes` removes the main database, runtime reports and exports while keeping settings, denylist, personal entries, annotations, backups and browser storage.
 

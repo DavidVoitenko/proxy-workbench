@@ -444,7 +444,7 @@ Ou saisissez une seule adresse, `127.0.0.1:8899` : l’application change les pr
 
 </details>
 
-[Toutes les fonctions, une ligne chacune · 1467](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[Toutes les fonctions, une ligne chacune · 1470](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 
@@ -488,6 +488,7 @@ Vous ne savez pas par où commencer ? [Quatre questions vous orientent vers la b
 - [Fire TV](https://proxyworkbench.com/start/fire-tv.fr.html)
 - [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.fr.html)
 - [Apple TV](https://proxyworkbench.com/start/apple-tv.fr.html)
+- [téléviseur ou console via un ordinateur](https://proxyworkbench.com/start/tv-through-computer.html)<sup>EN</sup>
 - [une tablette](https://proxyworkbench.com/start/tablet.fr.html)
 - [Amazon Fire](https://proxyworkbench.com/start/amazon-fire-tablet.fr.html)
 - [Huawei](https://proxyworkbench.com/start/huawei.fr.html)

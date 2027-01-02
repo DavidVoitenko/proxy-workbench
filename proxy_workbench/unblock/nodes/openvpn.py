@@ -80,12 +80,13 @@ _PUBLIC = tuple(name.encode() for name in (
     'thawte', 'GeoTrust', 'Microsoft Corporation', 'T-Systems', 'SwissSign', 'WISeKey', 'TWCA', 'GEANT'))
 #: More lines that a part `<connection>` may hold.
 _PLACE = ('proto', 'port', 'rport', 'tun-mtu', 'setenv', 'verify-x509-name', 'tls-remote')
-_HEX = re.compile(r'-----BEGIN OpenVPN Static key V1-----(.*?)-----END OpenVPN Static key V1-----', re.S)
-_V2 = re.compile(r'-----BEGIN OpenVPN tls-crypt-v2 client key-----(.*?)-----END OpenVPN tls-crypt-v2 client key-----',
+_HEX = re.compile(r'-----BEGIN OpenVPN Static key V1-----\r?\n(.*?)\r?\n-----END OpenVPN Static key V1-----', re.S)
+_V2 = re.compile(r'-----BEGIN OpenVPN tls-crypt-v2 client key-----\r?\n(.*?)\r?\n-----END OpenVPN tls-crypt-v2 client key-----',
                  re.S)
 #: What a home server writes where its owner should have put the address.
 _BLANK = re.compile(r'<.*>|(?:your|my)[_-]?(?:server|vpn|public|external|wan)?[_-]?(?:ip|address|host|hostname|domain|server)(?:[_-]?\d+)?', re.I)
-_KEY = re.compile(r'-----BEGIN ((?:RSA |EC |DSA |ENCRYPTED )?PRIVATE KEY)-----.*?-----END \1-----', re.S)
+_KEY = re.compile(r'-----BEGIN ((?:RSA |EC |ENCRYPTED )?PRIVATE KEY)-----\r?\n.*?\r?\n-----END \1-----', re.S)
+_DSA_OID = b'\x2a\x86\x48\xce\x38\x04\x01'
 _FILE = re.compile(r'^[ \t]*(?:--)?remote[ \t]+[^\s#;]', re.M)
 _CLIENT = re.compile(r'^[ \t]*(?:--)?(?:client|tls-client|dev|dev-type|proto|ca|cert|secret|auth-user-pass|nobind|'
                      r'<(?:ca|cert|connection|secret|tls-auth|tls-crypt|tls-crypt-v2)>)(?=[ \t]|$)', re.M)
@@ -114,11 +115,137 @@ def looks(text):
 
 # --- Keys and certificates --------------------------------------------------
 
+def _der_tlv(data, pos, code):
+    """Parse one canonical DER TLV element with minimal definite length."""
+    if pos + 2 > len(data):
+        raise UnblockError(code)
+    tag, first = data[pos], data[pos + 1]
+    if tag & 0x1F == 0x1F or first == 0x80:
+        raise UnblockError(code)
+    if first < 0x80:
+        length, start = first, pos + 2
+    else:
+        count = first & 0x7F
+        if count == 0 or pos + 2 + count > len(data):
+            raise UnblockError(code)
+        raw_len = data[pos + 2:pos + 2 + count]
+        if raw_len[0] == 0:
+            raise UnblockError(code)
+        length = int.from_bytes(raw_len, 'big')
+        if length < 0x80:
+            raise UnblockError(code)
+        start = pos + 2 + count
+    end = start + length
+    if end > len(data):
+        raise UnblockError(code)
+    return tag, data[start:end], end
+
+
+def _der_children(content, code):
+    """Parse all consecutive canonical DER TLV children covering `content`."""
+    items, pos = [], 0
+    while pos < len(content):
+        tag, body, pos = _der_tlv(content, pos, code)
+        items.append((tag, body))
+    return items
+
+
+def _der_uint(tag, body, code):
+    """Validate a minimal DER non-negative INTEGER and return its value."""
+    if tag != 0x02 or not body:
+        raise UnblockError(code)
+    if body[0] & 0x80:
+        raise UnblockError(code)
+    if len(body) > 1 and body[0] == 0x00 and not (body[1] & 0x80):
+        raise UnblockError(code)
+    return int.from_bytes(body, 'big')
+
+
+def _der_validate(der, kind, header, code):
+    """Validate strict DER structure for X.509 certificates and unencrypted private keys."""
+    tag, body, end = _der_tlv(der, 0, code)
+    if tag != 0x30 or end != len(der):
+        raise UnblockError(code)
+    items = _der_children(body, code)
+    if kind == 'cert':
+        if (len(items) != 3 or items[0][0] != 0x30 or items[1][0] != 0x30 or items[2][0] != 0x03
+                or len(_der_children(items[0][1], code)) < 6
+                or not _der_children(items[1][1], code)
+                or len(items[2][1]) < 2 or not (0 <= items[2][1][0] <= 7)):
+            raise UnblockError(code)
+    elif kind == 'key':
+        if header == 'PRIVATE KEY':
+            if len(items) < 3 or _der_uint(*items[0], code) not in (0, 1) or items[1][0] != 0x30 or items[2][0] != 0x04 or not items[2][1]:
+                raise UnblockError(code)
+            alg = _der_children(items[1][1], code)
+            if not alg or alg[0][0] != 0x06 or not alg[0][1] or alg[0][1] == _DSA_OID:
+                raise UnblockError(code)
+        elif header == 'RSA PRIVATE KEY':
+            if len(items) < 9 or _der_uint(*items[0], code) not in (0, 1):
+                raise UnblockError(code)
+            for child in items[1:9]:
+                _der_uint(*child, code)
+        elif header == 'EC PRIVATE KEY':
+            if len(items) < 2 or _der_uint(*items[0], code) != 1 or items[1][0] != 0x04 or not items[1][1]:
+                raise UnblockError(code)
+        else:
+            raise UnblockError(code)
+
+
+def _strip_ovpn_header(name, text):
+    """Strip benign human-readable comments/OpenSSL text headers from imported .ovpn blocks only."""
+    marker = '-----BEGIN '
+    pos = text.find(marker)
+    if pos <= 0:
+        return text
+    prefix = text[:pos]
+    lines = prefix.splitlines()
+    if name in ('key', 'tls-auth', 'tls-crypt', 'tls-crypt-v2'):
+        if all(not line.strip() or line.lstrip().startswith('#') for line in lines):
+            return text[pos:]
+    elif name in ('ca', 'cert'):
+        if any(line.strip() == 'Certificate:' for line in lines) and not any(
+                line.lstrip().startswith(('/', '\\')) for line in lines):
+            return text[pos:]
+    return text
+
+
+def _pem_blocks(text, header_re, code, *, kind=None, max_blocks=None):
+    """Validate strict start-to-end PEM-armored DER blocks and return canonical PEM."""
+    if type(text) is not str:
+        raise UnblockError(code)
+    pattern = re.compile(rf'-----BEGIN ({header_re})-----\r?\n([A-Za-z0-9+/=\s]+?)\r?\n-----END \1-----')
+    blocks, pos = [], 0
+    for match in pattern.finditer(text):
+        if text[pos:match.start()].strip():
+            raise UnblockError(code)
+        if max_blocks is not None and len(blocks) >= max_blocks:
+            raise UnblockError(code)
+        try:
+            der = binascii.a2b_base64(re.sub(r'\s+', '', match[2]), strict_mode=True)
+        except ValueError:
+            raise UnblockError(code) from None
+        if not der:
+            raise UnblockError(code)
+        _der_validate(der, kind, match[1], code)
+        body = binascii.b2a_base64(der, newline=False).decode('ascii')
+        rows = [body[at:at + 64] for at in range(0, len(body), 64)]
+        blocks.append(f'-----BEGIN {match[1]}-----\n' + '\n'.join(rows) + f'\n-----END {match[1]}-----\n')
+        pos = match.end()
+    if not blocks or text[pos:].strip():
+        raise UnblockError(code)
+    return ''.join(blocks).strip()
+
+
 def _authorities(text, now):
     """Certificates in one plain form. At least one of them has to be valid now."""
-    from cryptography import x509
+    canonical = _pem_blocks(text, r'CERTIFICATE', 'ovpn_certificate', kind='cert')
     try:
-        found = x509.load_pem_x509_certificates(text.encode())
+        from cryptography import x509
+    except ModuleNotFoundError:
+        return canonical
+    try:
+        found = x509.load_pem_x509_certificates(canonical.encode())
     except ValueError:
         raise UnblockError('ovpn_certificate') from None
     if all(item.not_valid_after_utc <= now for item in found):
@@ -127,23 +254,30 @@ def _authorities(text, now):
 
 
 def _pem(certificates):
+    if type(certificates) is str:
+        return certificates
     from cryptography.hazmat.primitives.serialization import Encoding
     return ''.join(item.public_bytes(Encoding.PEM).decode() for item in certificates).strip()
 
 
 def _private(text, password):
     """The key as the core reads it: without a password, and of a kind that Go knows."""
+    if type(text) is not str:
+        raise UnblockError('ovpn_key')
+    stripped = text.strip()
+    found = _KEY.fullmatch(stripped)
+    if not found:
+        raise UnblockError('ovpn_key')
+    if not locked(stripped):
+        stripped = _pem_blocks(stripped, r'(?:RSA |EC )?PRIVATE KEY', 'ovpn_key', kind='key', max_blocks=1)
     from cryptography.exceptions import UnsupportedAlgorithm
     from cryptography.hazmat.primitives import serialization
     from cryptography.hazmat.primitives.asymmetric import ec, ed25519, rsa
-    found = _KEY.search(text)
-    if not found:
-        raise UnblockError('ovpn_key')
     try:
-        key = serialization.load_pem_private_key(found[0].encode(), password.encode() if password else None)
+        key = serialization.load_pem_private_key(stripped.encode(), password.encode() if password else None)
     except TypeError:                       # A password is missing, or nothing needs it.
         if password:
-            return _private(text, '')
+            return _private(stripped, '')
         raise UnblockError('ovpn_key_password') from None
     except (ValueError, UnsupportedAlgorithm):
         raise UnblockError('ovpn_key_password' if password else 'ovpn_key') from None
@@ -154,14 +288,23 @@ def _private(text, password):
 
 
 def locked(text):
-    found = _KEY.search(text)
+    if type(text) is not str:
+        return False
+    found = _KEY.fullmatch(text.strip())
     return bool(found and (found[1] == 'ENCRYPTED PRIVATE KEY'
                            or re.search(r'(?m)^Proc-Type:[ \t]*4,[ \t]*ENCRYPTED\b', found[0])))
 
 
 def _pair(o, password=''):
     """The certificate of the person and its key. One without the other, or of another certificate, opens nothing."""
-    from cryptography.hazmat.primitives.serialization import Encoding, NoEncryption, PrivateFormat, PublicFormat
+    try:
+        from cryptography.hazmat.primitives.serialization import Encoding, NoEncryption, PrivateFormat, PublicFormat
+    except ModuleNotFoundError:
+        if password or locked(o['key']):
+            raise UnblockError('ovpn_key_password') from None
+        o['cert'] = _pem_blocks(o['cert'], r'CERTIFICATE', 'ovpn_certificate', kind='cert')
+        o['key'] = _pem_blocks(o['key'], r'(?:RSA |EC )?PRIVATE KEY', 'ovpn_key', kind='key', max_blocks=1)
+        return
     now = datetime.datetime.now(datetime.timezone.utc)
     certificates, key = _authorities(o['cert'], now), _private(o['key'], password)
     public = (Encoding.DER, PublicFormat.SubjectPublicKeyInfo)
@@ -175,8 +318,11 @@ def _pair(o, password=''):
 
 def _static(text, name):
     """A shared key of 256 bytes, or the key of one client for `tls-crypt-v2`, in the spelling of OpenVPN."""
+    if type(text) is not str:
+        raise UnblockError('ovpn_tls_key')
+    stripped = text.strip()
     if name == 'tls-crypt-v2':
-        found = _V2.search(text)
+        found = _V2.fullmatch(stripped)
         try:
             raw = binascii.a2b_base64(re.sub(r'\s', '', found[1]), strict_mode=True) if found else b''
         except ValueError:
@@ -187,7 +333,7 @@ def _static(text, name):
         rows = [body[at:at + 64] for at in range(0, len(body), 64)]
         return '\n'.join(('-----BEGIN OpenVPN tls-crypt-v2 client key-----', *rows,
                           '-----END OpenVPN tls-crypt-v2 client key-----'))
-    found = _HEX.search(text)
+    found = _HEX.fullmatch(stripped)
     body = re.sub(r'\s', '', re.sub(r'(?m)^[ \t]*#.*$', '', found[1])).lower() if found else ''
     if not re.fullmatch('[0-9a-f]{512}', body):
         raise UnblockError('ovpn_tls_key')
@@ -250,6 +396,12 @@ def check(o):
         raise UnblockError('invalid_field', 'mtu')
     if o.get('remote-dns-resolve') and not o.get('dns') or o.get('dns') and not o.get('remote-dns-resolve'):
         o.pop('dns', None), o.pop('remote-dns-resolve', None)
+    if o.get('dns'):
+        from . import options
+        dns = o['dns']
+        if type(dns) not in (list, tuple) or not all(
+                type(item) is str and (options.literal(item) or options._DNS.fullmatch(item)) for item in dns):
+            raise UnblockError('invalid_field', 'dns')
     # A dead tunnel of the core is noticed by nothing else, and its first greeting takes longer than one check.
     o.setdefault('ping', 10)
     o.setdefault('ping-restart', 120)
@@ -395,9 +547,11 @@ def read(text, files=None) -> File:
             parts.append([*_rows(block)])
         elif name in BLOCKS:
             if type(block) is str:
-                o[name] = block
+                o[name] = _strip_ovpn_header(name, block)
             else:
                 outside(name, values)
+                if name in o:
+                    o[name] = _strip_ovpn_header(name, o[name])
                 if name == 'tls-auth' and len(values) > 1:
                     seen['key-direction'] = values[1]
         elif name == 'auth-user-pass':
@@ -471,13 +625,13 @@ def read(text, files=None) -> File:
     if ask:
         trial.update(username='-', password='-')
     if sealed:
-        if not _KEY.search(trial.pop('key')):
+        if not _KEY.fullmatch(trial.pop('key').strip()):
             raise UnblockError('ovpn_key')
         if 'cert' not in trial:
             raise UnblockError('ovpn_files', 'cert')
         now = datetime.datetime.now(datetime.timezone.utc)
         certs = _authorities(trial.pop('cert'), now)
-        if certs[0].not_valid_after_utc <= now:
+        if type(certs) is not str and certs[0].not_valid_after_utc <= now:
             raise UnblockError('ovpn_certificate_expired', certs[0].not_valid_after_utc.date().isoformat())
         trial.setdefault('username', '-')
     check(trial)

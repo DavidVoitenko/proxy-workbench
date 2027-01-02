@@ -9449,7 +9449,7 @@ const messages = {
     'workspace.unblock.nearby.type.media': "media player",
     'workspace.unblock.nearby.type.home': "smart home",
     'workspace.unblock.nearby.type.other': "other device",
-    'workspace.unblock.nearby.blocker.vpn_routes': "In normal whole-computer VPN mode, other apps' multicast and local IPv6 discovery still go into the VPN. Press the fix button to open local routes for this connection.",
+    'workspace.unblock.nearby.blocker.vpn_routes': "In the usual mode some programs look for devices through the VPN and find none, and local IPv6 goes there too. If a program does not see your device, press the repair button: local routes open until you disconnect.",
     'workspace.unblock.nearby.blocker.router_unknown': "This router could not be identified, so temporary home rules are not offered here.",
     'workspace.unblock.nearby.blocker.firewall': "The system firewall or local network permission blocked the request.",
     'workspace.unblock.nearby.blocker.lan_isolation': "Local routes are already open. Guest Wi-Fi, client isolation, a different Wi-Fi band/subnet, or system local network permission may still hide devices.",
@@ -11227,6 +11227,8 @@ const messages = {
     'workspace.unblock.undo.tab': "You can close this tab.",
     'workspace.unblock.undo.s.developer': "Put back the settings of git, pip and npm",
     'workspace.unblock.undo.f.developer': "These files have changed since. Take the lines with the address 127.0.0.1 out of them yourself.",
+    'workspace.unblock.undo.f.helper_left': "The helper is not removed completely. Turn off “Entire computer” or restart the computer and try again.",
+    'workspace.unblock.undo.s.helper': "Remove the helper for the VPN of the whole computer",
     'workspace.unblock.undo.open': "These settings are still changed. Put them back yourself:",
     'workspace.unblock.vault.title': "Lock keys with the system",
     'workspace.unblock.vault.lead': "Off by default. Turn it on to encrypt saved servers and passwords using the key store of your system. Turn it off to return to plain files.",
@@ -11494,14 +11496,14 @@ const messages = {
     'workspace.unblock.devices.tv1': "Android TV or Google TV",
     'workspace.unblock.devices.tv1Hint': "Install our app on it. The computer is not needed then",
     'workspace.unblock.devices.tv3': "Samsung, LG, another TV or Xbox",
-    'workspace.unblock.devices.tv3Hint': "They have no proxy setting",
+    'workspace.unblock.devices.tv3Hint': "They have no proxy setting. Show the screen of the computer on them",
     'workspace.unblock.devices.start': "Show the address and the port",
     'workspace.unblock.devices.address': "Address",
     'workspace.unblock.devices.port': "Port",
     'workspace.unblock.devices.t1': "On the console or the TV open the network settings, choose your home network and turn on the proxy server.",
     'workspace.unblock.devices.t2': "Enter this address and port. If it asks for a name and a password, leave them empty.",
     'workspace.unblock.devices.t3': "Start the internet check there and look here: a question will appear.",
-    'workspace.unblock.devices.goes': "The store, video and downloads go through the computer. Online play usually goes past it: for that you need a router or Wi-Fi shared from a computer with Windows 11 24H2 or later.",
+    'workspace.unblock.devices.goes': "The store, video and downloads go through the computer. Online play usually goes past it: for that choose “Any TV or console through this computer”.",
     'workspace.unblock.devices.sitesOnly': "Only sites and Telegram pass now. For everything else connect through a server and choose “Everything” for the sites.",
     'workspace.unblock.devices.offLater': "When the computer is off, the console or TV has no internet. Then turn the proxy off in its settings.",
     'workspace.unblock.devices.viaRouter': "Connect everything through the router",
@@ -11512,7 +11514,7 @@ const messages = {
     'workspace.unblock.devices.armv7': "Take the file with the word android-arm64. If the TV refuses it, take android-armv7.",
     'workspace.unblock.devices.cable': "Connect this computer to the TV with an HDMI cable and open the video on the computer.",
     'workspace.unblock.devices.cast': "The cast button in a video does not help: the TV then loads the video itself, past the VPN. Mirror the whole screen instead.",
-    'workspace.unblock.devices.xbox': "An Xbox has no proxy setting. A router helps it, or Wi-Fi shared from a computer with Windows 11 24H2 or later.",
+    'workspace.unblock.devices.xbox': "An Xbox has no proxy setting. Choose “Any TV or console through this computer” or connect the router.",
     'workspace.unblock.devices.routerLead': "The router connects everything at home by itself. The computer can stay off.",
     'workspace.unblock.devices.rw': "My router has WireGuard",
     'workspace.unblock.devices.rwHint': "Look for a page called VPN or WireGuard in its settings",
@@ -11657,6 +11659,7 @@ const messages = {
     'workspace.unblock.torrents.tile': "For torrents: hide my address from the others",
     'workspace.unblock.torrents.title': "For torrents",
     'workspace.unblock.autostartDevice': "After the start the browser is protected first. For all programs the system asks for a password. Until then sites see your address.",
+    'workspace.unblock.autostartDeviceAlone': "After the start the VPN for all programs turns on by itself. Until then sites see your address.",
     'workspace.unblock.autostartGap': "Until the connection is ready, for the first seconds after the start, sites see your address.",
     'workspace.unblock.networks.title': "Unfamiliar networks",
     'workspace.unblock.networks.on': "Turn the VPN on in networks I have not marked as mine",
@@ -11703,6 +11706,41 @@ const messages = {
     'loss.line': "Lost packets: {pct}% · {word}",
     'workspace.unblock.home.devicePartly': "After the restart only the browser is protected. The system will ask for a password",
     'workspace.unblock.home.devicePast': "Calls in the browser and some programs still go past it. The system will ask for a password",
+    'workspace.unblock.home.deviceOffAlone': "Turn on for every program",
+    'workspace.unblock.home.devicePastAlone': "Calls in the browser and some programs still go past it",
+    'workspace.unblock.home.deviceAskAlone': "Turning on for every program…",
+    'workspace.unblock.stay.title': "Do not ask any more",
+    'workspace.unblock.stay.onTitle': "No more questions",
+    'workspace.unblock.stay.oldTitle': "Update the helper",
+    'workspace.unblock.stay.offer': "Give the permission once. Then the VPN for the whole computer turns on without a question, also after a restart.",
+    'workspace.unblock.stay.yes': "Allow",
+    'workspace.unblock.stay.off': "Ask me every time again",
+    'workspace.unblock.stay.renew': "Allow again",
+    'workspace.unblock.stay.how.unsigned': "This build is not signed by a verified publisher. Allow installation only if you got the app from a trusted source.",
+    'workspace.unblock.stay.how.once': "The app puts a copy of itself into a folder of the administrator as a helper. The system asks for your permission now, and once more when you connect after an update (until then a compatible older helper may still work in the background).",
+    'workspace.unblock.stay.how.one': "The helper serves only your account: it manages the VPN for the whole computer, blocking the internet, connection details and access from the local network. Other accounts are asked as before.",
+    'workspace.unblock.stay.how.any': "After you allow it, any program that you have started can change the route of the whole computer’s internet traffic without a password, including other users’ traffic, open access from the local network, or block the internet for a time.",
+    'workspace.unblock.stay.how.back': "You can take the permission back here when “Entire computer” is turned off. If it is on, turn it off first; if the helper is damaged, the system will ask for a password.",
+    'workspace.unblock.stay.ready': "The VPN for the whole computer turns on without a question, also after a restart.",
+    'workspace.unblock.stay.unsure': "The helper is installed, and the app is checking whether it answers. If it answers, no question is shown; otherwise the system asks as before.",
+    'workspace.unblock.stay.silent': "The helper is on this computer, but the system did not start it on the last check. If it still does not answer, you are asked as before. Allow it again or remove it below.",
+    'workspace.unblock.stay.newer': "This helper was installed by a newer version of the app, so this version does not use or replace it. Remove it first if you need to go back.",
+    'workspace.unblock.stay.old': "The app was updated. The next time you turn the VPN for the whole computer on, the system will ask once more.",
+    'workspace.unblock.stay.broken': "Parts of the helper are missing, so the system asks as before.",
+    'workspace.unblock.stay.other': "Another account of this computer has this permission. You are asked as before.",
+    'workspace.unblock.stay.doing': "Answer in the window of the system. Then it takes up to a minute.",
+    'workspace.unblock.stay.leaving': "Removing the helper…",
+    'workspace.unblock.stay.done': "Done. The VPN for the whole computer now turns on without a question.",
+    'workspace.unblock.stay.gone': "Done. The helper is removed, and the system asks again every time.",
+    'workspace.unblock.stay.err.refused': "The permission was not given, so nothing changed.",
+    'workspace.unblock.stay.err.busy': "The helper is at work now. Turn off “Entire computer” and try again.",
+    'workspace.unblock.stay.err.folder': "On this computer other programs can change the folder for installed programs. A helper would not be safe there, so nothing was installed.",
+    'workspace.unblock.stay.err.system': "The system did not accept the helper, so nothing was installed and you are asked as before. On a Mac, check that it is allowed to run in the background: System Settings → General → Login Items.",
+    'workspace.unblock.stay.err.silent': "The helper is on this computer, but the system did not start it, so you are asked as before. On a Mac, let it run in the background: System Settings → General → Login Items. Or remove it with “Ask me every time again”.",
+    'workspace.unblock.stay.err.other': "Another account of this computer has already allowed it. It has to take its permission back first.",
+    'workspace.unblock.stay.err.newer': "A newer version of the helper is installed, so nothing was replaced. Remove it first with “Ask me every time again”.",
+    'workspace.unblock.stay.err.left': "The helper is not removed completely. Restart the computer and try again.",
+    'workspace.unblock.stay.err.any': "It did not work, so nothing changed.",
     'workspace.unblock.home.addressUnknown': "Could not find out whether sites see your address",
     'workspace.unblock.home.checkingAddress': "Checking whether sites see your address…",
     'workspace.unblock.home.hiddenPages': "Sites in the browser do not see your address",
@@ -12767,6 +12805,75 @@ const messages = {
     'workspace.unblock.tripkit.memoHint': "Memo inside: {memo}",
     'workspace.unblock.tripkit.err.invalidCountry': "Choose a valid two-letter country code.",
     'workspace.unblock.tripkit.err.noServers': "Could not load a fresh signed server list. Check your connection and try again.",
+    'workspace.unblock.homegw.card': "Any TV or console through this computer",
+    'workspace.unblock.homegw.cardHint': "Type four numbers into it. Works for an Xbox too",
+    'workspace.unblock.homegw.now': "A TV or a console goes through this computer",
+    'workspace.unblock.homegw.lead': "This computer becomes their way to the internet. The router stays as it was.",
+    'workspace.unblock.homegw.all': "Everything: games, voice, video and sites",
+    'workspace.unblock.homegw.allHint': "Together with the VPN for the whole computer, with the same rules for sites.",
+    'workspace.unblock.homegw.web': "Only sites and video",
+    'workspace.unblock.homegw.webHint': "Through your own server, while the VPN for the whole computer is off. Online games and voice do not work.",
+    'workspace.unblock.homegw.server': "Your own server",
+    'workspace.unblock.homegw.who': "What to connect",
+    'workspace.unblock.homegw.find': "Find devices at home",
+    'workspace.unblock.homegw.finding': "Asking the devices in your home network…",
+    'workspace.unblock.homegw.nobody': "Nobody has answered. Turn the device on and try again, or enter its address yourself.",
+    'workspace.unblock.homegw.nothing': "Choose a device or enter its address.",
+    'workspace.unblock.homegw.screen': "TV or console",
+    'workspace.unblock.homegw.address': "Or its address from its network settings",
+    'workspace.unblock.homegw.ipv6Off': "IPv6 is off on the device itself",
+    'workspace.unblock.homegw.agree': "I understand, connect it",
+    'workspace.unblock.homegw.start': "Connect",
+    'workspace.unblock.homegw.vpn': "Turn on the VPN for the whole computer",
+    'workspace.unblock.homegw.add': "Add a server",
+    'workspace.unblock.homegw.enter': "On the device open the network settings, choose to set the IP address by hand, and enter:",
+    'workspace.unblock.homegw.numAddress': "IP address",
+    'workspace.unblock.homegw.numMask': "Subnet mask",
+    'workspace.unblock.homegw.numGateway': "Gateway",
+    'workspace.unblock.homegw.numDns': "DNS",
+    'workspace.unblock.homegw.firewall': "Nobody comes? If this computer has asked about incoming connections, allow them.",
+    'workspace.unblock.homegw.lasts': "While this computer sleeps, is off or has no Proxy Workbench running, the device has no internet.",
+    'workspace.unblock.homegw.stop': "Put everything back",
+    'workspace.unblock.homegw.after': "This computer is as before. Now set the IP address and DNS on the device back to automatic, or it stays without internet.",
+    'workspace.unblock.homegw.afterPassing': "Another program on this computer still shares the internet, so the device goes past the VPN now. Set its IP address and DNS back to automatic.",
+    'workspace.unblock.homegw.linux': "On Linux a separate home gateway does this, for one device or the whole home.",
+    'workspace.unblock.homegw.guide': "Step by step for PlayStation, Xbox and TVs",
+    'workspace.unblock.homegw.notYet': "Ready. Waiting for the device: enter the numbers and start its internet check.",
+    'workspace.unblock.homegw.seen.seconds': "Works. Last seen through the VPN {count} s ago.",
+    'workspace.unblock.homegw.seen.minutes': "Last seen through the VPN {count} min ago.",
+    'workspace.unblock.homegw.seen.hours': "Last seen through the VPN {count} h ago.",
+    'workspace.unblock.homegw.past': "The device is online, but so far everything goes past the VPN: that is how your rules for sites are set.",
+    'workspace.unblock.homegw.ipv6Now': "Your network now has IPv6, and the device can go past the VPN that way. Turn IPv6 off in the router or on the device itself.",
+    'workspace.unblock.homegw.wait.vpn_needed': "The VPN is not working now, so the device has no internet. It comes back together with the VPN.",
+    'workspace.unblock.homegw.wait.protected': "A stronger protection is on, such as “Always hide my address”. Until it ends the device has no internet.",
+    'workspace.unblock.homegw.wait.home_closed': "Local access is closed under “Can I see my home devices?”. Until it is open the device has no internet.",
+    'workspace.unblock.homegw.wait.only_programs': "Only the chosen programs go through the VPN now. As long as that is so, the device has no internet.",
+    'workspace.unblock.homegw.wait.stranger_server': "The VPN has moved to public servers, and for them you have not agreed. Put everything back and connect again.",
+    'workspace.unblock.homegw.wait.other_network': "This computer is not in that home network now. Until it is back the device has no internet.",
+    'workspace.unblock.homegw.wait.forwarding_on': "Another program on this computer shares the internet, and the device can go past the VPN. Turn the sharing off.",
+    'workspace.unblock.homegw.wait.failed': "The system has refused the settings. The device has no internet, and nothing has left past the VPN.",
+    'workspace.unblock.homegw.issue.no_home_network': "No home network found. Connect this computer to your router.",
+    'workspace.unblock.homegw.issue.invalid_device': "There can be no such address in your home network. Look it up in the network settings of the device.",
+    'workspace.unblock.homegw.issue.too_many_devices': "Up to eight devices can be connected at a time. Untick the others.",
+    'workspace.unblock.homegw.issue.device_is_router': "This is the address of your router. Enter that of the TV or the console.",
+    'workspace.unblock.homegw.issue.foreign_wifi': "This does not look like a home network, so nothing is connected here.",
+    'workspace.unblock.homegw.issue.ipv6_enabled': "Your network has IPv6, and that way leads past the VPN. Turn IPv6 off in the router. If only the device can do that, tick the box below.",
+    'workspace.unblock.homegw.issue.protected': "“Always hide my address”, double protection, Tor or a chain is on. They are stronger: turn them off first.",
+    'workspace.unblock.homegw.issue.vpn_needed': "First turn on the VPN for the whole computer and wait until it is connected.",
+    'workspace.unblock.homegw.issue.home_closed': "Local access is closed. Open “Can I see my home devices?” and restore the previous rules.",
+    'workspace.unblock.homegw.issue.only_programs': "Only the chosen programs go through the VPN now, and the device would go past it. Under “Programs” choose “These programs without VPN”.",
+    'workspace.unblock.homegw.issue.stranger_server': "The VPN goes through free public servers. They belong to strangers, who see which sites and games the device opens.",
+    'workspace.unblock.homegw.issue.use_everything': "The VPN for the whole computer is on, so choose “Everything”.",
+    'workspace.unblock.homegw.issue.no_server': "This needs your own server with encryption: VLESS or Trojan with TLS or Reality, or WireGuard.",
+    'workspace.unblock.homegw.issue.forwarding_on': "This computer already shares the internet, or a virtual machine uses that. Turn it off and try again.",
+    'workspace.unblock.homegw.issue.port_taken': "Another program holds these ports: {ports}. Close it and try again.",
+    'workspace.unblock.homegw.issue.needs_rights': "The system does not give these ports to an ordinary program: {ports}.",
+    'workspace.unblock.homegw.issue.other_network': "This computer has left the home network, so the connection has ended.",
+    'workspace.unblock.homegw.issue.server_gone': "Your server has stopped answering or was changed, so the connection has ended. Nothing has left past it.",
+    'workspace.unblock.homegw.issue.system': "This system cannot do that here.",
+    'workspace.unblock.homegw.issue.failed': "The system has refused the settings, and everything is as before. Try again, and if it repeats, write to us.",
+    'workspace.unblock.printer.title': "Printer at home",
+    'workspace.unblock.printer.closed': "Local access is closed, so this computer does not reach it. Press to open it",
     'workspace.unblock.phase.paused': "Paused",
     'workspace.unblock.pause.title': "Pause",
     'workspace.unblock.pause.how': "For a bank or a shop that refuses VPN. Sites open directly and see your own address. Then the VPN comes back by itself.",
@@ -13058,6 +13165,8 @@ const messages = {
     'setup.deleteData': "Delete your servers, saved passwords, settings and results too?",
     'setup.deleteHint': "They cannot be brought back. Choose No to keep them for a later installation.",
     'setup.notBack': "Something could not be put back or deleted. Check in the settings of Windows: the proxy, the DNS servers and the apps that start with Windows. Your data is in {folder}.",
+    'setup.helperRemove': "Proxy Workbench has a helper service (ProxyWorkbenchHelper) for whole-computer VPN. Remove it and continue uninstalling?",
+    'setup.helperKept': "Could not remove the ProxyWorkbenchHelper service, so Proxy Workbench was not uninstalled. Disconnect the VPN and try again, or remove it as administrator in PowerShell:",
     'workspace.unblock.health.title': "Is everything all right?",
     'workspace.unblock.health.entrance': "One press finds what to repair first",
     'workspace.unblock.health.lead': "Looks at this computer and the network and names what to repair first.",
@@ -22733,7 +22842,7 @@ const messages = {
     'workspace.unblock.nearby.type.media': "проигрыватель",
     'workspace.unblock.nearby.type.home': "умный дом",
     'workspace.unblock.nearby.type.other': "другое устройство",
-    'workspace.unblock.nearby.blocker.vpn_routes': "В обычном режиме VPN для всего компьютера поиск устройств и местный IPv6 в других программах уходят в VPN. Нажмите кнопку исправления, чтобы открыть местные маршруты до отключения.",
+    'workspace.unblock.nearby.blocker.vpn_routes': "В обычном режиме часть программ ищет устройства через VPN и никого не находит, туда же уходит и местный IPv6. Если программа не видит устройство, нажмите кнопку исправления: местные маршруты откроются до отключения.",
     'workspace.unblock.nearby.blocker.router_unknown': "Не удалось определить роутер этой сети, поэтому временные домашние правила здесь не предлагаются.",
     'workspace.unblock.nearby.blocker.firewall': "Брандмауэр или разрешение системы на доступ к местной сети заблокировали запрос.",
     'workspace.unblock.nearby.blocker.lan_isolation': "Местные маршруты уже открыты. Устройства могут скрывать гостевой Wi-Fi, разделение клиентов на роутере, другая подсеть или запрет системы на доступ к местной сети.",
@@ -24511,6 +24620,8 @@ const messages = {
     'workspace.unblock.undo.tab': "Эту вкладку можно закрыть.",
     'workspace.unblock.undo.s.developer': "Вернуть настройки git, pip и npm",
     'workspace.unblock.undo.f.developer': "Эти файлы с тех пор изменились. Уберите из них строки с адресом 127.0.0.1 сами.",
+    'workspace.unblock.undo.f.helper_left': "Помощник убран не полностью. Выключите «Весь компьютер» или перезагрузите компьютер и попробуйте ещё раз.",
+    'workspace.unblock.undo.s.helper': "Убрать помощника для VPN на весь компьютер",
     'workspace.unblock.undo.open': "Эти настройки ещё не возвращены. Верните их сами:",
     'workspace.unblock.vault.title': "Замок для ключей",
     'workspace.unblock.vault.lead': "По умолчанию выключен. Включите, чтобы шифровать сохранённые серверы и пароли средствами системы. Выключите, чтобы вернуть обычные файлы.",
@@ -24778,14 +24889,14 @@ const messages = {
     'workspace.unblock.devices.tv1': "Телевизор с Android TV или Google TV",
     'workspace.unblock.devices.tv1Hint': "Поставьте на него наше приложение. Компьютер потом не нужен",
     'workspace.unblock.devices.tv3': "Samsung, LG, другой телевизор или Xbox",
-    'workspace.unblock.devices.tv3Hint': "В них нельзя указать прокси",
+    'workspace.unblock.devices.tv3Hint': "В них нельзя указать прокси. Покажите на них экран компьютера",
     'workspace.unblock.devices.start': "Показать адрес и порт",
     'workspace.unblock.devices.address': "Адрес",
     'workspace.unblock.devices.port': "Порт",
     'workspace.unblock.devices.t1': "На приставке или телевизоре откройте настройки сети, выберите домашнюю сеть и включите прокси-сервер.",
     'workspace.unblock.devices.t2': "Введите этот адрес и порт. Если спросят имя и пароль, оставьте их пустыми.",
     'workspace.unblock.devices.t3': "Запустите там проверку интернета и посмотрите сюда: появится вопрос.",
-    'workspace.unblock.devices.goes': "Магазин, видео и загрузки пойдут через компьютер. Сама игра по сети обычно идёт мимо него: для неё нужен роутер или Wi-Fi, который раздаёт компьютер с Windows 11 24H2 или новее.",
+    'workspace.unblock.devices.goes': "Магазин, видео и загрузки пойдут через компьютер. Сама игра по сети обычно идёт мимо него: для неё выберите «Любой телевизор или приставка через этот компьютер».",
     'workspace.unblock.devices.sitesOnly': "Сейчас проходят только сайты и Telegram. Для остального подключитесь через сервер и для сайтов выберите «Все».",
     'workspace.unblock.devices.offLater': "Когда компьютер выключен, у приставки или телевизора не будет интернета. Тогда выключите прокси в их настройках.",
     'workspace.unblock.devices.viaRouter': "Подключить всё через роутер",
@@ -24796,7 +24907,7 @@ const messages = {
     'workspace.unblock.devices.armv7': "Возьмите файл со словом android-arm64. Если телевизор его не примет, возьмите android-armv7.",
     'workspace.unblock.devices.cable': "Подключите этот компьютер к телевизору кабелем HDMI и откройте видео на компьютере.",
     'workspace.unblock.devices.cast': "Кнопка трансляции в самом видео не поможет: телевизор загрузит его сам, мимо VPN. Повторите на телевизоре весь экран целиком.",
-    'workspace.unblock.devices.xbox': "В Xbox указать прокси нельзя. Поможет роутер или Wi-Fi, который раздаёт компьютер с Windows 11 24H2 или новее.",
+    'workspace.unblock.devices.xbox': "В Xbox указать прокси нельзя. Выберите «Любой телевизор или приставка через этот компьютер» или подключите роутер.",
     'workspace.unblock.devices.routerLead': "Роутер сам подключит всё дома. Компьютер можно выключить.",
     'workspace.unblock.devices.rw': "В роутере есть WireGuard",
     'workspace.unblock.devices.rwHint': "Поищите в его настройках раздел VPN или WireGuard",
@@ -24941,6 +25052,7 @@ const messages = {
     'workspace.unblock.torrents.tile': "Для торрентов: скрыть мой адрес от остальных",
     'workspace.unblock.torrents.title': "Для торрентов",
     'workspace.unblock.autostartDevice': "После включения сначала защитится браузер, для всех программ система спросит пароль. До этого сайты видят ваш адрес.",
+    'workspace.unblock.autostartDeviceAlone': "После включения VPN для всех программ включится сам. До этого сайты видят ваш адрес.",
     'workspace.unblock.autostartGap': "Первые секунды после включения, пока подключение не готово, сайты видят ваш адрес.",
     'workspace.unblock.networks.title': "Чужие сети",
     'workspace.unblock.networks.on': "Включать VPN в сетях, которые я не отметил своими",
@@ -24987,6 +25099,41 @@ const messages = {
     'loss.line': "Потери пакетов: {pct}% · {word}",
     'workspace.unblock.home.devicePartly': "После включения компьютера защищён только браузер. Система спросит пароль",
     'workspace.unblock.home.devicePast': "Звонки в браузере и часть программ идут мимо. Система спросит пароль",
+    'workspace.unblock.home.deviceOffAlone': "Включить для всех программ",
+    'workspace.unblock.home.devicePastAlone': "Звонки в браузере и часть программ идут мимо",
+    'workspace.unblock.home.deviceAskAlone': "Включаем для всех программ…",
+    'workspace.unblock.stay.title': "Больше не спрашивать",
+    'workspace.unblock.stay.onTitle': "Вопросов больше нет",
+    'workspace.unblock.stay.oldTitle': "Нужно обновить помощника",
+    'workspace.unblock.stay.offer': "Дайте разрешение один раз. Дальше VPN для всего компьютера включается без вопроса, в том числе после перезагрузки.",
+    'workspace.unblock.stay.yes': "Разрешить",
+    'workspace.unblock.stay.off': "Снова спрашивать каждый раз",
+    'workspace.unblock.stay.renew': "Разрешить снова",
+    'workspace.unblock.stay.how.unsigned': "Сборка не подписана проверенным издателем. Разрешайте установку только для программы из доверенного источника.",
+    'workspace.unblock.stay.how.once': "Программа положит свою копию в папку администратора, это и есть помощник. Система спросит разрешение сейчас и ещё раз при подключении после обновления (до этого совместимый старый помощник может работать в фоне).",
+    'workspace.unblock.stay.how.one': "Помощник слушается только вашей учётной записи: он управляет VPN всего компьютера, блокировкой интернета, сведениями о соединениях и доступом из локальной сети. Остальных система спрашивает как раньше.",
+    'workspace.unblock.stay.how.any': "После согласия любая программа вашей учётной записи сможет без пароля менять маршрут интернет-трафика всего компьютера, включая трафик других пользователей, открывать доступ из локальной сети или временно блокировать интернет.",
+    'workspace.unblock.stay.how.back': "Забрать разрешение можно здесь, когда режим «Весь компьютер» выключен. Если он включён, сначала выключите его; если помощник повреждён, система спросит пароль.",
+    'workspace.unblock.stay.ready': "VPN для всего компьютера включается без вопроса, в том числе после перезагрузки.",
+    'workspace.unblock.stay.unsure': "Помощник установлен, программа проверяет, отвечает ли он. Если он ответит, вопроса не будет; иначе система спросит как раньше.",
+    'workspace.unblock.stay.silent': "Помощник есть на компьютере, но система не запустила его при последней проверке. Если он снова не ответит, система спросит как раньше. Разрешите его снова или уберите кнопкой ниже.",
+    'workspace.unblock.stay.newer': "Этот помощник установлен более новой версией программы, поэтому эта версия его не использует и не заменяет. Сначала уберите его, если нужно вернуться.",
+    'workspace.unblock.stay.old': "Программа обновилась. Когда вы в следующий раз включите VPN для всего компьютера, система спросит ещё один раз.",
+    'workspace.unblock.stay.broken': "У помощника не хватает частей, поэтому система спрашивает как раньше.",
+    'workspace.unblock.stay.other': "Это разрешение есть у другой учётной записи этого компьютера. Вас система спрашивает как раньше.",
+    'workspace.unblock.stay.doing': "Ответьте в окне системы. Потом подождите, это займёт до минуты.",
+    'workspace.unblock.stay.leaving': "Убираем помощника…",
+    'workspace.unblock.stay.done': "Готово. Теперь VPN для всего компьютера включается без вопроса.",
+    'workspace.unblock.stay.gone': "Готово. Помощник убран, система снова спрашивает каждый раз.",
+    'workspace.unblock.stay.err.refused': "Разрешение не дано, поэтому ничего не изменилось.",
+    'workspace.unblock.stay.err.busy': "Помощник сейчас работает. Выключите «Весь компьютер» и попробуйте ещё раз.",
+    'workspace.unblock.stay.err.folder': "На этом компьютере папку для установленных программ могут менять другие программы. Помощник там был бы в опасности, поэтому ничего не установлено.",
+    'workspace.unblock.stay.err.system': "Система не приняла помощника, поэтому ничего не установлено и вопросы остаются. На Mac проверьте, разрешена ли ему работа в фоне: Системные настройки → Основные → Объекты входа.",
+    'workspace.unblock.stay.err.silent': "Помощник уже на компьютере, но система его не запустила, поэтому вопросы остаются. На Mac разрешите ему работать в фоне: Системные настройки → Основные → Объекты входа. Или уберите его кнопкой «Снова спрашивать каждый раз».",
+    'workspace.unblock.stay.err.other': "Это уже разрешила другая учётная запись этого компьютера. Сначала она должна забрать своё разрешение.",
+    'workspace.unblock.stay.err.newer': "Установлена более новая версия помощника, поэтому ничего не заменено. Сначала уберите её кнопкой «Снова спрашивать каждый раз».",
+    'workspace.unblock.stay.err.left': "Помощник убран не полностью. Перезагрузите компьютер и попробуйте ещё раз.",
+    'workspace.unblock.stay.err.any': "Не получилось, поэтому ничего не изменилось.",
     'workspace.unblock.home.addressUnknown': "Не удалось узнать, видят ли сайты ваш адрес",
     'workspace.unblock.home.checkingAddress': "Проверяем, видят ли сайты ваш адрес…",
     'workspace.unblock.home.hiddenPages': "Сайты в браузере не видят ваш адрес",
@@ -26051,6 +26198,75 @@ const messages = {
     'workspace.unblock.tripkit.memoHint': "Памятка внутри: {memo}",
     'workspace.unblock.tripkit.err.invalidCountry': "Выберите страну из списка.",
     'workspace.unblock.tripkit.err.noServers': "Не удалось загрузить свежий подписанный список серверов. Проверьте связь и попробуйте ещё раз.",
+    'workspace.unblock.homegw.card': "Любой телевизор или приставка через этот компьютер",
+    'workspace.unblock.homegw.cardHint': "Впишите в них четыре числа. Подходит и для Xbox",
+    'workspace.unblock.homegw.now': "Телевизор или приставка идёт через этот компьютер",
+    'workspace.unblock.homegw.lead': "Этот компьютер станет для них выходом в интернет. Роутер останется как был.",
+    'workspace.unblock.homegw.all': "Всё: игры, голос, видео и сайты",
+    'workspace.unblock.homegw.allHint': "Вместе с VPN на весь компьютер и с теми же правилами для сайтов.",
+    'workspace.unblock.homegw.web': "Только сайты и видео",
+    'workspace.unblock.homegw.webHint': "Через ваш собственный сервер, когда VPN на весь компьютер выключен. Игры по сети и голос не работают.",
+    'workspace.unblock.homegw.server': "Свой сервер",
+    'workspace.unblock.homegw.who': "Что подключить",
+    'workspace.unblock.homegw.find': "Найти устройства дома",
+    'workspace.unblock.homegw.finding': "Спрашиваем устройства в домашней сети…",
+    'workspace.unblock.homegw.nobody': "Никто не ответил. Включите устройство и повторите или впишите его адрес сами.",
+    'workspace.unblock.homegw.nothing': "Выберите устройство или впишите его адрес.",
+    'workspace.unblock.homegw.screen': "телевизор или приставка",
+    'workspace.unblock.homegw.address': "Или адрес из его настроек сети",
+    'workspace.unblock.homegw.ipv6Off': "На самом устройстве IPv6 выключен",
+    'workspace.unblock.homegw.agree': "Понимаю, подключить",
+    'workspace.unblock.homegw.start': "Подключить",
+    'workspace.unblock.homegw.vpn': "Включить VPN на весь компьютер",
+    'workspace.unblock.homegw.add': "Добавить сервер",
+    'workspace.unblock.homegw.enter': "На устройстве откройте настройки сети, выберите ввод IP-адреса вручную и впишите:",
+    'workspace.unblock.homegw.numAddress': "IP-адрес",
+    'workspace.unblock.homegw.numMask': "Маска подсети",
+    'workspace.unblock.homegw.numGateway': "Шлюз",
+    'workspace.unblock.homegw.numDns': "DNS",
+    'workspace.unblock.homegw.firewall': "Устройство не появляется? Если компьютер спрашивал про входящие подключения, разрешите их.",
+    'workspace.unblock.homegw.lasts': "Пока компьютер спит, выключен или Proxy Workbench закрыт, интернета на устройстве нет.",
+    'workspace.unblock.homegw.stop': "Вернуть всё как было",
+    'workspace.unblock.homegw.after': "На компьютере всё как раньше. Теперь верните на устройстве IP-адрес и DNS на «Автоматически», иначе оно останется без интернета.",
+    'workspace.unblock.homegw.afterPassing': "Другая программа на этом компьютере ещё раздаёт интернет, поэтому устройство сейчас идёт мимо VPN. Верните на нём IP-адрес и DNS на «Автоматически».",
+    'workspace.unblock.homegw.linux': "На Linux это делает отдельный домашний шлюз, для одного устройства или для всего дома.",
+    'workspace.unblock.homegw.guide': "По шагам для PlayStation, Xbox и телевизоров",
+    'workspace.unblock.homegw.notYet': "Готово. Ждём устройство: впишите числа и запустите на нём проверку интернета.",
+    'workspace.unblock.homegw.seen.seconds': "Работает. Последний раз через VPN {count} с назад.",
+    'workspace.unblock.homegw.seen.minutes': "Последний раз через VPN {count} мин назад.",
+    'workspace.unblock.homegw.seen.hours': "Последний раз через VPN {count} ч назад.",
+    'workspace.unblock.homegw.past': "Устройство в сети, но пока всё идёт мимо VPN: так настроены ваши правила для сайтов.",
+    'workspace.unblock.homegw.ipv6Now': "В вашей сети появился IPv6, и по нему устройство может выйти мимо VPN. Выключите IPv6 в роутере или на самом устройстве.",
+    'workspace.unblock.homegw.wait.vpn_needed': "VPN сейчас не работает, поэтому интернета на устройстве нет. Он вернётся вместе с VPN.",
+    'workspace.unblock.homegw.wait.protected': "Включена более сильная защита, например «Всегда скрывать мой адрес». Пока она работает, интернета на устройстве нет.",
+    'workspace.unblock.homegw.wait.home_closed': "Местный доступ закрыт в разделе «Видно ли устройства дома?». Пока он закрыт, интернета на устройстве нет.",
+    'workspace.unblock.homegw.wait.only_programs': "Сейчас через VPN идут только выбранные программы. Пока это так, интернета на устройстве нет.",
+    'workspace.unblock.homegw.wait.stranger_server': "VPN перешёл на общие серверы, а на них вы не соглашались. Верните всё как было и подключите заново.",
+    'workspace.unblock.homegw.wait.other_network': "Компьютер сейчас не в той домашней сети. Пока он не вернётся, интернета на устройстве нет.",
+    'workspace.unblock.homegw.wait.forwarding_on': "Другая программа на этом компьютере раздаёт интернет, и устройство может выйти мимо VPN. Выключите раздачу.",
+    'workspace.unblock.homegw.wait.failed': "Система не приняла настройки. Интернета на устройстве нет, мимо VPN ничего не ушло.",
+    'workspace.unblock.homegw.issue.no_home_network': "Домашняя сеть не найдена. Подключите компьютер к роутеру.",
+    'workspace.unblock.homegw.issue.invalid_device': "Такого адреса в вашей домашней сети быть не может. Посмотрите его в настройках сети устройства.",
+    'workspace.unblock.homegw.issue.too_many_devices': "Одновременно можно подключить до восьми устройств. Снимите лишние отметки.",
+    'workspace.unblock.homegw.issue.device_is_router': "Это адрес роутера. Впишите адрес телевизора или приставки.",
+    'workspace.unblock.homegw.issue.foreign_wifi': "Эта сеть не похожа на домашнюю, поэтому здесь ничего не подключаем.",
+    'workspace.unblock.homegw.issue.ipv6_enabled': "В вашей сети есть IPv6, и этот путь ведёт мимо VPN. Выключите IPv6 в роутере. Если его можно выключить только на устройстве, отметьте это ниже.",
+    'workspace.unblock.homegw.issue.protected': "Включено «Всегда скрывать мой адрес», двойная защита, Tor или цепочка. Они важнее: сначала выключите их.",
+    'workspace.unblock.homegw.issue.vpn_needed': "Сначала включите VPN на весь компьютер и дождитесь подключения.",
+    'workspace.unblock.homegw.issue.home_closed': "Местный доступ закрыт. Откройте «Видно ли устройства дома?» и верните прежние правила.",
+    'workspace.unblock.homegw.issue.only_programs': "Сейчас через VPN идут только выбранные программы, и устройство пошло бы мимо. В разделе «Программы» выберите «Эти программы без VPN».",
+    'workspace.unblock.homegw.issue.stranger_server': "VPN идёт через общие бесплатные серверы. Их держат незнакомые люди, и им видно, какие сайты и игры открывает устройство.",
+    'workspace.unblock.homegw.issue.use_everything': "VPN на весь компьютер включён, поэтому выберите «Всё».",
+    'workspace.unblock.homegw.issue.no_server': "Для этого нужен свой сервер с шифрованием: VLESS или Trojan с TLS или Reality, либо WireGuard.",
+    'workspace.unblock.homegw.issue.forwarding_on': "На этом компьютере уже включена раздача интернета, или ей пользуется виртуальная машина. Выключите её и повторите.",
+    'workspace.unblock.homegw.issue.port_taken': "Эти порты занимает другая программа: {ports}. Закройте её и повторите.",
+    'workspace.unblock.homegw.issue.needs_rights': "Система не даёт эти порты обычной программе: {ports}.",
+    'workspace.unblock.homegw.issue.other_network': "Компьютер ушёл из домашней сети, поэтому подключение закончилось.",
+    'workspace.unblock.homegw.issue.server_gone': "Ваш сервер перестал работать или его изменили, поэтому подключение закончилось. Мимо него ничего не ушло.",
+    'workspace.unblock.homegw.issue.system': "На этой системе так не получится.",
+    'workspace.unblock.homegw.issue.failed': "Система не приняла настройки, всё осталось как было. Попробуйте ещё раз, а если повторится, напишите нам.",
+    'workspace.unblock.printer.title': "Принтер дома",
+    'workspace.unblock.printer.closed': "Местный доступ закрыт, поэтому компьютер до него не достаёт. Нажмите, чтобы открыть",
     'workspace.unblock.phase.paused': "Пауза",
     'workspace.unblock.pause.title': "Пауза",
     'workspace.unblock.pause.how': "Для банка или магазина, который не принимает VPN. Сайты открываются напрямую и видят ваш адрес. Потом VPN включится сам.",
@@ -26342,6 +26558,8 @@ const messages = {
     'setup.deleteData': "Удалить и ваши серверы, сохранённые пароли, настройки и результаты?",
     'setup.deleteHint': "Вернуть их будет нельзя. Выберите «Нет», если они пригодятся после новой установки.",
     'setup.notBack': "Что-то не удалось вернуть или удалить. Проверьте в параметрах Windows прокси, адреса DNS и программы, которые запускаются вместе с Windows. Ваши данные лежат в {folder}.",
+    'setup.helperRemove': "У Proxy Workbench есть служба-помощник (ProxyWorkbenchHelper) для VPN всего компьютера. Убрать её и продолжить удаление?",
+    'setup.helperKept': "Не удалось убрать службу ProxyWorkbenchHelper, поэтому Proxy Workbench не удалён. Отключите VPN и попробуйте ещё раз или уберите службу от имени администратора в PowerShell:",
     'workspace.unblock.health.title': "Всё ли в порядке?",
     'workspace.unblock.health.entrance': "Одно нажатие покажет, что исправить первым",
     'workspace.unblock.health.lead': "Смотрит на компьютер и сеть и говорит, что исправить первым.",
@@ -35330,7 +35548,50 @@ function setupGameUi(refresh) {
 })();
 // The one-time permission for the whole computer. `kit` is described in `unblock.js`, where the cards are made.
 function createStayAllowed(kit) {
-  return {render() {}};
+  const {el, label, write, task, work, notice, state} = kit;
+  const own = {device_refused: 'refused', device_timeout: 'refused', interrupted: 'refused', device_busy: 'busy',
+    helper_folder_unavailable: 'folder', helper_not_registered: 'system', helper_silent: 'silent', helper_other: 'other',
+    helper_left: 'left', helper_newer: 'newer'};
+  kit.slot('stay-allowed').append(el('stay-open'));
+  el('panel-body').append(el('stay'));
+
+  /** One errand with the window of the system. Its failures never change the settings of the connection. */
+  const errand = (action, fields, doing, done) => work('stay', async () => {
+    notice('stay', {key: doing});
+    try {
+      await task(action, fields);
+      notice('stay', {key: done, tone: 'good'});
+    } catch (error) {
+      if (error?.code === 'cancelled') return notice('stay');
+      notice('stay', {key: 'stay.err.' + (own[error?.code] || 'any'), tone: 'bad', code: own[error?.code] ? '' : error?.code});
+    }
+  });
+  el('stay-yes').addEventListener('click', () => errand('stay.allow', {agree: true}, 'stay.doing', 'stay.done'));
+  el('stay-off').addEventListener('click', () => errand('stay.forget', {}, 'stay.leaving', 'stay.gone'));
+
+  function render() {
+    const found = state()?.stay || {}, now = found.state || 'absent', busy = kit.busy('stay');
+    const mine = ['ready', 'unsure', 'silent', 'old', 'broken', 'newer'].includes(now);
+    const offers = now === 'absent' && found.offered === true;
+    const canAllow = offers || ['old', 'broken', 'silent'].includes(now);
+    el('stay-open').hidden = !(mine || offers || now === 'other' && found.used);
+    const heading = label(now === 'ready' ? 'stay.onTitle' : now === 'old' ? 'stay.oldTitle' : 'stay.title');
+    write(el('stay-title'), heading);
+    const sheetTitle = el('stay').querySelector('summary b');
+    if (sheetTitle) write(sheetTitle, heading);
+    if (kit.place?.() === 'stay') write(el('panel-title'), heading);
+    const text = now === 'absent' && !offers ? '' : label('stay.' + (now === 'absent' ? 'offer' : now));
+    write(el('stay-sub'), text);
+    write(el('stay-text'), text);
+    el('stay-how').hidden = !canAllow;
+    el('stay-yes').hidden = !canAllow;
+    write(el('stay-yes'), label(offers ? 'stay.yes' : 'stay.renew'));
+    el('stay-off').hidden = !mine;
+    el('stay-yes').disabled = el('stay-off').disabled = busy;
+  }
+  return {render, language: render, leave() {
+    if (!kit.busy('stay')) notice('stay');
+  }};
 }
 // What opens now, and what is wrong with one site. The service does the work (sites.check, sites.slow, sites.retry,
 // media.check and the pins). This page asks it, says its codes in words and offers the next step.
@@ -36093,9 +36354,258 @@ function createHealthPage(kit) {
     language: draw,
   };
 }
+// One tile on the page "Internet": this computer prints on something at home, and the local access was closed once and
+// forgotten. `home-gateway.js` makes it with the `kit` of `unblock.js`. A press leads to the card that opens the access again.
+function createHomePrinter(kit) {
+  const {el, act, session, opened} = kit;
+  let away = false, asked = '', looking = false, visited = false, seq = 0;
+  el('tile-asking').after(el('home-printer'));
+
+  async function look(mark, id) {
+    looking = true;
+    let found = false;
+    try {
+      found = (await act('nearby.status')).printer === true;
+    } catch { found = false; } finally { looking = false; }
+    if (id !== seq) return;
+    away = found;
+    asked = mark;                               // Also after an error. The next connection asks again, and nobody in between.
+    render();
+  }
+  function render() {
+    const now = session(), whole = now.device === true && now.phase === 'connected';
+    if (opened('nearby')) visited = true;
+    else if (visited) {                         // The rules may be others after that card.
+      visited = false;
+      asked = '';
+      seq += 1;
+    }
+    const mark = whole ? String(now.since) : '';
+    if (!whole) {
+      away = false;
+      asked = '';
+      seq += 1;
+    } else if (asked !== mark && !looking) look(mark, ++seq);
+    el('home-printer').hidden = !away;
+  }
+  return {render};
+}
 // A TV or a console goes online through this computer. `kit` is described in `unblock.js`, where the cards are made.
+{
+  // Both parts belong among the ways for a television, and `home-devices.js` looks for them there.
+  const find = id => document.getElementById('ob-' + id), screen = find('tv-screen'), other = find('tv-other');
+  if (screen && other && find('tv-gateway')) {
+    screen.before(find('tv-gateway'));
+    other.after(find('tv-gateway-step'));
+  }
+}
 function createHomeGateway(kit) {
-  return {render() {}};
+  const {el, label, node, write, act, task, work, tools, list} = kit, printer = createHomePrinter(kit);
+  const modes = [...document.querySelectorAll('[name="ob-homegw-mode"]')], picked = new Set();
+  const WAITS = ['vpn_needed', 'protected', 'only_programs', 'home_closed', 'stranger_server', 'other_network', 'forwarding_on'], AGAIN = 5000;
+  // Whoever comes back later sees at once that a device is connected, without looking for the way that was chosen then.
+  kit.slot('home-gateway').append(el('homegw-now'));
+  let now = null, found = [], issues = [], searched = false, chosen = false, after = '', drawn = '', asked = false, looking = false, next = 0;
+
+  const mode = () => modes.find(item => item.checked)?.value || 'everything';
+  const busy = () => kit.busy('homegw');
+  const visible = () => el('tv-gateway-step').offsetParent !== null;
+  const named = row => [row.address, row.label || (row.kind === 'screen' ? label('homegw.screen') : '')].filter(Boolean).join(' · ');
+  const clearConsents = () => {
+    el('homegw-ipv6').checked = false;
+    el('homegw-agree').checked = false;
+  };
+  const guideHref = () => {
+    const page = !now || now.everything || now.web ? 'tv-through-computer' : 'home-gateway';
+    el('homegw-guide').href = 'https://proxyworkbench.com/start/' + page + (lang === 'ru' ? '.ru' : '') + '.html';
+  };
+
+  /** The first look at an open card also brings back what was chosen the last time. */
+  async function look() {
+    if (looking) return;
+    asked = true;
+    looking = true;
+    try { now = await act('home_gateway.status'); } catch {
+      asked = false;
+      next = Date.now() + AGAIN;
+      setTimeout(render, AGAIN);
+    } finally {
+      looking = false;
+    }
+    if (now && !chosen) {
+      chosen = true;
+      const last = now.saved || {}, possible = now.everything ? 'everything' : 'web';
+      for (const item of modes) item.checked = item.value === (now[last.mode] ? last.mode : possible);
+      for (const address of list(last.devices)) picked.add(address);
+      found = [...picked].map(address => ({address}));
+    }
+    render();
+  }
+
+  function search() {
+    return work('homegw', async () => {
+      kit.notice('homegw', {key: 'homegw.finding'});
+      const reply = await task('home_gateway.discover');
+      const fresh = list(reply.devices), known = new Set(fresh.map(row => row.address));
+      found = [...fresh, ...[...picked].filter(address => !known.has(address)).map(address => ({address}))];
+      searched = true;
+      issues = list(reply.issues);
+      kit.notice('homegw', found.length ? null : {key: 'homegw.nobody'});
+    });
+  }
+  function start() {
+    return work('homegw', async () => {
+      const typed = el('homegw-address').value.trim(), devices = [...picked, ...(typed ? [typed] : [])];
+      if (!devices.length) return kit.notice('homegw', {key: 'homegw.nothing'});
+      issues = [];
+      after = '';
+      const reply = await task('home_gateway.start', {devices, mode: mode(),
+        ipv6_off: !el('homegw-ipv6-box').hidden && el('homegw-ipv6').checked,
+        accept_strangers: !el('homegw-agree-box').hidden && el('homegw-agree').checked,
+        ...(mode() === 'web' && el('homegw-server').value && {server: el('homegw-server').value})});
+      issues = list(reply.issues);
+      if (reply.started) {
+        clearConsents();
+        if (typed) {
+          picked.add(typed);
+          el('homegw-address').value = '';
+          if (!found.some(row => row.address === typed)) found.push({address: typed});
+        }
+      }
+      await look();
+    });
+  }
+  function stop() {
+    return work('homegw', async () => {
+      const reply = await task('home_gateway.stop');
+      after = reply?.passing ? 'homegw.afterPassing' : 'homegw.after';
+      await look();
+    });
+  }
+
+  function reason(row) {
+    if (row.code === 'foreign_wifi') {
+      return [label('homegw.issue.foreign_wifi'), ...list(row.reasons).map(code => label('handoff.why.' + code))].join(' ');
+    }
+    return label('homegw.issue.' + row.code, {ports: list(row.ports).join(', ')});
+  }
+  function drawFound() {
+    const mark = JSON.stringify([found, [...picked], label('homegw.screen'), searched]);
+    if (mark === drawn) return;
+    drawn = mark;
+    el('homegw-found').replaceChildren(...found.map(row => {
+      const line = node('label'), box = document.createElement('input');
+      box.type = 'checkbox';
+      box.checked = picked.has(row.address);
+      box.addEventListener('change', () => {
+        picked[box.checked ? 'add' : 'delete'](row.address);
+        clearConsents();
+        drawn = JSON.stringify([found, [...picked], label('homegw.screen'), searched]);
+      });
+      const text = node('b', '', named(row));
+      text.dir = 'auto';
+      line.append(box, text);
+      return line;
+    }));
+  }
+  function drawServers() {
+    const rows = list(now?.servers), select = el('homegw-server'), mark = JSON.stringify(rows);
+    if (select.dataset.mark === mark) return;
+    const before = select.value || now?.saved?.server;
+    select.dataset.mark = mark;
+    select.replaceChildren(...rows.map(row => new Option(row.name, row.id)));
+    if (rows.some(row => row.id === before)) select.value = before;
+  }
+  function ago({seen: seconds, past}) {
+    if (seconds == null) return label(past ? 'homegw.past' : 'homegw.notYet');
+    const [unit, count] = seconds < 60 ? ['seconds', seconds] : seconds < 3600 ? ['minutes', Math.floor(seconds / 60)] : ['hours', Math.floor(seconds / 3600)];
+    return label('homegw.seen.' + unit, {count});
+  }
+
+  function stateOf(rows) {
+    const waits = now.reason || (now.open ? '' : 'vpn_needed');
+    if (waits) return label('homegw.wait.' + (WAITS.includes(waits) ? waits : 'failed'));
+    return rows.length < 2 ? ago(rows[0] || {}) : rows.map(row => kit.quoted(row.address) + ': ' + ago(row)).join('\n');
+  }
+  function render() {
+    printer.render();
+    const live = tools().home_gateway;
+    if (live) now = {...now, ...live};
+    else if (now?.on) {                         // It has ended without this page. The next look tells why.
+      now = {...now, on: false};
+      asked = false;
+    }
+    const state = now?.on ? stateOf(list(now.devices)) : '';
+    el('homegw-now').hidden = !state || visible();
+    if (state) write(el('homegw-now-state'), state);
+    if (!visible()) {
+      if (!now?.on) asked = false;
+      return;
+    }
+    if (!asked && !looking && !live && Date.now() >= next) look();
+    guideHref();
+    if (!now) return;
+    const on = now.on === true, able = now.everything || now.web, rows = list(now.devices), codes = issues.map(row => row.code);
+    el('homegw-form').hidden = on || !able;
+    el('homegw-on').hidden = !on;
+    el('homegw-linux').hidden = able;
+    el('homegw-after').hidden = on || !(after || now.reason);
+    write(el('homegw-after'), label(after || 'homegw.after'));
+    for (const item of modes) item.closest('label').hidden = !now[item.value];
+    el('homegw-server-box').hidden = mode() !== 'web' || !list(now.servers).length;
+    drawServers();
+    drawFound();
+    // A reason stays on the page until the next attempt, and the two that only the person can answer have a box of their own.
+    const ended = !on && now.reason ? [{code: now.reason}] : [], rowsNow = issues.length ? issues : ended;
+    el('homegw-issues').hidden = !rowsNow.length;
+    const texts = [...new Set(rowsNow.map(reason))], why = el('homegw-why');
+    if (why.dataset.mark !== JSON.stringify(texts)) {
+      why.dataset.mark = JSON.stringify(texts);
+      why.replaceChildren(...texts.map(text => node('p', '', text)));
+    }
+    el('homegw-ipv6-box').hidden = !codes.includes('ipv6_enabled');
+    el('homegw-agree-box').hidden = !codes.includes('stranger_server');
+    el('homegw-vpn').hidden = !codes.includes('vpn_needed');
+    el('homegw-add').hidden = !codes.includes('no_server');
+    for (const name of ['find', 'start', 'stop']) el('homegw-' + name).disabled = busy();
+    if (on) {
+      const first = rows[0] || {};
+      write(el('homegw-state'), state);
+      // Only here the devices knock at a program, and the firewall of this computer may ask about it.
+      el('homegw-firewall').hidden = now.mode !== 'web' || rows.some(row => row.seen != null);
+      el('homegw-state').classList.toggle('ob-homegw-waits', !now.open || Boolean(now.reason));
+      el('homegw-ipv6-now').hidden = now.ipv6 !== true;
+      write(el('homegw-n-address'), rows.map(row => row.address).join('\n'));
+      for (const name of ['mask', 'gateway', 'dns']) write(el('homegw-n-' + name), first[name] || '');
+    }
+  }
+  function language() {
+    guideHref();
+    drawn = '';
+    render();
+  }
+
+  el('homegw-now').addEventListener('click', () => {
+    el('phone-os-tv').click();
+    el('tv-gateway').click();
+  });
+  el('homegw-find').addEventListener('click', search);
+  el('homegw-start').addEventListener('click', start);
+  el('homegw-stop').addEventListener('click', stop);
+  el('homegw-add').addEventListener('click', () => kit.openAdd());
+  el('homegw-vpn').addEventListener('click', () => kit.goTo('', true, false, 'device-switch'));
+  el('homegw-address').addEventListener('input', clearConsents);
+  for (const item of modes) item.addEventListener('change', () => { issues = []; clearConsents(); render(); });
+  el('tv-gateway').addEventListener('click', () => {
+    after = '';
+    setTimeout(() => { if (visible() && !asked && !looking && Date.now() >= next) look(); });
+  });
+  language();
+  return {render, language, leave() {
+    after = '';
+    issues = [];
+    clearConsents();
+  }};
 }
 // A file from a USB stick: is it real, fresh and for these systems. `kit` is described in `unblock.js`, where the cards are made.
 // "I was given a file" takes three kinds of files. A .pwopen file of a friend stays with the form that is there. The file of the

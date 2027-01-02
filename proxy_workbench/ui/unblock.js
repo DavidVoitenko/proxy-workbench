@@ -10,6 +10,11 @@
   // A value may end with its own full stop, as the German "Min." does.
   const label = (key, values) => values ? uiLabel('unblock.' + key, values).replace(/([^.])\.\.(?!\.)/g, '$1.') : uiLabel('unblock.' + key);
   const list = value => Array.isArray(value) ? value : [];
+  // Whoever has allowed the lasting helper sees no window of the system, so these texts do not announce one. After an update
+  // of the app a press is asked once more. A start with nobody in front of the computer is not.
+  const withWindow = new Set(['home.deviceOff', 'home.devicePast', 'home.deviceAsk', 'autostartDevice']);
+  const unasked = key => key === 'autostartDevice' ? view?.stay?.works : view?.stay?.state === 'ready';
+  const deviceLabel = key => label(withWindow.has(key) && unasked(key) ? key + 'Alone' : key);
 
   let view = null, failed = false, revision = 0, reading = null, timer, flow = null, stopping = false;
   let order = [], limit = PORTION, routesDirty = false, finding = null, shared = null, clients = null;
@@ -168,7 +173,7 @@
     proxyClosed: 'proxy_closed', proxyLoginNeeded: 'proxy_login_needed', proxyLoginWrong: 'proxy_login_wrong', proxyAddress: 'proxy_address_refused',
     proxyPaidOut: 'proxy_paid_out', proxyBusy: 'proxy_busy', proxyNoHttps: 'proxy_no_https', proxyForbids: 'proxy_forbids', proxyNoWay: 'proxy_no_way',
     proxyOtherKind: 'proxy_other_kind', proxyCertificate: 'proxy_certificate', socks4: 'socks4_unsupported', brackets: 'ipv6_brackets', intercepted: 'tls_intercepted',
-    deviceLost: 'device_lost device_failed tun_failed', deviceTimeout: 'device_timeout', deviceBusy: 'device_busy',
+    deviceLost: 'device_lost device_failed tun_failed helper_silent', deviceTimeout: 'device_timeout', deviceBusy: 'device_busy',
     devicePkexec: 'pkexec_missing', deviceUnavailable: 'device_unavailable device_folder_unavailable device_without_geoip kill_switch_unavailable',
     wayIn: 'remote_login_lost remote_login_tunnel remote_port_unknown', localHelper: 'local_helper_needs_bypass', wifiNone: 'no_home_network', notRunning: 'not_running',
     manyDevices: 'too_many_devices', deviceGone: 'unknown_device', telegramProxy: 'telegram_proxy_link telegram_proxy', nothingWorked: 'nothing_worked',
@@ -4274,7 +4279,7 @@
       el('device-switch').setAttribute('aria-checked', String(devOn));
       el('device-switch').setAttribute('aria-busy', String(asking));
       el('device-switch').disabled = working.has('main');
-      deviceSubText?.set(label(asking ? deviceAsked ? 'home.deviceAsk' : 'home.deviceEnd' : devOn ? 'home.deviceOn' : truth().partly ? 'home.devicePartly' : on && options().hide_address ? 'home.devicePast' : 'home.deviceOff'));
+      deviceSubText?.set(deviceLabel(asking ? deviceAsked ? 'home.deviceAsk' : 'home.deviceEnd' : devOn ? 'home.deviceOn' : truth().partly && !unasked('home.devicePast') ? 'home.devicePartly' : truth().partly || on && options().hide_address ? 'home.devicePast' : 'home.deviceOff'));
     }
     el('cancel').hidden = !searching;
     const details = (message && news?.tone !== 'good' && !el('main-message').closest('#ob-hero')) || available || !el('core-file').hidden || !el('must-checks').hidden || (view?.recovery || view?.dns_recovery);
@@ -4371,14 +4376,14 @@
     if (showAuto && !desktopBusy) el('autostart').checked = Boolean(autoCfg.enabled);
     el('autostart').disabled = desktopBusy;
     el('autostart-hint').hidden = !showAuto || !el('autostart').checked;
-    write(el('autostart-hint'), label(options().device ? 'autostartDevice' : 'autostartGap'));
+    write(el('autostart-hint'), deviceLabel(options().device ? 'autostartDevice' : 'autostartGap'));
     // One friendly line after the first connection of a newcomer. Later it is found in the settings.
     // On macOS the item is a program of its own, elsewhere it belongs to this very process and has no number.
     const hasTray = Boolean(desktopInfo?.instance?.tray_pid) || trayIcon?.shown() === true;
     el('tray-note').hidden = !hasTray;
     el('tip-autostart').hidden = !showAuto || (Boolean(autoCfg.enabled) && !tipSaved);
     el('tip-autostart').disabled = desktopBusy || tipSaved;
-    write(el('tip-autostart'), tipSaved ? label('autostartOn') + '. ' + label(options().device ? 'autostartDevice' : 'autostartGap') : label('autostart'));
+    write(el('tip-autostart'), tipSaved ? label('autostartOn') + '. ' + deviceLabel(options().device ? 'autostartDevice' : 'autostartGap') : label('autostart'));
     el('tip').hidden = !on || !newcomer || (!hasTray && el('tip-autostart').hidden);
   }
   let newcomer = false, tipSaved = false, trayIcon = null;
@@ -4398,8 +4403,8 @@
       renderDesktopBits(session().phase === 'connected');
     }
   }
-  const active = () => running() || view?.restoring || view?.returning || view?.recovery || view?.dns_recovery || view?.auto?.running || turns.size > 0 || waiters.size > 0 || jobs().some(job => job.state === 'running') ||
-    ['desync', 'telegram', 'tor', 'sharing', 'homeexit', 'wifi', 'family', 'homepc'].some(name => tools()[name]?.running) || Boolean(tools().homeexit?.waiting);
+  const active = () => running() || view?.restoring || view?.returning || view?.recovery || view?.dns_recovery || view?.stay?.state === 'unsure' || view?.auto?.running || turns.size > 0 || waiters.size > 0 || jobs().some(job => job.state === 'running') ||
+    ['desync', 'telegram', 'tor', 'sharing', 'homeexit', 'wifi', 'family', 'homepc', 'home_gateway'].some(name => tools()[name]?.running) || Boolean(tools().homeexit?.waiting);
 
   async function read() {
     for (;;) {

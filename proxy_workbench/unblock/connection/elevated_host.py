@@ -20,10 +20,12 @@ the packages of the user.
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import closing, suppress
+from contextlib import closing, contextmanager, suppress
+from dataclasses import replace
 import hashlib
 import hmac
 from http.client import HTTPConnection, HTTPException
+from importlib import import_module
 import json
 from multiprocessing.connection import Connection
 import os
@@ -51,6 +53,7 @@ CHUNK = 1 << 20
 MAX_REQUEST, MAX_ANSWER = 24 << 20, 24 << 20     # One message of a Windows pipe has a limit near 32 MiB.
 MAX_NODES = 256                         # `runtime.LIVE_MAX` and a little more.
 SILENCE = 120.0                         # Seconds without a word from the application, which speaks every ten.
+HAND = 120.0                            # Seconds for the whole core on its way.
 WORKERS, MAX_WAITING = 80, 512
 PLATFORM = {'darwin': 'macos', 'win32': 'windows'}.get(sys.platform, 'linux')
 FOLDER = 'proxy-workbench-device'
@@ -58,6 +61,26 @@ PATH = '/usr/sbin:/usr/bin:/sbin:/bin'
 #: Mark the connections of the core itself, so that the kill switch lets only them out.
 MARK, GROUP = 0x5057, 0x505742
 TUN_ADDRESS = re.compile(r'\binet 198\.18\.')
+#: Modules beside this one that bring more requests, each with a class `Part`. One name per module, see `Part`.
+PARTS = ('elevated_home',)
+
+#: The refusals that belong to the work. Everything else that ends a session is a fault of this process or of the computer.
+_REFUSALS = frozenset(('not_allowed', 'device_busy', 'binary_mismatch', 'administrator_required'))
+
+
+def report(where):
+    """Write a fault of this process down. Only the lasting helper does, see `elevated_helper.Place.complain`: after a question
+    the application is told, and nothing stays on the computer."""
+
+
+@contextmanager
+def noted():
+    """Go on after a fault, but not in silence."""
+    try:
+        yield
+    except Exception as exc:
+        report(_place_of(exc))
+
 
 _PINS = Path(__file__).resolve().parents[2] / 'vpn-cores.json'
 _SECTIONS = frozenset((
@@ -145,6 +168,19 @@ def unix_channel(sock, limit):
     return Channel(Connection(sock.detach()), limit, lambda: handle.shutdown(socket.SHUT_RDWR), handle)
 
 
+@contextmanager
+def limited(channel, seconds):
+    """An end for both sides after this time. A message that stops in its middle would hold a reader for ever."""
+    timer = threading.Timer(seconds, channel.end)
+    timer.daemon = True
+    timer.start()
+    try:
+        yield
+    finally:
+        timer.cancel()
+        timer.join(1)                       # The next step may fork, and a fork takes no threads with it.
+
+
 # -- what may arrive -------------------------------------------------------
 
 def _known(value, schema):
@@ -157,8 +193,16 @@ def _known(value, schema):
 def _node(row):
     if type(row) is not dict or row.keys() != {'name', 'options', 'source'} or type(row['name']) is not str:
         raise UnblockError('invalid_request')
-    node = Node.build(row['options'], row['name'], row['source'])
-    limits.make(node.options)               # Every value has the form that the parsers of the application let through.
+    raw = Node.build(row['options'], row['name'], row['source'])
+    for key, value in raw.options.items():
+        schema = limits.OPTIONS.get(key)
+        if key == 'plugin-opts':
+            schema = limits._PLUGINS.get(raw.options.get('plugin'), {})
+        elif key == 'obfs-opts':
+            schema = dict(kind for part in limits._PLUGINS.values() for kind in part.items())
+        if schema is None or not _known(value, schema):
+            raise UnblockError('unsupported_field', key)
+    node = limits.make(raw.options, raw.name, raw.source)  # Only the canonicalized Node reaches the core.
     for key, value in node.options.items():
         schema = limits.OPTIONS.get(key)
         if key == 'plugin-opts':
@@ -213,6 +257,45 @@ def _port(value):
     return value
 
 
+def _remap_key(value, full_map):
+    prefix, key = ('!', value[1:]) if value.startswith('!') else ('', value)
+    return prefix + full_map.get(key, key)
+
+
+def _remap_options(options, full_map, short_map):
+    """Remap full and short node keys across every Option field after canonicalization."""
+    updates = {}
+    if options.chain:
+        updates['chain'] = tuple(full_map.get(item, short_map.get(item, item)) for item in options.chain)
+    if options.pairs:
+        updates['pairs'] = tuple(
+            ':'.join(full_map.get(part, short_map.get(part, part)) for part in item.split(':'))
+            for item in options.pairs)
+    if options.strangers:
+        updates['strangers'] = tuple(full_map.get(item, item) for item in options.strangers)
+    if options.guests:
+        updates['guests'] = tuple(
+            '>'.join((parts[0], *(_remap_key(part, full_map) for part in parts[1:])))
+            for item in options.guests if (parts := item.split('>')))
+    if options.country_exits:
+        updates['country_exits'] = tuple(
+            f'{code}>{_remap_key(key, full_map)}'
+            for item in options.country_exits for code, _, key in (item.partition('>'),))
+    if options.site_pins:
+        updates['site_pins'] = {site: short_map.get(ident, ident) for site, ident in options.site_pins.items()}
+    if options.pin_exits:
+        updates['pin_exits'] = tuple(
+            f'{short_map.get(ident, ident)}>{_remap_key(key, full_map)}'
+            for item in options.pin_exits for ident, _, key in (item.partition('>'),))
+    if options.site_paths:
+        updates['site_paths'] = tuple(
+            f'{site}>{short_map.get(ident, ident)}'
+            for item in options.site_paths for site, _, ident in (item.partition('>'),))
+    if options.trial:
+        updates['trial'] = (short_map.get(options.trial[0], options.trial[0]), options.trial[1])
+    return replace(options, **updates) if updates else options
+
+
 def configuration(message):
     """The document for the core and the options behind it. Every part is checked again here."""
     rows, chosen, password = message.get('nodes'), message.get('options'), message.get('password')
@@ -228,24 +311,34 @@ def configuration(message):
         raise UnblockError('invalid_option', 'gateway')
     if options.geoip:
         raise UnblockError('device_without_geoip')      # The database would be a file from the user.
-    if password is not None and (type(password) is not str or not 0 < len(password) <= 256):
+    if options.lan:
+        profile.lan_password(password)
+    elif password is not None and (type(password) is not str or not 0 < len(password) <= 256):
         raise UnblockError('invalid_secret')
-    if options.lan and password is None:
-        raise UnblockError('lan_needs_password')
     port = _port(message.get('port'))
-    nodes = []
+    nodes, full_map, short_map = [], {}, {}
     for place, row in enumerate(rows):
         try:
-            nodes.append(_node(row))
+            raw_key = (Node.build(row['options'], row['name'], row['source']).key
+                       if type(row) is dict and row.keys() == {'name', 'options', 'source'} else None)
+            node = _node(row)
         except (UnblockError, *limits.BROKEN):
             raise UnblockError('invalid_node', place) from None
+        nodes.append(node)
+        if raw_key is not None and raw_key != node.key:
+            full_map[raw_key] = node.key
+            short_map[raw_key[:16]] = node.key[:16]
+    if full_map:
+        options = _remap_options(options, full_map, short_map)
     document = profile.build(nodes, options, mixed_port=port, password=password)
     config = profile.captured(profile.sealed(document, hold=options.dns_guard), ipv6=has_ipv6())
     if config.keys() - _SECTIONS or any(item['type'] != 'inline' for item in config['rule-providers'].values()):
         raise UnblockError('invalid_core_config')
-    if message.get('listen') not in (0, port):
+    if type(message.get('listen')) is not int or message['listen'] not in (0, port):
         raise UnblockError('invalid_port')
-    return dict(config, **{'mixed-port': message['listen']}), options
+    config['mixed-port'] = message['listen']
+    profile.encode(config)                  # Its real size, before anything is changed for it.
+    return config, options
 
 
 def _allowed(method, path, body, port):
@@ -589,12 +682,13 @@ class Posix:
         self.wall = self._wall()
         if hasattr(self.wall, 'recover'):
             self.wall.recover()
+        recover_parts(folder)
         self.wall.clear()
         self._empty()
         reader, writer = os.pipe()
         self._watcher = os.fork()
         if not self._watcher:
-            with suppress(BaseException):
+            with suppress(BaseException), noted():
                 os.close(writer)
                 channel.forget()
                 self._stand_by(reader)
@@ -642,6 +736,7 @@ class Posix:
             except ProcessLookupError:
                 break
             time.sleep(.1)
+        recover_parts(self.folder)
         self.wall.clear(known.get('wall'))
         shutil.rmtree(self.folder, ignore_errors=True)
 
@@ -716,6 +811,48 @@ class Posix:
                 self._bell.close()
 
 
+# -- more requests ---------------------------------------------------------
+
+class Part:
+    """More work for the administrator's process. A module named in `PARTS` has one class `Part` based on this one.
+
+    `operations` is the whole list of its requests: the name that the application sends, with the name of the package in
+    front of it (`home.open`), and the method that answers. The method gets the message and returns a dictionary, or raises
+    `UnblockError`. It runs in a thread of its own and checks every field itself. Nothing here may take a path, a command
+    or a free text from the message: whoever speaks may be any program of this account. The application asks with
+    `Device.request('home.open', ...)`. It works the same way after a question of the system and through the lasting helper.
+    """
+
+    operations = {}
+
+    def __init__(self, folder, running):
+        self.folder = folder            # Closed for everybody else and empty at the start. It disappears with the session.
+        self.running = running          # Whether the core works at this moment.
+
+    def core_ended(self):
+        """The core crashed or was stopped. What leads through the VPN has to be closed until another one works."""
+
+    def close(self):
+        """The end of the session in order, before the core stops. Also called when no request has come."""
+
+    @staticmethod
+    def recover(folder):
+        """Put back what a killed process has left, from a journal that `Part` keeps in `folder`.
+
+        Called at every start before the folder is emptied, and on macOS and Linux by the second process right after a kill.
+        """
+
+
+def _parts():
+    return [import_module('.' + name, __package__).Part for name in PARTS]
+
+
+def recover_parts(folder):
+    for part in _parts():
+        with noted():                           # One of them must not keep the others from their work.
+            part.recover(folder)
+
+
 # -- the session -----------------------------------------------------------
 
 class Server:
@@ -727,6 +864,18 @@ class Server:
         self._waiting, self._order = threading.BoundedSemaphore(MAX_WAITING), threading.RLock()
         self._over, self._heard = threading.Event(), time.monotonic()
         self._core, self._runs, self._port, self._streaming, self._closed = None, 0, 0, None, False
+        self._more = [part(host.folder, self._works) for part in _parts()]
+        self._work = {name: getattr(part, method) for part in self._more for name, method in part.operations.items()}
+        self._work.update(start=self._start, load=self._load, call=self._call, watch=self._watch, stop=self._stop)
+
+    def _works(self):
+        core = self._core
+        return core is not None and bool(self._port) and core.child.poll() is None
+
+    def _each(self, name):
+        for part in self._more:
+            with noted():
+                getattr(part, name)()
 
     def receive_core(self):
         """The bytes of the core. Only a pinned copy gets the right to run."""
@@ -768,6 +917,7 @@ class Server:
 
     def _crashed(self, core):
         self._say(dict(event='exit', run=core.number))
+        self._each('core_ended')
         with self._order:
             if core is self._core:
                 self._unless_closed()
@@ -786,6 +936,7 @@ class Server:
             self._host.interrupt()
             self._order.acquire()
         try:
+            self._each('close')
             self._end_core()
         finally:
             self._order.release()
@@ -793,6 +944,7 @@ class Server:
     def _end_core(self):
         core, self._core = self._core, None
         if core is not None:
+            self._each('core_ended')
             core.stop()
             self._unless_closed()
 
@@ -820,8 +972,7 @@ class Server:
     def _answer(self, message):
         reply = dict(id=message.get('id'))
         try:
-            work = {'start': self._start, 'load': self._load, 'call': self._call, 'watch': self._watch,
-                    'stop': self._stop}.get(message.get('op'))
+            work = self._work.get(message.get('op')) if type(message.get('op')) is str else None
             if work is None:
                 raise UnblockError('invalid_request')
             reply.update(work(message))
@@ -829,6 +980,7 @@ class Server:
             reply.update(error=exc.code, detail=exc.detail if type(exc.detail) in (int, str) else None)
         except Exception as exc:
             reply.update(error='device_failed', detail=_place_of(exc))
+            report(reply['detail'])
         finally:
             self._waiting.release()
         self._say(reply)
@@ -862,24 +1014,25 @@ class Server:
             # The local bypass needs a way out, but system DNS still belongs to the adapter.
             past = options.desync_port is not None and (options.mode == 'blocked' or options.fragment)
             closed = message.get('kill_switch') is True and not past
-            self._closed = closed or options.dns_guard
-            wall.dns_guard = options.dns_guard
             outside = (*profile.ROUTE_PROBES, *profile.targets(options.bypass_addresses)[1])
             if PLATFORM == 'linux':
                 wall.answers = tuple(map(int, options.answer_ports))
                 wall.multicast = bool(options.nearby and options.direct_private)
                 wall.prepare(config['tun'])
+                config['routing-mark'] = MARK
+            payload = profile.encode(config).decode()
+            self._closed = closed or options.dns_guard
+            wall.dns_guard = options.dns_guard
             needs_link = closed
             if closed:
                 wall.build(outside, options.direct_private, self._host.folder)
             else:
                 needs_link = wall.open(outside)
             if PLATFORM == 'linux':
-                config['routing-mark'] = MARK
                 wall.core_loading()
             try:
                 status, raw = core.call('PUT', '/configs?force=true',
-                                        dict(path='', payload=profile.encode(config).decode()), timeout=60)
+                                        dict(path='', payload=payload), timeout=60)
             finally:
                 if PLATFORM == 'linux':
                     wall.core_loaded()
@@ -920,8 +1073,10 @@ def _host():
     return Posix()
 
 
-def main(argv, host=None):
-    """`PROTOCOL CHANNEL USER PROOF`. Nothing here is a secret, and a wrong word ends it at once.
+def meet(argv, host):
+    """The channel to the application that has asked, or an exit code. `PROTOCOL CHANNEL USER PROOF`.
+
+    Nothing of the words is a secret, and a wrong one ends it at once.
 
     Before there is a channel only the exit code can tell the reason: 2 wrong words, 3 a refusal, 6 no answer of the
     application, and 1000 with the error number of the system.
@@ -931,45 +1086,72 @@ def main(argv, host=None):
     _, endpoint, owner, proof = argv
     if not re.fullmatch(r'\d{1,10}' if os.name == 'posix' else r'S(?:-\d{1,20}){2,16}', owner, re.A):
         return 2
-    host, server = host or _host(), None
     try:
         host.prepare(owner)
         channel = host.connect(endpoint, owner)
-        first = channel.receive(10)
+        with limited(channel, 10):
+            first = channel.receive(10)
         token = first.get('token') if type(first) is dict else None
         if type(token) is not str or not hmac.compare_digest(hashlib.sha256(token.encode()).hexdigest(), proof):
             return 3
+        return channel
     except (EOFError, TimeoutError, ValueError):
         return 6
     except OSError as exc:
         return 1000 + (getattr(exc, 'winerror', None) or exc.errno or 0)
     except UnblockError:
         return 3
-    code = 0
+
+
+def main(argv, host=None):
+    """One session for the application that has asked, after a question of the system."""
+    host = host or _host()
+    met = meet(argv, host)
+    if type(met) is int:
+        return met
+    from . import elevated_helper
+    elevated_helper.clear_away()            # Somebody has given these rights just now. A helper with a known fault goes first.
+    return converse(host, met)
+
+
+def converse(host, channel, allowed=lambda: True):
+    """One session: the core arrives, works and stops, and the network is as it was. Returns the exit code.
+
+    `allowed` is asked once more when nobody can take the place of the session any more, see `elevated_helper`.
+    """
+    code, server = 0, None
     try:
         for name in ('SIGTERM', 'SIGINT', 'SIGHUP', 'SIGBREAK'):
             if hasattr(signal, name) and threading.current_thread() is threading.main_thread():
                 signal.signal(getattr(signal, name), lambda *_: server and server.finish())
         host.open(channel)
+        if not allowed():
+            raise UnblockError('not_allowed')
         channel.send(dict(open=PROTOCOL))
         server = Server(host, channel)
-        server.receive_core()
+        host.finish = server.finish             # The service manager of Windows sends no signal.
+        with limited(channel, HAND):
+            server.receive_core()
         channel.send(dict(ready=PROTOCOL))
         server.run()
     except UnblockError as exc:
         code = 4
+        if exc.code not in _REFUSALS:
+            report(exc.code)
         with suppress(EOFError):
             channel.send(dict(fatal=exc.code))
     except Exception as exc:
         code = 4
+        if not isinstance(exc, (EOFError, TimeoutError)):       # Else the application has gone or says nothing.
+            report(_place_of(exc))
         with suppress(EOFError):
             channel.send(dict(fatal='device_failed', detail=_place_of(exc)))
     finally:
         # The application waits for the end of the channel, so everything is back before that.
         if server is not None:
-            with suppress(Exception):
+            with noted():
                 server.close()
-        with suppress(Exception):
+        with noted():
             host.close()
         channel.end()
     return code
@@ -978,7 +1160,13 @@ def main(argv, host=None):
 def run(argv):
     """The whole process. It does not wait for threads that still talk to somebody who left."""
     try:
-        code = main(argv)
+        try:
+            from . import elevated_helper
+        except ImportError:
+            elevated_helper = None
+        code = elevated_helper.main(argv) if elevated_helper is not None and argv[:1] and argv[0] in elevated_helper.WORDS else main(argv)
     except BaseException:                       # No text: it could quote a node, and nobody would read it.
         code = 5
-    os._exit(code)
+    # Nobody reads the number of the lasting helper. systemd would list a failed one until the next restart, also when
+    # the helper itself has been taken away meanwhile.
+    os._exit(0 if argv[:1] == ['helper'] else code)

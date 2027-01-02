@@ -2442,6 +2442,30 @@
   "guide_ok": true
  },
  {
+  "id": "vpn-48-stay",
+  "group": "Правила подключения",
+  "level": "simple",
+  "ru": "Подключать весь компьютер без вопроса каждый раз",
+  "en": "Connect the whole computer without a question each time",
+  "what_ru": "Разрешение системы даётся один раз. Дальше VPN для всех программ включается без вопроса, в том числе после перезагрузки.",
+  "what_en": "The permission of the system is given once. Then the VPN for all programs turns on without a question, also after a restart.",
+  "where": "Интернет → Все способы и настройки → Больше не спрашивать → Разрешить",
+  "guide": "docs/start/whole-computer.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-48-stay-back",
+  "group": "Правила подключения",
+  "level": "simple",
+  "ru": "Забрать разрешение и снова отвечать каждый раз",
+  "en": "Take the permission back and be asked every time",
+  "what_ru": "Кнопка убирает помощника с компьютера. Кнопка «Убрать всё с этого компьютера» и удаление программы в Windows делают то же.",
+  "what_en": "A button removes the helper from the computer. “Remove everything from this computer” and uninstalling on Windows do the same.",
+  "where": "Интернет → Все способы и настройки → Вопросов больше нет → Снова спрашивать каждый раз",
+  "guide": "docs/start/whole-computer.ru.md",
+  "guide_ok": true
+ },
+ {
   "id": "vpn-apps-set",
   "group": "Правила подключения",
   "level": "expert",
@@ -5704,6 +5728,19 @@
   "where": "Интернет → Все способы и настройки → Игры → Пригласить друга в Minecraft",
   "where_en": "Internet → All ways and settings → Games → Invite a friend to Minecraft",
   "guide": "docs/start/minecraft-with-friend.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-48-tv-through-computer",
+  "group": "Домашние устройства",
+  "level": "simple",
+  "ru": "Любой телевизор или приставка через компьютер",
+  "en": "Any TV or console through the computer",
+  "what_ru": "Телевизор, PlayStation, Xbox или Switch выходят в интернет через VPN вашего Mac или Windows вместе с играми и голосом. Впишите на них четыре числа, роутер останется как был. Оборвётся VPN, закроется и интернет на устройстве.",
+  "what_en": "A TV, a PlayStation, an Xbox or a Switch goes online through the VPN of your Mac or Windows computer, games and voice included. Type four numbers into it, the router stays as it was. When the VPN breaks, the internet on the device closes too.",
+  "where": "Интернет → Все способы и настройки → Подключить телефон, телевизор, приставку или роутер → Телевизор и приставка → Любой телевизор или приставка через этот компьютер",
+  "where_en": "Internet → All ways and settings → Connect a phone, a TV, a console or a router → TV and console → Any TV or console through this computer",
+  "guide": "docs/start/tv-through-computer.ru.md",
   "guide_ok": true
  },
  {

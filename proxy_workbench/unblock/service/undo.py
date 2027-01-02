@@ -27,6 +27,8 @@ from .tools import agreed
 STEPS = ('connection', 'sharing', 'dns', 'login')
 #: Shown only to a person who has let the application write its address into the settings of git, pip or npm.
 DEVELOPER = 'developer'
+#: Shown only while the lasting helper of the whole-computer mode is on this computer, see `stay`.
+HELPER = 'helper'
 _SHARING = ('sharing', 'homeexit', 'homepc', 'door', 'volunteer', 'page', 'feed', 'wifi', 'family', 'members')
 _QUIT_AFTER = .8                    # the reply has to reach the page before the server stops
 
@@ -153,12 +155,22 @@ def _developer_now(service=None):
     return ('on', DEVELOPER) if os.name == 'posix' and os.path.lexists(Path.home() / MARKER) else ('off', None)
 
 
+def _helper_now(service=None):
+    """That of another account is his, and it stays."""
+    from ..connection import elevated_helper
+    if elevated_helper.busy():
+        return 'on', 'device_busy'
+    return ('off', None) if elevated_helper.state()['state'] in ('absent', 'other') else ('on', None)
+
+
 def steps_of(service=None):
     """The steps that this person sees."""
-    return (*STEPS, DEVELOPER) if _developer_now(service)[0] != 'off' else STEPS
+    more = ((HELPER, _helper_now), (DEVELOPER, _developer_now))
+    return (*STEPS, *(step for step, now in more if now(service)[0] != 'off'))
 
 
-_NOW = dict(connection=_connection_now, sharing=_sharing_now, dns=_dns_now, login=_login_now, developer=_developer_now)
+_NOW = dict(connection=_connection_now, sharing=_sharing_now, dns=_dns_now, login=_login_now, developer=_developer_now,
+            helper=_helper_now)
 
 
 # One step ---------------------------------------------------------------------
@@ -215,12 +227,20 @@ async def _developer(service):
     await blocking(manage, 'restore', confirm=True, recover=True)
 
 
-_DO = dict(connection=_connection, sharing=_sharing, dns=_dns, login=_login_step, developer=_developer)
+async def _helper(service):
+    from ..connection import elevated_helper
+    await blocking(elevated_helper.forget)
+
+
+_DO = dict(connection=_connection, sharing=_sharing, dns=_dns, login=_login_step, developer=_developer, helper=_helper)
 
 
 async def perform_step(service, step):
     """Do one step and look again. Returns `done`, `waiting` or `failed`, and `was`: whether there was anything to do."""
+    from .stay import forgotten
     error, was = None, True
+    if step == STEPS[0]:
+        forgotten(service)                      # Nothing may bring a helper back that was sent away because of a fault.
     try:
         was = (await blocking(_NOW[step], service))[0] != 'off'
         if was:
@@ -367,8 +387,14 @@ async def undo_erase(service, job, agree):
     if not removal.recognized(host.layout):
         raise UnblockError('invalid_path')
     steps = [await perform_step(service, step) for step in steps_of(service)]
-    if steps[0]['state'] != 'done':
-        raise UnblockError(steps[0]['code'])
+    for row in steps:
+        if row['step'] in ('connection', HELPER) and row['state'] != 'done':
+            raise UnblockError(row['code'])
+    from ..connection import elevated_helper
+    if elevated_helper.busy():
+        raise UnblockError('device_busy')
+    if elevated_helper.state()['state'] not in ('absent', 'other'):
+        raise UnblockError('helper_left')
     deleted, left = await blocking(forget_passwords, service)
     farewell = removal.Farewell(host.layout, waiting=await blocking(_waiting, service),
                                 address=tuple(host.server.server_address[:2]))

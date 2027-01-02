@@ -27307,7 +27307,8 @@ html[data-theme="light"] #page-unblock :is(#ob-trial-call-verdict, #ob-call-apps
   #ob-apple .ob-choice-card { align-items: center; min-height: 48px; padding: 8px 12px; }
   #ob-apple .ob-choice-copy { flex-flow: row wrap; align-items: center; justify-content: space-between; gap: 4px 10px; }
 }
-/* The one-time permission for the whole computer */
+/* The one-time permission for the whole computer: a tile and a page of the usual kind */
+#ob-stay-sub { font-weight: 400; }
 /* What opens now, and what is wrong with one site. The cards, buttons and verdicts are those of the other checks. */
 #ob-site-doctor .ob-net-card + .ob-net-card { margin-top: 14px; }
 .ob-sd-part { display: flex; flex-direction: column; gap: 12px; }
@@ -27415,7 +27416,28 @@ html[data-theme="light"] #page-unblock .pw-health-mark { color: color-mix(in srg
   #page-help #help-health.pw-health-way > .button { align-self: center !important; }
   #page-help #help-health.pw-health-way :is(h2, p) { margin-bottom: 4px; }
 }
-/* A TV or a console goes online through this computer */
+/* A TV or a console goes online through this computer. The numbers are read from across the room, like the address for a proxy. */
+.ob-homegw-part { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; width: 100%; }
+.ob-homegw-part[hidden] { display: none; }
+#page-unblock .ob-homegw-part p { font-size: 15.5px; line-height: 1.5; }
+#page-unblock .ob-homegw-part .hint { font-size: 14px; }
+.ob-homegw-part .ob-choices { width: 100%; }
+#page-unblock #ob-homegw-found:empty { display: none; }
+#page-unblock #ob-homegw-issues { display: flex; flex-direction: column; gap: 10px; width: 100%; box-sizing: border-box; font-size: 15px; }
+#page-unblock #ob-homegw-issues[hidden] { display: none; }
+#ob-homegw-why { display: flex; flex-direction: column; gap: 8px; }
+#page-unblock .ob-homegw-state { font-weight: 650; color: var(--pw-accent); white-space: pre-line; }
+#page-unblock .ob-homegw-state.ob-homegw-waits { color: var(--ink); }
+#ob-homegw-numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14.5rem), 1fr)); gap: 16px 20px; width: 100%; }
+#ob-homegw-numbers > div { justify-self: start; }
+/* The dialog gives every list one size of text. These digits, and those of the address and port for a proxy, are large on purpose. */
+@layer tools {
+  #ob-panel .ob-digits dd { font-size: clamp(28px, 7.8vw, 38px) !important; line-height: 1.2 !important; }
+  #ob-panel #ob-homegw-numbers dd { font-size: clamp(26px, 7.2vw, 28px) !important; }
+}
+.ob-digits dd { overflow-wrap: anywhere; }
+#ob-homegw-numbers dd { white-space: pre; }
+#ob-homegw-now-state { white-space: pre-line; }
 /* A kit from a USB stick: is it real, fresh and for these systems */
 #page-unblock #ob-receive.ob-kit-over { outline: 2px dashed var(--pw-accent); outline-offset: 4px; }
 #page-unblock #ob-receive > :is(#ob-kit-drop, #ob-kit-folder, #ob-kit-result) { margin-top: 14px; }

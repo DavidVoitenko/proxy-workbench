@@ -12,3 +12,5 @@ en.CloseToUpdate=Close Proxy Workbench to update it? This will stop the current 
 en.DeleteData=Delete your servers, saved passwords, settings and results too?
 en.DeleteHint=They cannot be brought back. Choose No to keep them for a later installation.
 en.NotBack=Something could not be put back or deleted. Check in the settings of Windows: the proxy, the DNS servers and the apps that start with Windows. Your data is in %1.
+en.HelperRemove=Proxy Workbench has a helper service (ProxyWorkbenchHelper) for whole-computer VPN. Remove it and continue uninstalling?
+en.HelperKept=Could not remove the ProxyWorkbenchHelper service, so Proxy Workbench was not uninstalled. Disconnect the VPN and try again, or remove it as administrator in PowerShell:

@@ -54,6 +54,7 @@ Native clients, optional dependencies and system services have separate installa
 ### Дома и в поездке · At home and away
 
 - [Домашние устройства рядом с VPN](vpn/nearby-devices.ru.md) · [Use home devices with the VPN on](vpn/nearby-devices.md)
+- [Любой телевизор или приставка через компьютер с VPN](start/tv-through-computer.ru.md) · [Any TV or console through a computer with a VPN](start/tv-through-computer.md)
 - [VPN на весь дом: приставка, телевизор, iPhone](start/home-gateway.ru.md) · [VPN for the whole home: console, TV, iPhone](start/home-gateway.md)
 - [Android TV, Google TV, приставки, Apple TV, Samsung и LG](start/android-tv.ru.md) · [Android TV, Google TV, TV boxes, Apple TV, Samsung and LG](start/android-tv.md)
 - [Xbox через VPN: точка доступа, кабель или роутер](start/xbox.ru.md) · [Xbox through a VPN: hotspot, cable or router](start/xbox.md)

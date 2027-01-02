@@ -229,6 +229,8 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
         self._system = None
         #: Whether the port stays with the system while nothing answers: a search for another server is under way.
         self.waits = lambda: False
+        #: Whether nobody sits in front of the computer, so no window of the system may open.
+        self.quiet = lambda: False
         self._reset()
 
     def _reset(self):
@@ -270,6 +272,8 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
         with self._op:
             if self._thread is not None:
                 raise UnblockError('already_running')
+            if self._stop.is_set() and self._started is None:
+                raise UnblockError('interrupted')
             self._reset()
             for event in (self._stop, self._kick, self._first):
                 event.clear()
@@ -284,6 +288,8 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
                     self._open_cores()
                     pool = self._checked(_pool(nodes), options)
                     live = self._pick(pool, options)
+                    if self._stop.is_set():
+                        raise UnblockError('interrupted')
                     self._device = self._question(options)      # The last step before the first change.
                     try:
                         self._launch(pool, live, options)
@@ -839,11 +845,16 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
         """The administrator's process for a TUN. The system asks the person, and nothing has changed until then."""
         if self._make_device is None or not getattr(options, 'tun', False):
             return None
+        if self._stop.is_set():
+            raise UnblockError('interrupted')
         self._declined.clear()
         self._asking = True
         self._event('device_asked')
         try:
             device = self._make_device(self.data, lambda: self._stop.is_set() or self._declined.is_set())
+            device.quiet = self.quiet()
+            if self._stop.is_set() or self._declined.is_set():
+                raise UnblockError('interrupted')
             device.__enter__()
         finally:
             self._asking = False
@@ -895,7 +906,7 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
         rows = check(self.data, pool, url=getattr(options, 'test_url', None) or TEST_URL, want=2 if pair else WANT,
                      timeout=self._normal.for_link(getattr(options, 'weak_link', False)).timeout,
                      cancelled=self._stop.is_set, cores=self._cores, dns=self._resolver(self._builder().build(
-                         pool, options, mixed_port=self.port, control_port=9, secret='-', password=None)))
+                         pool, options, mixed_port=self.port, control_port=9, secret='-', password=self._password)))
         if self._stop.is_set():
             raise UnblockError('interrupted')
         working = rank(rows)
@@ -1038,6 +1049,7 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
             try:
                 if hasattr(core, 'load'):   # The administrator's process builds the same document itself.
                     pending, self._dns_pending = self._dns_pending, True
+                    self._close_home_guests(options)
                     try:
                         core.load(active, options, port=self.port, listen=port, password=self._password,
                                   kill_switch=closes)
@@ -1074,6 +1086,14 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
                     core.controller.version()
                 except UnblockError:
                     raise UnblockError('core_crashed') from None
+
+    def _close_home_guests(self, options):
+        """A TV or a console behind this computer was promised the VPN. Before everything goes directly its way closes, and
+        `vpn.home.manager` opens it again with the servers."""
+        from . import elevated_home
+        if self._device is not None and elevated_home.past(options):
+            with suppress(UnblockError):        # No way was open, or the administrator's process has ended.
+                self._device.request('home.close')
 
     def _culprits(self, error, config, nodes):
         """The nodes behind a refused configuration. Empty when the trouble is somewhere else."""

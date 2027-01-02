@@ -444,7 +444,7 @@ Hoặc nhập một địa chỉ, `127.0.0.1:8899`, rồi ứng dụng tự thay
 
 </details>
 
-[Toàn bộ chức năng, mỗi dòng một mục · 1467](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[Toàn bộ chức năng, mỗi dòng một mục · 1470](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 
@@ -488,6 +488,7 @@ Chưa biết bắt đầu từ đâu? [Trả lời bốn câu hỏi để đến
 - [Fire TV](https://proxyworkbench.com/start/fire-tv.vi.html)
 - [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.vi.html)
 - [Apple TV](https://proxyworkbench.com/start/apple-tv.vi.html)
+- [TV hoặc máy chơi game qua máy tính](https://proxyworkbench.com/start/tv-through-computer.html)<sup>EN</sup>
 - [máy tính bảng](https://proxyworkbench.com/start/tablet.vi.html)
 - [Amazon Fire](https://proxyworkbench.com/start/amazon-fire-tablet.vi.html)
 - [Huawei](https://proxyworkbench.com/start/huawei.vi.html)

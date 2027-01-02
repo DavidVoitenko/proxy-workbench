@@ -10,7 +10,9 @@ import argparse
 import asyncio
 import ctypes
 from dataclasses import dataclass
+import errno
 import ipaddress
+from pathlib import Path
 import re
 import socket
 import sys
@@ -52,6 +54,11 @@ def _forwarding(interface):
         if query(ctypes.byref(row)):
             raise OSError
         return bool(row.forward)
+    if sys.platform == 'linux':
+        # A computer with Docker passes packets on, and then the rest of the device would leave past the VPN.
+        keys = Path('/proc/sys/net/ipv4')
+        return any((keys / name).read_text('ascii').strip() != '0'
+                   for name in ('ip_forward', f'conf/{interface.name}/forwarding'))
     raise OSError
 
 
@@ -85,6 +92,30 @@ def _server(state, number, tv):
 def _state():
     from proxy_workbench.unblock.service.service import ask
     return ask(paths.default_data() / 'unblock', {'action': 'state'}, timeout=3)
+
+
+def bound(host, kind, port, card=None):
+    """A socket at this port for the home network only, or the error of the system.
+
+    macOS gives a port below 1024 to an ordinary program only without an address. So the card is named there instead, and
+    nobody from another network gets in. Who may be served is decided by the address of the device everywhere.
+    """
+    sock = socket.socket(socket.AF_INET, kind)
+    try:
+        if sys.platform == 'win32':
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        if sys.platform == 'darwin' and port < 1024:
+            card = card or lan.interfaces().get(host)
+            if card is None:
+                raise OSError(errno.EADDRNOTAVAIL, 'card')
+            sock.setsockopt(socket.IPPROTO_IP, 25, card.marker[0])      # IP_BOUND_IF
+            sock.bind(('', port))
+        else:
+            sock.bind((host, port))
+        return sock
+    except BaseException:
+        sock.close()
+        raise
 
 
 @dataclass(frozen=True)
@@ -133,6 +164,7 @@ class Gateway(asyncio.DatagramProtocol):
         self.night = home_night.Night(gateway=not home.sites, enabled=home.night)
         self.tcp, self.udp, self.tasks, self._writers = [], None, set(), set()
         self.ready, self._rate = False, {}
+        self.seen = {}                          # {device: when the server has answered it last}, no names of sites.
 
     def _accept(self, peer):
         if not self.ready or peer not in self.questions.devices or len(self.tasks) >= _LIMIT:
@@ -195,7 +227,7 @@ class Gateway(asyncio.DatagramProtocol):
                     group.create_task(relay.pipe(reader, sink, _IDLE, state={}, on_chunk=lambda data:
                                                 self.night.transfer(peer, name, up=len(data))))
                     group.create_task(relay.pipe(source, writer, _IDLE, state={}, on_chunk=lambda data:
-                                                self.night.transfer(peer, name, down=len(data))))
+                                                self._answered(peer, name, data)))
             except* (OSError, EOFError):
                 pass
         except (ValueError, OSError, EOFError, asyncio.LimitOverrunError, relay.UpstreamError):
@@ -206,17 +238,14 @@ class Gateway(asyncio.DatagramProtocol):
                 sink.close()
             writer.close()
 
+    def _answered(self, peer, name, data):
+        self.seen[peer] = time.monotonic()
+        self.night.transfer(peer, name, down=len(data))
+
     def _socket(self, kind, port):
-        sock = socket.socket(socket.AF_INET, kind)
-        try:
-            if sys.platform == 'win32':
-                sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
-            sock.bind((self.home.host, port))
-            sock.setblocking(False)
-            return sock
-        except BaseException:
-            sock.close()
-            raise
+        sock = bound(self.home.host, kind, port)
+        sock.setblocking(False)
+        return sock
 
     async def open(self):
         try:

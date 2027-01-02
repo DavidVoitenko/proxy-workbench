@@ -454,7 +454,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 </details>
 
-[ہر سہولت، ایک ایک سطر میں ·‏ 1467](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[ہر سہولت، ایک ایک سطر میں ·‏ 1470](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 
@@ -498,6 +498,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [Fire TV](https://proxyworkbench.com/start/fire-tv.ur.html)
 - [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.ur.html)
 - [Apple TV](https://proxyworkbench.com/start/apple-tv.ur.html)
+- [کمپیوٹر کے ذریعے TV یا کنسول](https://proxyworkbench.com/start/tv-through-computer.html)<sup>EN</sup>
 - [ٹیبلٹ](https://proxyworkbench.com/start/tablet.ur.html)
 - [Amazon Fire](https://proxyworkbench.com/start/amazon-fire-tablet.ur.html)
 - [Huawei](https://proxyworkbench.com/start/huawei.ur.html)

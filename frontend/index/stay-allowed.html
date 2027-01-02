@@ -1,2 +1,21 @@
     <!-- The one-time permission for the whole computer. The script of the same name puts it into its place on the page "Internet". -->
-    <div hidden data-ob-part="stay-allowed"></div>
+    <div hidden data-ob-part="stay-allowed">
+      <button type="button" id="ob-stay-open" data-ob-open="stay" hidden>
+        <span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15.5" r="4.5"/><path d="m11.2 12.3 8.3-8.3M16 7.5l2.8 2.8"/></svg></span>
+        <span class="ob-device-text"><b id="ob-stay-title" data-i18n="workspace.unblock.stay.title">Do not ask any more</b><small id="ob-stay-sub"></small></span>
+      </button>
+      <details class="card ob-group" id="ob-stay" data-ob-sheet hidden>
+        <summary><span><b data-i18n="workspace.unblock.stay.title">Do not ask any more</b></span></summary>
+        <p class="ob-lead" id="ob-stay-text"></p>
+        <ul class="ob-plain-list" id="ob-stay-how">
+          <li data-i18n="workspace.unblock.stay.how.unsigned">This build is not signed by a verified publisher. Allow installation only if you got the app from a trusted source.</li>
+          <li data-i18n="workspace.unblock.stay.how.once">The app puts a copy of itself into a folder of the administrator as a helper. The system asks for your permission now, and once more when you connect after an update (until then a compatible older helper may still work in the background).</li>
+          <li data-i18n="workspace.unblock.stay.how.one">The helper serves only your account: it manages the VPN for the whole computer, blocking the internet, connection details and access from the local network. Other accounts are asked as before.</li>
+          <li data-i18n="workspace.unblock.stay.how.any">After you allow it, any program that you have started can change the route of the whole computer’s internet traffic without a password, including other users’ traffic, open access from the local network, or block the internet for a time.</li>
+          <li data-i18n="workspace.unblock.stay.how.back">You can take the permission back here when “Entire computer” is turned off. If it is on, turn it off first; if the helper is damaged, the system will ask for a password.</li>
+        </ul>
+        <button type="button" class="ob-go" id="ob-stay-yes" data-i18n="workspace.unblock.stay.yes">Allow</button>
+        <button type="button" class="ob-quiet" id="ob-stay-off" data-i18n="workspace.unblock.stay.off">Ask me every time again</button>
+        <div id="ob-stay-message" role="status"></div>
+      </details>
+    </div>

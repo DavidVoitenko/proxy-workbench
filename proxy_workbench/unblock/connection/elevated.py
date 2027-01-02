@@ -7,6 +7,9 @@ administrator, and every request goes through a private channel that accepts a s
 
 A new core after a crash or other settings need no second question. When the administrator's process is gone,
 the session ends: a new question that nobody has asked for would teach people to confirm anything.
+
+Whoever has agreed to it once has a lasting helper instead, see `elevated_helper`. It answers in place of the question,
+and everything after the first word is the same.
 """
 from __future__ import annotations
 
@@ -31,6 +34,10 @@ import time
 from proxy_workbench.vpn import distribution as vpn_distribution
 from proxy_workbench.base.i18n import tr
 from . import controller, elevated_host as host
+try:
+    from . import elevated_helper
+except ImportError:
+    elevated_helper = None
 from ..nodes.model import UnblockError
 
 
@@ -295,6 +302,20 @@ def _command(*rest):
     return [python, '-I', '-S', '-B', '-c', _START, folder, *rest]
 
 
+def _reason(command):
+    """What the window of the system says about this start."""
+    if elevated_helper is not None and elevated_helper.STAY in command:
+        return tr('Proxy Workbench ставит помощника для VPN на весь компьютер. Дальше пароль для этого не нужен. '
+                  'Помощник остаётся, пока вы его не уберёте.',
+                  'Proxy Workbench installs a helper for the VPN of the whole computer. After this it needs no password. '
+                  'The helper stays until you remove it.')
+    if elevated_helper is not None and elevated_helper.LEAVE in command:
+        return tr('Proxy Workbench убирает помощника для VPN на весь компьютер.',
+                  'Proxy Workbench removes the helper for the VPN of the whole computer.')
+    return tr('Proxy Workbench подключает к VPN весь компьютер. Подтверждение действует до отключения.',
+              'Proxy Workbench connects the whole computer to the VPN. This lasts until you disconnect.')
+
+
 def _applescript(command):
     def text(value):
         return '"' + value.replace('\\', '\\\\').replace('"', '\\"') + '"'
@@ -303,8 +324,7 @@ def _applescript(command):
     # program with `=` in its path for one more variable, so a shell stands between them.
     line = shlex.join(['/usr/bin/env', '-i', 'PATH=' + host.PATH, 'LC_ALL=C', '/bin/sh', '-c', 'exec "$@"', 'sh',
                        *command]) + ' </dev/null >/dev/null 2>&1 &'
-    prompt = tr('Proxy Workbench подключает к VPN весь компьютер. Подтверждение действует до отключения.',
-                'Proxy Workbench connects the whole computer to the VPN. This lasts until you disconnect.')
+    prompt = _reason(command)
     return ['/usr/bin/osascript', '-e',
             f'do shell script {text(line)} with prompt {text(prompt)} with administrator privileges']
 
@@ -407,13 +427,82 @@ def _ask(command, how):
     return Question(how, command)
 
 
+def _summon(ask, how, cancelled, *words):
+    """The administrator's process after the question of the system: `(channel, question, token)`."""
+    token = secrets.token_hex(32)
+    try:
+        listener, user = _parts()
+    except OSError:
+        raise UnblockError('device_unavailable') from None
+    question = None
+    try:
+        question = ask(_command(*words, host.PROTOCOL, listener.endpoint, user,
+                                hashlib.sha256(token.encode()).hexdigest()), how)
+        _meet(question, listener, cancelled)
+        return listener.channel(host.MAX_ANSWER), question, token
+    except BaseException:
+        if question is not None:
+            question.finish()
+        raise
+    finally:
+        listener.close()
+
+
+def _meet(question, listener, cancelled):
+    """Wait for the answer of the person and then for the process."""
+    deadline, granted = time.monotonic() + ASK, False
+    while not (peer := listener.accept(.2)):
+        code = question.poll()
+        if question.passed and not granted:     # The rest of the time is for the start of the program.
+            granted, deadline = True, time.monotonic() + MEET
+        if code is None and cancelled():
+            code = 'interrupted'
+        if code is None and time.monotonic() > deadline:
+            code = 'device_timeout'
+        if code:
+            question.cancel()
+            raise UnblockError(code, getattr(question, 'detail', None))
+    if not question.owns(peer):
+        raise UnblockError('device_failed', 'another process')
+
+
+def errand(word, cancelled=lambda: False, ask=None):
+    """Install or remove the lasting helper. The system asks the person, whatever was allowed before."""
+    if elevated_helper is None:
+        raise UnblockError('device_unavailable')
+    found = available()
+    if found is None:
+        raise UnblockError(problem())
+    channel, question, token = _summon(ask or _ask, found['how'], cancelled, word)
+    try:
+        channel.send(dict(token=token))
+        for expected in ('open', 'done'):
+            elevated_helper.heard(channel, expected, elevated_helper.COPY, 'helper_failed')
+    except EOFError:
+        raise UnblockError('helper_failed', 'greeting') from None
+    finally:
+        channel.close()
+        question.finish()
+
+
+class _Allowed:
+    """In place of a question that nobody had to answer."""
+
+    @staticmethod
+    def finish():
+        """The system ends and forgets the process of the helper itself."""
+
+
 # -- the session -----------------------------------------------------------
 
 class Device:
     """The administrator's process of one session. Leaving the block gives the network back."""
 
-    def __init__(self, data, *, cancelled=lambda: False, ask=_ask):
-        self._data, self._cancelled, self._ask = data, cancelled, ask
+    #: Nobody sits in front of the computer: come back with what was allowed, and open no window.
+    quiet = False
+
+    def __init__(self, data, *, cancelled=lambda: False, ask=None):
+        self._data, self._cancelled, self._ask = data, cancelled, ask or _ask
         self._lock, self._number, self._waiting, self._streams = threading.Lock(), 0, {}, {}
         self._channel = self._reader = self._question = None
         self._ended, self._closing, self._gone, self.version = threading.Event(), False, set(), None
@@ -429,6 +518,8 @@ class Device:
         return self._ended.is_set() and not self._closing
 
     def __enter__(self):
+        if self._cancelled():
+            raise UnblockError('interrupted')
         with controller._codes('core_missing'):
             binary, _, self.version = vpn_distribution.resolve_pinned(Path(self._data))
         found = available()
@@ -436,28 +527,16 @@ class Device:
             raise UnblockError(problem())
         if other_vpn():
             raise UnblockError('other_vpn')
-        token = secrets.token_hex(32)
-        try:
-            listener, user = _parts()
-        except OSError:
-            raise UnblockError('device_unavailable') from None
-        try:
-            command = _command(host.PROTOCOL, listener.endpoint, user, hashlib.sha256(token.encode()).hexdigest())
-            self._question = self._ask(command, found['how'])
-            self._meet(listener)
-            self._channel = listener.channel(host.MAX_ANSWER)
-        except BaseException:
-            if self._question is not None:
-                self._question.finish()
-            raise
-        finally:
-            listener.close()
-        try:
-            self._introduce(token, binary)
-        except BaseException:
-            self._channel.close()
-            self._question.finish()
-            raise
+        if found['how'] == 'direct' or not self._helped(binary):
+            if self.quiet and found['how'] != 'direct':
+                raise UnblockError('helper_silent')
+            if self._cancelled():
+                raise UnblockError('interrupted')
+            self._channel, self._question, token = _summon(self._ask, found['how'], self._cancelled)
+            self._deliver(binary, token)
+            if self._cancelled():
+                self.close()
+                raise UnblockError('interrupted')
         self._reader = threading.Thread(target=self._read, name='unblock-device', daemon=True)
         self._reader.start()
         threading.Thread(target=self._pulse, name='unblock-device-pulse', daemon=True).start()
@@ -466,22 +545,51 @@ class Device:
     def __exit__(self, *_):
         self.close()
 
-    def _meet(self, listener):
-        """Wait for the answer of the person and then for the process."""
-        question, deadline, granted = self._question, time.monotonic() + ASK, False
-        while not (peer := listener.accept(.2)):
-            code = question.poll()
-            if question.passed and not granted:     # The rest of the time is for the start of the program.
-                granted, deadline = True, time.monotonic() + MEET
-            if code is None and self._cancelled():
-                code = 'interrupted'
-            if code is None and time.monotonic() > deadline:
-                code = 'device_timeout'
-            if code:
-                question.cancel()
-                raise UnblockError(code, getattr(question, 'detail', None))
-        if not question.owns(peer):
-            raise UnblockError('device_failed', 'another process')
+    def _helped(self, binary):
+        """Go through the lasting helper. False means that there is none that answers, and the system has to ask."""
+        if elevated_helper is None or not elevated_helper._allowed():
+            return False
+        found = elevated_helper.state()
+        if found['state'] in ('absent', 'other', 'broken', 'newer'):
+            return False
+        if found['state'] == 'old' and not (self.quiet and found['works']):
+            if self.quiet:
+                return False
+            if self._cancelled():
+                raise UnblockError('interrupted')
+            try:                                # The program was updated. One question renews the helper with it.
+                elevated_helper.allow(self._cancelled, self._ask)
+            except UnblockError as exc:
+                if exc.code in ('device_refused', 'device_timeout', 'interrupted', 'device_busy'):
+                    raise
+                return False
+        if self._cancelled():
+            raise UnblockError('interrupted')
+        try:
+            channel = elevated_helper.session(cancelled=self._cancelled)
+        except UnblockError as exc:
+            if exc.code in ('helper_silent', 'not_allowed'):       # The second one: it has just been taken away.
+                return False
+            raise
+        if self._cancelled():
+            channel.close()
+            raise UnblockError('interrupted')
+        self._channel, self._question = channel, _Allowed
+        self._deliver(binary)
+        if self._cancelled():
+            self._channel.close()
+            self._question.finish()
+            self._channel = self._question = None
+            raise UnblockError('interrupted')
+        return True
+
+    def _deliver(self, binary, token=None):
+        try:
+            self._introduce(token, binary)
+        except BaseException:
+            self._channel.close()
+            self._question.finish()
+            raise
 
     @contextmanager
     def _limited(self, step):
@@ -497,9 +605,10 @@ class Device:
             timer.cancel()
 
     def _introduce(self, token, binary):
-        with self._limited('greeting'):
-            self._channel.send(dict(token=token))
-            self._agreed('open')
+        if token is not None:                   # The lasting helper has said its word already.
+            with self._limited('greeting'):
+                self._channel.send(dict(token=token))
+                self._agreed('open')
         with (self._limited('core'), controller._codes('core_missing'),
               vpn_distribution._read(binary) as (stream, info),
               suppress(EOFError)):              # A refusal can come before the last byte. It is read below.

@@ -444,7 +444,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 </details>
 
-[所有功能逐条列出 · 1467](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[所有功能逐条列出 · 1470](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 
@@ -488,6 +488,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [Fire TV](https://proxyworkbench.com/start/fire-tv.zh-CN.html)
 - [Sony、Philips、TCL](https://proxyworkbench.com/start/tv-brands.zh-CN.html)
 - [Apple TV](https://proxyworkbench.com/start/apple-tv.zh-CN.html)
+- [通过电脑连接电视或主机](https://proxyworkbench.com/start/tv-through-computer.html)<sup>EN</sup>
 - [平板电脑](https://proxyworkbench.com/start/tablet.zh-CN.html)
 - [Amazon Fire](https://proxyworkbench.com/start/amazon-fire-tablet.zh-CN.html)
 - [Huawei](https://proxyworkbench.com/start/huawei.zh-CN.html)

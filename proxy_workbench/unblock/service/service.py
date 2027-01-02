@@ -35,7 +35,7 @@ from proxy_workbench.network import pace
 from ..nodes.model import UnblockError
 from ..servers.portmap import load_private, save_private
 from .connection import OPTIONS, Connection, broken_promise
-from .promise import Promise
+from .promise import Promise, background_press, by_itself
 from .exit import Exits
 from .jobs import ACTIONS, Confirmations, Jobs, Loop, blocking, code_of, failure, report
 from .many import Many
@@ -44,7 +44,7 @@ from .controls.pause import Pause
 from .controls.previous import Previous
 from .controls.visited import Visited
 from .strange import Strange
-from . import rules as service_rules
+from . import rules as service_rules, stay as service_stay
 from .truth import Truth
 
 
@@ -145,6 +145,10 @@ class Service:
         self.picked, self.rotator, self.wizard, self.dns_switch = None, None, None, None
         self._tries, self._uploads, self.dns_recovery = deque(maxlen=500), None, False
         self.returning = None           # how `_come_back` connects, until it is done or the person presses Stop
+        self._presses = 0               # incremented on every manual start/stop so background attempts step aside
+        self._press_lock = threading.RLock()
+        self._retire_pending = False
+        self._retire_task = None
         self.restoring = False          # The start is giving back the settings of a run that was cut off.
         self.coming = False             # A connection that was on is about to come back for the first time.
         self._cloud_environment = None
@@ -211,6 +215,7 @@ class Service:
         self.hours.clean()
         self.country_hours.clean()
         if self._want_control:
+            self.loop.submit(service_stay.retire(self))
             self.loop.submit(self.opened.keep())
             from .devices import come_back
             self.loop.submit(come_back(self))
@@ -254,7 +259,8 @@ class Service:
     def waiting(self):
         """Whether the start of the application has something to finish or a consent to follow."""
         return (self.left_behind() or (self.folder / 'volunteer.json').exists() or self.home_exit_wanted() or self.reserve_wanted()
-                or self._left_connected() or self.many.wanted() or self.strange.wanted())
+                or self._left_connected() or self.many.wanted() or self.strange.wanted()
+                or service_stay.elevated_helper.outdated())
 
     def _listen(self):
         from proxy_workbench.desktop import host as desktop
@@ -287,42 +293,69 @@ class Service:
         return self.application is not None and (
             bool(self.private.get('resume')) or self.pause.kind == 'pause' or not self.promise.back())
 
+    def _noted(self):
+        """How to connect again. The note is a file that any program of the account can write. So it can name one of our two
+        ways to connect and nothing else, least of all a yes to a window of the system.
+        """
+        way = self.private.get('resume')
+        if type(way) is not dict or way.get('action') not in ('start', 'auto.start'):
+            return dict(action='start')
+        return {name: way[name] for name in ('action', 'only', 'without_server', 'loyal') if name in way}
+
     async def _come_back(self):
         """Connect again after a restart of the application or of the computer, as the person left it.
 
         After a login the network appears a little later than the application, so a few attempts follow.
         Any command of the person ends them. A VPN card for the whole computer needs the person, because the system
-        asks for a password. Until then at least the browser is protected, and `truth` says that it is no more.
+        asks for a password, unless he has allowed the lasting helper. Without it at least the browser is protected,
+        and `truth` says that it is no more.
         """
         from .shield import LATER
         from . import wake as service_wake
         # What was closed by the rule comes back closed, and looks for a server with the saved choices.
         if not await self.pause.over():
             return
-        connection, self.returning = self.connection, self.private.get('resume') or dict(action='start')
+        connection, self.returning = self.connection, self._noted()
+        whole, pauses, presses = True, deque(self.returns), self._presses
+
+        def obsolete():
+            return (self._closed or self.returning is None or self._presses != presses
+                    or not self._left_connected() or connection.starting or self.auto.active
+                    or (connection.session is not None and not connection.holding and (whole or not self.promise.alone)))
+
         await connection.obey()
         try:
-            for pause in self.returns:
-                await service_wake.wait(self, pause)
+            while pauses:
+                await service_wake.wait(self, pauses.popleft())
                 for _ in range(120):
                     if await blocking(self.network):
                         break
                     await service_wake.wait(self, 1)
-                if (connection.session is not None and not connection.holding or connection.starting or self.auto.active
-                        or not self._left_connected()):
+                if obsolete():
                     return
-                partly = self.options()['device']
+                partly = self.options()['device'] and not (whole and await blocking(service_stay.comes_back, self))
+                if obsolete():
+                    return
                 if self.returning.get('without_server') and not self.promise.back():
                     self.returning = dict(action='start')
-                reply = await blocking(self.act, {**self.returning, **(
-                    dict(remember=False, device=False, system_proxy=True) if partly else {})})
+                reply = await by_itself(self, {**self.returning, **(
+                    dict(remember=False, device=False, system_proxy=True) if partly else {})}, presses=presses)
                 self.coming = False         # From here on the connection itself says what it does.
+                if self.options()['device']:
+                    reply = service_stay.with_search(self, reply)
                 job = self.jobs.get(reply['job']) if 'job' in reply else None
                 while connection.starting or job is not None and job.state == 'running':
                     await asyncio.sleep(.2)
                 self.truth.came_back(partly)
                 if job is not None and job.state == 'cancelled' and not self._closed:
                     self.private.set(resume=None)       # By the person, not by the end of the application.
+                if (not partly and whole and self.options()['device'] and self.promise.alone
+                        and service_stay.card_failed(self, reply)):
+                    if self._closed or self.returning is None or self._presses != presses:
+                        return
+                    whole = False           # The helper did not manage it. At least the browser, as without one.
+                    pauses.appendleft(0)
+                    continue
                 if not reply['ok'] or connection.session is not None or connection.code not in (
                         'no_working_node', 'nothing_worked', 'offline', *LATER):
                     return
@@ -448,12 +481,24 @@ class Service:
 
     # Requests
 
+    def accept_launch(self, accept):
+        """Commit a launch only if no manual start/stop superseded the current background attempt."""
+        expected = background_press()
+        with self._press_lock:
+            if expected is not None and (self._closed or self._presses != expected):
+                return False
+            accept()
+            return True
+
     def act(self, payload):
         """Answer one request of the interface. A failure is `{'ok': False, 'code': ...}`."""
         from . import actions as service_actions, jobs as actions      # noqa: F401  (the first one registers them)
         name = payload.get('action') if type(payload) is dict else None
         try:
             action, fields = actions.read(payload)
+            if name in ('start', 'auto.start', 'stop') and background_press() is None:
+                with self._press_lock:
+                    self._presses += 1
             self.notices.asked(name)
             self.strange.asked(name)
             if not action.local:
@@ -895,6 +940,7 @@ class Service:
                           on_event=self._session_event, timing=self._timing,
                           device=False if self.extra.get('gateway') else None, warm=self.warm)
         session.waits, session.prefers = lambda: self.auto.waits, self._prefers
+        session.quiet = lambda: self.promise.alone                                       # No window for an empty chair.
         if self.home is not None:
             session.gate, session.seen = self.home.gate, self.home.arrived
         return session
@@ -973,6 +1019,7 @@ class Service:
         if port:
             with suppress(UnblockError):        # Programs keep the address, so the next start asks for it again.
                 self.private.set(port=port)
+            service_stay.used(self, self.connection.settings)
             self._keep_way(self.connection.settings)
             await self.connection.note(self.connection.health().values())
             current = self.connection.view()['current']
@@ -984,6 +1031,9 @@ class Service:
             self.guard.over()
             self._keep_way(None)
             await self.drop('entry')
+            if self._retire_pending:
+                from . import wake as service_wake
+                service_wake.nudge(self)
 
     def _keep_way(self, settings):
         """Note how to connect again if the application ends now. The end of the connection (None) removes the note,
@@ -991,10 +1041,11 @@ class Service:
         """
         if self.application is None or settings is None and self._closed or settings is not None and self.promise.disconnected:
             return
+        saved = self._noted() if self.private.get('resume') else None
         if settings is None:
             way = self.returning
         elif settings.get('once'):          # Only the browser after a restart: the next one asks for the same again.
-            way = self.returning or (self.private.get('resume') if self.truth.partly else None)
+            way = self.returning or (saved if self.truth.partly else None)
         elif settings.get('ladder'):
             options = self.options()
             way = dict(action='auto.start') if options['auto'] or options['shield'] != 'one' else None
@@ -1005,8 +1056,8 @@ class Service:
         if way is not None and settings is not None and not settings.get('without_server'):
             # A return is no press: strangers' servers do not replace a silent own one then without a question.
             current = self.connection.view()['current']
-            if (current['source'] == 'personal' if current else (self.private.get('resume') or {}).get('loyal')):
-                way['loyal'] = True
+            if (current['source'] == 'personal' if current else bool(saved and saved.get('loyal'))):
+                way = dict(way, loyal=True)
         with suppress(UnblockError):
             self.private.set(resume=way)
 
@@ -1332,7 +1383,7 @@ class Service:
                     recovery=not self.restoring and bool(self.marks.get('system_proxy')) and self.connection.unsettled(),
                     # A page that sees neither this nor a connection stops asking, and would miss the one that comes back.
                     restoring=restoring, returning=returning,
-                    dns_recovery=self.dns_recovery)
+                    dns_recovery=self.dns_recovery, stay=service_stay.view(self))
 
 
 @atexit.register

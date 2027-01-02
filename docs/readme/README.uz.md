@@ -444,7 +444,7 @@ Yoki bitta manzilni yozing, `127.0.0.1:8899`, shunda ilova uning ortidagi proksi
 
 </details>
 
-[Har bir imkoniyat, bittadan qatorda · 1467](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[Har bir imkoniyat, bittadan qatorda · 1470](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 
@@ -488,6 +488,7 @@ Nimadan boshlashni bilmayapsizmi? [To‘rtta savol kerakli sahifani topishga yor
 - [Fire TV](https://proxyworkbench.com/start/fire-tv.uz.html)
 - [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.uz.html)
 - [Apple TV](https://proxyworkbench.com/start/apple-tv.uz.html)
+- [kompyuter orqali TV yoki konsol](https://proxyworkbench.com/start/tv-through-computer.html)<sup>EN</sup>
 - [planshet](https://proxyworkbench.com/start/tablet.uz.html)
 - [Amazon Fire](https://proxyworkbench.com/start/amazon-fire-tablet.uz.html)
 - [Huawei](https://proxyworkbench.com/start/huawei.uz.html)

@@ -255,6 +255,9 @@ class Farewell:
             time.sleep(.2)
         if busy(self.layout):
             return dict(done=False, code='session_busy', left=[str(self.layout.data)], strange=[])
+        from proxy_workbench.unblock.connection import elevated_helper
+        if elevated_helper.busy() or elevated_helper.state()['state'] not in ('absent', 'other'):
+            return dict(done=False, code='helper_left', left=[str(self.layout.data)], strange=[])
         found = places(self.layout, home=home, waiting=self.waiting)
         strange = [str(item) for place in found for item in place.strange()][:50] + older(self.layout)
         left = wipe(found) + outside(self.waiting)

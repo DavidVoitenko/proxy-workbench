@@ -1,5 +1,5 @@
 ---
-title: "All 1,467 functions"
+title: "All 1,470 functions"
 ---
 
 <!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->
@@ -8,7 +8,7 @@ title: "All 1,467 functions"
 
 [Русский](functions.ru.md)
 
-Version 4.7.0 includes 1,467 functions. Everyday tasks come first, followed by advanced tools.
+Version 4.7.0 includes 1,470 functions. Everyday tasks come first, followed by advanced tools.
 
 - For everybody: [VPN and connected devices](#simple-vpn) · [Proxies](#simple-proxies) · [The gateway and the API](#simple-gateway) · [The Android app](#simple-phone) · [The program itself](#simple-system)
 - For experienced people: [VPN and connected devices](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)
@@ -92,6 +92,7 @@ Version 4.7.0 includes 1,467 functions. Everyday tasks come first, followed by a
 - [Go online through your home without an open port on the router](../start/home-exit.md). If the provider gives your home no address of its own, the computer and the phone find each other through a meeting point and then talk directly. When the address of the home changes, the code stays the same. The meeting point learns the addresses of both sides but does not see the traffic. · `Internet → All ways and settings → For experienced people → Exit through your home while travelling → Check my home network → Check this way`
 - [Find out on the way why your home does not answer](../start/home-exit.md). The app tells apart a home that is off, a network that lets no UDP through or cannot meet your home, and a meeting point that does not answer. · `Internet → All ways and settings → Family and friends → A home that does not answer → Find out why`
 - [Invite a friend to Minecraft from the window](../start/minecraft-with-friend.md). Your friend pastes one message, and your world shows up in the game by itself. Only the port of the game is open, and the access closes at the hour you set. Both computers need Proxy Workbench. · `Internet → All ways and settings → Games → Invite a friend to Minecraft`
+- [Any TV or console through the computer](../start/tv-through-computer.md). A TV, a PlayStation, an Xbox or a Switch goes online through the VPN of your Mac or Windows computer, games and voice included. Type four numbers into it, the router stays as it was. When the VPN breaks, the internet on the device closes too. · `Internet → All ways and settings → Connect a phone, a TV, a console or a router → TV and console → Any TV or console through this computer`
 
 **Access for others**
 
@@ -195,6 +196,8 @@ Version 4.7.0 includes 1,467 functions. Everyday tasks come first, followed by a
 - [Hide your IP from torrent peers](../vpn/connection-truth.md). For one session the app requires a personal server, whole-computer VPN and a kill switch.
 - [Keep work sites on another VPN](../vpn/connection-truth.md). When another VPN is detected, exclude work sites from the browser proxy.
 - [Check for partial protection after restart](../vpn/connection-truth.md). A notification warns when only the browser reconnected and whole-computer protection still needs approval.
+- [Connect the whole computer without a question each time](../start/whole-computer.md). The permission of the system is given once. Then the VPN for all programs turns on without a question, also after a restart.
+- [Take the permission back and be asked every time](../start/whole-computer.md). A button removes the helper from the computer. “Remove everything from this computer” and uninstalling on Windows do the same.
 - [Assign different exit countries to websites](../vpn/site-country.md). Choose up to four countries for up to 20 sites and their subdomains. If you also pin a server for a site, both rules must select the same available server or the site will stay closed. · `Internet → All ways and settings → Choose which sites go through the connection → Open a site from a country`
 - [Send only the marked programs through the VPN](../start/whole-computer.md). On Windows and Linux the programs of your list use the VPN, and all others go directly.
 - [Stop only the marked programs when the connection drops](../start/whole-computer.md). When no server works, the programs of the list lose the connection and the rest of the internet goes on.

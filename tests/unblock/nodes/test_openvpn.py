@@ -293,6 +293,15 @@ class Reading(unittest.TestCase):
         self.assertTrue(profile.carries_udp(node) and profile.needs_udp(node))
         self.assertFalse(profile.fragmentable(node))
 
+    def test_dns_field_rejects_untrusted_entries(self):
+        base_opts = formats.parse(FILE).nodes[0].options
+        good = dict(base_opts, **{'remote-dns-resolve': True, 'dns': ['1.1.1.1', 'https://1.1.1.1/dns-query']})
+        openvpn.check(dict(good))
+        for bad_dns in (['1.1.1.1#DIRECT'], ['dhcp://en0'], ['not a dns server /etc/passwd']):
+            with self.subTest(dns=bad_dns), self.assertRaises(UnblockError) as caught:
+                openvpn.check(dict(base_opts, **{'remote-dns-resolve': True, 'dns': bad_dns}))
+            self.assertEqual((caught.exception.code, caught.exception.detail), ('invalid_field', 'dns'))
+
 
 def field(tag, value):
     value = value.encode() if type(value) is str else value
@@ -398,6 +407,23 @@ class Newest(unittest.TestCase):
         for kind in ('openvpn', 'trusttunnel', 'shadowquic', 'sudoku'):
             self.assertIn(kind, IMPORT_FIELDS)
             self.assertNotIn(kind, share._ALL)
+
+    def test_encrypted_key_read_without_cryptography(self):
+        import builtins
+        real_import = builtins.__import__
+        text = FILE.replace(private(KEY), private(KEY, b'word'))
+
+        def no_crypto(name, *args, **kwargs):
+            if name == 'cryptography' or name.startswith('cryptography.'):
+                raise ModuleNotFoundError(name)
+            return real_import(name, *args, **kwargs)
+
+        builtins.__import__ = no_crypto
+        try:
+            found = openvpn.read(text)
+        finally:
+            builtins.__import__ = real_import
+        self.assertTrue(found.key_password)
 
 
 if __name__ == '__main__':

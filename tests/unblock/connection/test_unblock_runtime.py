@@ -2277,7 +2277,7 @@ class SystemProxyTests(SessionCase):
 
     def test_local_programs_need_no_password_when_only_other_devices_do(self):
         self.health(a=1)
-        session = self.session(password='pass')
+        session = self.session(password='twelve-signs')
         port = session.start([node('a')], Options(lan=True))['port']
         settings, manager = self.manager()
         self.assertEqual(session.system_proxy(manager).enable(confirmed=True)['state'], 'active')
@@ -2483,7 +2483,7 @@ class LiveTests(unittest.TestCase):
         def load(**changes):
             config = profile.build([self.ss(name, 1, name) for name in names], profile.Options(lan=True),
                                    mixed_port=port, control_port=core.controller.port, secret=core.secret,
-                                   password='pass')
+                                   password='twelve-signs')
             config.update({'allow-lan': False, 'bind-address': '127.0.0.1', 'mixed-port': 0}, **changes)
             core.controller.load(profile.encode(config))
 

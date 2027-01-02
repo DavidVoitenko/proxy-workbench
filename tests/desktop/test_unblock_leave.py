@@ -627,6 +627,16 @@ class PlaceTests(unittest.TestCase):
         self.assertEqual((done['done'], done['code']), (False, 'session_busy'))
         self.assertTrue((found.data / 'unblock/nodes.json').exists())
 
+    def test_data_stays_while_the_helper_of_this_account_is_still_there(self):
+        from proxy_workbench.unblock.connection import elevated_helper
+        found = layout(self.home)
+        self.fill(found.data, 'unblock/nodes.json')
+        for state in ('ready', 'broken'):
+            with mock.patch.object(elevated_helper, 'state', lambda s=state: dict(state=s, works=s == 'ready')):
+                done = removal.Farewell(found).erase(home=self.home)
+            self.assertEqual((done['done'], done['code']), (False, 'helper_left'), state)
+            self.assertTrue((found.data / 'unblock/nodes.json').exists())
+
     def test_the_page_gets_one_answer_after_the_end(self):
         found = layout(self.home)
         self.fill(found.data, 'unblock/nodes.json')

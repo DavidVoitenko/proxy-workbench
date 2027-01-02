@@ -4,15 +4,16 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- **[Весь компьютер без вопроса каждый раз](docs/start/whole-computer.ru.md#подключаться-без-вопроса-каждый-раз).** Разрешите один раз, и VPN для всех программ будет включаться без вопроса, в том числе после перезагрузки. Программа предложит это после первого включения режима «Весь компьютер». Забрать разрешение можно в любой момент. Кто ничего не менял, того система спрашивает как раньше.
+- **[The whole computer without a question each time](docs/start/whole-computer.md#connect-without-a-question-each-time).** Allow it once, and the VPN for all programs turns on without a question, also after a restart. The app offers this after you have used “Entire computer” once. You can take the permission back at any time. For everybody else nothing changes.
+- **Второй проход по сообщениям, диагностике, ключам API и iPhone.** Подсказка и руководства для **Проверять сертификаты других сайтов** теперь честно описывают поведение в **Проверке** (включая отдельные коллекции) и в **Моих прокси**; форма нового ключа API отмечает права только на чтение и после перезагрузки страницы; чтение сохранённого контрольного ответа в диагностике больше не возвращает старую запись поверх слишком большой новой и проверяет код ошибки; кнопка **Перейти на него сейчас** очищает уведомление в своей форме; терминал точнее объясняет `store_newer`, `sudo_without_password_required`, `recovery_pending` и `pac_in_use` и не повторяет неизвестный код в выводе смены адреса; `SOURCE_ROBOTS_UNAVAILABLE` больше не винит правила `robots.txt`; на странице iPhone список стран виден при `?country=DE`, а мини-приложение Telegram не падает, если старый WebView не поддерживает `style: 'unit'`.
+- **Second pass over messages, diagnostics, API keys and iPhone.** The hint and guides for **Check certificates of other sites** now match **Scan** (including separate collections) and **My proxies**; the new API key form defaults to read-only permissions after a page reload as well; reading the saved control verdict in diagnostics no longer falls back to an older row behind an oversized latest row and validates the error code; **Use it now** clears the notice in its own sheet; the terminal explains `store_newer`, `sudo_without_password_required`, `recovery_pending` and `pac_in_use` accurately and does not repeat unknown codes when reporting an address rotation; `SOURCE_ROBOTS_UNAVAILABLE` no longer blames `robots.txt` rules; the iPhone page keeps the country selector visible for `?country=DE`, and the Telegram mini-app falls back when an older WebView rejects `style: 'unit'`.
 - **Понятнее для первого запуска на вкладке «Интернет».** При отказе ввести пароль системы больше не предлагается менять сеть или искать прокси; текст общей ошибки больше не отсылает к скрытым подробностям; в окне «Пауза» кнопка **Отключить через час** отделена от временной паузы понятной подписью; в списке **Что открывается** кнопки **Найти другой сервер** не сжимают подпись причины на широких экранах; в мобильном окне ссылка **Включить «Весь компьютер»** стоит аккуратно на своей строке; в списке стран число и единица времени (`103 д`) не разрываются на разные строки; в настройках маршрутов уточнены подсказки про сайты и программы; блок **Для чего** не растягивается с пустым хвостом; в инструкции по удалению указано точное название галочки подтверждения.
 - **Clearer first-time experience on the Internet tab.** Refusing the system password prompt no longer shows unrelated network/proxy cards; the generic error message no longer points to hidden details; **Turn off in an hour** in **Pause** is separated from auto-resuming pauses with a clear hint; **Find another server** buttons in **What opens** no longer squeeze the reason text on desktop; **Turn on “Entire computer”** sits cleanly on its own line on narrow screens; checked-ago numbers and units stay together on one line; route option hints no longer contradict the browser-only scope; the **What for** pill fits its buttons cleanly; the uninstall guide matches the exact confirmation checkbox label.
 - **Исправления после обхода 4.8.0 глазами пользователя 4.7.0.** На узких окнах (< 768 px) в строке после обновления больше не скрывается кнопка **что нового**. В карточке **Всё ли в порядке?** на вкладке **Как это работает** убран лишний пустой отступ 280 px. Предложение перейти на более быстрый сервер скрывается во время паузы. Убрано обещание «крупный шрифт» у встроенных инструкций без интернета; уточнены тексты карточек **Что нового** для `.ovpn` и `.pwpack`, кнопка **Выключить совсем через час** в паузе и единое название **значок у часов** в настройках фонового слоя. В поиске **Инструментов** и **Ctrl+K** теперь находятся **Что нового**, **Куда программа ходила сама**, **Что вы меняли**, **Пробный звонок**, **Язык** и **Тема**.
 - **Fixes from walking 4.8.0 as a daily 4.7.0 user.** On narrow windows (< 768 px) the post-update bar no longer hides the **what is new** button. Removed the 280 px blank gap inside **Is everything all right?** on **How it works**. The faster-server suggestion hides while paused. Removed the inaccurate “large print” wording on the offline guides card; clarified **What is new** cards for `.ovpn` and `.pwpack`, the **Turn off completely in an hour** button in Pause, and **icon next to the clock** wording in background layer settings. **Tools** and **Ctrl+K** search now find **What is new**, **What the program contacted**, **What you have changed**, **Trial call**, **Language** and **Theme**.
-- **Второй проход по сообщениям, диагностике, ключам API и iPhone.** Подсказка и руководства для **Проверять сертификаты других сайтов** теперь честно описывают поведение в **Проверке** (включая отдельные коллекции) и в **Моих прокси**; форма нового ключа API отмечает права только на чтение и после перезагрузки страницы; чтение сохранённого контрольного ответа в диагностике больше не возвращает старую запись поверх слишком большой новой и проверяет код ошибки; кнопка **Перейти на него сейчас** очищает уведомление в своей форме; терминал точнее объясняет `store_newer`, `sudo_without_password_required`, `recovery_pending` и `pac_in_use` и не повторяет неизвестный код в выводе смены адреса; `SOURCE_ROBOTS_UNAVAILABLE` больше не винит правила `robots.txt`; на странице iPhone список стран виден при `?country=DE`, а мини-приложение Telegram не падает, если старый WebView не поддерживает `style: 'unit'`.
-- **Second pass over messages, diagnostics, API keys and iPhone.** The hint and guides for **Check certificates of other sites** now match **Scan** (including separate collections) and **My proxies**; the new API key form defaults to read-only permissions after a page reload as well; reading the saved control verdict in diagnostics no longer falls back to an older row behind an oversized latest row and validates the error code; **Use it now** clears the notice in its own sheet; the terminal explains `store_newer`, `sudo_without_password_required`, `recovery_pending` and `pac_in_use` accurately and does not repeat unknown codes when reporting an address rotation; `SOURCE_ROBOTS_UNAVAILABLE` no longer blames `robots.txt` rules; the iPhone page keeps the country selector visible for `?country=DE`, and the Telegram mini-app falls back when an older WebView rejects `style: 'unit'`.
 - **Правки по обходу семейного пути.** Ссылка на раздел **Игры** больше не открывает пустое окно, если данные игр недоступны; в **Выход через свой дом** и **Поделиться интернетом** защищена подпись точки встречи от пустого `host`; у поля выбора файла OpenVPN/WireGuard в разметке указаны `.ovpn` и сопутствующие файлы; на узких экранах (390 px) строка «Телевизор и приставка» не оставляет предлог «и» один на строке; на странице «Работает ли сейчас?» убраны технические слова (`history.json`, `opens.json`, «медиана»); в мини-приложении Telegram задержка прокси показывается с локальной единицей («мс» на русском); в поиске инструкций исправлено ранжирование по запросам про `openvpn`/`.ovpn`, приглашение для родных, семейный доступ и статус серверов; в инструкции «Подключить свой сервер» упомянуты файлы `.pem`.
 - **Family-path walkthrough fixes.** The **Games** tile no longer opens an empty sheet when game state is unavailable; **Exit through your home** and **Share my internet** guard meeting-point text against a missing `host`; the static file input for OpenVPN/WireGuard lists `.ovpn` and companion files; narrow Russian screens keep “TV and console” from leaving an orphaned conjunction; the “Is it working now?” status page replaces raw JSON filenames and “median” with plain language; the Telegram Mini App proxy view uses localized millisecond units; guide search improves ranking for `openvpn`/`.ovpn`, family invitation, family access and server status queries; the own-server guide mentions `.pem` alongside `.crt` and `.key`.
-
 - **[Запасные места обновлений](docs/development/spare-places.ru.md) на отдельном ключе.** Записка `updates.json` и начало файла `.pwpack` переведены на отдельный ключ Ed25519 (`SPARE_SIGNING_KEY`), не пересекающийся с ключом списков серверов (`LIST_SIGNING_KEY`); подписи не принимаются друг за друга на Python и Android. Добавлена команда координатора `packaging/spare_key.py` и проверка в `release.yml`, не пропускающая выпуск с заглушками. Усилена защита пути обновления (монотонное поле `made`, лимит размера и запрет gzip при чтении, защита от подмены и ссылок `O_NOFOLLOW`, запрет перенаправления на чужой хост или внутренний IP). Адрес `proxyworkbench.com` убран из запасных мест обновлений; публикация включается одной переменной `SPARE_PLACES=on`. Инструкции на всех 24 языках обновлены под 4.8.0.
 - **[Spare update places](docs/development/spare-places.md) with a dedicated key.** The update note (`updates.json`) and `.pwpack` head now use a dedicated Ed25519 key (`SPARE_SIGNING_KEY`), completely separate from the server-list key (`LIST_SIGNING_KEY`); cross-key signatures are rejected on Python and Android. Added the coordinator setup tool `packaging/spare_key.py` and a release gate in `release.yml` blocking releases with placeholders. Hardened the spare update path (monotonic `made` anti-replay, streaming size limits and `identity` encoding check, `O_NOFOLLOW` and SHA-256 verification before install/open, strict redirect host/IP blocking in Go). Removed `proxyworkbench.com` from update backup places; publishing enables with a single `SPARE_PLACES=on` variable. Guides updated across all 24 languages for 4.8.0.
 - **Исправления в Android, Windows и проверке прокси.** На Android: в самопроверке **Всё ли в порядке** закрытая защита больше не считается двойной для запаса серверов; при выборе «Только игра» показывается точный вопрос; **Другой сервер** в **Скорость и чистота** сразу меняет сервер (а когда сервер один, кнопка называется **Открыть страны**); в **Раздать VPN** добавлен адрес `/proxy.pac`; каналы уведомлений учитывают незаметный режим; английское название экрана выровнено с компьютером. На Windows раздача VPN по Wi-Fi больше не отказывается из-за неактивного `desync_port` в режиме «Весь компьютер». Дополнение Home Assistant убирает пробелы и переносы строк по краям ссылки `server`. Веб-интерфейс передаёт `--check-certificates` для личных списков и показывает лимиты запросов и сохранённый ответ сервиса в диагностике.
@@ -33,7 +34,8 @@ The format follows Keep a Changelog and semantic versioning.
 - **[Guides without internet](docs/start/without-internet.md#read-the-guides-without-internet).** 40 essential guides in 24 languages plus two program guides in English and Russian now live inside the app (**How it works → Guides without internet**). They open even when GitHub and the site are closed, with search over titles and headings, large type and printing. Links from the help tree stay inside the app, while pictures remain on the website.
 - **[Поиск по инструкциям](docs/start/iphone-telegram.ru.md) на сайте и ответы бота своими словами.** На странице инструкций появилось поле поиска: работает без отправки текста на сервер, прощает одну опечатку и окончания, ведёт прямо к нужному разделу. Бот в Telegram отвечает на обычные сообщения карточкой с тремя инструкциями или открывает `/help`, а на личное фото или голосовое отвечает, что пока понимает только текст.
 - **[Guide search](docs/start/iphone-telegram.md) on the website and plain-text answers in the bot.** The guides page now has a search field that stays on the device, forgives one typing error and word endings, and links straight to the matching section. The Telegram bot answers plain-text messages with up to three matching guides or opens `/help`, and tells private photo or voice messages that it only reads text for now.
-
+- **[Любой телевизор или приставка через компьютер](docs/start/tv-through-computer.ru.md).** PlayStation, Xbox, Switch, Apple TV, Samsung и LG выходят в интернет через VPN вашего Mac или Windows вместе с играми и голосом. Программа найдёт устройство дома и покажет четыре числа, которые надо в него вписать. Роутер остаётся как был, а если VPN оборвётся, интернет на устройстве закроется.
+- **[Any TV or console through a computer](docs/start/tv-through-computer.md).** PlayStation, Xbox, Switch, Apple TV, Samsung and LG go online through the VPN of your Mac or Windows computer, games and voice included. The app finds the device at home and shows four numbers to type into it. The router stays as it was, and when the VPN breaks, the internet on the device closes.
 - **[Первая страница](docs/start/connect.ru.md) говорит прямо.** Видно, что идёт через VPN: весь компьютер или только браузер, и одна кнопка это меняет. **Весь компьютер** можно включить ещё до подключения. Если браузер идёт мимо VPN, гостиница ждёт входа в Wi-Fi или сервер не отвечает, об этом сказано крупно, и рядом есть нужная кнопка. Поиск инструментов понимает «отель», «ноутбук», «семья» и «голосовой чат», а слова в окне стали проще.
 - **[The first page](docs/start/connect.md) speaks plainly.** It shows what goes through the VPN, the whole computer or only the browser, and one button changes that. **Entire computer** can be turned on before you connect. When the browser goes past the VPN, a hotel waits for the sign-in to its Wi-Fi or a server does not answer, the page says so in large words and has the right button beside it. The search of tools understands hotel, laptop, family and voice chat, and the words in the window are simpler.
 - **Защита адреса строже.** Проверка утечек сначала спрашивает и только потом узнаёт адрес браузера. Если вы всегда скрываете адрес и отказались вводить пароль, программа больше не переходит сама на защиту одного браузера. При двойной и закрытой защите щит жёлтый, пока программы и звонки могут идти мимо.
@@ -50,7 +52,6 @@ The format follows Keep a Changelog and semantic versioning.
 - **Found proxies at once as a file for your program.** The results have the list **For another program**: 3proxy, Squid, nginx, Glider, Xray, ProxyChains, Surge, Quantumult X, Playwright, Prometheus, ZeroOmega, curl, Telegram and Markdown. The window says how many proxies are in the file and why the others are not, the command line and the API give the same file, and an empty list never lets anything out directly. The file for 3proxy no longer builds a chain through all proxies at once. The program notices lists that stopped being updated and offers to switch them off. If a network answers for every address, the check does not trust its quick filter and says what to do. There are ready checks for WhatsApp and LinkedIn, the examples for Java, C#, PHP and Puppeteer work with a password-protected port, and the comparisons of proxies and sources are translated as a whole.
 - **Обновления доходят до всех.** Раньше программа не могла обновиться, если в адресе вашего списка прокси есть ключ, если её папка на Windows лежит в папке вроде `D:\@Программы` или если папка для временных файлов перенесена на другой диск по ссылке. Если новая версия не запустилась, прежняя получает обратно и свою базу, даже когда место на диске кончилось.
 - **Копии базы** находятся, проверяются и восстанавливаются и после того, как папка программы переехала на другой диск. **Отложить и выключить** у [замка для ключей](docs/program/all-tools.ru.md) больше не убирает серверы, которые ещё открываются.
-
 - **Updates reach everybody.** Before, the app could not update when the address of your own proxy list has a key in it, when its folder on Windows lies in a folder such as `D:\@Programs`, or when the folder for temporary files was moved to another disk behind a link. When a new version does not start, the earlier one gets its database back as well, even with a full disk.
 - **Copies of the database** are found, checked and restored after the folder of the app has moved to another disk. **Move aside and turn off** for the [lock of the keys](docs/program/all-tools.md) no longer takes away servers that still open.
 - **Свой сервер настраивается и с Windows.** Раньше программа на Windows не могла связаться с арендованным сервером и не принимала ключ, который делает `ssh-keygen`. [Сервер IKEv2](docs/start/iphone-own-server.ru.md) теперь работает и после перезапуска, и рядом с ufw или Docker, а потерянный телефон отключается сразу. Если такой сервер у вас уже есть, ещё раз выполните команду `install`: устройства и профили останутся прежними.
@@ -58,7 +59,6 @@ The format follows Keep a Changelog and semantic versioning.
 - **[Расширение для браузера](docs/start/extension.ru.md).** Источник «Шлюз» теперь подключается: введите пароль, который показывает программа. Ошибка в порту или строке прокси больше не превращается в другой прокси, домены на любом языке не теряются, а если прокси занят другим расширением, окно так и скажет.
 - **Бот в Telegram.** «Рассказать другу» сразу открывает выбор чата. У старого списка есть кнопка «Обновить список», а на приветствие или жалобу бот отвечает помощью.
 - **Сайт.** Если источник списков замолчал, страницы сами берут запасной, и кнопки Hiddify ведут туда же. Время проверки на главной теперь точное.
-
 - **[Browser extension](docs/start/extension.md).** The source "Gateway" now connects: enter the password that the app shows. A mistake in the port or the proxy line no longer turns into another proxy, domains in any language are kept, and the window says when another extension holds the proxy.
 - **Telegram bot.** "Tell a friend" opens the choice of a chat at once. An old list has the button "Update list", and the bot answers a greeting or a complaint with help.
 - **Website.** When the source of the lists goes silent, the pages take a spare one, and the Hiddify buttons lead there too. The time of the check on the home page is now exact.
@@ -98,7 +98,6 @@ The format follows Keep a Changelog and semantic versioning.
 - **Страница «Интернет» говорит точнее.** При ошибке сертификата рядом с ответом стоит причина, у звонков и туннелей названа настоящая ошибка, а приставка узнаёт, что сейчас проходят только сайты и Telegram. Формы раздачи помнят прошлый выбор. Настройки с другого компьютера больше не снимают защиту, которая включена на этом. Долгая передача файла с [домашнего компьютера](docs/start/home-pc-remote.ru.md) не обрывается через пять минут.
 - **The page Internet says more exactly what happens.** The reason of a certificate error stands beside the answer, calls and tunnels name the real fault, and a console learns that only sites and Telegram pass now. The forms of sharing remember the last choice. Settings from another computer no longer take away a protection that is on here. A long transfer from your [home computer](docs/start/home-pc-remote.md) does not break off after five minutes.
 - **Картинки на вашем языке.** На сайте, в инструкциях и в README программа показана на всех 24 языках, раньше половина языков видела английские окна. [Все картинки снимаются заново одной командой](docs/development/pictures.ru.md). На арабских, персидских и урду страницах число найденных прокси больше не читается задом наперёд: 20, а не 02. На азербайджанском, бирманском, казахском и узбекском страны названы на своём языке, раньше их имена были на языке браузера.
-
 - **Pictures in your language.** The website, the guides and the README show the program in all 24 languages. Before, half of them saw English windows. [One command takes every picture again](docs/development/pictures.md). On Arabic, Persian and Urdu pages the number of found proxies no longer reads backwards: 20 and not 02. In Azerbaijani, Burmese, Kazakh and Uzbek the countries have names in these languages. Before, they came in the language of the browser.
 - **[Интернет возвращается после сбоев](docs/vpn/when-it-breaks.ru.md).** Мы убивали программу, её компоненты и серверы в каждый момент подключения на настоящих Windows, macOS и Linux, а виртуальному компьютеру выдёргивали питание, усыпляли его и меняли ему сеть. На Mac в режиме **Весь компьютер** упавший компонент возвращается за две секунды вместо 38, а на Windows этот режим больше не сообщает изредка «нет рабочего сервера», когда сервер работает. Если замолчали все серверы, а защита не включена, сайты открываются напрямую самое большее через 20 секунд, и окно за несколько секунд говорит, что связи нет. Если программу закрыл сбой в момент подключения, браузер на Linux с GNOME больше не остаётся без интернета. Если упал помощник, который возвращает настройки, браузер больше не уходит мимо VPN. После отключения света откройте программу: прежние настройки вернёт она.
 - **[The internet comes back after a fault](docs/vpn/when-it-breaks.md).** We killed the app, its parts and the servers at every moment of a connection on real Windows, macOS and Linux, and a virtual computer lost its power, fell asleep and changed its network. On a Mac with **Entire computer** a crashed component is back in two seconds instead of 38, and on Windows this mode no longer says now and then that no server works while one does. When every server falls silent and no protection is on, sites open directly after 20 seconds at most, and the window says within seconds that there is no connection. When the app is ended in the middle of connecting, the browser on Linux with GNOME no longer stays without internet. When the helper that puts the settings back crashes, the browser no longer goes past the VPN. After a power cut open the app: it puts the old settings back.
@@ -505,7 +504,6 @@ The format follows Keep a Changelog and semantic versioning.
 - **Подключение стало быстрее примерно на пятую часть.** Так вышло в проверке обеих версий одновременно, по 15 подключений. Программа больше не ждёт серверов, которые молчат, один мёртвый адрес не задерживает остальные, а ядро VPN проверяется один раз за подключение.
 - **На карте видны и сделанные идеи.** Их можно найти по названию и по номеру. [Открыть карту](https://proxyworkbench.com/roadmap.html)
 - **Телевизоры.** Новые страницы: [какой способ подойдёт вашему телевизору](docs/start/tv-brands.ru.md), [Samsung и LG](docs/start/tv-samsung-lg.ru.md), [Fire TV](docs/start/fire-tv.ru.md).
-
 - **Connecting takes about a fifth less time.** That came out when both versions were checked at the same moment, 15 connections each. The app no longer waits for servers that stay silent, one dead address does not hold up the others, and the core of the VPN is checked once for each connection.
 - **The map shows finished ideas too.** Look for them by name or by number. [Open the map](https://proxyworkbench.com/roadmap.html)
 - **Televisions.** New pages: [which way fits your TV](docs/start/tv-brands.md), [Samsung and LG](docs/start/tv-samsung-lg.md), [Fire TV](docs/start/fire-tv.md).
@@ -874,7 +872,6 @@ Open the app and press **Connect**. It looks for a free server by itself. On the
 - **Шлюз реже отвечает ошибкой, когда бесплатные прокси умирают:** на один запрос он пробует до 8 прокси, а ошибившийся минуту ждёт за остальными.
 - **Мобильный интернет то открыт, то пускает только на разрешённые сайты.** Программа на компьютере замечает это сама и переходит на ваш вход из двух серверов или на запас. Обычно около минуты страницы при этом не открываются. Когда ограничение снимают, она за несколько минут возвращается к обычному способу. На это время интернет не пропадает, но загрузка в сам момент перехода может оборваться. Пропустит ли сеть ваш вход или запас, зависит от оператора.
 - **Первое подключение удаётся в большем числе сетей.** Компонент скачивается и из копии на SourceForge, а на случай, когда ни один список не скачать, вместе с программой приходят открытые серверы: они включаются только с вашего согласия, а полная загрузка свежих списков занимает их место. Списки, которые обрываются или идут медленно, используются в той части, что дошла. После безуспешного поиска программа сама ищет снова в следующей сети и говорит, если сеть сначала просит войти.
-
 - **The Android app finds a way also where the usual places are closed.** The button is the same. Some servers come with the app, lists arrive from several addresses at once, servers of every kind are tested in turn, and one through which no page loads gives way to another. The app recognises networks where only approved sites open in any country, tells about the sign-in page of a hotel, and starts again by itself in another network.
 - **Two more ways on Android: Tor and WARP.** Tor is slow, but it often passes where nearly everything is closed: the app finds bridges by itself, shows its progress in per cent and goes back to a quicker way when there is one. WARP, a free service of Cloudflare, connects in disguise. Each of them works only after you have agreed, and the terms of Cloudflare are accepted by you. The app remembers what passed in each network and begins with it.
 - **Phone: the owner of a stranger's server gets nothing without encryption.** `http://` pages, mail and files without encryption end inside the phone, and where possible the browser goes to the encrypted page by itself. A server that has shown false certificates for two known sites is closed for good, and the search for another one begins at once. Servers of the lists that do not encrypt are no longer taken. When your own server stops answering, the app asks first and does not connect a stranger's one by itself. **More → Protection from bad servers** shows what was checked in this connection, and when.
@@ -899,12 +896,10 @@ Open the app and press **Connect**. It looks for a free server by itself. On the
 - **The gateway fails less often while free proxies die:** it tries up to 8 proxies for one request, and one that has just failed waits a minute behind the others.
 - **Mobile internet that opens only approved sites now and then.** The application on a computer notices it and moves to your own entry of two servers or to the reserve. For about a minute pages usually do not open. When the limits end, it returns to the ordinary way within a few minutes. The internet stays on meanwhile, but a download may be cut at the very moment of the change. Whether the network lets your entry or the reserve through depends on the operator.
 - **The first connection works in more networks.** The component also comes from a copy at SourceForge, and public servers come with the app for the day when no list can be downloaded: they are used only after your consent, and a complete download of the lists takes their place. Lists that are cut off or come slowly are used as far as they came. After a search in vain the app searches again by itself in the next network, and it says when a network wants a sign-in first.
-
 - The rotating gateway can change the exit when a site refuses, on connection errors or on a schedule, with your own and paid proxies and a daily limit. Off by default. Ротирующий шлюз может сам менять выход при отказе сайта, ошибке соединения или по времени, в том числе через свои и платные прокси с дневным лимитом. По умолчанию выключено.
 - Proxies for antidetect browsers as a file or through their API, from the results, own proxies and group ports. Прокси для антидетект-браузеров файлом или через их API: из результатов, своих прокси и портов групп.
 - Commands `antidetect`, `ipv6-prefix` and `appsec-tools`, with their sections in the app. Команды `antidetect`, `ipv6-prefix` и `appsec-tools` и их разделы в приложении.
 - The phone check page also opens on a spare port when the main one is blocked. Страница проверки телефона открывается и на запасном порту, если основной недоступен.
-
 - Results show addresses that failed the check, with the reason. Before, only the exported ones were listed. В результатах видны адреса, не прошедшие проверку, и причина. Раньше показывались только адреса из экспорта.
 - The gateway page shows the login and password next to the address. The password stays the same after a restart, so a program needs it once, and **New password** replaces it. An own list is checked without sources, and the getting-started hints speak all 12 languages. На странице шлюза рядом с адресом показаны логин и пароль. После перезапуска пароль остаётся прежним, поэтому указать его в программе нужно один раз, а кнопка **Новый пароль** его заменяет. Свой список проверяется без источников, а подсказки для начала работы есть на всех 12 языках.
 - A damaged database, settings file or list of keys no longer keeps the application closed: the file is put aside, everything readable stays. A full disk is named at the start, and disconnecting works on it too. Повреждённая база, настройки или список ключей больше не мешают открыть приложение: файл откладывается, всё читаемое остаётся. О заполненном диске сказано сразу, и отключиться на нём тоже можно.
@@ -915,7 +910,6 @@ Open the app and press **Connect**. It looks for a free server by itself. On the
 - A home router that is briefly out of room for connections is no longer reported as a missing internet connection. Перегруженный на секунду домашний роутер больше не считается отсутствием интернета.
 - The rotating gateway tries its own port again for two seconds after a network change instead of staying off. После смены сети ротирующий шлюз две секунды повторяет попытку занять свой порт, а не остаётся выключенным.
 - An export with a protocol filter is no longer shown as empty, and a finished check shows its real total. Экспорт с фильтром по протоколу больше не показан как пустой, а завершённая проверка показывает настоящее число адресов.
-
 - Added English translations to run.sh error messages while preserving the existing Russian messages.
 - The Docker gateway applies sensitive-destination restrictions to its public pool without changing authentication or redacted statistics. Шлюз Docker ограничивает доступ к чувствительным сервисам через публичные прокси, сохраняя прежнюю авторизацию и скрытие адресов.
 - Merged "Keep private access current" links into a single row on docs/README.md.
@@ -1277,7 +1271,6 @@ Large TXT imports resume using less memory. When a private HTTPS request fails, 
 
 - Resume staged text files at the last committed line after interruption. Preserve the byte budget and check the complete file identity. Concurrent private collection requests can share a scan when filters and access match.
 - In Desktop, compare two Workbench HAR files, diagnose a period, filter IPv6 history, merge a ZeroOmega backup and look up interrupted Webshare operations. Confirm an estimate separately from the replacement.
-
 - Filter repeated result pages by latency or stability without rebuilding the same selection. Compare saved service failures by path, view separate IPv6 site and exit results, and locate the slowest phases in two HAR files.
 - Recover a completed named node check without repeating its probes. Python consumers can acknowledge a result after processing it. The provider calendar can retry failed scheduled reads.
 - Compare interrupted updates with an encrypted backup. Keep a portable Windows profile closed during an incomplete installation. Retain the recovery journal if another application changes the system proxy.
@@ -1287,7 +1280,6 @@ Large TXT imports resume using less memory. When a private HTTPS request fails, 
 
 - После обрыва разбор подготовленного TXT продолжается с последней записанной границы строки. Бюджет сохраняется, приложение сверяет содержимое всего файла. Параллельные запросы к личной коллекции могут использовать общий проход при одинаковых фильтрах и доступе.
 - В Desktop можно сравнить два HAR из Workbench, провести диагностику за период, отобрать адреса по истории IPv6, дополнить копию ZeroOmega и найти прерванные операции Webshare. Подтверждение расчёта и замены разделено.
-
 - Ускорена повторная выдача страниц с фильтрами задержки и стабильности. История различает отказы на разных маршрутах. Можно раздельно проверить IPv6 сайта и выхода и сравнить время отдельных этапов запроса в двух файлах HAR.
 - Завершённую проверку личных узлов можно снова открыть без повторных проб. Клиент Python умеет подтверждать обработку результата. В календаре провайдеров можно повторить неудачные плановые запросы.
 - После обрыва обновления можно сверить данные с зашифрованной копией. Переносимая сборка Windows откажется открывать неполную установку. Если изменились системные настройки прокси, журнал восстановления сохраняется.
@@ -1304,7 +1296,6 @@ Large TXT imports resume using less memory. When a private HTTPS request fails, 
 - **Mac с чипом M (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-macos-arm64.zip)
 - **Windows x64** · [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-windows-x64-setup.exe) · [Переносимый ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-windows-x64-portable.zip)
 - [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy_workbench-3.2.0-py3-none-any.whl) · [Полный архив исходников](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-source.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/SHA256SUMS)
-
 - Результаты поступают во время сбора. После паузы можно продолжить проверку личного списка, а API отбирает стабильные адреса по сохранённой истории.
 - Добавлены импорт и обновление личных списков провайдеров, группы, бюджеты и диагностика отказов с сопоставлением DNS и HTTPS.
 - В [реестре выпуска](https://github.com/DavidVoitenko/proxy-workbench/blob/v3.2.0/docs/confirmed-3.2.0.ru.md) перечислены все 122 подтверждённых требования. Для каждого указаны условия проверки. Отдельный VPN-клиент Android собирается из `native/android-vpn` в архиве исходников.
@@ -1317,7 +1308,6 @@ Large TXT imports resume using less memory. When a private HTTPS request fails, 
 - **Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-macos-arm64.zip)
 - **Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-windows-x64-portable.zip)
 - [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy_workbench-3.2.0-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/proxy-workbench-3.2.0-source.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.2.0/SHA256SUMS)
-
 - Read IPRoyal Residential sub-users by API token, including pagination, traffic eligibility and separate approval for changed access. Datacenter file import remains available.
 - Resume a private node check at the next unconfirmed service. Compare saved DNS and HTTPS evidence and export IPv6 results confirmed across two runs.
 - Reduce work for latency-filtered collection reads and group queries with a shortfall. Support filtering by a previously measured HTTP judge level.
@@ -1472,13 +1462,11 @@ Install the preview in a separate Python 3.11+ environment with a new data direc
 - Reuse the last broad throughput selection across API pages while all filter boundaries and permissions still match. Identify the affected service in a saved multi-target check even without a direct comparison for that service.
 - Check authenticated HTTPS proxy compatibility with local Mihomo and sing-box. Export personal entries with both exit and destination IPv6 evidence. Change or restore corporate PAC settings and configure stable home IP observations in Desktop.
 - Update a Linux AppImage in a new directory, resume a private Git archive, compare verified HAR fields and record a bounded series of changedetection.io snapshots on Linux.
-
 - Admit filtered checks in bounded batches under one transaction and reduce first-page work for broad API queries. Distinguish a saved DNS failure from a connection outage in Desktop and the CLI.
 - Recover a dedicated Linux home gateway on the same verified uplink. Verify the entire activated subscription before enabling copy, download or app handoff. Test both HTTP and SOCKS5 for each selected local client.
 - Import and archive multiple signed profiles in Desktop. Review a saved Webshare queue and approve one replacement at a time. Recover an interrupted regional DNS update on Windows.
 - Export a ZeroOmega backup from the running personal gateway. Save private Git snapshots of approved local ports and set TCP queue options for ProxyBroker.
 - Carry the remaining device budget across approved network changes for Playwright MCP and Browser Use. Add Windows launch support for these two checks. Native Windows behavior remains unverified.
-
 - Add an experimental demand-start Windows TUN service for one administrator-installed personal profile, a CLI digest review and Desktop controls. Windows routing and driver operation remain unverified. The private kit now requires separate consent for persistent WFP rules. Local recovery can be necessary even after a reboot. Enforcement on Windows remains unverified.
 - Keep completed checks when the personal TLS core stops. Reconnect saved SSH accounts after confirmed cleanup. Review route changes, failures and recorded pauses from private session receipts offline.
 - Retry a failed Windows core with a rolling limit. Compare a profile against Windows IP Helper data and prepare an optional PF anchor for an installed Mac helper. The Mac filter requires separate activation and does not clear active PF states.
@@ -1489,165 +1477,129 @@ Install the preview in a separate Python 3.11+ environment with a new data direc
 - Speed up private API matches after collection changes. Stream approved records to multiple queue consumers and show the latest delivery in a private owner session.
 - Check Browser Use on an approved page and run a temporary dual-stack peer-family endpoint. Verify the installed Mihomo core before pinning an activated device profile.
 - Download signed mirror updates from Desktop, transfer approved regional DNS settings and preserve the previous LXC digest across interrupted rollbacks. Recover the Windows tray icon after exhausted timers.
-
 - Recover a running Linux TUN after an uplink change with separate administrator approval. Show private TLS checks in Results and continue the uncompleted rows of a cancelled batch after review.
 - Compare direct-check intervals in Desktop and review saved DNS answers against owner references. Repeat Scrapoxy checks for all matching records and rank Webshare replacement proposals. Reconcile interrupted IP additions.
 - Open a Windows Kerberos PAC port from Desktop. Test a Playwright MCP export through the installed client and recheck a pinned client release for a fixed subscription. Resume interrupted installer downloads from approved mirrors.
-
 - Check up to eight personal TLS nodes from a private file or a SHA-256-pinned HTTPS subscription. Use a checked VLESS, VMess or Trojan node for one service over HTTP CONNECT or SOCKS5. Export a separate single-IP TUN profile from the CLI.
 - Save SSH profiles in My proxies. Add a gateway to a supported ZeroOmega backup. Transfer reviewed portable settings between Windows and Linux.
 - Pair a direct control with a running check, review saved trust evidence and record an agreed diagnostic JSON response in a private HAR.
 - Add a Windows Kerberos PAC port, administrator commands for the installed macOS helper, local Home Assistant packages and repeatable offline verification of release attestations.
-
 - Speed up cached private searches and broad API pages sorted by speed or quality. Compare saved connection failures and recovery times across jobs. Filter paired HTTPS results by the observed exit and destination IP families.
 - Control sharing separately from the Linux host tunnel. Recheck NetworkManager connectivity after wake and Wi-Fi sign-in.
 - Preview a batch of replacement proposals, select several local ProxyBroker lists and try a Playwright export against one approved page. Resume signed bundle downloads and recover interrupted LXC deployments.
-
 - Diagnose a saved check across all time windows and open the affected path's recovery history. Apply mixed Scrapoxy imports together, compare two owner-approved HAR measurements and prepare paused changedetection.io watches.
 - Add a self-updating Mihomo profile and a local client/server check on macOS. Reset the invitation page when a second QR link opens in the same tab. Recover interrupted system proxy writes and preserve the signed Windows executable before setup.
 - Sync a moderated gallery revision from a local clone and hand off aggregate reports through a separate local Git repository.
-
 - Compare IPv4 and IPv6 in Desktop, allow bounded private searches over MCP and require a finite device grant for agent browser settings. Improve legacy ProxyBroker script support.
 - Offer an authenticated VPN port replacement, independent WebRTC samples during VPN checks and a dedicated Linux home gateway with a separate forwarding service. Check the home service with `vpn-policy linux-status --home`.
 - Add Windows SSH port controls, explicit direct PAC approvals and safer network resume. Refresh router profiles from new measurements and hide consumed invitation links.
-
 - Speed up first searches in large personal collections and filtered API pages. Compare the same HTTPS site over pinned IPv4 and IPv6 addresses. Follow a private IPRoyal export and compare saved Decodo readings.
 - Provide local Crawlee packages with a session-bound proxy configuration and a checked limit for paid routes. Run the Crawl4AI or Firecrawl converter in offline Docker Compose workers.
 - Add an optional Linux startup guard, restrict removal while other services depend on it and resume a previously approved Windows port after fresh network checks. Verify OS signatures before saving a Desktop download and prepare private alert review packets.
-
 - Serve an approved OpenClash, HomeProxy, Passwall2 or Podkop selection to one router over temporary private HTTPS. Recheck measurements and consent before each response. Add Windows support for owner-only TLS files.
-
 - Reuse verified search queues and in-flight history reads, keep recovery state through source report replacement, distinguish local socket pressure and compare failures across independently measured paths.
 - Add read-only Decodo Residential sync, reported traffic and batch password replacement from a reviewed Scrapoxy list. Repeat an approved GET from an earlier HAR or compare up to five pages on one host.
 - Update signed source and check bundles together. Reissue compatible device profiles, rank OpenClash exits using personal checks and confirm explicit direct PAC routes per host. Extend the local ProxyBroker adapter.
-
 - Windows Desktop can apply tray and sign-in choices together, recover the tray after Explorer restarts, recheck Wi-Fi on a roam and resume a signed restore. The x64 desktop checks host compatibility separately from the native VPN core.
 - Export Windows default-route and split TUN profiles, check syntax locally and inspect the adapter and selected routes without sending probes. Windows CLI support covers one authorized TCP service per WireGuard or OpenSSH session and local snapshots of running group ports. Native Windows acceptance is pending.
-
 - Keep a pending UDP echo read alive during group health polling. The listener still stops on group revocation and expiry.
-
 - Restore schema 20 collections from encrypted workspace transfers. Verify the schema before a managed workspace upgrade. Refresh the OpenAPI continuation fields and handle sub-millisecond timestamps in n8n.
-
 - Schema 21 records exit geography, the basis for hosting estimates and pool quota units. Keep the pre-upgrade backup. Preserve both generations of history archives and restrict observation reads by job scope.
 - Reuse one GeoIP lookup across private search queues. Pin a checked HTTPS hostname to an IPv6 destination, recover scheduled Webshare pages, import native Scrapoxy lists and enforce independent MCP rules per origin.
 - Install signed country data, start a PAC-controlled personal port and save Podkop settings in Desktop. Verify DNS exports with sing-box. Add opt-in DNS over TLS for selected guest TUN routes.
 - Validate a pinned Scoop package on the Windows runner. Include pool policy support in the offline gallery and allow up to 1,024 entries in the portable ZIP with existing byte limits.
-
 - Continue a short private search through Desktop or the API while retaining the original allowance. Refuse an inconsistent cost record before probing.
 - Check interrupted downloads by byte range, correlate optional receipt tags and run a private CONNECT port subject to an employer-approved PAC file.
 - Pause the personal gateway on selected home networks. Add Windows RAS controls to Desktop, a single local UDP input for measured devices, opt-in DIRECT names for local subscriptions and invitation delivery status.
 - Export a Podkop outbound. Install and recover a signed GeoIP database. Stage a verified mirror package on Desktop shutdown. Windows desktop builds now use Python 3.13.
-
 - Continue a bounded private search after a shortfall. Balance manual checks across providers and share overlapping progress reads under the same access conditions.
 - Compare a whole saved job, reconcile a replacement and verify interrupted Webshare moves from Desktop. Require protocol evidence in the ProxyBroker adapter.
 - Export a reviewed two-proxy HTTPS route for one service, explain VPN trust decisions and prepare both local DNS clients from a signed regional choice.
 - Pause the personal gateway promptly on sleep, control a saved Windows VPN from the CLI and resume staging a verified mirror download for Desktop.
-
 - Limit a measured UDP profile to one application port. Recheck approved device bundles after upgrades and verify an operator-provided profile in the local helper. Add a Windows-only command for local port ownership.
 - Bind a legacy ProxyBroker script to a live private listener, keep Crawlee checks in a single session and identify repeated incomplete responses from the same listener.
 - Reconcile local provider replacements, check a private OCI manifest from a runner, diagnose Home Assistant setup and keep dated snapshots of approved local ports.
-
 - Resume Webshare downloads at the saved page, reconcile uncertain removals with read-only requests and check just the newly imported Scrapoxy rows.
 - Skip empty and archived collections in job result streams. Compare failures across a saved job and apply ProxyBroker input filters to approved records.
 - Choose one encrypted DNS server for Desktop and Mihomo, import the three trust files in Gateway, review a private SSH port and restore group rules after a local PAC import.
 - Export Passwall2 files from VPN setup, account for partial WebRTC overlaps and bind a macOS curl call to the authorized route.
 - Record and compare an approved private HAR, retain the last successful page fingerprint, enforce local MCP wildcard rules and recover update backups into a separate folder.
-
 - Use one authorized TCP service through a pinned SSH host from a temporary local SOCKS5 port. Allow a single automatic restart of the verified guest tunnel or start a personal gateway with an approved DNS selection in Desktop.
 - Compare saved address families, recall provider submissions after a removal and check the running app against an approved update. Reduce repeated work on the first two scoped result pages.
 - Export Passwall2 links, select ProxyBroker results by measured latency and read one approved Desktop gateway from Crawlee. Process a verified owner page with the isolated Firecrawl converter.
-
 - Route HTTPS clients through one local CONNECT port without PAC. Add one-shot direct checks from the recovery report, UDP renewal, creation of a Webshare home plan and a revision-bound private source for ProxyBroker scripts.
 - Reuse recent filter masks in the results API, export approved DNS settings for sing-box and hold device refresh on Windows when connectivity is limited.
 - Support an optional GNOME AppImage with an offline runtime probe and a separate manual Windows embedded ZIP workflow.
-
 - Let an authorized local script pause the signed GET service with a short-lived receipt after an incomplete or refused response. The optional report cannot trigger another request or change the exit.
-
 - Spend less time on the first private check plan and the second filtered results page. Compare saved results with an explicit direct control and keep diagnostic presets consistent across HAR comparisons.
 - Open a measured UDP port in Desktop, manage an approved Webshare home plan, diagnose the latest subscription request and export reviewed client routes from the group editor.
 - Hold delivery during Wi-Fi login, recover a lost guest TUN with one approval, verify an employer-supplied PAC and migrate a trusted ProxyBroker queue script. Include per-platform validation status in package catalog reviews.
-
 - Reuse an unchanged collection when confirming a search plan. Index repeated filtered result pages by access scope. See later successes and recurring failures in the local results dialog.
 - Resume unfinished scheduled checks from an encrypted file after confirming the plan again. Retain origin-level Retry-After deadlines across API restarts.
 - Schedule private WireGuard profiles in Desktop. Offer a limited, opt-in SOCKS5 UDP port for one owned service and guarded recovery of GNOME proxy settings.
 - Compare recent IPv6 evidence, review Webshare estimates and import one signed check profile from Desktop. Open a verified Mac disk image after a backup and verify Windows publisher identity through packaging.
-
 - Open a dedicated WireGuard port from Desktop, keep one personal gateway port when changing trusted networks and require a compatible core for individual device subscriptions.
 - Resume large budget-limited queues and search saved measurements faster. Keep pending personal checks after repeated service errors. Limit Webshare IP changes to an approved home set and preview an eligible replacement without submitting it.
 - Save HomeProxy measurements with a reviewed link file, refresh local router profiles, export a private list of local ports and resolve regional DNS choices against approved local fingerprints.
 - Install one signed check profile, compare a page with a local Crawl4AI worker and monitor a Rust helper through an inherited owner socket.
 - Check signed GitHub catalogs daily after opt-in. Add separate release report checks, a manual catalog attachment workflow, offline Windows packaging with embedded Python and PR checks of portable and installed Windows builds.
-
 - Schedule personal WireGuard profiles on a single port from the CLI, including standalone Mac and Linux builds. Export reviewed per-client routes to PAC.
 - Resume interrupted Webshare transfers, honor provider maintenance delays, review replacement requests in Desktop and follow up on them locally. Open the corresponding private account from a Scrapoxy import conflict.
 - Read filtered API results faster, trace repeated interruptions in saved history, record one redacted HAR on request and cancel an explicitly authorized MCP job.
 - Choose a Telegram link from a local batch, handle native Windows power and network events, restore the tray after Explorer restarts and confirm a verified Windows installer after an encrypted backup.
 - Recover a guest service after an interrupted Proxmox upgrade, summarize profile gallery contributions and stage package manager catalogs in Actions.
-
 - Use an approved private WireGuard profile on a dedicated local port from the Python CLI on Linux or macOS. Review explicit DIRECT exceptions and bind UDP exports to checked IPv4 addresses.
 - Pause manual checks on correlated loss of connectivity, retain uncertain entries for recovery and review provider replacements offline. Linux Desktop can consume native system sleep and network events.
 - Revalidate unchanged saved matches using an ETag. Optionally retry a failed TCP connection to the same local listener before a signed request.
 - Compare device profiles with an installed core, fetch releases from approved mirrors and verify a Windows installer against the running signed application.
-
 - Reuse an idle SQLite reader for paginated job events and results. Compare provider inventories in batches and show IPv6 target evidence separately from exit addresses.
 - Choose one encrypted DNS server for Mihomo and a personal gateway, approve several trusted networks per port and review up to three owner-operated HTTPS ports from a phone.
 - Run the pinned WhatsApp chat proxy on a private Linux host and generate an offline setup guide after Docker reports the container healthy.
 - Review signed data releases in Desktop, prepare a local history of summary reports, handle approved public registry challenges and stage a verified WinGet tree offline.
-
 - Resume pending checks without reloading completed inputs. Avoid recounting unchanged API progress and skip lower-priority measurements in long private result lists.
 - Start a metered personal port with `proxybroker serve`, schedule a confirmed Webshare IP move and serve approved OCI images to identified clients over mutual TLS.
 - Export selected DoT or DoH endpoints, validate server and client version requirements, refresh local OpenClash subscriptions and detect route loss with Desktop in the background. The Unix helper supervises the worker process group separately.
 - Update signed check settings from approved mirrors and preview signed source and check bundles offline.
-
 - Speed up private search previews, job list pagination and progress polling. Preserve removal approvals across provider outages and compare failures across targets in saved history.
 - Manage temporary Linux WireGuard profiles from Desktop, discard stale approvals on wake, keep paired observations when NetworkManager only updates activation metadata and pause a trusted Ethernet port after a gateway IP change.
 - Deliver optional guide screenshots on invitation activation, expose the remaining MCP budget and isolate trusted Linux CI jobs with optional public destination checks and per-connection limits.
 - Resume interrupted recovery, verify the publisher of a Mac disk image, transfer reviewed OCI image sets, restore group rules after PAC import, export saved traces to HAR and bind gallery signing to reviewed content.
-
 - Fix startup from the source launcher and select GTK on Linux desktops without Ayatana AppIndicator. Verify Firefox route changes and LAN revocation from an isolated second client.
 - Run the corporate certificate example with the build cache disabled so a changed or missing certificate cannot reuse a previous result.
-
 - Fix export after stopping the Compose workspace API, preserve the order of containers when applying Kyverno policies and refuse portable startup when SQLite sidecars cannot be written.
 - Include translations and UI resources in the self-contained Linux AppImage. Check that the required Linux build tools are present before packaging.
 - Clear expired connection evidence and late extension IP replies. Account for protected destination names even when a group receives a numeric request target.
 - Compare a complete local download folder with the published 3.1.0 digest snapshot. The list supplies no build attestation.
-
 - Read fresh matches using `quick-find --cached-only` or `GET /v1/collections/{id}/matches`. Both respect failed verdicts even when earlier transport measurements were successful.
 - Allow a signed-in device to choose an approved subscription country, validate exported profiles with pinned clients and compare both saved reference files during scheduled checks.
 - Add an optional MCP batch monitor, a verified client IP from the owner's HTTPS response, a signed data catalog, offline OpenWrt packaging and reversible CI destination rules.
 - Read Windows Wi-Fi information with explicit consent and manage temporary WireGuard registrations with NetworkManager on Linux.
 - Fix open sockets after failed SOCKS setup, listener shutdown during regional checks, archive recovery after an interrupted trial, and Zsh profile selection with a custom startup directory.
 - Keep error codes across language changes. Show a separate local hint when Apple’s language model is unavailable. Distinguish incomplete handshakes from confirmed TLS and service errors in saved reports.
-
 - Use the existing access index during private search previews and result refreshes. Older databases keep their previous read-only lookup.
 - Close blocked WebSockets without hanging a browser check, keep a personal selection stable when a reference hint appears and preserve a provider's retry deadline.
 - Combine all seven CI tasks in **PR ready** and include a disabled repository rule template for owner review.
-
 - Compare text and JavaScript in one private check with `integrity-pair`. Read saved CONNECT and SOCKS5 results in the interface language. Copy an individual error report without raw server text.
 - Apply decisions from a local DNS comparison to a new Mihomo profile, export app rules and AdGuard Home filters, and update selected exits and refresh intervals for activated HTTPS devices. Keep protected destinations off shared exits.
 - Check an approved corporate PAC route or prepare client settings for a verified root. Activate APT and Docker CLI configuration in a chosen POSIX shell and restore the previous file.
 - Set an active database byte limit when partitioning a stopped copy. Verify restoration before saving it. Pin OCI tags to approved digests and monitor a local directory for signed regional settings.
 - Prepare an independent community gallery, check signed desktop release catalogs with `update-preflight`, and prepare package manager manifests for owner review after a stable release.
 - Fix private result retrieval in Desktop and n8n, keep device usage readable during vault changes, restore interrupted Webshare updates and preserve the original destination port when forwarding HTTP requests.
-
 - Choose a local adapter before enabling password-protected sharing. Compare an authorized exit observation with the current browser and review content comparisons for a private list.
 - Schedule regional redirect reports and select desktop, narrow or touch-enabled mobile layouts. Configure delay, shared bandwidth and interruption effects for a local group.
 - Carry portable application data on Windows and Linux. Create a family kit with an encrypted profile and a printable PDF. Select a personal Tailscale exit from Linux Desktop.
 - Configure persistent Docker services, apply a Kyverno policy to selected namespaces and connect a Proxmox installation to Home Assistant. The OpenWrt SDK recipe includes an optional local service.
 - Find downloads and the first check in the compact English and Russian READMEs. The bilingual manual covers the local API, exports and questions raised in the issue tracker.
-
 - Use Quick start with a private collection, preview an API search before running it, filter personal accounts and receive expiry reminders three days before payment is due. Encrypted check plans commit pending results in batches.
 - Open a reviewed source suggestion in GitHub or enable an existing catalog entry. Run a reversible archive pass without creating a schedule.
 - Manage system tray and login preferences on Windows and Linux. Measure the browser address through an explicitly configured origin. Request a local explanation or save an attempt walkthrough in the interface language.
 - Import signed profile releases and regional presets from the desktop app. Rebind transferred account settings, review quota warnings and set up a shared profile for developer tools.
 - Use current private results in n8n and MCP. Manage macOS VPN services, compare two VPN observations, select local domain filters, review HomeProxy exports and replace a device with its remaining budget.
-
 - Request live matches for an approved private collection, limit a quick-find queue and resume a watched result stream. Persist a manual check plan by explicit choice.
 - Recover a Webshare update interrupted during pagination. Transfer individual budget and refresh settings as inactive templates. Pin a corporate root for one service and batch local reference updates.
 - Manage a saved macOS VPN from the command line, register a disconnected WireGuard profile in NetworkManager memory and select a personal Tailscale exit in Linux. Compare two measurements from an owner-controlled service.
 - Choose device hours in Desktop, allow one phone to pause its personal port and import supported node links into HomeProxy. Read the current Linux network through NetworkManager on request.
 - Bind ProxyBroker to an existing personal port and retrieve approved missing OCI images within a fixed budget.
-
 - Restore a recent private search, resume a CLI plan after interruption, or continue an unfinished manual check. Review service errors separately before queuing a limited retry.
 - Control selected jobs from Desktop or n8n. Fetch progress for up to 50 jobs at once and optionally wait for the next change. Give Home Assistant and MCP access to scoped summaries.
 - Import an owner-supplied Scrapoxy list, set per-account traffic budgets, compare a CSV invoice, estimate tariffs, track renewals and prepare a local claim.
@@ -1655,7 +1607,6 @@ Install the preview in a separate Python 3.11+ environment with a new data direc
 - Manage an existing NetworkManager VPN profile from Linux Desktop or the CLI. Export a private WireGuard keyfile for manual registration.
 - Limit scheduled personal port time, manage device subscriptions, authorize phone self-service over HTTPS and install an approved Android package over USB.
 - Transfer extension settings with an import preview and undo. When only designated sites are selected, other destinations use a direct connection.
-
 - Find matches in a private collection, control a batch of API jobs and follow the selected run's goal and queue forecasts in the desktop app.
 - Apply signed regional settings, manage exact URL references, import profile bundles and record selected sample results in a draft.
 - Set an independent provider refresh interval and estimate usage at reset from saved measurements.
@@ -1794,7 +1745,6 @@ These changes are local and have not been built or tested.
 ### Filtering, private exports and configuration
 
 - Speed up first pages of age-filtered API results by combining preparation of numeric filters and using stable column sorts.
-
 - Reuse up to 1 MiB of timestamps when paging through fresh results with an age limit.
 - Add a browser-only `{change_url}` field to private templates. Link values never enter the saved pattern.
 - List compact group metrics and badge URLs with `dashboard-widgets --format endpoints` on a local metrics server.
@@ -1944,7 +1894,6 @@ These changes are local and have not been built or tested.
 - Scrape OpenMetrics from each group port. The Grafana dashboard now includes observed setup times, active requests and recent success rates.
 - Reuse the parsed publication pointer between unchanged API reads and invalidate it on replacement.
 - Check keyboard navigation and both themes in Chrome CI. Test successful and rejected SOCKS5 authentication in the isolated Linux lab.
-
 - Show first confirmed check, consecutive failures and measured daily and weekly latency in the history card. Distinguish evidence about response length from a verified digest.
 - Recompute and verify an existing research dataset with `research-report --verify`. Compute group working counts from verified local snapshots with `group-metrics --working-from-publication`.
 
@@ -1961,12 +1910,10 @@ These changes are local and have not been built or tested.
 - Save PAC and Clash profiles for the active local gateway. The files omit the gateway password and cannot be requested for an old port.
 - Show a count and explanation when the gateway removes sign-in headers from plain HTTP. Include built-in connection destinations and optional links in both privacy guides.
 - Exercise TCP and UDP DNS refusal, a UDP/443 datagram and an explicitly routed IPv6 denial in a disposable Linux guest.
-
 - Share the personal provider limit across checks and private gateway clients. Show queued connections, timeouts and skipped checks without marking waiting proxies as failed.
 - Review expiring accesses against the last 24 hours of saved checks. Reject mismatched renewal periods before display or download.
 - Save the active pool as a self-contained HTML report with `pool-report`. Verify the publication before calculating aggregate charts.
 - Test TUN traffic on a diskless Linux ARM64 guest before and after a provider change and controller reload. This fixture leaves host routing unchanged.
-
 - Install a bundled profile from Sources with a verified preview. Compare saved provider samples with confidence intervals and coverage warnings.
 - Name, renew and revoke local subscriptions. Check device formats and compare paired observations. Stop deliveries on sleep, network and vault transitions.
 - Inspect and repair the selected external core from a pinned local archive. Test expiry of one or all previously approved entries in the isolated lab.
@@ -1993,18 +1940,15 @@ These changes are local and have not been built or tested.
 - Limit concurrent personal checks by provider, audit a saved purchase or exit history, and compare the estimated cost of plans. Explain a saved attempt in English or Russian.
 - Review local group plans, verify a profile gallery, compile saved blocklists and generate shell completions. Validate an offline transfer kit, export privacy-filtered research reports and write home monitoring metrics.
 - Report active run timings including collection once in either mode. Compare client-visible results using `packaging/benchmark_run_overlap.py`.
-
 - Keep client idempotency keys out of both event streams. Preserve the measured rate when a paused job ends at a saved service stop.
 - Look up installed profiles by name or ID. Keep purchase labels distinct and flag incomplete traffic history after a credential change.
 - Show coverage gaps in the saved exit history. Define optional byte and percentage thresholds for billing differences.
 - Preserve saved service cooldowns and budgets when pauses, worker termination and database rollbacks overlap.
 - Opt in to checking committed batches during collection through `POST /v1/checks/run` with `check_as_collected`. Batches share an ID and a deadline. Resuming preserves the completed checks and separate transfer budgets.
 - Review endpoint stability in the result history. Inspect a saved list against a closed database. Explain error codes and diagnose conflicting local port assignments with `doctor`.
-
 - Connect a Proxy-Cheap account alongside Webshare. Import saved Proxy-Seller and Proxy-Cheap JSON, Markdown tables and labelled provider records. Keep reusable export templates in the data folder.
 - Compare the latest saved checks across providers and profiles with sample counts, median and p95 latency, failure categories and estimated costs. Compare saved HAR files from multiple regions offline.
 - Read local counters with the n8n node, receive opt-in pool alerts and run a repeatable read API load test. Show startup advice in windowed builds for supported errors. Prepare signed update metadata offline.
-
 - Give each group its own loopback port and destination rules. Preview a decision offline. Configure a daily, monthly or cumulative traffic budget and review usage after restart.
 - Import private tables, define export templates and see history per login. Compare providers on a common check profile, including costs, subnet overlap and local network facts. Schedule explicitly selected accounts for the current session.
 - Check an installation with `doctor`. Enable optional Windows and Linux tray support, recover a local gateway and use eco mode to reduce parallel checks and defer scheduled work on battery.
@@ -2023,16 +1967,12 @@ These changes are local and have not been built or tested.
 
 - Read indexed queue counts and the event position together for API polling.
 - Enforce eco limits for new background checks and preserve stricter owner limits. Retain the last charged traffic window through a restart and clock rollback.
-
 - Speed up backup checks on sparse databases by skipping empty cells and classifying numeric fields once per table. Text and binary data are still inspected regardless of the declared column type.
-
 - Preserve charges across traffic limit edits. Reserve a new calendar window only when it is used. Protect replacement listeners from delayed wake events, and keep private schedule pauses during clock changes.
 - Tighten account export, backup and package verification checks. Discard ambiguous network facts and avoid returning raw service exception text.
-
 - Resume the CLI collection from committed sources, including interleaved checks. Keep incomplete HTTP responses out of the complete-list cache. Recover SQLite checkpoint failures and prevent the background API worker from taking CLI budgets.
 - Preserve gateway usage during provider credential changes. Require confirmation for shrinking lists. Treat ambiguous network or target failures as inconclusive when assessing private proxy stability.
 - Keep a reader pinned to its chosen export while other versions are published. Reduce redundant work for country filtering and searches.
-
 - Speed up publication summaries and country filtering on large result sets. Configure an independent transfer-test deadline. Reuse an opted-in exit lookup for IPv4 or IPv6 evidence.
 - Preserve traffic reservations on interrupted shutdown. Protect manual checks from cancellation by a previous schedule. Restore keyboard focus after editing a group.
 - Move the long manuals into the documentation directory, audit 12 locale dictionaries in CI and improve keyboard navigation on the main screens.
@@ -2045,13 +1985,10 @@ These changes are local and have not been built or tested.
 ### Fixed
 
 - Display the actual managing provider separately from the editable account label. Show file verification steps before download links in both languages.
-
 - Resume overlapping collection and checks without marking a completed feed as over budget. Distinguish an exact final request from a cancelled reader with an empty check queue.
-
 - Reuse state stream slots after disconnection. Keep updates received while preparing a snapshot and release blocked writers on shutdown.
 - Tell HTTP clients when a gateway error closes a connection. Apply the idle timeout to stalled relay writes and bound client shutdown.
 - Report a verified length change separately from a missing digest. For saved results, `integrity report` now exits with 1 on confirmed length differences. An incomplete response without that evidence still gives no conclusion.
-
 - Address collection shows its progress, completion count and errors beside the collection button. Unfinished target URL or header edits no longer prevent address-only collection. Checks still validate those fields.
 
 ## [3.1.0] — 2026-12-15
@@ -2059,12 +1996,10 @@ These changes are local and have not been built or tested.
 ### Added
 
 - A one-command installation guide, a [contribution guide](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CONTRIBUTING.md), and [API examples](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/automation/api.md) for running checks and reading results as they arrive.
-
 - Start checks while configured lists are loading with `run --check-as-collected`. Use `--want` and `--cancel-on-goal` to stop after the requested matches. Direct checks support `--passed-only`.
 - Confirm passing HTTP results with `--confirm-passed`, adjust per-target response timeouts with `--adaptive-timeout`, and prefer lists with fresh exclusive matches using `--prioritize-sources`.
 - Collect and check under one job ID with `POST /v1/checks/run`. Follow committed measurements with `GET /v1/jobs/{id}/results`, resume from a cursor and request optional historical recheck hints.
 - Track time to first success, time to goal, remaining budgets and queue progress. Use `source compare --survival` to inspect observed survival at 5, 15 and 60 minutes.
-
 - Explore synthetic results in an offline demo and follow the first-run guide through common tasks.
 - Compare two to five saved measurements side by side. Inspect the last 20 comparable checks per address and see success rates, latency percentiles and failure categories over 24 hours, 7 days or 30 days.
 - Preview a report containing aggregate metrics only. Save as offline HTML or print to PDF, including deltas when a comparable earlier export is available.
@@ -2086,7 +2021,6 @@ These changes are local and have not been built or tested.
 - Resume paused collection without spending the remaining budget on already completed lists. Preserve costs and previous verdicts after interrupted checks.
 - Defer checks when the operating system reports a disconnected network or the same service repeatedly returns unexpected HTTP 503 across different hosts. Keep earlier data while the cause is uncertain.
 - Improve local API polling during bursts and charge decoded bytes received before a response breaks.
-
 - Database cleanup previews include source history and explain blocked deletions. Editing the options requires a fresh preview. SQLite rolls back all deletions together on error, and compaction follows the checkbox.
 - Saved result views restore the collection, quick filter, countries and hosting preference and open on the first page.
 - Apple Silicon builds in CI and release workflows use the macOS 15 runner.
@@ -2334,7 +2268,6 @@ The biggest release so far: a new interface, a source catalog of 150 lists, a de
 - **Smarter order:** addresses that already worked in another profile are checked first, the rest in shuffled order, so the first matches arrive quickly and are not all from one subnet or source.
 - **Countries:** `--country DE,NL` checks only addresses from those countries (others are skipped before any request), plus a Country column, filter and CSV/JSON field. Countries come from Geonode source data and from the free offline DB-IP Country Lite database (`update-geoip` command or the GUI button; CC BY 4.0).
 - **Presets** in the GUI: Quick (1 attempt, short timeouts, 256 workers), Balanced and Thorough (5 attempts).
-
 - **Fail-fast** (on by default, `--no-fail-fast` to disable): a proxy stops being tested as soon as one target can no longer reach the success threshold; rows are marked `aborted`. Aborted rows can never pass the threshold they were checked against.
 - **Connect timeout** (`--connect-timeout`, default 4 s, GUI field): dead addresses fail sooner while the whole request keeps the main timeout. With the defaults a worst-case sweep of 190,000 dead candidates drops from about 10 to about 3.5 hours.
 - **Selection:** `--protocol all|http|https|socks5`, `--max-latency MS` and `--sort stability` for scans and exports; the same filters, a search box and a “copy this page” button in the results table.

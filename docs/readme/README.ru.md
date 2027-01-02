@@ -444,7 +444,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 </details>
 
-[Каждая функция одной строкой · 1467](https://proxyworkbench.com/functions.ru.html)
+[Каждая функция одной строкой · 1470](https://proxyworkbench.com/functions.ru.html)
 
 <a id="guides"></a>
 
@@ -488,6 +488,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - [Fire TV](https://proxyworkbench.com/start/fire-tv.ru.html)
 - [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.ru.html)
 - [Apple TV](https://proxyworkbench.com/start/apple-tv.ru.html)
+- [телевизор или приставка через компьютер](https://proxyworkbench.com/start/tv-through-computer.ru.html)
 - [планшет](https://proxyworkbench.com/start/tablet.ru.html)
 - [Amazon Fire](https://proxyworkbench.com/start/amazon-fire-tablet.ru.html)
 - [Huawei](https://proxyworkbench.com/start/huawei.ru.html)

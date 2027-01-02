@@ -713,7 +713,7 @@ class Auto(Double, Steps, FarWays):
             except UnblockError as exc:
                 code = code_of(exc, 'auto')[0]
                 self._mark(way, 'failed', code)
-                if code in ('core_missing', 'core_crashed', 'device_refused', 'other_vpn'):
+                if code in ('core_missing', 'core_crashed', 'device_refused', 'helper_silent', 'other_vpn'):
                     return code, None           # Another way has the same trouble.
             else:
                 return await self._chosen(way, left)
@@ -1060,6 +1060,8 @@ class Auto(Double, Steps, FarWays):
             self._service.shield.proved = None
             # No program gets into two servers before they are proved in use.
             settings['proving'] = f'proof-{secrets.token_hex(12)}'
+        if self._last is not None and self._last.stopped():
+            raise asyncio.CancelledError
         starting = connection.begin(settings)
         core_started = time.monotonic()
         # A cancellation must still let the start return the system settings under its own lock.
@@ -1630,6 +1632,7 @@ def reached(service, wish, answer_ports, listen):
     """
     from ..connection import remote_access
     from ..nodes.model import port
+    from ..nodes.profile import lan_password
     running = service.connection.session is not None and not wish.get('without_server')
     now = service.connection.settings if running else {}
     found = {name: now[name] for name in REACHED if now.get(name)}
@@ -1640,17 +1643,15 @@ def reached(service, wish, answer_ports, listen):
         if wish['kill_switch']:                 # The terminal has said it. The page tells it in its list of events.
             service.event('way_in_open', ', '.join(map(str, ports)))
     if listen is not None:
-        password = listen.get('password')
-        if listen.keys() != {'port', 'password'} or type(password) is not str:
+        if listen.keys() != {'port', 'password'}:
             raise UnblockError('lan_needs_password')
-        if not (12 <= len(password) <= 255 and password.isascii() and password.isprintable() and ' ' not in password):
-            raise UnblockError('weak_secret')
-        found['listen'] = dict(port=port(listen['port']), password=password)
+        found['listen'] = dict(port=port(listen['port']), password=lan_password(listen['password']))
     return found
 
 
 def _pressed(service, remember, **fields):
-    service.promise.press(fields, once=not remember)
+    if not service.accept_launch(lambda: service.promise.press(fields, once=not remember)):
+        raise UnblockError('cancelled')
 
 
 @job('auto.start', key='auto', begun=_pressed, allow_public=(bool, None), remember=(bool, True), must_open=(list, None),

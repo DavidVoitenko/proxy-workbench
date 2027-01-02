@@ -54,7 +54,10 @@ def reality(name='reality', **more):
 
 
 def make(nodes, options=None, **more):
-    return build(nodes, options or Options(), mixed_port=7890, **more)
+    options = options or Options()
+    if options.lan:                             # Nobody opens the port to other devices without one, see `lan_password`.
+        more.setdefault('password', 'twelve-signs')
+    return build(nodes, options, mixed_port=7890, **more)
 
 
 def refusal(call, *args, **more):
@@ -584,7 +587,7 @@ class MihomoTest(unittest.TestCase):
             self.assertEqual(self.code([reality()], **more), code)
 
     def test_other_devices_do_not_reach_local_services(self):
-        config = make([reality()], Options(lan=True), password='pass')
+        config = make([reality()], Options(lan=True))
         self.assertEqual((config['allow-lan'], config['bind-address'], config['skip-auth-prefixes']),
                          (True, '*', ['127.0.0.0/8', '::1/128']))
         self.assertTrue('192.168.0.0/16' in config['lan-allowed-ips'] and '0.0.0.0/0' not in config['lan-allowed-ips'])
@@ -1118,7 +1121,7 @@ class LiveTest(Live):
                 (pool, Options(mode='blocked', domains=('b.example', '91.108.4.0/22'), apps=('A (b).exe', '/o/a b'),
                                direct_domains=('d.example',), desync_port=1081, fragment='record', tun=True, lan=True,
                                platform='macos', local_apps=('/x/python',), bypass_addresses=('192.0.2.1',)),
-                 dict(password='p')),
+                 dict(password='p:"\\-twelve-signs')),
                 ([*pool, public], Options(mode='except', direct_countries=('RU',), direct_apps=('g.exe',), tun=True,
                                           domains=('b.ru', '192.0.2.0/24'), apps=('c.exe',), ipv6=True,
                                           platform='linux', strategy='fallback', allow_public=True,
@@ -1228,14 +1231,14 @@ class LiveTest(Live):
         for mode in ('blocked', 'except'):
             options = Options(lan=True, mode=mode, domains=('b.example',), direct_domains=('bank.example',),
                               strategy='manual', direct_dns=(names.url,))
-            self.start([tunnel.node()], options, as_another_device)
+            self.start([tunnel.node()], options, as_another_device, password='twelve-signs')
             for host in ('rebind.example', 'bank.example', 'b.example', '127.1'):
                 self.assertEqual(self.get(host, origin.port), f'tunnel {host}')
             for host in ('nas.lan', 'localhost', '127.0.0.1'):
                 self.assertIsNone(self.get(host, origin.port))
             self.assertEqual((origin.served, names.asked), (0, set()))
         del self.ready
-        self.start([tunnel.node()], options, closed)
+        self.start([tunnel.node()], options, closed, password='twelve-signs')
         self.assertEqual(self.get('bank.example', origin.port), 'origin ')
 
     def test_only_the_listed_traffic_uses_the_tunnel(self):

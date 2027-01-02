@@ -5,6 +5,7 @@ data folder it creates none. A tick is printed only for a step that a second loo
 """
 from __future__ import annotations
 
+import argparse
 import base64
 from contextlib import nullcontext, redirect_stdout
 import io
@@ -25,6 +26,7 @@ def add_parsers(command, group):
     item.add_argument('--everything', action='store_true', help=tr(
         'ещё и удалить свои серверы, пароли, настройки и результаты', 'also delete your servers, passwords, choices and results'))
     item.add_argument('--yes', action='store_true', help=tr('не спрашивать подтверждение', 'do not ask for a confirmation'))
+    item.add_argument('--only', choices=('helper',), help=argparse.SUPPRESS)
 
 
 _LEFT = dict(
@@ -75,8 +77,11 @@ _STEPS = dict(connection=('интернет работает без прилож
               sharing=('доступ для других людей закрыт', 'the access for other people is closed'),
               dns=('DNS компьютера как раньше', 'the DNS of the computer is as before'),
               login=('приложение не запускается вместе с компьютером', 'the application does not start with the computer'),
-              developer=('настройки git, pip и npm как раньше', 'the settings of git, pip and npm are as before'))
+              developer=('настройки git, pip и npm как раньше', 'the settings of git, pip and npm are as before'),
+              helper=('помощник для VPN на весь компьютер убран', 'the helper for the VPN of the whole computer is gone'))
 _WHY = dict(
+    helper_left=('помощник убран не полностью: перезагрузите компьютер и повторите',
+                 'the helper is not removed completely: restart the computer and repeat'),
     administrator_required=('DNS меняли от имени администратора, верните его так же', 'the DNS was changed as an administrator, give it back the same way'),
     profile=('удалите профиль DNS в настройках системы и повторите', 'remove the DNS profile in the settings of the system and repeat'),
     developer=('файлы настроек git, pip или npm изменились: уберите из них строки с адресом 127.0.0.1 сами',
@@ -93,15 +98,20 @@ def _step_line(row):
 
 def _undo(args):
     from proxy_workbench.desktop import removal
+    from ..connection import elevated_helper
     from ..service.undo import _waiting, forget_passwords, steps_of
     client = Client(args)
     layout, folder = removal.layout_of(client.data), client.service.folder
+    everything = args.everything and args.only is None
     # Without a data folder there is nothing to disconnect, and asking would create one.
-    steps = steps_of()[0 if folder.exists() else 2:]
+    if args.only == 'helper':
+        steps = [step for step in steps_of() if step == 'helper']
+    else:
+        steps = steps_of()[0 if folder.exists() else 2:]
     show = (lambda *_: None) if args.json else (lambda line: print(line, flush=True))
     rows, passwords, result = [], (0, 0), None
     with client:
-        if args.everything and not args.yes:
+        if everything and not args.yes:
             shown = removal.plan(removal.places(layout))
             for row in shown['items']:
                 show('  ' + row['path'])
@@ -110,13 +120,22 @@ def _undo(args):
         for step in steps:
             rows.append({key: value for key, value in _act(client, folder, step).items() if key != 'ok'})
             show(_step_line(rows[-1]))
-        if args.everything:
+        failed_helper = next((row for row in rows if row['step'] == 'helper' and row['state'] != 'done'), None)
+        if failed_helper is not None:
+            if not args.json:
+                show(tr('Помощник остался на компьютере. Уберите его вручную от имени администратора:',
+                        'The helper is still on this computer. Remove it manually as an administrator:'))
+                for command in elevated_helper.by_hand():
+                    show('  ' + command)
+            if everything:
+                raise Failed(failed_helper['code'] or 'helper_left')
+        if everything:
             if any(row['step'] == 'connection' and row['state'] != 'done' for row in rows):
                 raise Failed('recovery_pending')    # The record of the former settings is in what would be deleted.
             passwords = forget_passwords(client.service) if folder.exists() else (0, 0)
             waiting = _waiting(client.service) if folder.exists() else tuple(
                 'dns' for row in rows if row['step'] == 'dns' and row['state'] != 'done')
-    if args.everything:
+    if everything:
         if layout.data.exists():
             _quit(layout, args.json)
         result = removal.Farewell(layout, waiting=waiting).erase() if layout.data.exists() and removal.recognized(
@@ -146,9 +165,9 @@ def _quit(layout, silent):
 
 def _act(client, folder, step):
     if folder.exists():
-        return client.act('undo.step', step=step)
+        return client.job('undo.step', step=step)
     from ..service.undo import perform_step
-    return client.service.loop.run(perform_step(client.service, step), 120)
+    return client.service.loop.run(perform_step(client.service, step), 360)
 
 
 COMMANDS = dict(move=_move, undo=_undo)

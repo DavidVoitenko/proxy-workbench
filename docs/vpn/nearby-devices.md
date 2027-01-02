@@ -21,6 +21,14 @@ When the VPN runs for the whole computer on Windows, macOS or Linux, local disco
 
 Opening the panel only reads your saved choice. No discovery requests are sent until you press the check button.
 
+## What works while the VPN is on
+
+Printing, sound over AirPlay, video to Chromecast, a home camera and a smart home work in the usual mode, and their traffic stays at home. This is checked every night on Linux with real programs: CUPS prints to a virtual printer by its address and by its name, sound goes to shairport-sync, a film to a Chromecast receiver, a camera gives video over UDP and TCP, and a HomeKit lamp answers. Nothing leaves past the VPN.
+
+If a program of yours does not see a device all the same, check it below. Some programs look for devices through the VPN and find none.
+
+**Printer.** Is the local access closed while this computer has a printer in the home network? Then the page **Internet** shows a tile **Printer at home**. Press it and choose **Restore previous rules**.
+
 ## Check devices at home
 
 1. Make sure the VPN is connected in **Whole computer, every program (VPN)** mode.

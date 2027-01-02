@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import asyncio
 from contextlib import suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import secrets
 import time
 
@@ -373,8 +373,9 @@ class Exits:
         last, here = [way[-1] for way in ways], self.here()
         dns = None
         with suppress(UnblockError):            # The servers are found the way the connection will find them.
+            probe_options = replace(options, lan=False) if options.lan else options
             dns = runtime.Session._resolver(profile.build(
-                [node for way in ways for node in way], options, mixed_port=1, control_port=2, secret='-'))
+                [node for way in ways for node in way], probe_options, mixed_port=1, control_port=2, secret='-'))
         via = {way[-1].key: way[:-1] for way in ways if len(way) > 1}
 
         def done(row):

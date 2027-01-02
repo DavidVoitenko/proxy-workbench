@@ -96,6 +96,23 @@ class Ports:
             self._bring()
         return row
 
+    def lend(self, ident):
+        """A port for the gateway of a TV, until `give_back`. When the application is killed before, the next one does that."""
+        if all(row['id'] != ident for row in self.saved()):
+            self._service.private.set(ports_lent=ident)
+        return self.add(ident)
+
+    def give_back(self):
+        """End a port that was only lent. One that the person had before, or has asked for since then, stays. Blocks."""
+        if ident := self._service.private.get('ports_lent'):
+            self._service.private.set(ports_lent=None)
+            self.remove(ident)
+
+    def left(self):
+        """A port that was lent when the application before this one was killed is not opened again."""
+        if ident := self._service.private.get('ports_lent'):
+            self._service.private.set(ports=[row for row in self.saved() if row['id'] != ident] or None, ports_lent=None)
+
     def move(self, number, ident):
         """Another own server behind the same port: the one before has ended, and the profile stays as it is. Blocks."""
         self._own(ident)
@@ -153,7 +170,8 @@ class Ports:
                     taken.add(new)
                     row = dict(id=new, port=row['port'], folder=row.get('folder', row['id']))
                 result.append(row)
-            self._service.private.set(ports=result)     # `_look` brings the core to it.
+            lent = self._service.private.get('ports_lent')
+            self._service.private.set(ports=result, ports_lent=changed.get(lent) or lent)     # `_look` brings the core to it.
 
     # The core
 
@@ -350,6 +368,8 @@ def _start(argv):
 async def port_add(service, job, id):
     """A fixed port of this computer that always goes out through this one own server, or refuses."""
     row = await blocking(service.many.ports.add, id)
+    if service.private.get('ports_lent') == id:     # From now on it is wanted for itself.
+        service.private.set(ports_lent=None)
     return dict(port=row['port'], address=f'{LOOPBACK}:{row["port"]}')
 
 

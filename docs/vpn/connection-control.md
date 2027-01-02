@@ -43,7 +43,7 @@ The app starts when you sign in. The switch is hidden on portable copies for Win
 
 If you quit the desktop app with the system proxy on, it tries to reconnect next time, even if you open it yourself. Closing the browser tab leaves the connection running. Press **Disconnect** before quitting if you want to stay disconnected.
 
-Sites may see your own IP address during startup. If you used **Entire computer**, the app starts with the system proxy. Under **All ways and settings**, turn **Entire computer** back on and approve the system prompt.
+Sites may see your own IP address during startup. If you used **Entire computer**, the app starts with the system proxy. Under **All ways and settings**, turn **Entire computer** back on and approve the system prompt. With [no more questions](../start/whole-computer.md#connect-without-a-question-each-time) the app does this by itself.
 
 ## Switch from a free server to my own
 

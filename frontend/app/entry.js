@@ -63,6 +63,7 @@ const messages = {
 // @include stay-allowed.js
 // @include site-doctor.js
 // @include health.js
+// @include home-printer.js
 // @include home-gateway.js
 // @include open-kit.js
 // @include open-link.js

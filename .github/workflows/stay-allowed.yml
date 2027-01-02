@@ -1,0 +1,105 @@
+name: Whole computer without a question
+
+# The lasting helper runs with administrator rights, so each change of it is tried with the finished program and the real
+# launchd, systemd and service manager of Windows. An ordinary account connects, others are refused, everything is killed
+# once, and nothing may be left. Nothing is published, and the machines are thrown away.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '41 4 * * 2'
+  pull_request:
+    paths:
+      - .github/workflows/stay-allowed.yml
+      - packaging/native_checks/stay_allowed.py
+      - proxy_workbench/unblock/connection/elevated*.py
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stay-allowed-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONUTF8: "1"
+  PYTHON_KEYRING_BACKEND: keyring.backends.null.Keyring
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  helper:
+    name: ${{ matrix.program }} / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - {program: Installed with pipx, os: ubuntu-24.04}
+          - {program: AppImage, os: ubuntu-24.04}
+          - {program: Application, os: macos-15}
+          - {program: Application, os: macos-15-intel}
+          - {program: Application, os: macos-26}
+          - {program: Application, os: windows-2025}
+          - {program: Application, os: windows-11-arm}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Build the encryption library for an Intel Mac
+        if: matrix.os == 'macos-15-intel'
+        run: python packaging/intel_cryptography.py
+
+      - name: Install pinned dependencies
+        if: matrix.program != 'Installed with pipx'
+        run: >-
+          python -m pip install --requirement requirements.txt pyinstaller==6.22.3
+          ${{ runner.os == 'Windows' && 'pystray==0.19.5 Pillow==13.0.0' || '' }}
+
+      - name: Build the AppImage
+        if: matrix.program == 'AppImage'
+        run: |
+          sudo apt-get update --quiet
+          sudo apt-get install --yes --no-install-recommends binutils squashfs-tools fuse3
+          python packaging/build_appimage_release.py --dist dist
+          echo "PROGRAM=$(ls "$PWD"/dist/*.AppImage)" >> "$GITHUB_ENV"
+
+      - name: Build the application for the Mac
+        if: runner.os == 'macOS'
+        run: |
+          python -m PyInstaller --noconfirm packaging/proxy-workbench-macos.spec
+          echo "PROGRAM=$PWD/dist/Proxy Workbench.app/Contents/MacOS/Proxy Workbench" >> "$GITHUB_ENV"
+
+      - name: Build the programs for Windows
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          python -m PyInstaller --noconfirm packaging/proxy-workbench-windows-gui.spec
+          python -m PyInstaller --noconfirm packaging/proxy-workbench-windows-cli.spec
+          echo "PROGRAM=dist/proxy-workbench-gui.exe" >> "$GITHUB_ENV"
+
+      # A Python that the person can change must never run with the rights of the administrator.
+      - name: Refuse the Python of this account and take the one of the system
+        if: matrix.program == 'Installed with pipx'
+        run: |
+          python -c 'from proxy_workbench.unblock.connection import elevated_helper as h; assert h._system_python() is None and h.Linux().problem() == "helper_needs_app"'
+          /usr/bin/python3 -m venv "$RUNNER_TEMP/app"
+          "$RUNNER_TEMP/app/bin/python" -m pip install --requirement requirements.txt
+
+      - name: One yes, no more questions, refuse everybody else, kill both sides and remove it
+        timeout-minutes: 32
+        shell: bash
+        run: |
+          if [ -n "$PROGRAM" ]; then
+            python -B packaging/native_checks/stay_allowed.py --program "$PROGRAM"
+          else
+            "$RUNNER_TEMP/app/bin/python" -B packaging/native_checks/stay_allowed.py
+          fi

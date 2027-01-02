@@ -444,7 +444,7 @@ Ya da `127.0.0.1:8899` adresini girin; uygulama arkasındaki proxy’leri deği�
 
 </details>
 
-[Her işlev, her satırda bir tane · 1467](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[Her işlev, her satırda bir tane · 1470](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 
@@ -488,6 +488,7 @@ Nereden başlayacağınızdan emin değil misiniz? [Dört soruyla doğru sayfaya
 - [Fire TV](https://proxyworkbench.com/start/fire-tv.tr.html)
 - [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.tr.html)
 - [Apple TV](https://proxyworkbench.com/start/apple-tv.tr.html)
+- [bilgisayar üzerinden TV veya konsol](https://proxyworkbench.com/start/tv-through-computer.html)<sup>EN</sup>
 - [tablet](https://proxyworkbench.com/start/tablet.tr.html)
 - [Amazon Fire](https://proxyworkbench.com/start/amazon-fire-tablet.tr.html)
 - [Huawei](https://proxyworkbench.com/start/huawei.tr.html)

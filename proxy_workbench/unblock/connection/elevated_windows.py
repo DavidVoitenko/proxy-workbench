@@ -25,7 +25,7 @@ import time
 
 from proxy_workbench.network.dns import guard
 from ..nodes import profile
-from .elevated_host import FOLDER, MAX_REQUEST, Channel
+from .elevated_host import FOLDER, MAX_REQUEST, Channel, recover_parts
 from ..nodes.model import UnblockError
 
 
@@ -83,6 +83,8 @@ _HANDLES = {
         ('CreateDirectoryW', w.BOOL, w.LPCWSTR, c.c_void_p), ('CloseHandle', w.BOOL, w.HANDLE),
         ('OpenProcess', w.HANDLE, w.DWORD, w.BOOL, w.DWORD), ('GetProcessId', w.DWORD, w.HANDLE),
         ('WaitForSingleObject', w.DWORD, w.HANDLE, w.DWORD), ('GetExitCodeProcess', w.BOOL, w.HANDLE, c.c_void_p),
+        ('QueryFullProcessImageNameW', w.BOOL, w.HANDLE, w.DWORD, w.LPWSTR, c.c_void_p),
+        ('GetProcessTimes', w.BOOL, w.HANDLE, c.c_void_p, c.c_void_p, c.c_void_p, c.c_void_p),
         ('CreateToolhelp32Snapshot', w.HANDLE, w.DWORD, w.DWORD), ('Process32FirstW', w.BOOL, w.HANDLE, c.c_void_p),
         ('Process32NextW', w.BOOL, w.HANDLE, c.c_void_p), ('CreateJobObjectW', w.HANDLE, c.c_void_p, w.LPCWSTR),
         ('SetInformationJobObject', w.BOOL, w.HANDLE, c.c_int, c.c_void_p, w.DWORD),
@@ -201,10 +203,10 @@ def _pipe(handle, limit, server=False):
 class Listener:
     """A pipe for one client: this user or an administrator of this computer, never the network."""
 
-    def __init__(self, name):
+    def __init__(self, name, access=None):
         self.endpoint = rf'\\.\pipe\{name}'
         # The owner is written down, or the pipe of a program with administrator's rights would belong to them all.
-        security = _security('O:{0}D:P(A;;GA;;;{0})(A;;GRGW;;;BA)(A;;GRGW;;;SY)'.format(user()))
+        security = _security(access or 'O:{0}D:P(A;;GA;;;{0})(A;;GRGW;;;BA)(A;;GRGW;;;SY)'.format(user()))
         # Both ways, overlapped, the first of its name; messages, no remote clients; one instance.
         self._handle = _dll('kernel32').CreateNamedPipeW(self.endpoint, 0x40080003, 0xE, 1, 65536, 65536, 0,
                                                          c.byref(security))
@@ -563,6 +565,33 @@ class Wall:
             _dll('fwpuclnt').FwpmEngineClose0(engine)
 
 
+def program_files():
+    """The folder of installed programs, where only administrators may create something."""
+    text = w.LPWSTR()
+    if _dll('shell32').SHGetKnownFolderPath(c.byref(_guid('905e63b6-c1bf-494e-b29c-65b732d3d21a')), 0, None, c.byref(text)):
+        raise UnblockError('device_folder_unavailable')
+    try:
+        return Path(text.value)
+    finally:
+        _dll('ole32').CoTaskMemFree(text)
+
+
+def closed_folder(path, access=_ONLY_ADMINISTRATORS):
+    """Whether this folder is a real one with exactly these rights."""
+    attributes = os.lstat(path).st_file_attributes
+    return not attributes & 0x400 and _descriptor(path).replace('D:PAI', 'D:P') == access.replace('G:BA', '')
+
+
+def _descriptor(path):
+    security, data, used, text = _dll('advapi32'), c.create_string_buffer(65536), w.DWORD(), w.LPWSTR()
+    _check(security.GetFileSecurityW(str(path), 5, data, len(data), c.byref(used)))     # Owner and access.
+    _check(security.ConvertSecurityDescriptorToStringSecurityDescriptorW(data, 1, 5, c.byref(text), None))
+    try:
+        return text.value
+    finally:
+        _dll('kernel32').LocalFree(text)
+
+
 def _native():
     """The processor of this computer, also under emulation."""
     process, native = w.USHORT(), w.USHORT()
@@ -611,28 +640,13 @@ class Host:
         _check(kernel.SetNamedPipeHandleState(handle, c.byref(w.DWORD(2)), None, None))
         return _pipe(handle, MAX_REQUEST)
 
-    def _descriptor(self, path):
-        security, data, used, text = _dll('advapi32'), c.create_string_buffer(65536), w.DWORD(), w.LPWSTR()
-        _check(security.GetFileSecurityW(str(path), 5, data, len(data), c.byref(used)))     # Owner and access.
-        _check(security.ConvertSecurityDescriptorToStringSecurityDescriptorW(data, 1, 5, c.byref(text), None))
-        try:
-            return text.value
-        finally:
-            _dll('kernel32').LocalFree(text)
-
     def open(self, _channel):
         """A folder below Program Files, where only administrators may create one."""
-        kernel, text = _dll('kernel32'), w.LPWSTR()
-        if _dll('shell32').SHGetKnownFolderPath(c.byref(_guid('905e63b6-c1bf-494e-b29c-65b732d3d21a')), 0, None,
-                                                c.byref(text)):
-            raise UnblockError('device_folder_unavailable')
-        folder = Path(text.value) / FOLDER
-        _dll('ole32').CoTaskMemFree(text)
+        kernel, folder = _dll('kernel32'), program_files() / FOLDER
         if not kernel.CreateDirectoryW(str(folder), c.byref(_security(_ONLY_ADMINISTRATORS))):
             if c.get_last_error() != 183:           # ERROR_ALREADY_EXISTS
                 raise UnblockError('device_folder_unavailable')
-        attributes, descriptor = os.lstat(folder).st_file_attributes, self._descriptor(folder)
-        if attributes & 0x400 or descriptor.replace('D:PAI', 'D:P') != _ONLY_ADMINISTRATORS.replace('G:BA', ''):
+        if not closed_folder(folder):
             raise UnblockError('device_folder_unavailable')     # A link, or somebody else's folder.
         # The open file with no sharing is the only place. It goes with the process.
         self._lock = kernel.CreateFileW(str(folder / 'lock'), 0xC0000000, 0, None, 4, 0x04000000, None)
@@ -640,6 +654,7 @@ class Host:
             self._lock = None
             raise UnblockError('device_busy')
         self.folder, self.wall = folder, Wall(folder / 'core.exe')
+        recover_parts(folder)                       # Nobody does it right after a kill here, only the next start.
         for item in folder.iterdir():
             if item.name != 'lock':
                 shutil.rmtree(item, ignore_errors=True) if item.is_dir() else item.unlink()

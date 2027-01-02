@@ -23,7 +23,7 @@ from . import (
     game as service_game,
     guard as service_guard, many as service_many, moving as service_moving,
     network as service_network, programs as service_programs, proxies as service_proxies, servers as service_servers,
-    shield as service_shield, sites as service_sites, strange as service_strange, truth as service_truth,
+    shield as service_shield, sites as service_sites, stay as service_stay, strange as service_strange, truth as service_truth,
     undo as service_undo,
 )
 from .checkup import (  # noqa: F401
@@ -44,6 +44,7 @@ from .controls import (  # noqa: F401
 )
 from .one_site import first_way as service_first_way, fit as service_fit, fit_more as service_fit_more  # noqa: F401
 from ..sharing import homepc as service_homepc  # noqa: F401  (registers its panel too)
+from proxy_workbench.vpn.home import manager as service_home_gateway  # noqa: F401  (a TV or a console behind this computer)
 from .rules import APPS, clean_apps_mode, clean_programs, clean_site_countries
 from .tools import Tool, agreed, given, stopper
 
@@ -75,7 +76,7 @@ def winhot(service, operation):
 @action('nearby.status')
 def nearby_status(service):
     from ..connection import nearby
-    return dict(mode=nearby.mode(service))
+    return dict(mode=nearby.mode(service), printer=nearby.printer(service))
 
 
 @job('nearby.check', key='nearby', wait=True, agree=bool)
@@ -348,13 +349,17 @@ def start(service, remember, without_server, only, loyal, answer_ports, listen, 
         service_countries.moved(service, changes.get('country'))
     service.loop.run(service.auto.leave())
     if search:
-        if remember:
-            service.save_options(changes)
-        if (asked.get('kill_switch') or asked.get('hide_address') or asked.get('strict_network')
-                or asked.get('shield', 'one') != 'one' or asked.get('chain') or asked.get('use_tor')):
-            service.game.enforce_invite_protection()
-        service.jobs.start('auto.start', lambda job: service.auto.work(job, asked), key='auto',
-                           begun=lambda: service.promise.press(changes, once=not remember))
+        def commit():
+            if remember:
+                service.save_options(changes)
+            if (asked.get('kill_switch') or asked.get('hide_address') or asked.get('strict_network')
+                    or asked.get('shield', 'one') != 'one' or asked.get('chain') or asked.get('use_tor')):
+                service.game.enforce_invite_protection()
+            service.jobs.start('auto.start', lambda job: service.auto.work(job, asked), key='auto',
+                               begun=lambda: service.promise.press(changes, once=not remember))
+
+        if not service.accept_launch(commit):
+            raise UnblockError('cancelled')
         return
     if without_server:
         domains = changes.get('domains') or (service.private.get('without_server') or {}).get('domains', [])
@@ -429,12 +434,16 @@ def stop(service):
 
 
 async def _stopped(service):
-    service.returning, service.coming = None, False
+    with service._press_lock:
+        service.returning, service.coming = None, False
+        service._presses += 1
+        service.promise.disconnect()            # The one word that gives the direct way back.
+        service.connection.generation += 1
+        service.connection.starting = False
     service.jobs.cancel_all('countries_more')
     service.jobs.cancel_all('site_country')
     if service._lists is not None:
         service._lists._found.clear()
-    service.promise.disconnect()                # The one word that gives the direct way back.
     await service.auto.leave()
     await service.connection.stop()
     service.private.set(resume=None)        # Also when the application is being closed at the same moment.

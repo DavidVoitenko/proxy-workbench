@@ -56,8 +56,8 @@
 
   // ---- Away from this one ---------------------------------------------------------
 
-  const NAMES = ['connection', 'sharing', 'dns', 'login'], EXTRA = 'developer';
-  const reasons = {recovery_pending: 'recovery_pending', restore_failed: 'recovery_pending', system_proxy_failed: 'recovery_pending', profile: 'profile', port_map_failed: 'port_map_failed', login_other: 'login_other', session_busy: 'session_busy', administrator_required: 'administrator_required', developer: 'developer'};
+  const NAMES = ['connection', 'sharing', 'dns', 'login'], EXTRA = ['helper', 'developer'];
+  const reasons = {recovery_pending: 'recovery_pending', restore_failed: 'recovery_pending', system_proxy_failed: 'recovery_pending', profile: 'profile', port_map_failed: 'port_map_failed', login_other: 'login_other', session_busy: 'session_busy', administrator_required: 'administrator_required', developer: 'developer', helper_left: 'helper_left'};
   const why = (code, closed) => closed && code === 'profile' ? text('undo.f.profileAfter') : reasons[code] ? text('undo.f.' + reasons[code]) : page.why(code) || text('undo.f.other');
 
   function undo(bridge) {
@@ -70,8 +70,10 @@
   }
   async function look() {
     looked = await page.task('undo.look');
-    // Only somebody who let the app write into the settings of git, pip or npm sees this fifth step.
-    if (list(looked.steps).some(item => item.step === EXTRA) && !steps.some(row => row.step === EXTRA)) steps.push({step: EXTRA, state: ''});
+    // Only somebody who allowed the helper for the whole computer, or let the app write into the settings of git, pip or npm, sees these.
+    for (const extra of EXTRA) {
+      if (list(looked.steps).some(item => item.step === extra) && !steps.some(row => row.step === extra)) steps.push({step: extra, state: ''});
+    }
     for (const row of steps) if (!row.state) row.now = list(looked.steps).find(item => item.step === row.step)?.state;
     drawUndo();
   }
@@ -92,7 +94,8 @@
     // Nothing is on: then "put everything back" is no question any more, and how the app itself goes away is the answer.
     const calm = Boolean(looked) && steps.every(row => !row.state && row.now === 'off');
     el('undo-run').textContent = text(over ? 'undo.again' : calm ? 'undo.verify' : 'undo.run');
-    const settled = steps[0].state === 'done' && over && looked;
+    const blocked = steps.some(row => (row.step === 'connection' || row.step === 'helper') && row.state !== 'done');
+    const settled = !blocked && over && looked;
     el('undo-data').hidden = !settled;
     el('undo-app').hidden = !settled && !calm;
     allowErase();
@@ -180,7 +183,7 @@
     const result = await lastAnswer(reply.receipt);
     const paths = result ? list(result.left) : folder;
     title.textContent = text(result?.done ? 'undo.gone' : result ? 'undo.left' : 'undo.unknown');
-    const left = node('ul'), strange = node('ul'), open = node('ul'), undone = list(reply.undone).filter(row => [...NAMES, EXTRA].includes(row?.step));
+    const left = node('ul'), strange = node('ul'), open = node('ul'), undone = list(reply.undone).filter(row => [...NAMES, ...EXTRA].includes(row?.step));
     // The tick means that nothing is left to do.
     screen.classList.toggle('ob-good', result?.done === true && !undone.length && !(reply.passwords_left > 0));
     lines(left, result?.done ? [] : paths);

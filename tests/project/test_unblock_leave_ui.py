@@ -212,6 +212,34 @@ class LeaveTests(unittest.TestCase):
         expect(area.locator('#ob-undo-erase')).to_be_enabled()
         self.shot('undo-developer')
 
+    def test_the_lasting_helper_is_a_step_only_for_who_allowed_it(self):
+        """Two steps of the few at once: each has its own line and its own tick."""
+        from playwright.sync_api import expect
+        both = dict(LOOK, steps=[*LOOK['steps'], dict(step='helper', state='on', code=None),
+                                 dict(step='developer', state='on', code='developer')])
+        self.stub.replies.update({'undo.look': both, 'undo.step': lambda body: dict(
+            ok=True, step=body['step'], state='done', was=True, code=None)})
+        area = self.show('undo')
+        rows = area.locator('#ob-undo-steps li')
+        expect(rows).to_have_count(6)
+        expect(rows.nth(4)).to_contain_text('Remove the helper for the VPN of the whole computer')
+        area.locator('#ob-undo-run').click()
+        expect(area.locator('.ob-is-done')).to_have_count(6)
+        self.assertEqual([call['step'] for call in self.stub.calls if call['action'] == 'undo.step'], [*STEPS, 'helper', 'developer'])
+
+    def test_data_stays_hidden_when_the_helper_step_fails(self):
+        from playwright.sync_api import expect
+        with_helper = dict(LOOK, steps=[*LOOK['steps'], dict(step='helper', state='on', code=None)])
+        self.stub.replies.update({'undo.look': with_helper, 'undo.step': lambda body: dict(
+            ok=True, step=body['step'], state='failed' if body['step'] == 'helper' else 'done', was=True,
+            code='device_busy' if body['step'] == 'helper' else None)})
+        area = self.show('undo')
+        area.locator('#ob-undo-run').click()
+        expect(area.locator('.ob-is-done')).to_have_count(4)
+        expect(area.locator('#ob-undo-end')).to_contain_text('Not everything yet')
+        expect(area.locator('#ob-undo-data')).to_be_hidden()
+        expect(area.locator('#ob-undo-app')).to_be_hidden()
+
     def test_the_last_screen_names_what_is_still_changed(self):
         from playwright.sync_api import expect
         screen = self.erased(dict(done=True, code=None, left=[], strange=[]), undone=[dict(step='dns', code='profile'), dict(step='x', code='y')])

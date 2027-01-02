@@ -444,7 +444,7 @@ Or enter one address, `127.0.0.1:8899`, and the app changes the proxies behind i
 
 </details>
 
-[Every single function, one line each · 1467](https://proxyworkbench.com/functions.html)
+[Every single function, one line each · 1470](https://proxyworkbench.com/functions.html)
 
 <a id="guides"></a>
 
@@ -488,6 +488,7 @@ Not sure where to begin? [Four questions lead you to the right page](https://pro
 - [Fire TV](https://proxyworkbench.com/start/fire-tv.html)
 - [Sony, Philips, TCL](https://proxyworkbench.com/start/tv-brands.html)
 - [Apple TV](https://proxyworkbench.com/start/apple-tv.html)
+- [a TV or console through a computer](https://proxyworkbench.com/start/tv-through-computer.html)
 - [a tablet](https://proxyworkbench.com/start/tablet.html)
 - [Amazon Fire](https://proxyworkbench.com/start/amazon-fire-tablet.html)
 - [Huawei](https://proxyworkbench.com/start/huawei.html)
