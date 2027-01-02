@@ -3,7 +3,7 @@ name: Native checks
 # The scripts in packaging/native_checks change real system settings: routes, DNS, the
 # system proxy, firewall rules, services and accounts. Each one refuses to start outside a
 # disposable GitHub-hosted machine and restores the settings itself. Mock tests cannot replace
-# them, and a pull request does not wait for them: a run needs 25 more machines, seven of them
+# them, and a pull request does not wait for them: a run needs 27 more machines, eight of them
 # with macOS, and contacts public servers. The tests that the ordinary suite skips, because they
 # need root on such a machine or the pinned core, run here too.
 #
@@ -64,6 +64,8 @@ jobs:
           - {check: System DNS, os: ubuntu-24.04, script: system_dns.py, root: true}
           - {check: IPv6 prefix, os: ubuntu-24.04, script: ipv6_prefix_linux.py, root: true, packages: ndppd openssl}
           - {check: OpenSSH session, os: macos-15, script: unix_ssh.py}
+          # VoiceOver and Safari say the whole way from the first start to the end of a connection.
+          - {check: Screen reader, os: macos-15, script: screen_reader_macos.py, heard: true}
           - {check: OpenSSH session, os: ubuntu-24.04, script: unix_ssh.py, packages: openssh-server}
           - {check: Sharing behind a router, os: ubuntu-24.04, script: friend_router_linux.py, root: true, core: true, packages: miniupnpd-nftables nftables openssl curl}
     steps:
@@ -94,7 +96,16 @@ jobs:
 
       # -E keeps GITHUB_ACTIONS and RUNNER_ENVIRONMENT, which every script requires.
       - name: Run the check and restore the machine
-        run: ${{ matrix.root && 'sudo -E "$(command -v python)"' || 'python' }} -B packaging/native_checks/${{ matrix.script }} ${{ matrix.core && '--core "$RUNNER_TEMP/core"' || '' }}
+        run: ${{ matrix.root && 'sudo -E "$(command -v python)"' || 'python' }} -B packaging/native_checks/${{ matrix.script }} ${{ matrix.core && '--core "$RUNNER_TEMP/core"' || '' }} ${{ matrix.heard && '--out "$RUNNER_TEMP/heard"' || '' }}
+
+      - name: Keep everything that was heard
+        if: always() && matrix.heard
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: heard-${{ matrix.os }}
+          path: ${{ runner.temp }}/heard
+          retention-days: 30
+          if-no-files-found: ignore
 
   windows:
     name: ${{ matrix.check }} / ${{ matrix.os }}
@@ -114,6 +125,8 @@ jobs:
           - {check: OpenSSH session, os: windows-2025, script: windows_ssh.py}
           # The image that builds the published setup, with its Inno Setup.
           - {check: Setup and Path, os: windows-2022, script: windows_setup.py}
+          # NVDA and Chrome go the same way.
+          - {check: Screen reader, os: windows-2025, script: screen_reader_windows.py, heard: true}
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -129,7 +142,16 @@ jobs:
         run: python -m pip install --requirement requirements.txt
 
       - name: Run the check and restore the machine
-        run: python -B packaging/native_checks/${{ matrix.script }}
+        run: python -B packaging/native_checks/${{ matrix.script }} ${{ matrix.heard && '--out "$env:RUNNER_TEMP\heard"' || '' }}
+
+      - name: Keep everything that was heard
+        if: always() && matrix.heard
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: heard-${{ matrix.os }}
+          path: ${{ runner.temp }}/heard
+          retention-days: 30
+          if-no-files-found: ignore
 
   windows-tunnel:
     name: Tunnel service and filter / ${{ matrix.os }}

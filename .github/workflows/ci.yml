@@ -374,7 +374,7 @@ jobs:
           echo '1477dafa598d8d065f273d6af302aa203c02e83131707b7fa648cd41bd3d6b734f8c22a0dab86ee6a6f64b8afbe804b214d36db85a2826965edfb3a0b9d546b5  axe-core.tgz' | sha512sum -c -
           tar -xOzf axe-core.tgz package/axe.min.js > axe.min.js
 
-      - name: Audit all 16 views and test keyboard navigation offline
+      - name: Audit all 36 views and test keyboard navigation offline
         id: audit
         env:
           ALL_PROXY: ""

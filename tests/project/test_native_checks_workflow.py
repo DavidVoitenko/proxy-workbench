@@ -77,6 +77,10 @@ class Workflow(unittest.TestCase):
             wants_core = "'--core'" in (FOLDER / script).read_text(encoding='utf-8')
             self.assertEqual((row.get('core'), row.get('root')) == ('true', 'true'), wants_core, script)
         self.assertIn('ndppd', rows['ipv6_prefix_linux.py', 'ubuntu']['packages'])
+        # What a screen reader has said is kept, also when it was wrong.
+        self.assertEqual({script for (script, _), row in rows.items() if row.get('heard')},
+                         {script for script, _ in rows if "'--out'" in (FOLDER / script).read_text(encoding='utf-8')})
+        self.assertEqual(WORKFLOW.count('if: always() && matrix.heard\n'), 2)
         for job in ('unix', 'windows', 'windows-tunnel', 'pinned-core'):  # windows_login.py and windows_ssh.py refuse an older Python
             self.assertIn('python-version: "3.13"', JOBS[job])
         # A step that `go test` skipped must not look like a passed one.
