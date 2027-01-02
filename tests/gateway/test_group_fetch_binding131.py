@@ -80,3 +80,16 @@ class FetchBinding(unittest.TestCase):
         self.manager.path.write_text('{broken', encoding='utf-8')
         self.rejected('invalid_config', key)
         self.assertFalse(self.manager.verify_listener_binding(replacement))
+
+    def test_saving_another_group_keeps_the_running_one_usable(self):
+        group = self.group()
+        self.action(group, 'start')
+        binding = self.manager.fetch_binding(group['id'])
+        other = ports.free_port()
+        while other == group['port']:
+            other = ports.free_port()
+        self.save(name='Unrelated', port=other)
+        self.assertEqual(self.manager.fetch_binding(group['id']), binding)
+        self.assertTrue(self.manager.verify_listener_binding(binding))
+        self.manager.path.write_text('{broken', encoding='utf-8')
+        self.assertFalse(self.manager.verify_listener_binding(binding))
