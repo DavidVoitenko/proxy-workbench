@@ -7,9 +7,6 @@ on:
   workflow_dispatch:
   schedule:
     - cron: '41 4 * * 2'
-  push:
-    branches: [new48/helper]
-    paths: [.github/workflows/stay-allowed.yml]
   pull_request:
     paths:
       - .github/workflows/stay-allowed.yml
