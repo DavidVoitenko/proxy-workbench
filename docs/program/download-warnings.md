@@ -65,7 +65,7 @@ For a ZIP, [extract the whole folder](../start/free-vpn-windows.md#how-to-run-th
 
 1. If SmartScreen says “Windows protected your PC”, click **More info** and check the file name.
 2. Choose **Run anyway** only if the checksum matches, you trust the source and the warning is about an unrecognised app or unknown publisher. If Windows names a threat, [stop here](#if-something-is-wrong).
-3. Keep the suggested folder. Click **Next**, then **Install** and **Finish**. Installation under your own account needs no administrator password. The app opens in your browser. You can find it again in the Start menu under Proxy Workbench.
+3. Keep the suggested folder. Click **Next**, then **Install** and **Finish**. Since 4.8.0, Setup speaks the language of your Windows, and the buttons are named in it. Installation under your own account needs no administrator password. The app opens in your browser. You can find it again in the Start menu under Proxy Workbench.
 
 There is no such button, and Windows mentions Smart App Control? This protection does not let programs without a signature in. Do not turn it off for us. Use another computer or an [Android phone](../start/phone-android.md).
 
@@ -109,6 +109,10 @@ You would rather not allow it? Proxy lists, checks and the rest work without it.
 ## If you want to check more
 
 The 4.7.0, 4.6.1, 4.6.0, 4.5.0, 4.4.0, 4.3.1, 4.3.0, 4.2.0, 4.1.1, 4.1.0, 4.0.0, 3.3.3, 3.3.2, 3.3.1, 3.3.0, 3.2.0 and 3.1.0 installers have no publisher signature. For 3.2.0 there is a [separate list covering all 12 files](../checksums-v3.2.0.txt), including `SHA256SUMS`, and a [verification command](../development/signing.md#release-320) that works offline. For signed files, check the publisher in the digital signature details. If the release provides a build attestation, [verify the build origin](../development/signing.md#verify-the-build-origin) against the expected repository and commit.
+
+## Microsoft Defender looks at every release
+
+Since 4.8.0, a release becomes the newest one only after Microsoft Defender with that day's data has looked at every file of it: for Windows, Mac, Linux and Android. First it has to find a harmless test text, so a scanner that is switched off cannot pass for a clean result. A finding stops the release and names the file. The [download page](https://proxyworkbench.com/download.html#check) shows the date and the version of the data. This is the answer of one scanner on one day. Another antivirus can still warn you, and a clean result does not replace the checksum.
 
 ## Check a release through GitHub
 

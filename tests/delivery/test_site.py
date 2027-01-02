@@ -14,7 +14,7 @@ from urllib.parse import unquote, urljoin, urlsplit
 
 from proxy_workbench.base.branding import PRODUCT_VERSION
 from proxy_workbench.cli.parser import parser as cli_parser
-from proxy_workbench.delivery.release_provenance import asset_names
+from proxy_workbench.delivery.release_provenance import asset_names, linux_packages
 from proxy_workbench.workspace.yaml import loads_own_texts, loads_yaml
 from tests.delivery.test_findable import image_size
 from tests.support import web_support as web
@@ -89,6 +89,12 @@ class SiteSources(unittest.TestCase):
             for found in re.findall(r'\{%-?\s*include(?:_cached)?\s.*?%\}', path.read_text(encoding='utf-8')):
                 self.assertIsNotNone(tag.fullmatch(found), f'{path.name}: {found}')
 
+    def test_no_brace_stands_inside_of_a_printed_value(self):
+        """Liquid ends `{{ "{n} files" }}` at the first brace and refuses the whole site. In `{% assign %}` it is allowed."""
+        for path in sorted([*(DOCS / '_layouts').glob('*.html'), *(DOCS / '_includes').glob('*.html'), *DOCS.glob('*.html')]):
+            for found in re.findall(r'\{\{-?[^{}]*[{}](?!\})[^{}]*', path.read_text(encoding='utf-8')):
+                self.assertNotRegex(found, r'\{\w+\}?', path.name)
+
     def test_every_language_has_the_same_texts(self):
         english = shape({k: v for k, v in self.languages['en'].items() if k != 'opens'})
         known = {item['code'] for item in self.config['languages']}
@@ -101,7 +107,7 @@ class SiteSources(unittest.TestCase):
                 self.assertEqual(shape(core), english)
                 for trail, text in texts(core):
                     self.assertTrue(isinstance(text, str) and text.strip(), trail)
-                    self.assertLessEqual(set(re.findall(r'\{\w+\}', text)), {'{version}', '{sources}', '{n}', '{file}', '{system}'}, trail)
+                    self.assertLessEqual(set(re.findall(r'\{\w+\}', text)), {'{version}', '{sources}', '{n}', '{file}', '{system}', '{date}'}, trail)
                 if 'opens' in data:
                     self.assertEqual(shape(data['opens']), opens_shape)
                     for trail, text in texts(data['opens']):
@@ -296,12 +302,31 @@ class SiteSources(unittest.TestCase):
         for command in ("(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash", "shasum -a 256 'FILE'",
                         "sha256sum 'FILE'"):
             self.assertIn(command, page)
-        published = asset_names(f'v{PRODUCT_VERSION}') | {'SHA256SUMS'}
-        names = re.findall(r'\{\{ files \}\}([^"]+)"', page)
-        self.assertGreater(len(names), 8)
-        for name in names:
-            with self.subTest(name=name):
-                self.assertIn(name.replace('{{ version }}', PRODUCT_VERSION), published)
+        # The files for Windows on ARM and the packages for Linux are shown for 4.8.0 and later only.
+        arm = r'(?s)\{%- if since_48 %\}(?:(?!endif).)*?\{%- endif %\}'
+        self.assertEqual(len(re.findall(arm, page)), 2)
+        for version, shown in (('4.7.0', re.sub(arm, '', page)), ('4.8.0', page), (PRODUCT_VERSION, re.sub(arm, '', page))):
+            published = asset_names(f'v{version}') | {'SHA256SUMS'}
+            names = re.findall(r'\{\{ files \}\}([^"]+)"', shown)
+            self.assertGreater(len(names), 8)
+            for name in names:
+                with self.subTest(name=name, version=version):
+                    self.assertIn(name.replace('{{ version }}', version), published)
+        for kind in ('setup.exe', 'portable.zip'):
+            self.assertEqual(page.count('{{ files }}proxy-workbench-{{ version }}-windows-arm64-' + kind), 1)
+        for arch in ('x86_64', 'arm64'):
+            for name in linux_packages('VERSION', arch):
+                self.assertEqual(page.count('{{ files }}' + name.replace('VERSION', '{{ version }}')), 1)
+        # In a page from right to left the dot of a bare ".deb" jumps to its end.
+        self.assertEqual(re.findall(r'>\.(?:deb|rpm)[ <]', page.replace('<bdi>.', '')), [])
+        self.assertIn("windows: ['arm', 'windows-x64', 'windows-arm']", page)
+
+    def test_the_steps_name_the_buttons_of_the_installer_in_the_language_of_the_page(self):
+        """Since 4.8.0 Setup speaks the language of Windows. Before, each page said that it is in English."""
+        for code, data in self.languages.items():
+            steps = data['download']['check']['open']['windows']
+            with self.subTest(language=code):
+                self.assertEqual('**Next**' in steps, code == 'en')
 
     def test_checksums_belong_to_the_published_files(self):
         """A new version makes the old list invisible, a list of the current version is complete."""
@@ -316,6 +341,8 @@ class SiteSources(unittest.TestCase):
             self.skipTest(f'the checksums of {PRODUCT_VERSION} are not in docs/_config.yml yet')
         self.assertLessEqual(names, asset_names(f'v{PRODUCT_VERSION}'))
         linked = {name.replace('{{ version }}', PRODUCT_VERSION) for name in re.findall(r'\{\{ files \}\}([^"]+)"', page)}
+        if tuple(map(int, PRODUCT_VERSION.split('.')[:2])) < (4, 8):
+            linked = {name for name in linked if not re.search(r'-windows-arm64-|\.deb$|\.rpm$', name)}
         self.assertLessEqual({name for name in linked if not name.endswith(('.sha256', 'SHA256SUMS'))}, names)
 
     def test_an_old_phone_hears_at_once_that_the_app_does_not_fit(self):

@@ -12635,4 +12635,14 @@ export default {
     'sourceCompare.needSource': "Укажите хотя бы один источник.",
     'sourceCompare.loading': "Считаю…",
     'sourceCompare.failed': "Сравнение не выполнено: {error}",
+    // The installer of Windows, see packaging/windows_languages.py
+    'setup.path': "Добавить команду для терминала в PATH",
+    'setup.pathGroup': "Командная строка:",
+    'setup.project': "Открыть страницу проекта на GitHub: бесплатно, с открытым кодом",
+    'setup.waitCommand': "Дождитесь, пока команда Proxy Workbench закончит работу, и попробуйте ещё раз.",
+    'setup.quitFirst': "Закройте Proxy Workbench через меню «Пуск» и попробуйте ещё раз.",
+    'setup.closeToUpdate': "Закрыть Proxy Workbench, чтобы обновить программу? Текущее соединение прервётся.",
+    'setup.deleteData': "Удалить и ваши серверы, сохранённые пароли, настройки и результаты?",
+    'setup.deleteHint': "Вернуть их будет нельзя. Выберите «Нет», если они пригодятся после новой установки.",
+    'setup.notBack': "Что-то не удалось вернуть или удалить. Проверьте в параметрах Windows прокси, адреса DNS и программы, которые запускаются вместе с Windows. Ваши данные лежат в {folder}.",
   };

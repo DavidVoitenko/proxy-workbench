@@ -681,6 +681,8 @@ class Connection:
 
     async def _lead(self, settings):
         """A closed session closes nothing before the programs of this computer are sent to it."""
+        if self._system is not None:            # A search can take long, and a power cut can come in the middle of it.
+            await blocking(self._system.choices, True)
         if self.session is not None and self.closes() and self._leads(settings) and not self._led():
             self.wants_system = True
             await self._switch()
@@ -1290,6 +1292,7 @@ class Connection:
                 self._system = system = system or self.session.system_proxy(self._service.manager)
                 status = system.status()
                 if status['state'] in ('active', 'starting'):
+                    await blocking(system.choices, True)
                     return
                 if status['state'] == 'off' and not status['available']:
                     # Another part of the application may be using the proxy settings now.

@@ -110,6 +110,7 @@ jobs:
           - {check: Application routes, os: windows-2025, script: app_routes.py}
           - {check: Pause of the VPN, os: windows-2025, script: pause.py}
           - {check: System proxy, os: windows-2025, script: system_proxy_windows.py}
+          - {check: Proxy after a power cut, os: windows-2025, script: return_proxy_windows.py}
           - {check: System DNS, os: windows-2025, script: system_dns.py}
           - {check: Login item and standard user, os: windows-2025, script: windows_login.py}
           # Windows Server 2025 already has sshd. Older images install it for ten minutes.
@@ -331,7 +332,7 @@ jobs:
       - name: Install the packaging tools
         run: |
           sudo apt-get update --quiet
-          sudo apt-get install --yes --no-install-recommends binutils squashfs-tools
+          sudo apt-get install --yes --no-install-recommends binutils squashfs-tools rpm
           python -m pip install --requirement requirements.txt pyinstaller==6.22.3
 
       - name: Build, launch and name the AppImage

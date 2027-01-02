@@ -185,6 +185,9 @@ def main(argv=None):
     if argv == ['--system-proxy-watch']:
         from .network.system_proxy_watch import main as watch_main
         return watch_main()
+    if argv and argv[0] == '--return-proxy':
+        from .desktop.return_proxy import main as return_main
+        return return_main(argv)
     if argv == ['--system-dns-guard']:
         from .network.dns.system_apply import main as dns_main
         return dns_main(['_guard'])

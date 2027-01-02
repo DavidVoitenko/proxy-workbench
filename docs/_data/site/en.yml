@@ -331,6 +331,9 @@ download:
     portable: "Portable"
     portable_text: "The ZIP needs no installation: unpack it into a folder of its own."
     arm: "On Windows 11 for Arm, the app runs through x64 emulation and downloads the Arm network component on first connection. Windows 10 for Arm cannot run this build."
+    arm_installer: "Installer for ARM"
+    arm_portable: "Portable for ARM"
+    arm_text: "A laptop with an ARM processor, such as Snapdragon? Take the file for ARM. Not sure? Open **Settings → System → About → System type**. The usual file works on Windows 11 for ARM too."
   mac:
     heading: "Mac"
     text: "Not sure which one? Open the Apple menu and choose **About This Mac**. If you see **Chip: Apple M…**, choose the first file. If you see **Processor: Intel**, choose the second. macOS 11 or newer."
@@ -342,7 +345,8 @@ download:
     appimage: "AppImage for x86_64"
     appimage_arm: "AppImage for ARM64"
     wheel: "Python package"
-    wheel_text: "The package needs Python 3.11 or newer. Install it in a virtual environment, then run `proxy-workbench`."
+    packages_text: "On Debian, Ubuntu, Mint and Kali take the .deb file, on Fedora and openSUSE the .rpm file. Open it with a double click: the app gets its place in the menu and can be removed like any other."
+    wheel_text: "The .whl package needs Python 3.11 or newer. Install it in a virtual environment, then run `proxy-workbench`."
     setup: "Commands for the installation"
     setup_path: manual
     setup_anchor: install
@@ -383,6 +387,7 @@ download:
       differs: "Do not open this file. Its checksum is not among the files of {version}. Delete it and download it again. If it differs again, ask us on GitHub."
       failed: "The page could not read this file. Check it by hand, as described below."
       proof: "A match shows that nobody changed the file on the way to you. It does not verify the publisher."
+      defender: "Microsoft Defender looked at all {n} files of this version on {date} and found nothing. One scanner can miss something, so compare the checksum too."
     hand:
       title: "Check it by hand"
       steps:
@@ -392,7 +397,7 @@ download:
       sums: "Checksums of {version}"
     open:
       title: "Open it"
-      windows: "Start the file. In the blue window choose **More info**, then **Run anyway**. In the installer press **Next**, **Install** and **Finish**. The app opens as a page in your browser. Later you find it in the Start menu. No **Run anyway** button because of Smart App Control? See the link below."
+      windows: "Start the file. In the blue window choose **More info**, then **Run anyway**. The installer speaks the language of your Windows: press **Next**, **Install** and **Finish**. The app opens as a page in your browser. Later you find it in the Start menu. No **Run anyway** button because of Smart App Control? See the link below."
       mac: "Open the downloaded image and drag Proxy Workbench to **Applications**. Open it from there. In the warning press **Done**, not **Move to Trash**. Then open **System Settings → Privacy & Security**, scroll down and choose **Open Anyway**. On macOS 14 or earlier press **Cancel** instead, then hold Control, click the app and choose **Open**. It is the Mac that asks for your password. The app does not see it."
       android: "Open the downloaded .apk. When asked, allow the browser to install apps, install Workbench VPN, then turn that permission off again. If the phone calls the file a virus, stop."
       linux: "Allow the AppImage to run in its file properties, then open it. The app opens as a page in your browser."

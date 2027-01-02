@@ -753,8 +753,8 @@
   "level": "simple",
   "ru": "Установить программу в Windows через установщик",
   "en": "Install the app on Windows with installer",
-  "what_ru": "Устанавливает программу и встроенный движок без прав администратора, добавляет ярлык в меню «Пуск» и запуск из терминала.",
-  "what_en": "Installs the app and built-in engine without admin rights, adds a Start Menu shortcut and terminal command.",
+  "what_ru": "Устанавливает программу и встроенный движок без прав администратора, добавляет ярлык в меню «Пуск» и запуск из терминала. Окна установки говорят на языке вашей Windows.",
+  "what_en": "Installs the app and built-in engine without admin rights, adds a Start Menu shortcut and terminal command. Setup speaks the language of your Windows.",
   "where": "Запустить proxy-workbench-*-windows-x64-setup.exe со страницы релизов GitHub",
   "guide": "docs/download-warnings.md",
   "guide_ok": true
@@ -2260,6 +2260,45 @@
   "where": "Как это работает → Обновления → Запасные места для скачивания",
   "where_en": "How it works → Updates → Backup download places",
   "guide": "docs/start/without-internet.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "install-windows-arm",
+  "group": "Установка, перенос и удаление",
+  "level": "simple",
+  "ru": "Поставить свою сборку для Windows на ARM",
+  "en": "Install the version made for Windows on ARM",
+  "what_ru": "Для ноутбуков с процессором ARM, например Snapdragon, есть свой установщик и ZIP. Копия x64 с обновлением сама перейдёт на них, а серверы и настройки останутся.",
+  "what_en": "Laptops with an ARM processor, such as Snapdragon, have an installer and a ZIP of their own. An x64 copy moves to them by itself with an update and keeps servers and settings.",
+  "where": "Страница загрузки → Windows → Установщик для ARM",
+  "where_en": "Download page → Windows → Installer for ARM",
+  "guide": "docs/start/free-vpn-windows.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "windows-return-proxy",
+  "group": "Автозапуск и фон",
+  "level": "simple",
+  "ru": "Вернуть интернет в Windows после отключения света",
+  "en": "Get the internet back in Windows after a power cut",
+  "what_ru": "Если свет погас при включённом VPN, прежние настройки прокси вернутся при следующем входе в Windows, даже если не открывать программу. Прокси другой программы и ваша просьба ничего не пускать мимо сервера остаются в силе.",
+  "what_en": "If the power goes out while the VPN is on, the previous proxy settings come back at the next sign-in to Windows, even if you do not open the app. The proxy of another program and your wish to let nothing past a server stay in force.",
+  "where": "Само, пока включён системный прокси",
+  "where_en": "By itself while the system proxy is on",
+  "guide": "docs/start/fix-internet.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "release-defender",
+  "group": "Обновления",
+  "level": "simple",
+  "ru": "Узнать, когда антивирус проверил файлы выпуска",
+  "en": "See when an antivirus checked the release files",
+  "what_ru": "Перед тем как версия станет самой новой, Microsoft Defender со свежими данными смотрит все её файлы. Находка останавливает выпуск. Дата проверки стоит на странице загрузки.",
+  "what_en": "Before a version becomes the newest one, Microsoft Defender with fresh data looks at all of its files. A finding stops the release. The date of the check is on the download page.",
+  "where": "Страница загрузки → Проверьте файл",
+  "where_en": "Download page → Check the file",
+  "guide": "docs/program/download-warnings.ru.md",
   "guide_ok": true
  }
 ]

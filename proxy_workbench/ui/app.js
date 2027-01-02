@@ -12656,6 +12656,16 @@ const messages = {
     'sourceCompare.needSource': "Enter at least one source.",
     'sourceCompare.loading': "Comparing…",
     'sourceCompare.failed': "Comparison failed: {error}",
+    // The installer of Windows, see packaging/windows_languages.py
+    'setup.path': "Add the command line tool to PATH",
+    'setup.pathGroup': "Command line:",
+    'setup.project': "Open the page of the project on GitHub: free and open source",
+    'setup.waitCommand': "Wait for the Proxy Workbench command to finish, then try again.",
+    'setup.quitFirst': "Quit Proxy Workbench from the Start menu, then try again.",
+    'setup.closeToUpdate': "Close Proxy Workbench to update it? This will stop the current connection.",
+    'setup.deleteData': "Delete your servers, saved passwords, settings and results too?",
+    'setup.deleteHint': "They cannot be brought back. Choose No to keep them for a later installation.",
+    'setup.notBack': "Something could not be put back or deleted. Check in the settings of Windows: the proxy, the DNS servers and the apps that start with Windows. Your data is in {folder}.",
   },
   ru: {
     // The page with all tools
@@ -25294,6 +25304,16 @@ const messages = {
     'sourceCompare.needSource': "Укажите хотя бы один источник.",
     'sourceCompare.loading': "Считаю…",
     'sourceCompare.failed': "Сравнение не выполнено: {error}",
+    // The installer of Windows, see packaging/windows_languages.py
+    'setup.path': "Добавить команду для терминала в PATH",
+    'setup.pathGroup': "Командная строка:",
+    'setup.project': "Открыть страницу проекта на GitHub: бесплатно, с открытым кодом",
+    'setup.waitCommand': "Дождитесь, пока команда Proxy Workbench закончит работу, и попробуйте ещё раз.",
+    'setup.quitFirst': "Закройте Proxy Workbench через меню «Пуск» и попробуйте ещё раз.",
+    'setup.closeToUpdate': "Закрыть Proxy Workbench, чтобы обновить программу? Текущее соединение прервётся.",
+    'setup.deleteData': "Удалить и ваши серверы, сохранённые пароли, настройки и результаты?",
+    'setup.deleteHint': "Вернуть их будет нельзя. Выберите «Нет», если они пригодятся после новой установки.",
+    'setup.notBack': "Что-то не удалось вернуть или удалить. Проверьте в параметрах Windows прокси, адреса DNS и программы, которые запускаются вместе с Windows. Ваши данные лежат в {folder}.",
   }
 };
 

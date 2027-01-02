@@ -34,9 +34,11 @@ DESKTOP_FILES = {
         'pack_core.py', 'package_files.py', 'tray_helper.py',
         'desktop_launcher.py', 'cli_launcher.py', 'build_portable.py', 'portable_windows_upgrade.py',
         'windows_kit_format.py', 'launcher.py', 'release_manifest.py', 'verify_delivery.py', 'verify_release.py', 'windows_signing.py',
-        'signpath_windows.py', 'package_managers.py', 'windows-installer.iss', 'proxy-workbench.spec',
+        'signpath_windows.py', 'package_managers.py', 'windows-installer.iss', 'windows-english.iss', 'windows_languages.py',
+        'locale_coverage.py', 'proxy-workbench.spec',
         'proxy-workbench-macos.spec', 'proxy-workbench-windows-gui.spec', 'proxy-workbench-windows-cli.spec',
         'icon/workbench.ico', 'icon/workbench.icns', 'icon/wizard-small.bmp', 'notices.py')),
+    *('packaging/windows-languages/' + path.name for path in (ROOT / 'packaging' / 'windows-languages').glob('*.isl')),
     *('packaging/licences/' + path.name for path in (ROOT / 'packaging' / 'licences').glob('*.txt')),
 }
 

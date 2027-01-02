@@ -298,13 +298,21 @@ class SelfUpdate:
         return bool(ready) and (self.folder / ready['file']).is_file()
 
     def _fetch(self, version, proxy):
-        name = self.place.file(version)
+        names = self.place.files(version)
         self._step('downloading')
-        self._clear(keep=(name, name + '.part'))
-        digest = self.source.digests(version, proxy).get(name)
-        if digest is None:
+        self._clear(keep=[name + part for name in names for part in ('', '.part')])
+        digests = self.source.digests(version, proxy)
+        names = [name for name in names if name in digests]
+        if not names:
             raise Problem('not_ready')
-        self.source.signed(version, name, digest, proxy)
+        for name in names:
+            digest = digests[name]
+            try:
+                self.source.signed(version, name, digest, proxy)
+                break
+            except Problem as exc:          # A signed catalog may name only the other file that fits.
+                if exc.code != 'not_signed' or name == names[-1]:
+                    raise
         file = self.source.fetch(version, name, digest, self.folder, proxy=proxy, active=self._still,
                                  progress=self._progress)
         self._record_source(version)

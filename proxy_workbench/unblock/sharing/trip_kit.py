@@ -75,6 +75,7 @@ RTL_LANGUAGES = frozenset({'ar', 'fa', 'ur'})
 
 PLATFORMS = {
     'windows-x64': 'proxy-workbench-{v}-windows-x64-setup.exe',
+    'windows-arm64': 'proxy-workbench-{v}-windows-arm64-setup.exe',
     'macos-arm64': 'proxy-workbench-{v}-macos-arm64.dmg',
     'macos-x86_64': 'proxy-workbench-{v}-macos-x86_64.dmg',
     'linux-x86_64': 'proxy-workbench-{v}-linux-x86_64.AppImage',
@@ -85,6 +86,7 @@ PLATFORMS = {
 # Conservative fallback sizes (bytes) when offline or when HEAD size is unavailable.
 _ESTIMATED_BYTES = {
     'windows-x64': 95 << 20,
+    'windows-arm64': 95 << 20,
     'macos-arm64': 110 << 20,
     'macos-x86_64': 115 << 20,
     'linux-x86_64': 110 << 20,

@@ -12635,4 +12635,14 @@ export default {
     'sourceCompare.needSource': "Enter at least one source.",
     'sourceCompare.loading': "Comparing…",
     'sourceCompare.failed': "Comparison failed: {error}",
+    // The installer of Windows, see packaging/windows_languages.py
+    'setup.path': "Add the command line tool to PATH",
+    'setup.pathGroup': "Command line:",
+    'setup.project': "Open the page of the project on GitHub: free and open source",
+    'setup.waitCommand': "Wait for the Proxy Workbench command to finish, then try again.",
+    'setup.quitFirst': "Quit Proxy Workbench from the Start menu, then try again.",
+    'setup.closeToUpdate': "Close Proxy Workbench to update it? This will stop the current connection.",
+    'setup.deleteData': "Delete your servers, saved passwords, settings and results too?",
+    'setup.deleteHint': "They cannot be brought back. Choose No to keep them for a later installation.",
+    'setup.notBack': "Something could not be put back or deleted. Check in the settings of Windows: the proxy, the DNS servers and the apps that start with Windows. Your data is in {folder}.",
   };

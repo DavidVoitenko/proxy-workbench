@@ -272,6 +272,13 @@ def lines(part, english):
     return [key for key in english if key.startswith(part + '.') and key not in (f'{part}.title', f'{part}.note', 'help.public')]
 
 
+def made(file, version):
+    """Whether a release of this version has the file. `since` names the first one with it."""
+    numbers = [re.match(r'(\d+)\.(\d+)\.(\d+)', text).groups() for text in (file.get('since', '0.0.0'), version)]
+    first, this = (tuple(map(int, found)) for found in numbers)
+    return first <= this
+
+
 def site_address(path, code):
     """Where a link of the README leads on the website. A file outside docs/ stays on GitHub."""
     if path.startswith(WEBSITE) and path != WEBSITE:
@@ -538,7 +545,7 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
              f'{cell_text(f"choice.{name}.good")}<br>{bold(t("choice.row.never") + ":")} {cell_text(f"choice.{name}.never")}<br>'
              f'<sub>{t("choice.row.sees")}: {after_colon(cell_text(f"choice.{name}.sees"))}</sub>'] for name in CHOICES]
     # What stands in brackets after the name of a system is a detail: smaller, below the name.
-    systems = [[f'{sign(SYSTEM_SIGNS[row["system"].partition(".")[2]])}&nbsp; ' + re.sub(r'\s*[(（]([^()（）]+)[)）]$', r'<br><sub>\1</sub>', t(row['system'])), ' · '.join(map(cell, row['files']))]
+    systems = [[f'{sign(SYSTEM_SIGNS[row["system"].partition(".")[2]])}&nbsp; ' + re.sub(r'\s*[(（]([^()（）]+)[)）]$', r'<br><sub>\1</sub>', t(row['system'])), ' · '.join(cell(file) for file in row['files'] if made(file, version))]
                for row in common['downloads']]
     blocks = [
         f'<!-- Generated. Edit packaging/readme/{code}.yml and run python packaging/readme/build.py -->',
