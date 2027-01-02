@@ -6,11 +6,11 @@
     <string name="card_safe_proxies">Şəkli görən hər kəs proxy istifadə etdiyinizi biləcək. Yalnız sizin üçün təhlükəsiz olan yerdə göstərin.</string>
     <string name="card_square">Kvadrat</string>
     <string name="card_wide">Enli</string>
-    <string name="card_country">Serverin ölkəsini göstərin</string>
-    <string name="card_save">Qalereyada saxlayın</string>
+    <string name="card_country">Serverin ölkəsini göstər</string>
+    <string name="card_save">Qalereyada saxla</string>
     <string name="card_saved">Qalereyada, “Workbench VPN” qovluğunda saxlanıldı.</string>
-    <string name="card_copy">Şəkli kopyalayın</string>
-    <string name="card_copy_text">Mətni kopyalayın</string>
+    <string name="card_copy">Şəkli kopyala</string>
+    <string name="card_copy_text">Mətni kopyala</string>
     <string name="card_words">Mesaj üçün mətn</string>
     <string name="card_note">Şəkil telefonunuzda yaradılıb və heç yerə göndərilməyib. Şəkildə ünvanınız, provayderiniz və şəhəriniz göstərilmir.</string>
     <string name="card_failed">Şəkil yaradıla bilmədi. Telefonda bir az yer boşaldıb yenidən cəhd edin.</string>
@@ -21,7 +21,7 @@
     <string name="card_working">İşləyən proxy-lər</string>
     <string name="card_seconds">%1$s saniyəyə</string>
     <string name="card_minutes">%1$s dəqiqəyə</string>
-    <string name="card_found">İşləyən proxy-lər tapıldı: %1$s</string>
+    <string name="card_found">Tapılan işləyən proxy-lər: %1$s</string>
     <string name="card_what">Pulsuz VPN və proxy-lər</string>
     <string name="card_open">GitHub-da açıq mənbə kodu</string>
     <string name="card_mine">Hazırda mənim VPN-im: %1$s</string>

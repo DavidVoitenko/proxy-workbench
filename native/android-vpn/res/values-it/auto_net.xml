@@ -5,7 +5,7 @@
     <string name="autonet_row_hint">Si connette da sola fuori dalle reti di casa</string>
     <string name="autonet_lead">Su ogni rete Wi-Fi che non hai indicato come rete di casa, la VPN si connette con l’ultimo paese, la protezione e i siti scelti.</string>
     <string name="autonet_on">Attiva</string>
-    <string name="autonet_off">Disattiva</string>
+    <string name="autonet_off">Disattivata</string>
     <string name="autonet_wifi_hint">Si attiva sulle reti Wi-Fi non indicate come reti di casa</string>
     <string name="autonet_mobile">Attiva sulle reti mobili</string>
     <string name="autonet_mobile_hint">Si connette da sola quando usi la rete mobile</string>

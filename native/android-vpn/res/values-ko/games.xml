@@ -15,7 +15,7 @@
     <string name="games_searching">서버 응답 시간 비교 중…</string>
     <string name="games_searching_count">서버 비교 중: %1$s/%2$s…</string>
     <string name="games_none_better">더 나은 서버를 찾지 못했어요</string>
-    <string name="games_two_servers">서버 두 개를 연달아 켜면 사용할 수 없어요.</string>
+    <string name="games_two_servers">서버 두 개를 이어서 사용하는 동안에는 쓸 수 없어요.</string>
     <string name="games_apps_section">게임만 VPN 사용</string>
     <string name="games_apps_changed">앱 선택이 바뀌었어요. 이제 체크한 앱만 VPN을 사용해요.</string>
     <string name="games_apps_restored">이전 앱 선택으로 돌아갔어요.</string>

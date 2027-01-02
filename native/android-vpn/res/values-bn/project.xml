@@ -9,7 +9,7 @@
     <string name="project_report">অ্যাপটি পূরণ করবে, আপনি পাঠাবেন</string>
     <string name="project_versions">নতুন সংস্করণ</string>
     <string name="project_code">সোর্স কোড</string>
-    <string name="project_star">তারকা দিন</string>
+    <string name="project_star">স্টার দিন</string>
     <string name="project_star_hint">এতে অন্যরা অ্যাপটি খুঁজে পাবে</string>
     <string name="project_vote">ধারণা ও ভোট</string>
     <string name="project_vote_hint">একটি ধারণা লিখুন বা অন্যটিকে সমর্থন করুন</string>
@@ -25,8 +25,8 @@
     <string name="project_closed">GitHub খুলছে না?</string>
     <string name="project_closed_hint">ইন্টারনেট ছাড়াই অ্যাপটি দিন</string>
     <string name="project_source">নতুন সংস্করণ ও সোর্স কোড GitHub-এ আছে</string>
-    <string name="invite_text">কাজে লেগেছে? GitHub-এ তারকা দিন, এতে অন্যরা অ্যাপটি খুঁজে পাবে</string>
-    <string name="invite_public">তারকা সবাই দেখতে পায়। অ্যাকাউন্ট নেই? বন্ধুকে বলুন।</string>
+    <string name="invite_text">কাজে লেগেছে? GitHub-এ স্টার দিন, এতে অন্যরা অ্যাপটি খুঁজে পাবে</string>
+    <string name="invite_public">স্টার সবাই দেখতে পায়। অ্যাকাউন্ট নেই? বন্ধুকে বলুন।</string>
     <string name="invite_later">এখন নয়</string>
     <string name="give_title">অ্যাপটি দিন</string>
     <string name="give_hint">Bluetooth দিয়ে ফাইল হিসেবে, অথবা আপনার Wi-Fi দিয়ে। ইন্টারনেট লাগবে না।</string>

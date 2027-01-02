@@ -8,9 +8,9 @@
     <string name="family_offer">एक बार साझा करें</string>
     <string name="family_receive">एक बार सूची लें और जाँचें</string>
     <string name="family_code">दूसरे डिवाइस का कोड</string>
-    <string name="family_left">साझा किए जा रहे सर्वर: %1$s। बचा समय: %2$s सेकंड। पैनल बंद करते ही ट्रांसफ़र रुक जाएगा।</string>
-    <string name="family_undo">आखिरी बार जोड़े गए सर्वर हटाएँ</string>
-    <string name="family_undone">आखिरी बदलाव वापस ले लिया गया।</string>
+    <string name="family_left">साझा किए जा रहे सर्वर: %1$s। बचा समय: %2$s सेकंड। यह पैनल बंद करने पर सर्वर भेजना रुक जाएगा।</string>
+    <string name="family_undo">आख़िरी बार जोड़े गए सर्वर हटाएँ</string>
+    <string name="family_undone">आख़िरी बदलाव वापस ले लिया गया।</string>
     <string name="family_none">पिछले 24 घंटों में कोई उपयुक्त सार्वजनिक सर्वर जाँच में सफल नहीं रहा।</string>
     <string name="family_bad_code">नेटवर्क और कोड जाँचें। अगर कोड की समय सीमा खत्म हो गई है या वह इस्तेमाल हो चुका है, तो नया कोड लें।</string>
     <string name="family_wifi">दोनों डिवाइसों को घर के एक ही वाई-फ़ाई से जोड़ें।</string>

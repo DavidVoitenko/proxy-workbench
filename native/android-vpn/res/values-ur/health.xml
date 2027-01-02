@@ -61,10 +61,10 @@
     <string name="health_msg_reserve_preparing">متبادل سرور تیار کیا جا رہا ہے۔</string>
     <string name="health_msg_reserve_empty_doubled">ابھی کوئی متبادل سرور نہیں۔ دوہری حفاظت میں خودکار طور پر سرور جمع نہیں ہوتے۔</string>
     <string name="health_msg_reserve_empty">محدود نیٹ ورکس کے لیے ابھی کوئی متبادل سرور نہیں۔</string>
-    <string name="health_msg_reserve_stale">متبادل سرور میں %1$s ہے، لیکن اسے ایک ہفتے سے زیادہ ہو گیا ہے۔</string>
+    <string name="health_msg_reserve_stale">متبادل ذخیرے میں %1$s موجود ہے، لیکن اسے ایک ہفتے سے زیادہ ہو گیا ہے۔</string>
     <string name="health_msg_reserve_ready">متبادل سرور تیار ہے: %1$s۔</string>
-    <string name="health_msg_engine_ok">سسٹم شروع ہوتا ہے اور جواب دیتا ہے۔</string>
-    <string name="health_msg_engine_failed">سسٹم شروع نہیں ہوا یا جواب نہیں دیا۔</string>
+    <string name="health_msg_engine_ok">انجن شروع ہوتا ہے اور جواب دیتا ہے۔</string>
+    <string name="health_msg_engine_failed">انجن شروع نہیں ہوا یا اس نے جواب نہیں دیا۔</string>
     <string name="health_msg_conn_pool_ok">آپ کے ذاتی سروروں کا کنکشن چالو ہے۔</string>
     <string name="health_msg_conn_pool_waiting">آپ کے ذاتی سروروں کا کنکشن شروع ہو رہا ہے۔</string>
     <string name="health_msg_conn_ok">موجودہ کنکشن سے ڈیٹا آ جا رہا ہے۔</string>
@@ -75,12 +75,12 @@
     <string name="health_msg_conn_no_data">VPN چالو ہے، مگر ابھی ڈیٹا نہیں آ جا رہا۔</string>
     <string name="health_msg_conn_failed">کنکشن کی آخری کوشش کامیاب نہیں ہوئی۔</string>
     <string name="health_msg_conn_off">ابھی کنیکٹ نہیں ہے۔</string>
-    <string name="health_msg_battery_ok">بیٹری کی ترتیبات VPN کو چالو رہنے دیتی ہیں۔</string>
+    <string name="health_msg_battery_ok">اس ایپ کے لیے Android کی بیٹری پابندی بند ہے۔ آپ کے فون میں دوسری پابندیاں ہو سکتی ہیں۔</string>
     <string name="health_msg_battery_optimized">بیٹری بچانے کے لیے Android VPN روک سکتا ہے۔</string>
     <string name="health_msg_battery_power_save">بیٹری بچانے کا طریقہ چالو ہے اور VPN روک سکتا ہے۔</string>
     <string name="health_msg_battery_data_saver">پس منظر میں ڈیٹا کی حد VPN روک سکتی ہے۔</string>
     <string name="health_msg_notif_ok">اطلاعات چالو ہیں۔</string>
-    <string name="health_msg_notif_off">اطلاعات بند ہیں، اس لیے VPN بند ہونے کا پتا نہیں چل سکتا۔</string>
+    <string name="health_msg_notif_off">کچھ اطلاعات بند ہیں۔ ممکن ہے آپ VPN کی حالت میں تبدیلی نہ دیکھ سکیں۔</string>
     <string name="health_msg_space_unknown">خالی جگہ جانچی نہیں جا سکی۔</string>
     <string name="health_msg_space_critical">خالی جگہ بہت کم ہے (%1$s)۔</string>
     <string name="health_msg_space_low">خالی جگہ کم ہوتی جا رہی ہے (%1$s)۔</string>
@@ -88,10 +88,10 @@
     <string name="health_msg_update_ready">ورژن %1$s ڈاؤن لوڈ ہو گیا ہے اور انسٹال کرنے کے لیے تیار ہے۔</string>
     <string name="health_msg_update_available">نیا ورژن دستیاب ہے: %1$s۔</string>
     <string name="health_msg_update_auto_off">اپ ڈیٹ خودکار طور پر جانچنا بند ہے۔</string>
-    <string name="health_msg_update_ok">کوئی نیا ورژن دستیاب ہونے کی خبر نہیں۔</string>
-    <string name="health_source_from">ماخذ: %1$s.</string>
+    <string name="health_msg_update_ok">اس سے نیا کوئی ورژن نہیں ملا۔</string>
+    <string name="health_source_from">ماخذ: %1$s۔</string>
     <string name="health_source_custom">آپ کا اپنا پتہ</string>
-    <string name="health_source_mirror">آئینہ</string>
+    <string name="health_source_mirror">متبادل سرور</string>
     <string name="health_msg_crash_none">حال ہی میں کوئی خرابی ریکارڈ نہیں ہوئی۔</string>
     <string name="health_msg_crash_recorded">اس فون میں حالیہ خرابی ریکارڈ ہوئی۔</string>
     <string name="health_btn_networks">نیٹ ورک کی ترتیبات کھولیں</string>
@@ -130,7 +130,7 @@
     <string name="health_first_lists_none">اپنا سرور شامل کریں یا عوامی فہرستوں کی اجازت دیں۔</string>
     <string name="health_first_lists_refresh">سروروں کی فہرستیں تازہ کرنے کے لیے ملک کھولیں۔</string>
     <string name="health_first_reserve">محدود نیٹ ورکس میں متبادل سرور تیار کریں۔</string>
-    <string name="health_first_engine">سسٹم شروع کرنے کے لیے پہلے ایپ اپ ڈیٹ یا دوبارہ انسٹال کریں۔</string>
+    <string name="health_first_engine">انجن شروع کرنے کے لیے پہلے ایپ اپ ڈیٹ یا دوبارہ انسٹال کریں۔</string>
     <string name="health_first_conn_problem">پہلے مرکزی صفحہ کھولیں اور دوبارہ کنیکٹ کریں۔</string>
     <string name="health_first_conn_attention">موجودہ کنکشن کی تفصیل دیکھیں۔</string>
     <string name="health_first_battery">ایپ کو بیٹری کی حد کے بغیر چلنے دیں۔</string>
@@ -141,5 +141,5 @@
     <string name="health_age_now">حال ہی میں اپ ڈیٹ ہوئے</string>
     <string name="health_age_hours">%1$s گھنٹے پہلے اپ ڈیٹ ہوئے</string>
     <string name="health_age_days">%1$s دن پہلے اپ ڈیٹ ہوئے</string>
-    <string name="health_size_gb">%1$s جی بی</string>
+    <string name="health_size_gb">%1$s GB</string>
 </resources>

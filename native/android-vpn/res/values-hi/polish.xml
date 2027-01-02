@@ -14,8 +14,8 @@
     <string name="polish_hour_one">%1$s घंटा</string>
     <string name="polish_hour_few">%1$s घंटे</string>
     <string name="polish_hour_many">%1$s घंटे</string>
-    <string name="polish_connect_again">फिर जुड़ें</string>
-    <string name="polish_connect_there">वहाँ फिर जुड़ें</string>
+    <string name="polish_connect_again">फिर कनेक्ट करें</string>
+    <string name="polish_connect_there">वहाँ फिर कनेक्ट करें</string>
     <string name="polish_shield_one_for">रोज़मर्रा की साइटों के लिए सबसे तेज़</string>
     <string name="polish_shield_sealed_for">सर्वर के मालिक से साइटें छिपाता है</string>
     <string name="polish_shield_two_for">दो देश, Cloudflare के बिना</string>

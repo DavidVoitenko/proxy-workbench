@@ -3,7 +3,7 @@
 <resources>
     <string name="face_home">মূল পর্দা</string>
     <string name="face_countries">দেশগুলো</string>
-    <string name="face_welcome">বাধা দেওয়া সাইট খুলুন</string>
+    <string name="face_welcome">আটকে থাকা সাইট খুলুন</string>
     <string name="face_free">বিনামূল্যে। নিবন্ধন বা সেটআপ লাগবে না।</string>
     <string name="face_tap">একবার চাপুন</string>
     <string name="face_auto">নিজে সার্ভার খোঁজে</string>
@@ -16,8 +16,8 @@
     <string name="face_progress">%1$s / %2$s</string>
     <string name="face_way_title">বিনামূল্যের সার্ভার</string>
     <string name="face_way_fast">বুঝেছি, সংযোগ করুন</string>
-    <string name="face_download">নামানো</string>
-    <string name="face_upload">পাঠানো</string>
+    <string name="face_download">ডাউনলোড</string>
+    <string name="face_upload">আপলোড</string>
     <string name="face_exit">সাইটে আপনার ঠিকানা: %1$s</string>
     <string name="face_home_weak">সংযোগ দুর্বল, আবার সংযোগ হচ্ছে</string>
     <string name="face_home_stopped">এখনও সংযোগ হয়নি</string>
@@ -28,7 +28,7 @@
     <string name="face_discover">সার্ভার খুঁজুন</string>
     <string name="face_nothing">মেলে এমন দেশ নেই</string>
     <string name="face_route_all">সব সাইট সার্ভার ব্যবহার করে।</string>
-    <string name="face_route_blocked">শুধু বাধা দেওয়া সাইট সার্ভার ব্যবহার করে।</string>
+    <string name="face_route_blocked">শুধু আটকে থাকা সাইট সার্ভার ব্যবহার করে।</string>
     <string name="face_unknown">বাইরের ঠিকানা যাচাই করা হয়নি</string>
     <string name="face_try">তালিকায়: %1$s</string>
     <string name="face_unchecked">এখনও পরীক্ষা হয়নি</string>
@@ -77,13 +77,13 @@
     <string name="face_about">%1$s সম্পর্কে</string>
     <string name="face_use">এটির মাধ্যমে সংযোগ করুন</string>
     <string name="face_ban">আর কখনও এটি ব্যবহার করবেন না</string>
-    <string name="face_ban_ask">এই সার্ভার আর চেষ্টা করা হবে না। দেশ পাতার শেষে এটি আবার চালু করতে পারবেন।</string>
+    <string name="face_ban_ask">এই সার্ভার আর চেষ্টা করা হবে না। “দেশগুলো” পাতার শেষে এটি আবার চালু করতে পারবেন।</string>
     <string name="face_pardon">বন্ধ করা সার্ভার আবার চালু করুন: %1$s</string>
     <string name="face_how_title">এটি যেভাবে কাজ করে</string>
     <string name="face_how_from">সার্ভার কোথা থেকে আসে</string>
     <string name="face_how_from_text">আমাদের নিজস্ব সার্ভার নেই। লোকজন ইন্টারনেটের খোলা তালিকায় বিনামূল্যের সার্ভার দেয়, আর অ্যাপ সেই তালিকা পড়ে।</string>
     <string name="face_how_grow">দেশের সংখ্যা বাড়ে কেন</string>
-    <string name="face_how_grow_text">কিছু সার্ভার অ্যাপের সঙ্গে আসে। প্রথমবার চালুর পর বড় তালিকাগুলো নামানো হয়, পরে প্রায় দিনে একবার। তাই ধীরে ধীরে আরও দেশ দেখা যায়।</string>
+    <string name="face_how_grow_text">কিছু সার্ভার অ্যাপের সঙ্গে আসে। প্রথমবার চালুর পর বড় তালিকাগুলো ডাউনলোড হয়, পরে প্রায় দিনে একবার। তাই ধীরে ধীরে আরও দেশ দেখা যায়।</string>
     <string name="face_how_check">পরীক্ষা যেভাবে হয়</string>
     <string name="face_how_check_text">অ্যাপ সার্ভারের মাধ্যমে একটি পাতা খোলে এবং সাইটগুলো কোন দেশ দেখে তা পরীক্ষা করে। যে সার্ভার সাড়া দেয় না বা অন্য দেশে আছে, তা বাদ পড়ে।</string>
     <string name="face_how_numbers">সংখ্যাগুলোর মানে</string>

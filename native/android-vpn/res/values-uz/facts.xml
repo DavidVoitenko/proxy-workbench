@@ -15,7 +15,7 @@
     <string name="trouble_unproven">Server javob beryapti, ammo manzilingizni yashirishi aniq emas. “Manzilimni doim yashirish” yoqilgan, shu sabab hammasi yopiq qoladi.</string>
     <string name="home_proving">Manzilingiz yashirilgani tekshirilmoqda</string>
     <string name="health_unproven">Manzilingiz yashirilgani aniq emas</string>
-    <string name="health_visible">Bu server saytlariga o‘z manzilingizni ko‘rsatadi</string>
+    <string name="health_visible">Bu server saytlarga o‘z manzilingizni ko‘rsatadi</string>
     <string name="trouble_unproven_own">Manzillarni solishtirib bo‘lmadi. Bu o‘z serveringiz. Agar server uyingizda bo‘lsa, saytlar manzilingizni ko‘radi. Ulanasizmi?</string>
     <string name="trouble_visible">Bu server bilan saytlar o‘z manzilingizni ko‘radi. “Manzilimni doim yashirish” yoqilgan, shu sabab hammasi yopiq qoladi.</string>
     <string name="help_trust">Ulanish</string>

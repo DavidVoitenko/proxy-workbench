@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="rotate_title">Automatyczna zmiana adresu</string>
-    <string name="rotate_lead">Podczas połączenia aplikacja szuka innego pobliskiego serwera i przełącza się na niego dopiero, gdy działa.</string>
+    <string name="rotate_lead">Podczas połączenia aplikacja szuka w tle innego serwera i przełącza się dopiero wtedy, gdy ten działa.</string>
     <string name="rotate_off">Wyłączone</string>
     <string name="rotate_every">Co %1$s min</string>
     <string name="rotate_next">Nowy adres za %1$s min</string>

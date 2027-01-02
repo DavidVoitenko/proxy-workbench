@@ -6,7 +6,7 @@
     <string name="polish_was_place_vol">Mamlakat: %1$s · vaqt: %2$s · hajm: %3$s</string>
     <string name="polish_was_place">Mamlakat: %1$s · vaqt: %2$s</string>
     <string name="polish_was_vol">Ulangan vaqt: %1$s · hajm: %2$s</string>
-    <string name="polish_was">Ulanish: %1$s</string>
+    <string name="polish_was">Ulangan vaqt: %1$s</string>
     <string name="polish_under_min">bir daqiqadan kam</string>
     <string name="polish_min_one">%1$s daqiqa</string>
     <string name="polish_min_few">%1$s daqiqa</string>

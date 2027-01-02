@@ -11,7 +11,7 @@
     <string name="expert_checks">Verificações e atualizações</string>
     <string name="hint_routes">Todos ou só os bloqueados, e suas exceções</string>
     <string name="hint_must">Só é usado um servidor que consegue abrir esses sites</string>
-    <string name="hint_servers">Escolha, verifique ou exclua um</string>
+    <string name="hint_servers">Escolher, verificar ou excluir um servidor</string>
     <string name="hint_friend">Alguém próximo compartilha a internet com você</string>
     <string name="hint_report">Ajuda outras pessoas na mesma rede</string>
     <string name="hint_update">Novas versões, automáticas ou manuais</string>

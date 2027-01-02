@@ -7,10 +7,10 @@
     <string name="games_no_server">サーバーなしで接続中です。ゲームは直接通信します。</string>
     <string name="games_only_blocked">現在VPNを使うのはブロックされたサイトだけです。ゲームは直接通信する場合があります。</string>
     <string name="games_measuring">サーバーの応答時間を測定中…</string>
-    <string name="games_udp_good">ゲームに最適 · %1$sミリ秒</string>
-    <string name="games_udp_calls">通話に十分 · %1$sミリ秒</string>
-    <string name="games_udp_slow">遅延を感じます · %1$sミリ秒</string>
-    <string name="games_udp_none">ここでは通話やゲームが動かない場合があります</string>
+    <string name="games_udp_good">ゲームに最適 · %1$s ms</string>
+    <string name="games_udp_calls">通話に十分 · %1$s ms</string>
+    <string name="games_udp_slow">遅延が目立ちます · %1$s ms</string>
+    <string name="games_udp_none">このサーバーでは通話やゲームが使えないことがあります</string>
     <string name="games_find">ゲーム向けサーバーを探す</string>
     <string name="games_searching">応答時間でサーバーを比較中…</string>
     <string name="games_searching_count">サーバーを比較中：%1$s / %2$s…</string>

@@ -2,11 +2,11 @@
 <!-- Made by packaging/family_words.py from the texts of the computer: edit those. -->
 <resources>
     <string name="family_title">Famiglia e amici</string>
-    <string name="family_share">Condividi i server trovati tramite il Wi-Fi di casa</string>
+    <string name="family_share">Condividi i server trovati sul Wi-Fi di casa</string>
     <string name="family_local">Solo sulla tua rete Wi-Fi. Entrambi i dispositivi devono consentire l’uso di server pubblici. Il trasferimento avviene direttamente tramite Wi-Fi, fuori dalla VPN. I server privati non vengono condivisi.</string>
     <string name="family_how">Per 5 minuti sarà disponibile un elenco di massimo 8 server pubblici che hanno superato la verifica nelle ultime 24 ore. Inserisci il codice monouso solo sul tuo secondo dispositivo.</string>
     <string name="family_offer">Condividi una volta</string>
-    <string name="family_receive">Ricevi una volta e visualizza l’elenco</string>
+    <string name="family_receive">Ricevi una volta e controlla</string>
     <string name="family_code">Codice dell’altro dispositivo</string>
     <string name="family_left">Server condivisi: %1$s. Tempo rimasto: %2$s s. Se chiudi questo pannello, il trasferimento si interrompe.</string>
     <string name="family_undo">Annulla l’aggiunta</string>

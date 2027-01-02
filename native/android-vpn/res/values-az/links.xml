@@ -5,7 +5,7 @@
     <string name="links_site">Vebsayt</string>
     <string name="links_site_hint">Yükləmə və təlimatlar</string>
     <string name="links_bot">Botla quraşdır</string>
-    <string name="links_bot_hint">Telegram botu: VPN addım-addım, Telegram üçün proksi</string>
+    <string name="links_bot_hint">Telegram botu: VPN addım-addım, Telegram üçün proxy</string>
     <string name="links_channel">Kanalda xəbərlər</string>
     <string name="links_channel_hint">Telegram kanalı: yeni versiyalar və xəbərlər</string>
     <string name="links_youtube">YouTube</string>

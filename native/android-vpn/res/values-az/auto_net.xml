@@ -4,8 +4,8 @@
     <string name="autonet_title">Tanımadığınız Wi-Fi-də yandır</string>
     <string name="autonet_row_hint">Ev şəbəkələrindən kənarda özü qoşulur</string>
     <string name="autonet_lead">Ev kimi qeyd etmədiyiniz istənilən Wi-Fi-də VPN son seçdiyiniz ölkə, qoruma və saytlarla özü qoşulur.</string>
-    <string name="autonet_on">Açıq</string>
-    <string name="autonet_off">Bağlı</string>
+    <string name="autonet_on">Yandırılıb</string>
+    <string name="autonet_off">Sönülü</string>
     <string name="autonet_wifi_hint">Ev kimi qeyd edilməyən Wi-Fi şəbəkələrində yandırılır</string>
     <string name="autonet_mobile">Mobil şəbəkələrdə yandır</string>
     <string name="autonet_mobile_hint">Mobil internetdən istifadə edəndə özü qoşulur</string>
@@ -19,7 +19,7 @@
     <string name="autonet_now_none">İndi: Wi-Fi yoxdur</string>
     <string name="autonet_mark_home">Bura evdir</string>
     <string name="autonet_forget_this">Bu şəbəkəni unut</string>
-    <string name="autonet_router_note">Şəbəkələr yer icazəsi və Wi-Fi adları olmadan yönləndiricinin ünvanları ilə tanınır. Yönləndirici ayarları eyni olan kafe ev kimi görünə bilər. İstisnasız bütün şəbəkələrdə VPN üçün aşağıda daimi VPN-i yandırın. Yönləndiricinizi dəyişsəniz, yenidən “Bura evdir” düyməsinə toxunun.</string>
+    <string name="autonet_router_note">Şəbəkələr məkan icazəsi və Wi-Fi adları olmadan yönləndiricinin ünvanları ilə tanınır. Yönləndirici ayarları eyni olan kafe ev kimi görünə bilər. İstisnasız bütün şəbəkələrdə VPN üçün aşağıda “Həmişə aktiv VPN”i yandırın. Yönləndiricinizi dəyişsəniz, yenidən “Bura evdir” düyməsinə toxunun.</string>
     <string name="autonet_home_section">Ev şəbəkəsində</string>
     <string name="autonet_home_nothing">Heç nə etmə</string>
     <string name="autonet_home_turn_off">Özü yandırılıbsa, söndür</string>

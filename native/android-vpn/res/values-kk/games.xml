@@ -10,7 +10,7 @@
     <string name="games_udp_good">Ойынға жақсы · %1$s мс</string>
     <string name="games_udp_calls">Қоңырауға жарайды · %1$s мс</string>
     <string name="games_udp_slow">Кідіріс сезіледі · %1$s мс</string>
-    <string name="games_udp_none">Бұл желіде қоңырау мен ойын істемеуі мүмкін</string>
+    <string name="games_udp_none">Бұл серверде қоңырау мен ойын істемеуі мүмкін</string>
     <string name="games_find">Ойынға сервер табу</string>
     <string name="games_searching">Серверлер жауап уақыты бойынша салыстырылуда…</string>
     <string name="games_searching_count">Серверлер салыстырылды: %1$s / %2$s…</string>

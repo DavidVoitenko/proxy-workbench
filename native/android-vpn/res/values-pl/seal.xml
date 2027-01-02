@@ -12,7 +12,7 @@
     <string name="seal_who_sealed">Pierwszy serwer widzi Twój adres, ale nie strony. Cloudflare widzi strony i pierwszy serwer, ale nie Twój adres. Strony widzą Cloudflare.</string>
     <string name="seal_who_two">Pierwszy serwer widzi Twój adres, ale nie strony. Drugi serwer widzi strony i pierwszy serwer, ale nie Twój adres. Strony widzą drugi serwer.</string>
     <string name="seal_limits">Połączenie jest wolniejsze niż przez jeden serwer, bo ruch przechodzi przez oba. Cloudflare to jedna firma, która widzi otwierane przez Ciebie strony. Niektóre strony nie wpuszczają adresów WARP lub częściej proszą o dodatkowe sprawdzenie. Twój dostawca internetu nadal widzi, że korzystasz z VPN. Po zalogowaniu się na konto strona Cię rozpoznaje.</string>
-    <string name="seal_exit_note">Cloudflare wybiera wyjście w pobliżu pierwszego serwera. Kraj pokazany na stronie głównej widzą strony.</string>
+    <string name="seal_exit_note">Cloudflare wybiera wyjście w pobliżu pierwszego serwera. Na stronie głównej pokazany jest kraj, który widzą odwiedzane strony.</string>
     <string name="seal_need_others">Bezpłatne serwery prowadzą inne osoby. W szczelnej ochronie pierwszy serwer widzi Twój adres, a strony widzi Cloudflare za nim.</string>
     <string name="seal_warp_consent">Aby włączyć szczelną ochronę, najpierw zaakceptuj warunki Cloudflare. Urządzenie zostanie zarejestrowane przez serwer, żeby Cloudflare nie widział Twojego adresu.</string>
     <string name="seal_direct_reg">Twoja rejestracja WARP została wcześniej utworzona bezpośrednio, więc Cloudflare widział ją razem z Twoim adresem. Usuń ją i zarejestruj ponownie przez serwer.</string>
@@ -35,5 +35,5 @@
     <string name="seal_page">Ochrona</string>
     <string name="seal_page_hint">Kto widzi otwierane przez Ciebie strony</string>
     <string name="seal_risk">Ukryj strony przed właścicielem serwera</string>
-    <string name="seal_risk_hint">Ochrona „Szczelna” prowadzi przez Cloudflare za serwerem</string>
+    <string name="seal_risk_hint">Szczelna ochrona prowadzi przez Cloudflare za serwerem</string>
 </resources>

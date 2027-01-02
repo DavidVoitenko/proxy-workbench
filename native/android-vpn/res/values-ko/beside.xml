@@ -24,13 +24,13 @@
     <string name="beside_step_two">프록시를 수동으로 설정하세요.</string>
     <string name="beside_step_three">위에 표시된 주소와 포트를 입력하세요. 로그인과 비밀번호는 비워 두세요.</string>
     <string name="beside_ask_device">새 기기 %1$s. 내 기기인가요?</string>
-    <string name="beside_allow">허용</string>
+    <string name="beside_allow">예, 허용</string>
     <string name="beside_deny">아니요</string>
     <string name="beside_allowed_title">허용된 기기</string>
     <string name="beside_allowed_empty">이 세션에서 허용한 기기가 아직 없어요.</string>
     <string name="beside_disconnect">연결 끊기</string>
     <string name="beside_honest_title">VPN을 거치는 항목</string>
-    <string name="beside_honest_text">프록시를 통하는 브라우저, 동영상과 다운로드는 이 휴대전화를 거쳐요. 대부분의 온라인 게임과 프록시를 무시하는 앱은 이 휴대전화를 거치지 않아요. 서버가 지원하면 이 앱을 사용하는 다른 휴대전화에서도 통화와 게임을 이용할 수 있어요. 기기 허용은 이 세션에서만 유지돼요.</string>
+    <string name="beside_honest_text">프록시로 연결하면 브라우저, 동영상, 다운로드는 이 휴대전화를 거쳐요. 대부분의 온라인 게임과 프록시를 무시하는 앱은 거치지 않아요. 서버가 지원하면 이 앱을 쓰는 다른 휴대전화에서는 통화와 게임도 이용할 수 있어요. 기기 허용은 이번 세션 동안만 유지돼요.</string>
     <string name="beside_honest_off">공유를 중지하면 다른 기기에서 프록시를 꺼야 인터넷을 다시 사용할 수 있어요.</string>
     <string name="beside_note_on">공유 중 %1$s:%2$s</string>
     <string name="beside_note_ask">새 기기 %1$s</string>

@@ -5,7 +5,7 @@
     <string name="phone_simple_hint">یک دکمهٔ بزرگ. برای برگشت، روی «همهٔ امکانات» بزنید.</string>
     <string name="phone_full">همهٔ امکانات</string>
     <string name="phone_network">به‌خاطر سپردن سرور برای هر شبکه</string>
-    <string name="phone_network_hint">ابتدا آخرین سرور کارکرده امتحان می‌شود. این گوشی تا ۲۴ شبکه را به مدت ۳۰ روز به یاد می‌سپارد. برای فراموش کردن سرورها خاموش کنید.</string>
+    <string name="phone_network_hint">ابتدا آخرین سروری که کار می‌کرد امتحان می‌شود. این گوشی تا ۲۴ شبکه را به مدت ۳۰ روز به یاد می‌سپارد. برای فراموش کردن سرورها خاموش کنید.</string>
     <string name="phone_road">در راه</string>
     <string name="phone_road_hint">این برنامه‌ها می‌توانند بیرون از VPN بروند و آدرس شما را ببینند، حتی اگر بعداً نصب شوند. بقیهٔ انتخاب‌های شما مثل قبل می‌ماند.\n%1$s</string>
     <string name="phone_road_direct">نقشه و موسیقی بیرون از VPN</string>

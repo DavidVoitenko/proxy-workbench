@@ -2,5 +2,5 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="old_title">このスイッチはご自身で確認してください</string>
-    <string name="old_block">Android 8 と 9 は、「VPN 以外の接続をブロック」がオンかどうかをアプリに知らせません。そのため、VPN が止まったときにサイトが閉じたままになるか、アプリにはわかりません。Android の設定を開いて確認してください。</string>
+    <string name="old_block">Android 8 と 9 は、「VPN 以外の接続をブロック」がオンかどうかをアプリに知らせません。そのため、VPN が止まったときにサイトへの通信が止まったままになるか、アプリにはわかりません。Android の設定を開いて確認してください。</string>
 </resources>

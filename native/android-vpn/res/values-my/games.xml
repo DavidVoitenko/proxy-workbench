@@ -7,9 +7,9 @@
     <string name="games_no_server">ဆာဗာမပါဘဲ ချိတ်ဆက်ထားသည်။ ဂိမ်းများက တိုက်ရိုက်ချိတ်ဆက်သည်။</string>
     <string name="games_only_blocked">ယခု ပိတ်ထားသော ဝဘ်ဆိုက်များသာ VPN သုံးသဖြင့် ဂိမ်းများက တိုက်ရိုက်ချိတ်ဆက်နိုင်သည်။</string>
     <string name="games_measuring">ဆာဗာတုံ့ပြန်ချိန်ကို တိုင်းတာနေသည်…</string>
-    <string name="games_udp_good">ဂိမ်းအတွက် ကောင်းသည် · %1$s မီလီစက္ကန့်</string>
-    <string name="games_udp_calls">ဖုန်းခေါ်ဆိုရန် သင့်တော်သည် · %1$s မီလီစက္ကန့်</string>
-    <string name="games_udp_slow">နှောင့်နှေးမှုကို ခံစားရသည် · %1$s မီလီစက္ကန့်</string>
+    <string name="games_udp_good">ဂိမ်းအတွက် ကောင်းသည် · %1$s ms</string>
+    <string name="games_udp_calls">ဖုန်းခေါ်ဆိုရန် သင့်တော်သည် · %1$s ms</string>
+    <string name="games_udp_slow">နှောင့်နှေးမှု သိသာသည် · %1$s ms</string>
     <string name="games_udp_none">ဤနေရာတွင် ဖုန်းခေါ်ဆိုမှုနှင့် ဂိမ်းများ အလုပ်မလုပ်နိုင်ပါ</string>
     <string name="games_find">ဂိမ်းကစားရန် ဆာဗာရှာရန်</string>
     <string name="games_searching">တုံ့ပြန်ချိန်အလိုက် ဆာဗာများကို နှိုင်းယှဉ်နေသည်…</string>

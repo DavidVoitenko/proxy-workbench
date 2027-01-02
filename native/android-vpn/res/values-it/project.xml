@@ -9,7 +9,7 @@
     <string name="project_report">L’app compila il modulo, tu lo invii</string>
     <string name="project_versions">Nuove versioni</string>
     <string name="project_code">Codice sorgente</string>
-    <string name="project_star">Dai una stella</string>
+    <string name="project_star">Metti una stella</string>
     <string name="project_star_hint">Così altri troveranno l’app</string>
     <string name="project_vote">Idee e voti</string>
     <string name="project_vote_hint">Proponi un’idea o sostienine un’altra</string>
@@ -25,7 +25,7 @@
     <string name="project_closed">GitHub non si apre?</string>
     <string name="project_closed_hint">Passa l’app senza internet</string>
     <string name="project_source">Nuove versioni e codice sorgente su GitHub</string>
-    <string name="invite_text">Ti è stato utile? Dai una stella su GitHub: così altri troveranno l’app</string>
+    <string name="invite_text">Ti è stata utile? Metti una stella su GitHub: così altri troveranno l’app</string>
     <string name="invite_public">Le stelle sono pubbliche. Non hai un account? Parlane a un amico.</string>
     <string name="invite_later">Non ora</string>
     <string name="give_title">Passa l’app</string>

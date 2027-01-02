@@ -11,7 +11,7 @@
     <string name="family_left">تعداد سرورهای اشتراکی: %1$s. زمان باقی‌مانده: %2$s ثانیه. با بستن این بخش انتقال پایان می‌یابد.</string>
     <string name="family_undo">لغو آخرین تغییر فهرست</string>
     <string name="family_undone">آخرین تغییر فهرست لغو شد.</string>
-    <string name="family_none">در ۲۴ ساعت گذشته هیچ سرور عمومی واجد شرایطی بررسی را با موفقیت پشت سر نگذاشته است.</string>
+    <string name="family_none">در ۲۴ ساعت گذشته هیچ سرور عمومی مناسبی در بررسی تأیید نشده است.</string>
     <string name="family_bad_code">شبکه و کد را بررسی کنید. اگر کد منقضی شده یا قبلاً استفاده شده است، کد تازه‌ای بگیرید.</string>
     <string name="family_wifi">هر دو دستگاه را به یک شبکهٔ Wi-Fi خانگی وصل کنید.</string>
     <string name="family_protected">با تنظیمات محافظت فعلی این انتقال ممکن نیست.</string>

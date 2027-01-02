@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="home_bank">Bankayı VPN dışında aç</string>
-    <string name="home_hotspot">İnternetinizi paylaşıyorsunuz. Bu cihazlar VPN dışından bağlanıyor.</string>
+    <string name="home_hotspot">İnternetinizi paylaşıyorsunuz. Bağlı cihazlar VPN dışından internete çıkıyor.</string>
     <string name="home_free">Ücretsiz sunucu</string>
     <string name="home_partly">Adresiniz her uygulamada gizli değil</string>
     <string name="key_claimed">Sunucu adındaki ülke</string>

@@ -10,8 +10,8 @@
     <string name="tile_step_open">فوری ترتیبات کھولیں اور پنسل دبائیں</string>
     <string name="tile_step_drag">Workbench VPN کو اوپر کھینچیں</string>
     <string name="routes_direct">VPN کے بغیر، براہ راست</string>
-    <string name="routes_direct_hint">ایسے ویب سائٹس کے لیے جو دوسرے ملک سے آنے والوں کو نہیں کھولتیں، جیسے آپ کا بینک۔ انہیں آپ کا پتہ نظر آئے گا۔</string>
-    <string name="routes_direct_waits">یہ فہرست منتظر ہے: «میرا پتہ ہمیشہ چھپائیں» چالو ہے۔</string>
+    <string name="routes_direct_hint">ایسی ویب سائٹس کے لیے جو دوسرے ملک سے آنے والوں کے لیے نہیں کھلتیں، جیسے آپ کا بینک۔ انہیں آپ کا پتہ نظر آئے گا۔</string>
+    <string name="routes_direct_waits">یہ فہرست رکی ہوئی ہے: “میرا پتہ ہمیشہ چھپائیں” چالو ہے۔</string>
     <string name="exit_but">آپ کی منتخب ویب سائٹس کے سوا، باقی آپ کے بجائے %1$s دیکھتی ہیں</string>
     <string name="address_hidden_but">آپ کی منتخب ویب سائٹس کے سوا، سب سے آپ کا پتہ چھپا ہے</string>
     <string name="site_past">VPN کے بغیر کھولیں</string>

@@ -5,20 +5,20 @@
     <string name="closed_lead">Ở một số mạng và vào một số lúc, chỉ mở được các trang web được cho phép. Khi đó không thể tải gì xuống, nên cần có sẵn máy chủ trên điện thoại.</string>
     <string name="closed_net_ordinary">Mạng bình thường</string>
     <string name="closed_net_approved">Ở đây chỉ mở được trang web được cho phép</string>
-    <string name="closed_net_offline">Không có mạng</string>
+    <string name="closed_net_offline">Không có Internet</string>
     <string name="closed_net_unknown">Chưa kiểm tra mạng này</string>
     <string name="closed_short_approved">Chỉ trang được phép</string>
-    <string name="closed_short_offline">Không có mạng</string>
+    <string name="closed_short_offline">Không có Internet</string>
     <string name="closed_short_ordinary_ready">Bình thường, đã có dự phòng</string>
     <string name="closed_short_ordinary_empty">Bình thường, chưa có dự phòng</string>
     <string name="closed_short_ready">Đã có dự phòng</string>
     <string name="closed_short_empty">Chưa có dự phòng</string>
     <string name="closed_short_preparing">Đang chuẩn bị dự phòng</string>
     <string name="closed_net_section">Mạng này</string>
-    <string name="closed_check_now">Kiểm tra</string>
+    <string name="closed_check_now">Kiểm tra ngay</string>
     <string name="closed_reserve_section">Máy chủ dự phòng</string>
-    <string name="closed_reserve_ready">Đã sẵn sàng dự phòng: %1$s</string>
-    <string name="closed_reserve_ready_at">Đã sẵn sàng dự phòng: %1$s, %2$s</string>
+    <string name="closed_reserve_ready">Dự phòng đã sẵn sàng: %1$s</string>
+    <string name="closed_reserve_ready_at">Dự phòng đã sẵn sàng: %1$s, %2$s</string>
     <string name="closed_reserve_empty">Chưa có dự phòng</string>
     <string name="closed_servers_one">%1$s máy chủ</string>
     <string name="closed_servers_few">%1$s máy chủ</string>
@@ -37,7 +37,7 @@
     <string name="closed_prepare_none">Hiện không máy chủ nào trong số đã kiểm tra phản hồi. Hãy thử lại sau hoặc dùng mạng khác.</string>
     <string name="closed_help_section">Cách khác</string>
     <string name="closed_help_entry">Máy chủ riêng cho mạng bị hạn chế</string>
-    <string name="closed_help_entry_hint">Kiểm tra xem mạng có máy chủ riêng không</string>
+    <string name="closed_help_entry_hint">Kiểm tra mạng của bạn để chọn máy chủ riêng</string>
     <string name="closed_help_give">Chia sẻ ứng dụng khi không có mạng</string>
     <string name="closed_help_give_hint">Gửi dưới dạng tệp hoặc chia sẻ qua Wi-Fi</string>
 </resources>

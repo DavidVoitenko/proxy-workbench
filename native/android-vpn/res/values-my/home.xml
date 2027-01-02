@@ -22,7 +22,7 @@
     <string name="face_home_weak">ချိတ်ဆက်မှုအားနည်းနေသည်၊ ပြန်ချိတ်ဆက်နေသည်</string>
     <string name="face_home_stopped">မချိတ်ဆက်နိုင်သေးပါ</string>
     <string name="face_home_own">ကိုယ်ပိုင်ဆာဗာများ</string>
-    <string name="face_cut">ဤကွန်ရက်က ဒေါင်းလုဒ်ကြာကြာလုပ်ခြင်းကို ဖြတ်တောက်သည်။</string>
+    <string name="face_cut">ဤကွန်ရက်က ကြာရှည်သော ဒေါင်းလုဒ်များကို ဖြတ်တောက်သည်။</string>
     <string name="face_find">နိုင်ငံရှာရန်</string>
     <string name="face_empty">အခမဲ့ဆာဗာရှိသော နိုင်ငံများ ဤနေရာတွင် ပေါ်လာမည်</string>
     <string name="face_discover">ဆာဗာရှာရန်</string>
@@ -71,13 +71,13 @@
     <string name="face_ago_hours">လွန်ခဲ့သော %1$s နာရီက စစ်ထားသည်</string>
     <string name="face_ago_days">လွန်ခဲ့သော %1$s ရက်က စစ်ထားသည်</string>
     <string name="face_brief_now">ယခုလေးတင်</string>
-    <string name="face_brief_ago_minutes">လွန်ခဲ့သော %1$s မိနစ်</string>
-    <string name="face_brief_ago_hours">လွန်ခဲ့သော %1$s နာရီ</string>
-    <string name="face_brief_ago_days">လွန်ခဲ့သော %1$s ရက်</string>
+    <string name="face_brief_ago_minutes">%1$s မိနစ်က</string>
+    <string name="face_brief_ago_hours">%1$s နာရီက</string>
+    <string name="face_brief_ago_days">%1$s ရက်က</string>
     <string name="face_about">%1$s အကြောင်း</string>
     <string name="face_use">ဤဆာဗာမှ ချိတ်ဆက်ရန်</string>
     <string name="face_ban">နောက်တစ်ခါ မသုံးရန်</string>
-    <string name="face_ban_ask">ဤဆာဗာကို ထပ်မစမ်းတော့ပါ။ နိုင်ငံများစာမျက်နှာအောက်ဆုံးတွင် ပြန်ခွင့်ပြုနိုင်သည်။</string>
+    <string name="face_ban_ask">ဤဆာဗာကို ထပ်မစမ်းတော့ပါ။ “နိုင်ငံများ” စာမျက်နှာအောက်ဆုံးတွင် ပြန်ခွင့်ပြုနိုင်သည်။</string>
     <string name="face_pardon">သင်ပိတ်ထားသော ဆာဗာများကို ပြန်ခွင့်ပြုရန်: %1$s</string>
     <string name="face_how_title">ဤအက်ပ် အလုပ်လုပ်ပုံ</string>
     <string name="face_how_from">ဆာဗာများ ဘယ်ကလာသလဲ</string>

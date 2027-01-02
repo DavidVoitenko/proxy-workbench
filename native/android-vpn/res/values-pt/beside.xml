@@ -3,7 +3,7 @@
 <resources>
     <string name="beside_title">Compartilhar VPN</string>
     <string name="beside_lead">Use a VPN deste celular em uma TV, console, outro celular, tablet ou computador na mesma rede Wi-Fi ou no ponto de acesso do celular.</string>
-    <string name="beside_android_tv">Android TV ou aparelho de TV</string>
+    <string name="beside_android_tv">Android TV ou TV box</string>
     <string name="beside_android_tv_hint">Melhor opção: instale este app direto na TV</string>
     <string name="beside_need_vpn">A VPN ainda não está conectada. Conecte-a primeiro para compartilhar.</string>
     <string name="beside_vpn_starting">A VPN ainda está conectando. Aguarde um momento.</string>
@@ -30,13 +30,13 @@
     <string name="beside_allowed_empty">Nenhum aparelho autorizado nesta sessão ainda.</string>
     <string name="beside_disconnect">Desconectar</string>
     <string name="beside_honest_title">O que passa pela VPN</string>
-    <string name="beside_honest_text">Por um proxy, a navegação, os vídeos e os downloads passam por este celular, enquanto a maioria dos jogos pela internet e dos aplicativos que ignoram o proxy passa direto. Outro celular com este aplicativo também pode usar chamadas e jogos quando o servidor oferece suporte a eles. Os dispositivos só ficam autorizados durante esta sessão.</string>
-    <string name="beside_honest_off">Quando parar de compartilhar, desative o servidor proxy no outro aparelho para voltar a ter internet.</string>
+    <string name="beside_honest_text">Por um proxy, navegadores, vídeos e downloads passam por este celular, enquanto a maioria dos jogos online e dos apps que ignoram o proxy passa direto. Outro celular com este app também pode usar chamadas e jogos quando o servidor oferece suporte a eles. Os aparelhos só ficam autorizados durante esta sessão.</string>
+    <string name="beside_honest_off">Quando parar de compartilhar, desative o proxy no outro aparelho para voltar a ter internet.</string>
     <string name="beside_note_on">Compartilhando %1$s:%2$s</string>
     <string name="beside_note_ask">Novo aparelho %1$s</string>
     <string name="beside_short_off">Desl.</string>
     <string name="beside_short_starting">Iniciando…</string>
-    <string name="beside_short_on">Ativ. · %1$s</string>
+    <string name="beside_short_on">Lig. · %1$s</string>
     <string name="beside_short_ask">Novo aparelho</string>
     <string name="beside_err_no_server">Conecte-se por um servidor primeiro.</string>
     <string name="beside_err_no_wifi">Nenhum endereço de Wi-Fi local ou ponto de acesso encontrado.</string>

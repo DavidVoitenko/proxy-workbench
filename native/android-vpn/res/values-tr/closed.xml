@@ -15,7 +15,7 @@
     <string name="closed_short_empty">Henüz yedek yok</string>
     <string name="closed_short_preparing">Yedek hazırlanıyor</string>
     <string name="closed_net_section">Bu ağ</string>
-    <string name="closed_check_now">Şimdi bak</string>
+    <string name="closed_check_now">Şimdi kontrol et</string>
     <string name="closed_reserve_section">Sunucu yedeği</string>
     <string name="closed_reserve_ready">Yedek hazır: %1$s</string>
     <string name="closed_reserve_ready_at">Yedek hazır: %1$s, %2$s</string>
@@ -37,7 +37,7 @@
     <string name="closed_prepare_none">Denetlenen sunuculardan hiçbiri şu an yanıt vermiyor. Daha sonra veya başka bir ağda deneyin.</string>
     <string name="closed_help_section">Başka ne işe yarar</string>
     <string name="closed_help_entry">Kısıtlı ağlar için kendi sunucunuz</string>
-    <string name="closed_help_entry_hint">Ağınızda kişisel sunucu arayın</string>
+    <string name="closed_help_entry_hint">Kişisel sunucu için ağınızı kontrol edin</string>
     <string name="closed_help_give">Uygulamayı internetsiz paylaşın</string>
     <string name="closed_help_give_hint">Dosya olarak gönderin veya Wi-Fi üzerinden paylaşın</string>
 </resources>

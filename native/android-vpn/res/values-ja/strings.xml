@@ -9,9 +9,9 @@
     <string name="advice_chain">直接つながらないときは、中継サーバーが役立ちます。</string>
     <string name="advice_change_exit_ip">サイトが今のアドレスを受け付けません。別のアドレスにしてください。</string>
     <string name="advice_desync">このようなサイトは、サーバーなしで開けることがよくあります。</string>
-    <string name="advice_dns_tunnel">ここではほとんど何も通りません。サーバーをくれた人に「DNS トンネル」の種類を頼んでください。遅いですが、使えることがあります。</string>
+    <string name="advice_dns_tunnel">ここではほとんど何も通りません。サーバーをくれた人に「DNS トンネル」方式を頼んでください。遅いですが、使えることがあります。</string>
     <string name="advice_encrypted_dns">アプリが保護された経路でサイトの本当のアドレスを調べます。</string>
-    <string name="advice_turn_relay">通話はまだ通るかもしれません。サーバーをくれた人に、通話サーバー（TURN）経由の種類を頼んでください。</string>
+    <string name="advice_turn_relay">通話はまだ通るかもしれません。サーバーをくれた人に、通話サーバー（TURN）経由の方式を頼んでください。</string>
     <string name="advice_use_node">海外のサーバーを通ってブロックを避けます。</string>
     <string name="advice_use_reality">ネットワークから普通のサイトに見えるサーバーが向いています。</string>
     <string name="advice_use_tcp_node">このネットワークは一部の種類のサーバーをブロックします。別の種類のサーバーを使ってください。</string>
@@ -36,7 +36,7 @@
     <string name="apps_reconnect">保存しました。反映するには、いったん切断して接続し直してください。</string>
     <string name="apps_refused">このアプリは VPN の外に置けません：%1$s</string>
     <string name="apps_search">アプリを探す</string>
-    <string name="auto_lead">再起動したあとも、VPN が自動でオンになります。</string>
+    <string name="auto_lead">すべてのネットワークで VPN を使うには、Android で「常時接続 VPN」をオンにできます。</string>
     <string name="auto_open">Android の設定を開く</string>
     <string name="auto_step_gear">Workbench VPN の横の歯車をタップします</string>
     <string name="auto_step_switch">「常時接続 VPN」をオンにします</string>
@@ -117,7 +117,7 @@
     <string name="give_served">ダウンロードされたファイル：%1$s。ページは %2$s 分後に閉じます。</string>
     <string name="give_stop">共有をやめる</string>
     <string name="health_all_closed">それまでサイトは開けません。</string>
-    <string name="health_allowed_only">ここでは一部のサイトしか開けない</string>
+    <string name="health_allowed_only">ここでは一部のサイトしか開けません</string>
     <string name="health_allowed_only_more">このネットワークでは現在、許可されたサイトしか開けません。自宅の Wi-Fi など別のネットワークか、この制限に対応したサーバーをお試しください。</string>
     <string name="health_bypass">オン（サーバーなし）</string>
     <string name="health_bypass_fails">サーバーなしでは開けませんでした</string>
@@ -156,7 +156,7 @@
     <string name="keys_empty">サーバーはまだありません。</string>
     <string name="keys_not_used">今はサーバーを使っていません。サイトは直接開きます。</string>
     <string name="keys_only">使うのはこのサーバーだけです：%1$s</string>
-    <string name="keys_remove_ask">サーバー %1$s 件を削除しますか？元に戻せません。</string>
+    <string name="keys_remove_ask">サーバー %1$s 台を削除しますか？元に戻せません。</string>
     <string name="keys_remove_dead">使えないサーバーを削除（%1$s）</string>
     <string name="keys_show_more">さらに表示</string>
     <string name="keys_test">自分のサーバーを確認</string>
@@ -200,10 +200,10 @@
     <string name="site_change">別の国を選んで、もう一度接続してください。</string>
     <string name="site_few">ここでは一部のサイトしか開きません</string>
     <string name="site_few_more">ネットワークは一覧にあるサイトだけを通します。接続するか、Wi-Fi を変えてください。</string>
-    <string name="site_offline">インターネットがありません</string>
+    <string name="site_offline">インターネットに接続できません</string>
     <string name="site_offline_more">Wi-Fi かモバイルデータを確認してください</string>
     <string name="site_opens">サイトは開きます</string>
-    <string name="site_opens_more">ブラウザにエラーが出たら、再読み込みしてください</string>
+    <string name="site_opens_more">ブラウザーにエラーが出たら、再読み込みしてください</string>
     <string name="site_refuses">サイトがあなたのアドレスを拒んでいます</string>
     <string name="site_refuses_more">ネットワークのせいではありません。別の国ならたいてい開きます。</string>
     <string name="site_still">このサーバーではサイトが開きません</string>
@@ -246,7 +246,7 @@
     <string name="error_telegram">このプロキシは Telegram 内でのみ動作します。リンクを Telegram で開いてください。</string>
     <string name="error_brackets">IPv6 アドレスは角かっこで囲んでください：[2001:db8::1]:1080。</string>
     <string name="proxy_open">プロキシは暗号化しません。どのサイトを開いたかは引き続きプロバイダーに見えます</string>
-    <string name="rate_mbit">%1$s Mbit/s</string>
+    <string name="rate_mbit">%1$s Mbps</string>
     <string name="language_phone">スマホと同じ</string>
     <string name="theme">テーマ</string>
     <string name="theme_dark">ダーク</string>
@@ -288,7 +288,7 @@
     <string name="note_wait_mobile">モバイルデータが戻るまで一時停止中です。</string>
     <string name="note_wait_network">ネットワークを待っています。</string>
     <string name="other_address">別のアドレスにする</string>
-    <string name="page_app">アプリをダウンロードしてファイルを開いてください。ブラウザからのインストールを許可するか Android が尋ねます。Android 8 以降の ARM64 スマホが必要です。</string>
+    <string name="page_app">アプリをダウンロードしてファイルを開いてください。ブラウザーからのインストールを許可するか Android が尋ねます。Android 8 以降の ARM64 スマホが必要です。</string>
     <string name="page_app_button">アプリ</string>
     <string name="page_keys">サーバーのファイルをダウンロードしてください。アプリで開き、スマホの持ち主から聞いたパスワードを入力します。</string>
     <string name="page_keys_button">サーバー</string>
@@ -360,7 +360,7 @@
     <string name="pool_other_mode">メイン画面の接続がオンです。このプールを使うには、そちらで切断してください。</string>
     <string name="pool_owner">これらのサーバーと DNS を使う権利があることを確認します。保存したプールは置き換えられます。VPN はオフのままです。</string>
     <string name="pool_packages">パッケージ名をカンマ区切りで 1～8 個</string>
-    <string name="pool_packages_invalid">インストール済みアプリの異なる名前を 1～8 個、カンマ区切りで入力してください。この VPN と UID を共有するアプリは選べません</string>
+    <string name="pool_packages_invalid">インストール済みアプリの異なる名前を 1～8 個、カンマ区切りで入力してください。この VPN アプリ自体や、共有 UID を持つアプリは選べません</string>
     <string name="pool_phrase">転送用フレーズ</string>
     <string name="pool_phrase_hint">書き出し時に決めたフレーズを入力してください。その後、サーバーと DNS を確認します。</string>
     <string name="pool_phrase_length">16～128 文字を入力してください</string>
@@ -579,7 +579,7 @@
     <string name="why_ip_blocked">ネットワークがこのサイトのアドレスをブロックしています。海外のサーバー経由で開けます。</string>
     <string name="why_likely">おそらくそうですが、1 台のスマホでは証明できません。</string>
     <string name="why_offline">インターネットにつながっていません。Wi-Fi、モバイルデータ、残高を確認して、もう一度お試しください。</string>
-    <string name="why_ok">ここからサイトは開けます。ブラウザにエラーが出る場合は、ページを再読み込みするか、別のブラウザをお試しください。</string>
+    <string name="why_ok">ここからサイトは開けます。ブラウザーにエラーが出る場合は、ページを再読み込みするか、別のブラウザーをお試しください。</string>
     <string name="why_other">ほかの方法</string>
     <string name="why_quic_blocked">サイトは開けますが、ネットワークが高速な QUIC 接続をブロックしています。動画や通話の開始が遅くなることがあります。</string>
     <string name="why_redirect">このサイトは %1$s に移動するため、結果はそのアドレスのものです。</string>
@@ -595,7 +595,7 @@
     <string name="why_whitelist_only">このネットワークでは今、許可されたサイトしか開けません。普通のサーバーは使えないことがあります。</string>
     <string name="home_change">サーバーを変更</string>
     <string name="home_alone">サーバーなしで試行中</string>
-    <string name="home_closed">インターネットは現在ブロックされています。サイトにアドレスを知られないようにします。</string>
+    <string name="home_closed">サイトにアドレスが知られないよう、インターネット接続をいったん止めています。</string>
     <string name="home_public">他の人のサーバーを確認中</string>
     <string name="home_progress">サーバーを確認中（%2$s 件中 %1$s 件）</string>
     <string name="address_hidden">アドレスは非公開です</string>
@@ -647,7 +647,7 @@
     <string name="proxies_other">条件に合うものはまだありません。動作中：%1$s。</string>
     <string name="proxies_show">すべて表示</string>
     <string name="proxies_no_lists">このネットワークではリストを開けませんでした。別のネットワークをお試しください。</string>
-    <string name="proxies_hidden">アドレスを常に隠す設定です。先に接続してください。検索はサーバー経由で行われます。</string>
+    <string name="proxies_hidden">「常に自分のアドレスを隠す」がオンです。先に接続してください。検索はサーバー経由で行われます。</string>
     <string name="proxies_old">%1$s分前に確認しました。現在は動作しないものもあります。</string>
     <string name="proxies_how">正規の証明書がある保護されたページを2回開けたプロキシだけが、このリストに表示されます。国はサイト側で確認されたものです。秒数が短いほど応答が速いことを示します。</string>
     <string name="proxies_sources">アドレスの取得元となる公開リスト：</string>
@@ -679,7 +679,7 @@
     <string name="note_warp">WARP経由で接続中</string>
     <string name="note_warp_more">現在、サーバーが応答しません。Cloudflareが配信するサイトにあなたのアドレスが知られることがあります。</string>
     <string name="tor_hint">速度は遅めですが、ほとんどの通信が遮断されている場所でも、つながることがよくあります</string>
-    <string name="tor_bridges_hint">Torへのこれらの接続口は公開リストに載っていないため、遮断されにくくなっています。Telegramのボット@getBridgesBotとメールアドレスbridges@torproject.orgから無料で入手できます。行全体を貼り付けてください。</string>
+    <string name="tor_bridges_hint">Torへのこれらの接続口は公開リストに載っていないため、遮断されにくくなっています。Telegramのボット@GetBridgesBotとメールアドレスbridges@torproject.orgから無料で入手できます。行全体を貼り付けてください。</string>
     <string name="trouble_own_silent">サーバーが応答しません。</string>
     <string name="safe_title">不審なサーバーから保護</string>
     <string name="safe_now">現在保護されている内容</string>
@@ -702,7 +702,7 @@
     <string name="safe_strangers">他人のサーバーについて</string>
     <string name="safe_plain">暗号化されていないページを遮断</string>
     <string name="safe_plain_hint">サーバーの所有者はこれらのページを読んだり、内容を変えたりできます。アプリは暗号化されていないメールやファイル転送で使われる一般的なポートも遮断します。</string>
-    <string name="safe_plain_off_hint">接続を切るまで、すべての通信が保護されません。</string>
+    <string name="safe_plain_off_hint">接続を切るまで、暗号化されていないページも開けます。</string>
     <string name="safe_plain_stopped">遮断しました：%1$s。</string>
     <string name="safe_plain_raised">代わりに暗号化して開きました：%1$s。</string>
     <string name="safe_plain_ask">接続を切るまで、VPNが切り替えるサーバーの所有者は、暗号化されていないページ、メール、ファイルを読んだり変更したりできます。許可しますか？</string>
@@ -714,7 +714,7 @@
     <string name="safe_left">サーバーがサイトを偽装しました</string>
     <string name="safe_left_more">そのサーバーから切り替えました。このアドレスのサーバーは今後使いません。</string>
     <string name="safe_left_doubt">サーバーが偽のサイトを表示しました</string>
-    <string name="safe_left_mute">サーバーのためサイトを確認できませんでした</string>
+    <string name="safe_left_mute">このサーバーではサイトの確認ができませんでした</string>
     <string name="safe_own">他人のサーバーを使う前に確認</string>
     <string name="safe_own_hint">自分のサーバーが応答しなくなった場合、アプリは他人のサーバーを使う前に許可を求めます。</string>
     <string name="safe_own_silent">自分のサーバーが応答しません</string>
@@ -723,7 +723,7 @@
     <string name="safe_own_only">他人のサーバーは使わない</string>
     <string name="safe_closing">Androidがアプリを終了した場合</string>
     <string name="safe_unlocked">サイトが保護されずに開く可能性があります</string>
-    <string name="safe_unlocked_hint">Androidで「VPNなしの接続をブロック」を有効にしてください。VPNを使わない設定にしたアプリはインターネットに接続できなくなります。</string>
+    <string name="safe_unlocked_hint">Androidで「VPN 以外の接続をブロック」をオンにしてください。VPNを使わない設定にしたアプリはインターネットに接続できなくなります。</string>
     <string name="safe_locked">サイトへの接続は遮断されます</string>
     <string name="safe_locked_hint">AndroidがVPNなしの接続を遮断します。</string>
     <string name="safe_limits">隠せない情報</string>
@@ -754,10 +754,10 @@
     <string name="guard_own_only_first">この種類のサーバーは1台目にしかできません。これまでと同じくあなたのことはわかりますが、サイトはわからなくなります。</string>
     <string name="guard_limits">保護されない内容</string>
     <string name="guard_one_limits">サイトにログインすると、そのサイトにはあなたがわかります。プロバイダーにはVPNの使用がわかりますが、開いたサイトはわかりません。</string>
-    <string name="guard_two_limits">サイトにログインすると、サイトにあなたがわかることがあります。プロバイダーにはVPNを使っていることがわかります。サーバーの組み合わせを検索している間、Cloudflare (1.1.1.1) には両方のサーバーのアドレスと国がわかります。2台のサーバーが異なることを確認します。両方を同じ人や会社が運営している場合、その人や会社にはあなたのアドレスとアクセス先のサイトがわかります。このスマートフォンが以前、直接確認したことのある2台目のサーバーには、あなたのアドレスを知られている可能性があります。</string>
+    <string name="guard_two_limits">サイトにログインすると、サイトにあなたがわかることがあります。プロバイダーにはVPNを使っていることがわかります。サーバーの組み合わせを検索している間、Cloudflare (1.1.1.1) には両方のサーバーのアドレスと国がわかります。両方のサーバーのアドレスと国が異なることを確認します。両方を同じ人や会社が運営している場合、その人や会社にはあなたのアドレスとアクセス先のサイトがわかります。このスマートフォンが以前、直接確認したことのある2台目のサーバーには、あなたのアドレスを知られている可能性があります。</string>
     <string name="guard_need_others">無料サーバーは他人が運営しています。1台目にはあなたのアドレスがわかりますが、サイトはわかりません。2台目にはサイトがわかりますが、あなたが誰かはわかりません。</string>
     <string name="trouble_no_pair">現在、組み合わせて使えるサーバーが2台見つかりません。1台のサーバーで接続しますか？</string>
-    <string name="trouble_no_pair_closed">現在、組み合わせて使えるサーバーが2台見つかりません。アドレスを常に隠す設定のため、保護を弱めて接続することはありません。</string>
+    <string name="trouble_no_pair_closed">現在、組み合わせて使えるサーバーが2台見つかりません。「常に自分のアドレスを隠す」がオンのため、保護を弱めて接続することはありません。</string>
     <string name="help_one_server">1台のサーバーで接続</string>
     <string name="guard_line_bare">現在、二重の保護はありません</string>
     <string name="guard_bare_hint">2台のサーバーが見つからず、サーバーを使わずに接続しています。サイトにはあなたのアドレスが表示されます。</string>

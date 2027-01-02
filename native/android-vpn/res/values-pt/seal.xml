@@ -25,7 +25,7 @@
     <string name="seal_no_pair">Nenhuma rota selada foi encontrada agora. Conectar por um servidor só?</string>
     <string name="seal_no_pair_closed">Nenhuma rota selada foi encontrada agora. Você escolheu sempre ocultar seu endereço, então não usaremos uma opção com menos proteção.</string>
     <string name="seal_id_checked">A rota até o servidor é criptografada e a identidade dele é verificada</string>
-    <string name="seal_id_checked_hint">Reality, TLS verificado, WireGuard ou Shadowsocks com uma cifra moderna.</string>
+    <string name="seal_id_checked_hint">Reality, TLS verificado, WireGuard ou Shadowsocks com criptografia moderna.</string>
     <string name="seal_id_unchecked">Criptografada, mas a identidade do servidor não é verificada</string>
     <string name="seal_id_unchecked_hint">Alguém no caminho poderia apresentar outro certificado. O app prefere automaticamente servidores verificados.</string>
     <string name="seal_guard_line">O primeiro servidor não vê seus sites</string>
@@ -33,7 +33,7 @@
     <string name="seal_checked_only">Só com identidade verificada</string>
     <string name="seal_checked_only_hint">Menos servidores</string>
     <string name="seal_page">Proteção</string>
-    <string name="seal_page_hint">Quem vê os sites que você acessa</string>
-    <string name="seal_risk">Oculte os sites do dono do servidor</string>
+    <string name="seal_page_hint">Quem vê quais sites você acessa</string>
+    <string name="seal_risk">Ocultar os sites do dono do servidor</string>
     <string name="seal_risk_hint">A proteção “Selada” passa pela Cloudflare por trás do servidor</string>
 </resources>

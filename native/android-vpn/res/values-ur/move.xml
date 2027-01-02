@@ -22,7 +22,7 @@
     <string name="move_send_file">فائل بھیجیں</string>
     <string name="move_prev_code">پچھلا کوڈ</string>
     <string name="move_next_code">اگلا کوڈ</string>
-    <string name="move_code_place">کوڈ %1$s از %2$s</string>
+    <string name="move_code_place">%2$s میں سے کوڈ %1$s</string>
     <string name="move_codes_hint">نئے فون پر “یہ ایپ میرے فون میں ہے” چنیں، پھر “کوڈ اسکین کریں” دبائیں۔</string>
     <string name="move_qr_too_big">اسکرین والے کوڈ کے لیے ڈیٹا بہت زیادہ ہے۔ فائل بھیجیں یا Wi-Fi استعمال کریں۔</string>
     <string name="move_new_lead">پرانے فون کا کوڈ اسکین کریں یا محفوظ فائل کھولیں۔</string>

@@ -7,5 +7,5 @@
     <string name="service_refused">lehnt diese Adresse ab</string>
     <string name="service_silent">antwortet nicht</string>
     <string name="trouble_services_silent">Kein Server gefunden, mit dem die ausgewählten Dienste funktionieren</string>
-    <string name="help_any_server">Jeder Server ist geeignet</string>
+    <string name="help_any_server">Beliebigen Server nutzen</string>
 </resources>

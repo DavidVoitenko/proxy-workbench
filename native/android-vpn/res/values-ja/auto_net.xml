@@ -27,8 +27,8 @@
     <string name="autonet_homes_section">登録済みの自宅ネットワーク</string>
     <string name="autonet_homes_empty">自宅のネットワークはまだ登録されていません。</string>
     <string name="autonet_home_item">自宅のネットワーク %1$s</string>
-    <string name="autonet_home_added">%1$s を保存しました</string>
-    <string name="autonet_home_added_now">%1$s を保存しました · 現在</string>
+    <string name="autonet_home_added">%1$s に登録</string>
+    <string name="autonet_home_added_now">%1$s に登録 · 現在</string>
     <string name="autonet_forget_item">%1$s を削除</string>
     <string name="autonet_bg_section">アプリを閉じている間</string>
     <string name="autonet_always_on_active">Android で常時接続 VPN がオンのため、すべてのネットワークで VPN がオンになります。</string>

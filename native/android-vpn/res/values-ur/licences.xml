@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="licences_title">لائسنس</string>
-    <string name="licences_own">یہ ایپ GPL-3.0 کے تحت ہے۔ آپ اسے استعمال، نقل، آگے بھیج اور بدل سکتے ہیں۔ جو اسے آگے بھیجے، اسے اس کا ماخذ کوڈ بھی دینا ہوگا۔ کوئی ضمانت نہیں ہے۔</string>
+    <string name="licences_own">یہ ایپ GPL-3.0 کے تحت ہے۔ آپ اسے استعمال اور کاپی کر سکتے ہیں، آگے بھیج سکتے ہیں اور بدل سکتے ہیں۔ جو اسے آگے بھیجے، اسے اس کا ماخذ کوڈ بھی دینا ہوگا۔ کوئی ضمانت نہیں ہے۔</string>
     <string name="licences_source">ماخذ کوڈ</string>
     <string name="licences_text">GPL-3.0 کا متن</string>
     <string name="licences_parts">دوسرے مصنفین کے حصے: %1$s</string>

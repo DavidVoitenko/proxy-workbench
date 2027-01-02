@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="polish_checking">Kontrol ediliyor</string>
-    <string name="polish_opens_summary">%2$s öğeden %1$s tanesi açık</string>
+    <string name="polish_opens_summary">%1$s / %2$s açılıyor</string>
     <string name="polish_was_place_vol">Bulunduğunuz yer: %1$s, süre: %2$s, veri: %3$s</string>
     <string name="polish_was_place">Bulunduğunuz yer: %1$s, süre: %2$s</string>
     <string name="polish_was_vol">Bağlantı süresi: %1$s, veri: %2$s</string>

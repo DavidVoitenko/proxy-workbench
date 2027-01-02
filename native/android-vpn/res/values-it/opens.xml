@@ -5,7 +5,7 @@
     <string name="opens_hint">YouTube, Telegram, ChatGPT e altri</string>
     <string name="opens_lead">L’app apre i siti. L’accesso agli account, le chiamate e i video potrebbero funzionare in modo diverso.</string>
     <string name="opens_tip">Qualcosa non si apre? Toccalo: l’app cercherà un server adatto.</string>
-    <string name="opens_start">Cosa si apre</string>
+    <string name="opens_start">Verifica cosa si apre</string>
     <string name="opens_find">Cerco un server che apra %1$s? La connessione attuale resta attiva finché non lo troviamo.</string>
     <string name="opens_find_yes">Cerca</string>
 </resources>

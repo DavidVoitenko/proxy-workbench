@@ -28,9 +28,9 @@
     <string name="discreet_locked_hint">Confirmez avec le verrouillage de votre téléphone pour continuer.</string>
     <string name="discreet_unlock">Déverrouiller</string>
     <string name="discreet_erase_section">Effacer les données</string>
-    <string name="discreet_erase_hint">Supprimez de ce téléphone toutes les connexions, tous les réglages, listes et journaux enregistrés, puis fermez l’application comme après son installation.</string>
+    <string name="discreet_erase_hint">Supprime de ce téléphone toutes les connexions, réglages, listes et rapports enregistrés, puis ferme l’application comme après son installation.</string>
     <string name="discreet_erase_button">Tout effacer</string>
-    <string name="discreet_erase_ask">Supprimer de ce téléphone toutes les connexions, tous les réglages, listes et journaux enregistrés, puis fermer l’application ? Cette action est irréversible.</string>
+    <string name="discreet_erase_ask">Supprimer de ce téléphone toutes les connexions, réglages, listes et rapports enregistrés, puis fermer l’application ? Cette action est irréversible.</string>
     <string name="discreet_erase_yes">Effacer</string>
     <string name="discreet_channel">Service en arrière-plan</string>
     <string name="discreet_note_on">Actif</string>

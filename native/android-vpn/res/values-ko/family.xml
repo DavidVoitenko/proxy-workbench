@@ -3,8 +3,8 @@
 <resources>
     <string name="family_title">가족 및 친구</string>
     <string name="family_share">찾은 서버를 집 Wi-Fi로 공유</string>
-    <string name="family_local">본인의 Wi-Fi에서만 사용하세요. 두 기기에서 모두 공개 서버를 허용해야 해요. 데이터는 VPN을 거치지 않고 Wi-Fi로 직접 전송돼요. 개인 서버 정보는 보내지 않아요.</string>
-    <string name="family_how">지난 24시간 안에 검사를 통과한 공개 서버를 최대 8개까지 5분 동안 공유해요. 일회용 코드는 본인의 다른 기기에만 입력하세요.</string>
+    <string name="family_local">내 Wi-Fi에서만 사용하세요. 두 기기에서 모두 공개 서버를 허용해야 해요. 데이터는 VPN을 거치지 않고 Wi-Fi로 직접 전송돼요. 개인 서버 정보는 보내지 않아요.</string>
+    <string name="family_how">지난 24시간 안에 검사를 통과한 공개 서버를 최대 8개까지 5분 동안 공유해요. 일회용 코드는 내 다른 기기에만 입력하세요.</string>
     <string name="family_offer">한 번만 공유</string>
     <string name="family_receive">한 번만 받아서 확인</string>
     <string name="family_code">다른 기기에 표시된 코드</string>

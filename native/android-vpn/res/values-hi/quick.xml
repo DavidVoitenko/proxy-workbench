@@ -2,13 +2,13 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="quick_pause">रोकें</string>
-    <string name="quick_pause_hint">उस बैंक या दुकान के लिए जो VPN नहीं चलने देते</string>
+    <string name="quick_pause_hint">उस बैंक या दुकान के लिए जहाँ VPN नहीं चलता</string>
     <string name="quick_pause_5">5 मिनट</string>
     <string name="quick_pause_15">15 मिनट</string>
     <string name="quick_pause_60">1 घंटा</string>
     <string name="quick_paused_until">%1$s तक रुका है</string>
     <string name="quick_resume_now">अभी चालू करें</string>
-    <string name="quick_pause_hide_ask">रुकने के दौरान साइटों को इस फ़ोन का पता दिखेगा। VPN रोकें?</string>
+    <string name="quick_pause_hide_ask">VPN रोकने पर साइटों को इस फ़ोन का पता दिखेगा। VPN रोकें?</string>
     <string name="quick_off_hour">एक घंटे में बंद करें</string>
     <string name="quick_off_at">%1$s पर बंद होगा</string>
     <string name="quick_off_cancel">अपने आप बंद होना रोकें</string>

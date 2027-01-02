@@ -5,7 +5,7 @@
     <string name="tv_phone_hint">Không phải chọn từng chữ bằng điều khiển</string>
     <string name="tv_phone_wifi">Kết nối điện thoại với cùng Wi-Fi như TV này</string>
     <string name="tv_phone_paste">Dán máy chủ của bạn vào trang rồi gửi</string>
-    <string name="tv_phone_safe">Văn bản đi qua Wi-Fi mà không được mã hóa. Chỉ làm việc này trong mạng gia đình.</string>
+    <string name="tv_phone_safe">Nội dung được gửi qua Wi-Fi mà không mã hóa. Chỉ làm việc này trong mạng ở nhà.</string>
     <string name="tv_phone_send">Gửi đến TV</string>
     <string name="tv_phone_sent">Đã gửi. Hãy nhìn vào TV.</string>
 </resources>
