@@ -514,7 +514,7 @@ class Session(Guests, Apart, Spare, Ruled, Wake):
             if self._state == 'on' and self._core is not None and self._core.alive():
                 if node:
                     self._route_to(node.name)
-                elif getattr(self._options, 'two_paths', False) or not all(
+                elif getattr(self._options, 'two_paths', False) or self._places or not all(
                         self.permitted(other, self._options) for other in self._named.values()):
                     # The core can pick any group member before the supervisor's next check.
                     self._choose([row for other in self._live if (row := self._health.get(other.key))],

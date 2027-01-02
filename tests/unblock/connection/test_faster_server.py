@@ -86,6 +86,8 @@ class SuitingTests(base.SessionCase):
         session.select(ids['b'])
         self.assertFalse(session.prefer({ids['c']: 1}))
         self.assertEqual(self.current(session), 'b')
+        session.select(None)                                    # The choice is automatic again, and the purpose goes on.
+        self.assertEqual(self.current(session), 'c')
         session, ids = self.connect('a', 'b', 'c', strategy='fallback')
         self.assertTrue(session.prefer({ids['c']: 1}))
         session._home_at = 0.0
