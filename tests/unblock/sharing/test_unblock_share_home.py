@@ -447,7 +447,8 @@ class FeedTests(Case):
 
 class PageTests(unittest.TestCase):
     def test_every_language_says_everything(self):
-        self.assertEqual({'en', 'ru', 'uk', 'de', 'es', 'fr', 'it', 'pt', 'pl', 'tr', 'ja', 'zh'}, WORDS.keys())
+        self.assertEqual({'en', 'ru', 'uk', 'de', 'es', 'fr', 'it', 'pt', 'pl', 'tr', 'zh', 'ja', 'fa', 'ar', 'hi', 'id', 'vi', 'ko', 'ur', 'bn', 'uz', 'kk',
+                          'az', 'my'}, WORDS.keys())
         for language, words in WORDS.items():
             for name, text in words.items():
                 with self.subTest(language=language, name=name):
