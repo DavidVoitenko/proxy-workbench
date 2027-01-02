@@ -149,7 +149,8 @@ ALL_SCHEMES = ('http', 'https', 'socks4', 'socks5', 'socks5h')
 HTTP_SOCKS = ('http', 'socks4', 'socks5', 'socks5h')
 HTTP_SOCKS5 = ('http', 'socks5', 'socks5h')
 #: One local port for each kind, because a client speaks one language with a port. The gateway keeps 8899.
-NGINX_PORTS = {'http': 3128, 'https': 3129, 'socks5': 1080, 'socks4': 1081}
+#: An HTTPS proxy is missing on purpose: its certificate does not name 127.0.0.1, so clients would refuse it there.
+NGINX_PORTS = {'http': 3128, 'socks5': 1080, 'socks4': 1081}
 #: The one entry of a list that must stay closed: nothing answers there, so nothing goes out directly.
 BLOCKED = ('http', '127.0.0.1', 9)
 WEB_SOCKS5 = ('http', 'https', 'socks5', 'socks5h')
@@ -329,7 +330,7 @@ def threeproxy(rows, limit=THREEPROXY_LIMIT, *, _stats=None):
 def nginx_stream(rows, limit=CLASH_LIMIT, *, _stats=None):
     """nginx stream balancer, one port for each kind of proxy. An empty list keeps its port closed."""
     groups = {}
-    for scheme, host, port, _ in _entries(rows, ALL_SCHEMES, limit, _stats, numbers_only=True):
+    for scheme, host, port, _ in _entries(rows, HTTP_SOCKS, limit, _stats, numbers_only=True):
         groups.setdefault(scheme, []).append(f'        server {_format_hostport(host, port)};')
     lines = ['# Working proxies from the latest check.', *_sign(), 'stream {']
     for scheme in NGINX_PORTS:

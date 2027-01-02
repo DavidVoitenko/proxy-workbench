@@ -27,7 +27,7 @@ If no proxy fits, the window says so and there is nothing to save. The buttons *
 | --- | --- | --- |
 | 3proxy | HTTP, SOCKS4, SOCKS5 | Run `3proxy 3proxy.cfg` and enter the proxy `http://127.0.0.1:3128` |
 | Squid | HTTP | Run `squid -N -f squid.conf` and enter the proxy `http://127.0.0.1:3128` |
-| nginx | all | Add an `include` line with the path of the file to `nginx.conf`, outside the `http` block. The `stream` module is needed. Ports on `127.0.0.1`: 3128 for HTTP, 3129 for HTTPS, 1080 for SOCKS5, 1081 for SOCKS4 |
+| nginx | HTTP, SOCKS4, SOCKS5 | Add an `include` line with the path of the file to `nginx.conf`, outside the `http` block. The `stream` module is needed. Ports on `127.0.0.1`: 3128 for HTTP, 1080 for SOCKS5, 1081 for SOCKS4 |
 | Glider | HTTP, SOCKS4, SOCKS5 | Run `glider -config glider.conf` and enter the proxy `http://127.0.0.1:3128` |
 | Xray | HTTP, SOCKS5 | Run `xray run -c xray.json` and enter the proxy `socks5://127.0.0.1:1080` |
 | ProxyChains | HTTP, SOCKS4, SOCKS5 | `proxychains4 -f proxychains.conf curl https://example.com` |

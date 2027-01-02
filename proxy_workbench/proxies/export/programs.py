@@ -30,7 +30,7 @@ PROGRAM_SPECS = (
                 'real', 'threeproxy', 'One group of weighted parents.', 'Одна группа прокси с весами.', 'http://127.0.0.1:3128'),
     ProgramSpec('squid', 'Squid', 'squid.conf', _TEXT, ('http',), _LIMIT, 'real', 'squid',
                 'Local HTTP proxy with rotating peers.', 'Локальный HTTP-прокси с чередованием серверов.', 'http://127.0.0.1:3128'),
-    ProgramSpec('nginx', 'nginx stream', 'nginx-stream.conf', _TEXT, formats.ALL_SCHEMES, _LIMIT,
+    ProgramSpec('nginx', 'nginx stream', 'nginx-stream.conf', _TEXT, formats.HTTP_SOCKS, _LIMIT,
                 'real', 'nginx_stream', 'Local ports for the stream module, one for each kind of proxy.',
                 'Местные порты для модуля stream, свой для каждого вида прокси.'),
     ProgramSpec('glider', 'Glider', 'glider.conf', _TEXT, formats.HTTP_SOCKS, _LIMIT, 'real', 'glider',
