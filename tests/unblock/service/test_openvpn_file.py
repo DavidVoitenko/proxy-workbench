@@ -117,7 +117,7 @@ class Page(unittest.TestCase):
         self.assertEqual((self.nodes(), self.send('link.preview')['code']), ([], 'link_gone'))
         self.assertEqual(self.send('link.add', confirm=shown['confirm'])['added'], 1)
         self.assertEqual(self.nodes()[0].server, '198.51.100.7')
-        for bad, code in (('vless://nothing', 'invalid_credentials'), ('vpn://AAAA', 'invalid_link')):
+        for bad, code in (('trojan://a.example:443', 'invalid_credentials'), ('vpn://AAAA', 'invalid_link')):
             link_handler.WAITING.put(bad, told=True)
             self.assertEqual(self.send('link.preview')['code'], code)
         link_handler.WAITING.put(LINK, told=True)
