@@ -35,7 +35,7 @@ Bundled destinations come from [source-catalog.json](../proxy_workbench/source-c
 - Main database: `proxies.sqlite3` (addresses, profiles, jobs and observations).
 - Personal proxies: `personal.sqlite3` (addresses and metadata; passwords go to the OS vault) or the optional encrypted `personal.pwv`.
 - Gateway password: `gateway-password.json` (readable only by your account; excluded from exports).
-- One line for the next sign-in on Windows, only while the system proxy is on: `ProxyWorkbenchReturnProxy` in the key `RunOnce` of your account, with the paths of the app and its data folder. It gives your previous proxy back after a power cut and goes when you disconnect ([details](start/fix-internet.md#after-a-power-cut)).
+- One line for the next sign-in on Windows, only while the system proxy is on: `ProxyWorkbenchReturnProxy` in the key `RunOnce` of your account, with the paths of the app and its data folder. It gives your previous proxy back after a power cut and goes when you disconnect ([details](start/fix-internet.md)).
 - One-time star prompt counter: `project-sign.json` (deleted after the single prompt; never sent).
 - Cleanup: `clear-data --yes` removes the main database, runtime reports and exports while keeping settings, denylist, personal entries, annotations, backups and browser storage.
 

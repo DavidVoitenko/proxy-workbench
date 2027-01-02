@@ -8,6 +8,7 @@ the keys `setup.` of the dictionaries of the application. One that is not transl
 """
 from __future__ import annotations
 
+import os
 from pathlib import Path
 import sys
 
@@ -59,7 +60,10 @@ def script(compiler, words, own=OWN):
             # What these files leave out is taken from the first one.
             files = f'compiler:Default.isl,{(own / f"{code}.isl").resolve()}'
         else:
-            print(f'The installer has no {code}: this Inno Setup does not bring {official} along', file=sys.stderr)
+            missing = f'The installer has no {code}: this Inno Setup does not bring {official} along'
+            if os.environ.get('GITHUB_ACTIONS') == 'true':      # Nobody would read a warning there, and people would lose a language.
+                raise ValueError(missing)
+            print(missing, file=sys.stderr)
             continue
         rows.append(f'Name: "{name}"; MessagesFile: "{files}"')
         messages += [f'{name}.{key}={text}' for key, text in words[code].items()]

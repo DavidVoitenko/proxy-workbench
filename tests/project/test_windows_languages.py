@@ -99,8 +99,10 @@ class List(unittest.TestCase):
                 if official and official != 'Korean.isl':
                     (inno / 'Languages' / official).write_text('')
             said = io.StringIO()
-            with redirect_stderr(said):
+            with redirect_stderr(said), patch.dict(languages.os.environ, {'GITHUB_ACTIONS': ''}):
                 path = languages.write(temp, inno)
+            with patch.dict(languages.os.environ, {'GITHUB_ACTIONS': 'true'}), self.assertRaisesRegex(ValueError, 'Korean.isl'):
+                languages.write(temp, inno)
             text = path.read_text(encoding='utf-8-sig')
         self.assertTrue(text.startswith('; Written by'))
         rows = dict(re.findall(r'^Name: "(\w+)"; MessagesFile: "([^"]+)"$', text, re.M))
@@ -160,7 +162,8 @@ class Script(unittest.TestCase):
                 calls.append(Path(option.partition('=')[2]).read_text(encoding='utf-8-sig'))
                 (dist / 'proxy-workbench-9.8.7-windows-arm64-setup.exe').write_bytes(b'')
 
-            with patch.object(build_windows, 'run', run), redirect_stderr(io.StringIO()):
+            with patch.object(build_windows, 'run', run), redirect_stderr(io.StringIO()), \
+                    patch.dict(languages.os.environ, {'GITHUB_ACTIONS': ''}):
                 setup, _ = build_windows.build_installer(ROOT, dist, '9.8.7', compiler=str(dist / 'iscc.exe'), arm64=True)
             self.assertEqual(setup.name, 'proxy-workbench-9.8.7-windows-arm64-setup.exe')
             self.assertIn('Name: "fa"', calls[1])
