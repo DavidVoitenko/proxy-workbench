@@ -1,6 +1,7 @@
 """Every reader of data from strangers in short: good examples, old findings and about a second of damaged ones each."""
 from contextlib import redirect_stderr, redirect_stdout
 import io
+import itertools
 import json
 import os
 from pathlib import Path
@@ -52,6 +53,15 @@ class Readers(unittest.TestCase):
                 found, tried = engine.fuzz(target, SECONDS, seed=1, least=40)
                 self.assertEqual([str(item) for item in found], [])
                 self.assertGreaterEqual(tried, 40)
+
+    def test_a_nesting_without_end_is_refused_in_every_place(self):
+        # Found in the lists that a person imports and in a pasted list of bridges, on 2 January 2027.
+        for target in TARGETS:
+            for data in itertools.islice(engine.deep(target.seeds[0]), 3):
+                with self.subTest(reader=target.name, size=len(data)):
+                    self.assertIsNone(engine.problem(target, data))
+        for nest in engine.DEEP:
+            self.assertIsNone(engine.problem(READERS['import-document'], '"method": ' + nest))
 
     def test_a_damaged_archive_of_a_kit_has_a_reason_and_an_old_packing_is_refused(self):
         with tempfile.TemporaryDirectory() as folder:

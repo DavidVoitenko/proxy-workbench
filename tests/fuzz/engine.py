@@ -6,12 +6,15 @@ promise, a broken promise about the result, or an input that takes too long. It 
 from __future__ import annotations
 
 from collections.abc import Callable
+from contextlib import suppress
 from dataclasses import dataclass, field
 import base64
+import itertools
 import json
 import os
 from pathlib import Path
 import random
+import re
 import sys
 import threading
 import time
@@ -149,6 +152,48 @@ def change(rng, data, others, words):
     return _text(rng, data, words)
 
 
+#: Python gives up on such a text with a RecursionError, which no `except ValueError` catches. Newer versions go deeper, and
+#: some readers take only short texts.
+DEEP = ('[' * 250_000, '[' * 60_000, '{"a":' * 20_000)
+MARK = '"\ue000mark\ue000"'
+
+
+def _leaves(value, limit=25):
+    """The JSON of this value with one of its values marked, for each of them."""
+    places = []
+
+    def walk(node):
+        for key in (list(node) if isinstance(node, dict) else range(len(node)) if isinstance(node, list) else ()):
+            places.append((node, key))
+            walk(node[key])
+    walk(value)
+    for node, key in places[:limit]:
+        kept, node[key] = node[key], MARK[1:-1]
+        yield json.dumps(value, ensure_ascii=False)
+        node[key] = kept
+
+
+def deep(data):
+    """A nesting without end instead of the whole input, of each value in it, and behind each sign that begins a value."""
+    text = data if isinstance(data, str) else data.decode('latin-1')
+    yield from (nest if isinstance(data, str) else nest.encode() for nest in DEEP)
+    frames = []
+    with suppress(ValueError, RecursionError):
+        frames += _leaves(json.loads(text))
+    scheme, mark, body = text.partition('://')
+    with suppress(ValueError):
+        inside = base64.b64decode((body if mark else text).strip() + '=' * (-len((body if mark else text).strip()) % 4), validate=True).decode()
+        for frame in (MARK, *(_leaves(json.loads(inside)) if inside.startswith('{') else ())):
+            for nest in DEEP:
+                made = scheme * bool(mark) + mark + base64.b64encode(frame.replace(MARK, nest).encode()).decode()
+                yield made if isinstance(data, str) else made.encode('latin-1')
+    frames += [text[:found.end()] + MARK + text[found.end():] for found in itertools.islice(re.finditer(r'[=:,\n] *', text), 10)]
+    for frame in frames:
+        for nest in DEEP:
+            made = frame.replace(MARK, nest)
+            yield made if isinstance(data, str) else made.encode('utf-8', 'surrogatepass')
+
+
 # Running ----------------------------------------------------------------------
 
 class NewLines:
@@ -260,6 +305,12 @@ def fuzz(target, seconds, seed=0, most=5, least=0):
         with NewLines() as lines:
             for data in target.seeds:
                 look(data)
+            end = time.monotonic() + seconds / 2            # Time for the whole inputs in a short run, for all of them in a long one.
+            for data in itertools.chain.from_iterable(map(deep, target.seeds)):
+                if time.monotonic() > end:
+                    break
+                if finding := look(data):
+                    found.setdefault((finding.place, finding.what.partition(':')[0]), finding)
             corpus, end = list(target.seeds), time.monotonic() + seconds
             while (time.monotonic() < end or tried < least) and len(found) < most:
                 # New examples are tried more often than old ones.
