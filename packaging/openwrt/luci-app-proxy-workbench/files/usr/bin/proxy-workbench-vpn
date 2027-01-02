@@ -1095,8 +1095,9 @@ server_use() {
 	cat "$RUN_DIR/own-check.json" > "$OWN_DIR/about.json"
 	mv -f "$tmp_own" "$OWN_FILE"
 	forget_check
+	# A search that is going on already takes the new server by itself.
 	if [ "$(uci_get enabled 0)" = "1" ]; then
-		cmd_connect --background
+		( cmd_connect --background 2>/dev/null ) || true
 	fi
 }
 
