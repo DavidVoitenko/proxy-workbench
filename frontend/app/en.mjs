@@ -9746,6 +9746,7 @@ export default {
     'workspace.unblock.family.homesWhich': "Which home",
     'workspace.unblock.family.why': "Find out why",
     'workspace.unblock.family.whyReady': "The home is at the meeting point, and this network can reach it. Connect again.",
+    'workspace.unblock.family.whySame': "The home is at the meeting point, but it has the same internet address as this network, as if you were at home. Many routers let no such connection through. Try another network, for example mobile internet with Wi-Fi turned off.",
     'workspace.unblock.family.moveHint': "If the address of the shared server changes, one message is enough for everyone. It holds no keys, and only current guests can open it, so you can send it to a shared chat.",
     'workspace.unblock.family.moveMake': "Make a message with the new address",
     'workspace.unblock.family.moveCount': "Guests who can use this message: {guests}. Need a new invitation: {left}.",

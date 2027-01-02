@@ -351,14 +351,14 @@ class Stage:
         self.home.stdin.flush()
         return json.loads(self.home.stdout.readline())
 
-    def visit(self, link, seconds=40, path=''):
-        return json.loads(self.role(AWAY, '--meeting-traveller', self.data, link, seconds, path).communicate(timeout=seconds + 60)[0])
+    def visit(self, link, seconds=40, path='', space=AWAY):
+        return json.loads(self.role(space, '--meeting-traveller', self.data, link, seconds, path).communicate(timeout=seconds + 60)[0])
 
     def connect(self, link):
         return json.loads(self.role(AWAY, '--meeting-program', self.data, link).communicate(timeout=120)[0])
 
-    def why(self, link):
-        return json.loads(self.role(AWAY, '--meeting-why', link).communicate(timeout=60)[0])
+    def why(self, link, space=AWAY):
+        return json.loads(self.role(space, '--meeting-why', link).communicate(timeout=60)[0])
 
 
 def check(script, data, router):
@@ -407,6 +407,11 @@ def check(script, data, router):
                     assert state['outdated'] == [False] and state['away'], state
                     first = laptop
                 if name == 'an ordinary router':
+                    # Somebody tries it at home: this router, like many others, lets nobody out and in again.
+                    told = stage.why(first['link'], HOME)
+                    assert told['state'] == 'same_address', (name, told)
+                    assert not stage.visit(first['link'], 15, space=HOME)['seen'], (name, 'the router turned somebody around after all')
+                    assert stage.why(first['link'])['state'] == 'ready', (name, stage.why(first['link']))
                     stage.tell('kill')
                     again = stage.visit(first['link'], 200)
                     assert again['seen'] == LATER, ('the home did not come back after a crash', again, stage.tell('state'))

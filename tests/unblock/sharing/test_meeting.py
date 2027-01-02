@@ -235,11 +235,23 @@ class Why(MeetCase):
         self.assertEqual(why(), dict(state='home_away', host='localhost'))
         self.assertNotIn(PUBLIC, json.dumps(self.meet.log))         # The address of this network is not in the question.
         self.assertEqual(why(shift=900)['state'], 'home_away')      # The home comes first: without it no network helps.
-        self.patch(meeting, 'knock', lambda point: 'here')
+        self.patch(meeting, '_call', lambda point: ('here', [OTHER]))
         self.assertEqual([why()['state'], why(shift=900)['state']], ['ready', 'meeting_random'])
-        self.patch(meeting, 'knock', lambda point: self.fail('a network without UDP needs no more questions'))
+        self.patch(meeting, '_call', lambda point: self.fail('a network without UDP needs no more questions'))
         self.patch(meeting, '_seen', lambda servers, family: {})
         self.assertEqual(why()['state'], 'meeting_udp')
+
+    def test_nobody_is_sent_in_circles_who_sits_behind_the_router_of_the_home(self):
+        plan = server.create_plan('203.0.113.1', cover='cover.example', users=['g1'])
+        point = self.point()
+        self.meet.homes[point.name] = 'core'                        # It stands at PUBLIC, and so do the STUN servers see this network.
+        node = meeting.node(point, plan, 'g1')
+        self.assertEqual(meeting.why(node)['state'], 'same_address')
+        six = '2606:4700::5'
+        self.patch(meeting, 'network', lambda servers: meeting.Network(PUBLIC, six))
+        self.assertEqual(meeting.why(node)['state'], 'same_address')
+        self.patch(meeting, '_call', lambda point: ('here', [PUBLIC, six]))     # Over IPv6 no router has to turn anybody around.
+        self.assertEqual(meeting.why(node)['state'], 'ready')
 
     def test_only_homes_with_a_meeting_point_that_we_understand_are_asked(self):
         plan = server.create_plan('203.0.113.1', cover='cover.example', users=['g1'])

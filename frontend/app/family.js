@@ -217,7 +217,7 @@ function createFamilyPage({el, label, node, button, picture, nameOf, named, node
     run(async () => {
       const {state} = await task('family.why', {id});
       if (!panel.open || part('home').value !== id) return;
-      part('because').textContent = state === 'ready' ? text('whyReady') :
+      part('because').textContent = ['ready', 'same_address'].includes(state) ? text(state === 'ready' ? 'whyReady' : 'whySame') :
         label('err.' + state.replace(/_(.)/g, (_, letter) => letter.toUpperCase()));
       part('because').hidden = false;
     });

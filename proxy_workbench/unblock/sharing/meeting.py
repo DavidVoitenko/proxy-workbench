@@ -281,15 +281,22 @@ def try_name(point, addresses):
 
 def knock(point):
     """Ask for the home as a device does: 'here', 'deaf' when it does not answer any more, or 'gone'."""
+    return _call(point)[0]
+
+
+def _call(point):
+    """The same, and the addresses at which the home is."""
     begun = time.monotonic()
     status, answer = ask(point, 'POST', '/connect', dict(
         addresses=[_NOWHERE], nonce=secrets.token_hex(16), obfs=secrets.token_hex(32)), timeout=_TIMEOUT + _DEAF)
     if status == 200:
-        return 'here' if time.monotonic() - begun < _DEAF else 'deaf'
+        places = answer.get('addresses')
+        return 'here' if time.monotonic() - begun < _DEAF else 'deaf', [
+            text.rpartition(':')[0].strip('[]') for text in (places if type(places) is list else ()) if type(text) is str]
     if status == 404 and answer.get('error') == 'realm_not_found':
-        return 'gone'
+        return 'gone', []
     if status == 503 and answer.get('error') == 'rate_limited':
-        return 'here'                           # Many devices at the same time.
+        return 'here', []                       # Many devices at the same time.
     raise UnblockError(_refused(status, answer))
 
 
@@ -321,10 +328,15 @@ def why(node):
     point = met(node)
     if point is None:
         raise UnblockError('unsupported_link')
-    code = network(point.stun).refusal
+    found = network(point.stun)
+    code = found.refusal
     if code in (None, 'meeting_random'):
         try:
-            code = code if knock(point) == 'here' else 'home_away'
+            state, places = _call(point)
+            if state != 'here':
+                code = 'home_away'
+            elif found.address in places and not (found.address6 and any(':' in place for place in places)):
+                code = 'same_address'           # Behind the router of the home itself. Most of them let nobody out and in again.
         except UnblockError as exc:
             code = exc.code
     return dict(state=code or 'ready', host=point.place[0])
