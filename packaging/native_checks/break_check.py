@@ -324,7 +324,7 @@ def check_programs(found, before):
         with talking([curl, '-s', '-N', f'http://{SLOW}/']), talking([sys.executable, '-I', '-S', '-c', direct]):
             _, names = named(found)
             say(f'with a rule: { {name: row["rule"] for name, row in names.items()} }')
-            require('curl' not in names and names.get('python', {}).get('rule') == 'remove', 'rule_not_seen', str(names))
+            require('curl' not in names and 'core' not in names and names.get('python', {}).get('rule') == 'remove', 'rule_not_seen', str(names))
             rule = 'remove'
         act(found, 'save_options', direct_apps=[])
     disconnect(found, before)
@@ -439,6 +439,7 @@ def check_faults(found, data, work, server, before):
     with no_way_out():
         time.sleep(1)
         expect('no_network', 'internet', 'no_network', 'again')
+    time.sleep(2)
     with another_time(40):
         expect('wrong_clock', 'clock', 'wrong', 'open_clock')
     say('another VPN')

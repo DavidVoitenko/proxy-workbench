@@ -128,7 +128,8 @@ class ActionTests(unittest.TestCase):
     def test_this_application_and_its_helpers_are_left_out(self):
         helper = self.found.data / 'vpn-core' / 'tool'
         reply = self.ask([Open(os.getpid(), CHAT, '192.168.1.7', SITE, 443), Open(900, MAIL, '192.168.1.7', SITE, 443),
-                          Open(5, str(helper), '192.168.1.7', SITE, 443)])
+                          Open(5, str(helper), '192.168.1.7', SITE, 443),
+                          Open(6, '/Library/Application Support/proxy-workbench-device/run-1/core', '192.168.1.7', SITE, 443)])
         self.assertEqual(reply['programs'], [])
 
     def test_without_a_connection_nothing_is_read(self):

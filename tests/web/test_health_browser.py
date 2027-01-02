@@ -31,9 +31,12 @@ class HealthPage(unittest.TestCase):
     route, until = ui.Desktop.route, ui.Desktop.until
 
     def setUp(self):
+        from playwright.sync_api import expect
+        expect.set_options(timeout=30000)       # A busy computer draws late.
+        self.addCleanup(expect.set_options, timeout=5000)
         ui.Desktop.setUp(self)
         self.page.emulate_media(reduced_motion='reduce')
-        self.page.set_default_timeout(30000)
+        self.page.set_default_timeout(90000)
         self.stub.state['options'] = dict(allow_public=True, hide_address=False, kill_switch=False, shield='one', direct_apps=[], device=False)
         self.stub.state['capabilities'] = dict(device=True)
         self.stub.state['auto'] = dict(asked=True, running=False, steps=[], code=None)
@@ -136,7 +139,8 @@ class HealthPage(unittest.TestCase):
         from playwright.sync_api import expect
         state = dict(ok=True, state='running', active=True, left=300, own=False, asked=[], goes_on=False)
         self.stub.replies.update({'sign_in.start': lambda body: state if body.get('agree') else dict(ok=False, code='shows_address'),
-                                  'sign_in.status': lambda _: state, 'sign_in.allow': lambda body: state.update(asked=[]) or state})
+                                  'sign_in.status': lambda _: state if self.sent('sign_in.start') else dict(ok=True, state='idle', active=False, asked=[]),
+                                  'sign_in.allow': lambda body: state.update(asked=[]) or state})
         self.show('wifi')
         asked = []
         self.page.on('dialog', lambda dialog: (asked.append(dialog.message), dialog.accept()))
@@ -174,7 +178,7 @@ class HealthPage(unittest.TestCase):
             expect(self.page.locator('#ob-break-state')).to_contain_text(words)
         self.assertEqual({str(call) for call in self.sent('check.break')}, {str(dict(action='check.break', confirm=True))})
         expect(self.page.locator('#ob-break-state')).to_contain_text('not back yet')
-        self.page.get_by_role('button', name='Lead the whole computer through the VPN').click()
+        self.page.get_by_role('button', name='Turn on “Whole computer (VPN)”').click()
         expect(self.page.locator('#ob-reach-device')).to_be_visible()
 
     def test_programs_past_the_vpn(self):
@@ -191,10 +195,10 @@ class HealthPage(unittest.TestCase):
         self.stub.state['options']['direct_apps'] = ['/opt/mail', '/opt/chat']
         self.stub.replies['outside.check'] = dict(ok=True, on=True, device=True, can_device=True, programs=[dict(name='Chat', path='/opt/chat', rule='remove')])
         self.page.locator('#ob-outside-run').click()
-        expect(said).to_contain_text('although it leads the whole computer')
+        expect(said).to_contain_text('although “Whole computer” is on')
         expect(self.page.locator('#ob-outside-whole')).to_be_hidden()
         self.page.get_by_role('button', name='Do not send past the VPN any more').click()
-        expect(said).to_contain_text('although it leads')
+        expect(said).to_contain_text('although “Whole computer” is on')
         end = time.monotonic() + 20
         while len(self.sent('outside.check')) < 4 and time.monotonic() < end:       # It looks again after the change.
             self.page.wait_for_timeout(100)
@@ -214,10 +218,11 @@ class HealthPage(unittest.TestCase):
                 for theme in ('light', 'dark'):
                     for place, button in (('health', 'health-run'), ('wifi', 'wifi-open'), ('break', 'break-run'), ('outside', 'outside-run')):
                         with self.subTest(lang=lang, width=width, theme=theme, place=place):
+                            self.stub.replies['sign_in.status'] = dict(ok=True, state='idle', active=False, asked=[])
                             self.show(place, lang, width, theme)
                             self.page.locator('#ob-' + button).click()
                             self.page.wait_for_timeout(700)
-                            self.stub.replies['sign_in.status'] = self.stub.replies['sign_in.start'] if place == 'wifi' else dict(ok=True, state='idle', active=False, asked=[])
+                            self.stub.replies['sign_in.status'] = self.stub.replies['sign_in.start'] if place == 'wifi' else self.stub.replies['sign_in.status']
                             self.picture(f'{place}-{lang}-{width}-{theme}')
                             if place == 'health':
                                 self.page.locator('#ob-panel-body [data-ob-open=outside]').scroll_into_view_if_needed()

@@ -202,12 +202,19 @@ def read():
 # -- the question ----------------------------------------------------------------
 
 def _ours(service):
-    """What belongs to this application: itself, its core and every helper that lies in its folder."""
-    numbers = {os.getpid()}
+    """What belongs to this application: itself, its core, every helper that lies in its folder, and the core with the
+    rights of an administrator, which lies in another one. On Windows that one runs under the account of the person.
+    """
+    from ...connection.elevated_host import FOLDER
+    numbers, programs = {os.getpid()}, {os.path.normcase(os.path.realpath(sys.executable))} if getattr(sys, 'frozen', False) else set()
     with suppress(AttributeError):
         numbers.add(service.connection.session._core.pid)
     folder = os.path.normcase(os.path.realpath(service.data)) + os.sep
-    return lambda row: row.pid in numbers or os.path.normcase(os.path.realpath(row.path)).startswith(folder)
+
+    def ours(row):
+        path = os.path.normcase(os.path.realpath(row.path))
+        return row.pid in numbers or path in programs or path.startswith(folder) or FOLDER in re.split(r'[\\/]', path)
+    return ours
 
 
 @job('outside.check', key='outside', wait=True)
