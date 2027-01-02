@@ -5,8 +5,10 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import org.proxyworkbench.vpn.servers.OpenLinks;
@@ -100,18 +102,49 @@ public final class OtherDevice {
         if (!folder.isDirectory() && !folder.mkdirs()) throw new IOException();
         File target = file(folder, version, kind), part = new File(folder, target.getName() + ".part");
         boolean strange = false;
+        List<SpareNote> notes = null;
         for (Updates.Mirror mirror : mirrors) {
+            boolean kept = false;
             try {
-                String sum = expected(mirror, version, kind, source);
+                SpareNote note = null;
+                SpareNote.File noteFile = null;
+                if (Updates.spare(mirror)) {
+                    if (notes == null) {
+                        notes = new ArrayList<>();
+                        for (Updates.Mirror other : mirrors) {
+                            SpareNote word = Updates.spareNote(other, source);
+                            if (word != null) notes.add(word);
+                        }
+                    }
+                    for (SpareNote each : notes) {
+                        if (each.withdrawn.contains(version)) throw new OpenNodes.Failure("mirrors_failed");
+                        SpareNote.File candidate = each.version.equals(version) && each.places.containsKey(mirror.kind)
+                            ? each.file(target.getName()) : null;
+                        if (candidate != null) {
+                            note = each;
+                            noteFile = candidate;
+                        }
+                    }
+                    if (note == null) continue;
+                }
+                String sum = noteFile != null ? noteFile.sha256 : expected(mirror, version, kind, source);
+                String address = note != null ? mirror.file(version, note.places.get(mirror.kind), target.getName())
+                    : mirror.file(version, "", target.getName());
+                long limit = noteFile != null ? noteFile.size : Updates.MAX_APK;
                 try (FileOutputStream file = new FileOutputStream(part)) {
-                    source.download(mirror.folder.replace("{version}", version) + target.getName(), Updates.MAX_APK, file);
+                    source.download(address, limit, file);
                     file.getFD().sync();
                 }
                 if (sum != null && !java.security.MessageDigest.isEqual(sum.getBytes(StandardCharsets.US_ASCII),
                     Updates.sha256(part).getBytes(StandardCharsets.US_ASCII))) continue;
                 Updates.Apk apk = inspector.inspect(part);
                 if (fits(own, apk, kind)) {
-                    Files.move(part.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                    try {
+                        Files.move(part.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+                    } catch (AtomicMoveNotSupportedException fallback) {
+                        Files.move(part.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                    }
+                    kept = true;
                     return target;
                 }
                 Updates.Verdict verdict = Updates.judge(own, apk);
@@ -119,7 +152,7 @@ public final class OtherDevice {
             } catch (IOException | OpenNodes.Failure unreachable) {
                 OpenNodes.Failure.passOn(unreachable); // else the next place may work
             } finally {
-                part.delete();
+                if (!kept) part.delete();
             }
         }
         throw new OpenNodes.Failure(strange ? "unverified" : "mirrors_failed");

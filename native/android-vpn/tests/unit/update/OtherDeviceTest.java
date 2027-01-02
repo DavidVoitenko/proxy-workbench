@@ -7,13 +7,19 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.Signature;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Base64;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.proxyworkbench.vpn.servers.OpenNodes;
+import org.proxyworkbench.vpn.servers.Signed;
+import org.proxyworkbench.vpn.state.Json;
 
 /** The package for a TV box or a Chromebook: only the genuine one of the same version stays on the phone. */
 public final class OtherDeviceTest {
@@ -115,7 +121,79 @@ public final class OtherDeviceTest {
         Files.write(new File(folder, name + ".part").toPath(), new byte[1]);
         OtherDevice.clean(folder, VERSION);
         expect(folder.list().length == 0, "Files of the version before");
+        sparePlaces(folder, own, name, good);
         expect(folder.delete() && work.toFile().delete(), "The folder of the test");
         System.out.println("Packages for other devices OK");
+    }
+
+    private static String spareNote(KeyPair pair, String version, String fileName, String content, String withdrawn, String places, boolean validSig) throws Exception {
+        byte[] raw = content.getBytes(StandardCharsets.UTF_8);
+        String digest = sum(content);
+        String files = version.isEmpty() ? "" : "\"" + fileName + "\":{\"size\":" + raw.length + ",\"sha256\":\"" + digest
+            + "\",\"pieces\":[[" + raw.length + ",\"" + digest + "\"]]}";
+        String body = "{\"version\":\"" + version + "\",\"made\":1,\"later\":{},\"withdrawn\":[" + withdrawn + "],\"places\":{" + places + "},\"files\":{" + files + "}}";
+        Signature signer = Signature.getInstance("Ed25519");
+        signer.initSign(pair.getPrivate());
+        signer.update(("proxy-workbench/spare/v1\0" + body).getBytes(StandardCharsets.UTF_8));
+        byte[] sig = signer.sign();
+        if (!validSig) sig[0] ^= 1;
+        Map<String, Object> env = new HashMap<>();
+        env.put("format", "proxy-workbench/spare/v1");
+        env.put("text", body);
+        env.put("signature", Base64.getEncoder().encodeToString(sig));
+        return Json.text(env);
+    }
+
+    /** Spare places use signed notes and commit folders instead of SHA256SUMS. */
+    private static void sparePlaces(File folder, Updates.Apk own, String name, String good) throws Exception {
+        String commit = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        String place = "\"github_raw\":\"" + commit + "\"";
+        String rawUrl = "https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/" + commit + "/v" + VERSION + "/" + name;
+        List<Updates.Mirror> places = Arrays.asList(Updates.GITHUB, Updates.GITHUB_RAW, Updates.JSDELIVR, Updates.PROXYWORKBENCH);
+        KeyPair pair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+        byte[] encoded = pair.getPublic().getEncoded();
+        byte[] pub = Arrays.copyOfRange(encoded, encoded.length - 32, encoded.length);
+        StringBuilder pubHex = new StringBuilder();
+        for (byte b : pub) pubHex.append(String.format("%02x", b));
+        String[] savedKeys = Signed.keys;
+        Signed.keys = new String[]{pubHex.toString()};
+        try {
+            // 1. Valid signed note on github_raw fetches from the commit folder.
+            Web web = new Web();
+            web.pages.put(Updates.GITHUB_RAW.catalog(), spareNote(pair, VERSION, name, good, "", place, true));
+            web.pages.put(rawUrl, good);
+            File taken = OtherDevice.take(folder, VERSION, OtherDevice.Kind.BOX, own, places, web, web);
+            expect(new String(Files.readAllBytes(taken.toPath()), StandardCharsets.UTF_8).equals(good), "Fetched from spare place");
+            expect(folder.list().length == 1, "Only the fetched APK stays");
+            taken.delete();
+
+            // 2. Invalid signature on spare note is ignored -> mirrors_failed.
+            web = new Web();
+            web.pages.put(Updates.GITHUB_RAW.catalog(), spareNote(pair, VERSION, name, good, "", place, false));
+            web.pages.put(rawUrl, good);
+            expect(refused(folder, web, places).equals("mirrors_failed"), "Invalid spare note signature");
+
+            // 3. Withdrawn version is refused without downloading the APK.
+            web = new Web();
+            web.pages.put(Updates.GITHUB_RAW.catalog(), spareNote(pair, "", name, good, "\"" + VERSION + "\"", "", true));
+            web.pages.put(rawUrl, good);
+            expect(refused(folder, web, places).equals("mirrors_failed"), "Withdrawn version refused");
+            expect(!web.asked.contains(rawUrl), "Withdrawn APK must not be downloaded");
+
+            // 4. APK bytes mismatching the signed note checksum are refused.
+            web = new Web();
+            web.pages.put(Updates.GITHUB_RAW.catalog(), spareNote(pair, VERSION, name, good, "", place, true));
+            web.pages.put(rawUrl, Updates.PACKAGE + " 4.8.0 ours x86_64");
+            expect(refused(folder, web, places).equals("mirrors_failed"), "Mismatched spare checksum");
+
+            // 5. APK signed by a stranger matching the signed note checksum returns unverified.
+            String stranger = Updates.PACKAGE + " 4.8.0 stranger armeabi-v7a";
+            web = new Web();
+            web.pages.put(Updates.GITHUB_RAW.catalog(), spareNote(pair, VERSION, name, stranger, "", place, true));
+            web.pages.put(rawUrl, stranger);
+            expect(refused(folder, web, places).equals("unverified"), "Stranger APK on spare place");
+        } finally {
+            Signed.keys = savedKeys;
+        }
     }
 }
