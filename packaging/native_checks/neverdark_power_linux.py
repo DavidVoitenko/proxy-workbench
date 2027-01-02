@@ -447,8 +447,8 @@ def play(bench, case):
         row['story'] = story + ' | ' + parts.spans_of(inside.pages)
     else:
         if case.what == 'sleep':
-            inside.child.stdin.flush()
-            virtual.run('sudo systemctl suspend', 20, False)
+            with suppress(subprocess.SubprocessError):      # It falls asleep before it can answer.
+                virtual.run('sudo systemctl suspend --no-block', 10, False)
             wait(lambda: virtual.tell('query-status')['status'] == 'suspended', 'did_not_fall_asleep', 20)
             time.sleep(25)
             if case.how == 'other':
@@ -530,7 +530,7 @@ def run(only):
                 continue
             try:
                 rows.append(play(bench, case))
-            except (CheckFailed, OSError) as exc:
+            except (CheckFailed, OSError, subprocess.SubprocessError) as exc:
                 rows.append(dict(case=case.name, faults=[f'{getattr(exc, "code", exc)} {getattr(exc, "detail", "")}'[:3000]]))
                 # A fresh computer for the next one.
                 with suppress(Exception):
