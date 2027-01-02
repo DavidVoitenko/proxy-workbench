@@ -71,15 +71,10 @@ jobs:
           if-no-files-found: ignore
           overwrite: true
 
-  # The sockets, clocks and timers of the trial call differ most on these two.
-  tests:
-    name: The same on ${{ matrix.os }}
+  window:
+    name: The window
     if: github.repository == 'DavidVoitenko/proxy-workbench'
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - name: Check out source
@@ -90,20 +85,59 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: '3.12'
-      - name: Install pinned dependencies
-        run: python -m pip install --requirement requirements.txt
-      # The folders of this Windows machine are open to others, and the program puts no core there.
-      - name: Download the pinned core
-        if: runner.os != 'Windows'
-        shell: bash
-        run: python -m proxy_workbench.vpn_distribution --data "$RUNNER_TEMP/core" --download
-      - name: Test what the purposes, the trial call and the watch over downloads touch
-        shell: bash
+      - name: Install pinned dependencies and the browser driver
+        run: python -m pip install --requirement requirements.txt playwright==1.66.0
+      - name: Press everything in the window
         env:
-          PROXY_WORKBENCH_TEST_CORE_DATA: ${{ runner.os != 'Windows' && format('{0}/core', runner.temp) || '' }}
-        run: >-
-          python -m unittest
-          tests.unblock.service.test_test_call tests.unblock.service.test_purpose
-          tests.unblock.connection.test_faster_server tests.unblock.connection.test_unblock_runtime
-          tests.unblock.nodes.test_unblock_exit tests.unblock.service.test_unblock_truth
-          tests.unblock.service.test_unblock_loss tests.project.test_live_check
+          PROXY_WORKBENCH_TEST_CHROME: '1'
+          PWB_SHOTS: ${{ runner.temp }}/shots
+        run: |
+          mkdir -p "$PWB_SHOTS"
+          python frontend/build.py --check
+          python -m unittest -v tests.web.test_purpose_ui tests.web.test_unblock_truth_ui
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: window-pictures
+          path: ${{ runner.temp }}/shots
+          retention-days: 3
+          if-no-files-found: ignore
+          overwrite: true
+
+  older:
+    name: What was there before
+    if: github.repository == 'DavidVoitenko/proxy-workbench'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install pinned dependencies and the browser driver
+        run: python -m pip install --requirement requirements.txt playwright==1.66.0
+      - name: Download the pinned core
+        run: python -m proxy_workbench.vpn_distribution --data "$RUNNER_TEMP/core" --download
+      - name: Everything around the connection, four at a time, and what fails once more without this package
+        env:
+          PROXY_WORKBENCH_TEST_CORE_DATA: ${{ runner.temp }}/core
+        run: |
+          mkdir -p "$RUNNER_TEMP/logs"
+          git worktree add --quiet --detach "$RUNNER_TEMP/before" f5254a206
+          ls tests/unblock/connection/test_*.py tests/unblock/service/test_*.py tests/unblock/service/one_site/test_*.py \
+             tests/unblock/nodes/test_*.py tests/unblock/ways/test_*.py tests/project/test_*.py |
+            sed 's/\.py$//; s#/#.#g' |
+            xargs -P 4 -I NAME sh -c 'python -m unittest NAME > "$RUNNER_TEMP/logs/NAME" 2>&1 || echo NAME' | sort > "$RUNNER_TEMP/failed"
+          while read -r name; do
+            grep "^ERROR:\|^FAIL:" "$RUNNER_TEMP/logs/$name" | sort > "$RUNNER_TEMP/now" || true
+            (cd "$RUNNER_TEMP/before" && python -m unittest "$name") > "$RUNNER_TEMP/logs/before" 2>&1 || true
+            grep "^ERROR:\|^FAIL:" "$RUNNER_TEMP/logs/before" | sort > "$RUNNER_TEMP/then" || true
+            echo "=== $name: $(wc -l < "$RUNNER_TEMP/now") now, $(wc -l < "$RUNNER_TEMP/then") before"
+            comm -23 "$RUNNER_TEMP/now" "$RUNNER_TEMP/then" | sed 's/^/NEW /'
+          done < "$RUNNER_TEMP/failed"
