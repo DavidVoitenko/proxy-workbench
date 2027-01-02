@@ -25,6 +25,11 @@ class Undo(unittest.TestCase):
         clear = store[store.index('static void clear(Context context)'):]
         self.assertIn('Undo.FILE', clear)
 
+    def test_an_expired_undo_file_is_deleted_when_checked(self):
+        undo = read('servers/Undo')
+        last = undo[undo.index('public static LastChange last('):undo.index('public static void added(')]
+        self.assertIn('forget(context);', last)
+
 
 class Picture(unittest.TestCase):
     def setUp(self):

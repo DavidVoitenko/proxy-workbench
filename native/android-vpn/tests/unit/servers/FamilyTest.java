@@ -108,6 +108,8 @@ public final class FamilyTest {
             expect(!LastChange.restore(text, row[0], row[1]) && LastChange.of(row[0]) == null, "Too late: " + row[0] + " " + row[1]);
         }
         expect(!LastChange.restore("{}", 2000, 500_000) && !LastChange.restore("broken", 2000, 500_000), "a damaged file");
+        expect(!LastChange.restore("{\"address\":false,\"added\":[],\"back\":{},\"since\":1000,\"wall\":499000}", 2000, 500_000)
+            && !LastChange.restore("{\"address\":true,\"added\":[],\"back\":{},\"since\":1000,\"wall\":499000}", 2000, 500_000), "an empty change");
         expect(LastChange.restore(text, 1000 + 9 * minute, 499_000 + 9 * minute), "after nine minutes");
         LastChange again = LastChange.of(1000 + 9 * minute);
         OpenNodes back = again == null ? null : again.undone(next);

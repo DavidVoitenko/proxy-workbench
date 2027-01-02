@@ -74,7 +74,10 @@ public final class LastChange {
                 Map<String, Object> raw = Json.object(row.getValue());
                 back.put(row.getKey(), OpenNodes.Node.build(raw, Json.string(raw, "name")));
             }
-            latest = new LastChange(Json.flag(document, "address"), (String) document.get("file"), new HashSet<>(Json.strings(document, "added")), back, since);
+            boolean addr = Json.flag(document, "address");
+            Set<String> added = new HashSet<>(Json.strings(document, "added"));
+            if (addr ? back.isEmpty() : added.isEmpty()) return false;
+            latest = new LastChange(addr, (String) document.get("file"), added, back, since);
             return true;
         } catch (RuntimeException damaged) {
             return false;

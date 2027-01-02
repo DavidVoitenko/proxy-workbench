@@ -11,6 +11,7 @@ import android.os.SystemClock;
 public final class Undo {
     static final String FILE = "change-v1";
     private static boolean read; // once for each start of the app
+    private static volatile boolean kept;
 
     private Undo() { }
 
@@ -18,19 +19,27 @@ public final class Undo {
         if (read) return;
         read = true;
         String text = OpenStore.secret(context, FILE);
-        if (text != null && !LastChange.restore(text, SystemClock.elapsedRealtime(), System.currentTimeMillis())) forget(context);
+        if (text != null) {
+            kept = true;
+            if (!LastChange.restore(text, SystemClock.elapsedRealtime(), System.currentTimeMillis())) forget(context);
+        }
     }
 
     private static void keep(Context context) {
         LastChange last = LastChange.of(SystemClock.elapsedRealtime());
         if (last == null) return;
-        try { OpenStore.secret(context, FILE, last.save(SystemClock.elapsedRealtime(), System.currentTimeMillis())); }
+        try {
+            OpenStore.secret(context, FILE, last.save(SystemClock.elapsedRealtime(), System.currentTimeMillis()));
+            kept = true;
+        }
         catch (Exception unwritable) { /* then the way back lasts as long as the app is open */ }
     }
 
     public static LastChange last(Context context) {
         load(context);
-        return LastChange.of(SystemClock.elapsedRealtime());
+        LastChange last = LastChange.of(SystemClock.elapsedRealtime());
+        if (last == null && kept) forget(context);
+        return last;
     }
 
     public static void added(Context context, OpenNodes before, OpenNodes after) {
@@ -47,6 +56,7 @@ public final class Undo {
 
     public static void forget(Context context) {
         LastChange.forget();
+        kept = false;
         try { OpenStore.secret(context, FILE, null); }
         catch (Exception unwritable) { /* it is too old in ten minutes */ }
     }
