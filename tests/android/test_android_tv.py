@@ -148,6 +148,13 @@ class OtherDevice(unittest.TestCase):
         self.assertIn('Updates.judge(own, file) == Updates.Verdict.OTHER_DEVICE && file.code == own.code', fits)
         self.assertIn('update.OtherDeviceTest', read('build.sh'))
 
+    def test_switching_device_cancels_pending_check(self):
+        device = method(self.page, 'private boolean device(')
+        self.assertLess(device.index('leave();'), device.index('kind = one;'))
+        checked = method(self.page, 'private void checked(')
+        self.assertIn('if (kind != wanted) return;', checked)
+        self.assertGreaterEqual(checked.count('if (kind != wanted) return;'), 2)
+
     def test_the_files_go_with_the_version(self):
         self.assertIn('new ApkFiles(context).clean();', read('src/Restarted.java'))
 

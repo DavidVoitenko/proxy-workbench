@@ -111,6 +111,7 @@ public final class GiveScreen extends Screen {
         Parts.Flow kinds = p.chips(page);
         for (OtherDevice.Kind one : OtherDevice.Kind.values()) p.chip(kinds, null, t(one.text()), one == kind, () -> {
             if (one == kind) return;
+            leave();
             kind = one;
             redrawHere();
         });
@@ -165,8 +166,12 @@ public final class GiveScreen extends Screen {
         MainActivity owner = app;
         OtherDevice.Kind wanted = kind;
         run(() -> new ApkFiles(owner).checked(wanted), null, new Look.Answer<File>() {
-            @Override public void done(File apk) { then.run(); }
+            @Override public void done(File apk) {
+                if (kind != wanted) return;
+                then.run();
+            }
             @Override public void failed(String code) {
+                if (kind != wanted) return;
                 clear();
                 redraw();
                 app.say(Problem.text(code), Ui.BAD);
