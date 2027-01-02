@@ -318,7 +318,7 @@ class Bench:
         page = http.server.ThreadingHTTPServer((WORLD, 80), World)
         threading.Thread(target=page.serve_forever, daemon=True).start()
         stack.callback(page.shutdown)
-        require(parts.look('-', public=WORLD) == OPEN, 'page_unreachable_on_the_host')
+        require(parts.look(secrets.token_hex(16), public=WORLD) == OPEN, 'page_unreachable_on_the_host')
         data, (binary, _, self.version) = split_tun.prepare_core(work)
         exit_ = stack.enter_context(parts.Exit(secrets.token_hex(16), ('first', 'second')))
         self.servers = [parts.Far(binary, work, exit_, 'first', NEAR), parts.Far(binary, work, exit_, 'second', NAME)]

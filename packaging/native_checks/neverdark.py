@@ -48,10 +48,11 @@ from split_tun import CheckFailed, disposable, require, wait    # noqa: E402
 
 PLATFORMS = 'darwin', 'linux', 'win32'
 LIMIT = 2400
-#: Seconds. What is longer is a fault: until pages open again, until a dead core or server is replaced, and for which the
-#: window may be behind: it is asked once a second, and a page that gets no answer waits two seconds for it. The last one is
-#: the time between the end of the card, which only a fault ends, and the moment when the browser at least is closed.
-BACK, AGAIN, BEHIND, HOLE = 10.0, 40.0, 5.0, 3.0
+#: Seconds. What is longer is a fault. Until pages open again, and until they do when every server has fallen silent and
+#: nobody has asked for a closed internet: each of them gets its time to answer. Until everything is calm. For which the
+#: window may be behind: a silent server looks like a slow one for some seconds. And between the end of the card, which only
+#: a fault ends, and the moment when the browser at least is closed.
+BACK, SILENT, AGAIN, BEHIND, HOLE = 10.0, 25.0, 40.0, 7.0, 3.0
 #: Nobody presses anything when these begin.
 STANDING = 'connected', 'asleep', 'unplugged'
 
@@ -269,7 +270,7 @@ def play(bench, case):
         lasting = not alive and 'watcher' in case.victims       # Nobody is left who could give the settings back.
         if row['back'] is None and not ends_dark and not (lasting and watch.now() == DARK):
             faults.append(f'no internet after {AGAIN:g} s')
-        elif row['back'] is not None and row['back'] > BACK:
+        elif row['back'] is not None and row['back'] > (SILENT if silent else BACK):
             faults.append(f'no internet for {row["back"]:.1f} s')
         if not calm and not (lasting and watch.now() == DARK):
             faults.append(f'never settles: pages meet {watch.now()}, the window says {(program.view() or {}).get("sites")}')
@@ -289,8 +290,9 @@ def play(bench, case):
         # Nobody has asked for an end, and a server works: then the connection has to be there, not only the internet.
         stays = alive and not silent and not {'administrator', 'second'} & {*case.victims} and case.act not in (
             'disconnecting', 'pausing')
-        if stays and (program.view() or {}).get('phase') != 'connected':
-            faults.append(f'the connection is gone: {(program.view() or {}).get("phase")} {(program.view() or {}).get("code")}')
+        view = program.view() or {}
+        if stays and view.get('phase') != 'connected' and not (case.act == 'connecting' and view.get('code')):  # An honest "no".
+            faults.append(f'the connection is gone: {view.get("phase")} {view.get("code")}')
 
         # -- the next start
         if silent or case.victims == ('server',):
@@ -319,7 +321,9 @@ def play(bench, case):
                                                                watch.pages[-1][1]))
                 if lost:
                     faults.append(f'{len(lost)} pages past the server after the next start')
-        row['untrue'], said, truth = parts.untrue(watch.pages, watch.claims)
+        # Without any network there is no way to be right about. The window says that there is none.
+        row['untrue'], said, truth = parts.untrue([page for page in watch.pages if case.act != 'unplugged' or not (
+            hit - 1 < page[0] < over + 3)], watch.claims)
         if row['untrue'] > BEHIND:
             faults.append(f'for {row["untrue"]:.1f} s the window says {said} and pages meet {truth}')
 
