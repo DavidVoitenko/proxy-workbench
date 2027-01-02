@@ -67,9 +67,6 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
     private Learned.Memory learned = Learned.Memory.NONE; // of this network
     private boolean hungry;         // every server that is here has been tested, and the search waits for the lists on their way
     private boolean furthest;       // no list is left that could bring others
-    private boolean heard;          // a server of the present test has answered
-    private static final long LISTS_LATER_MS = 3_000; // so long the servers that are here have the line for themselves
-    private Runnable listsLater = () -> { };
     private int wave;               // zero for the first public wave, incremented after a silent wave
     private Queue.Sight sight = Queue.Sight.NOTHING; // what this network was seen to close
     private CoreSession checking;
@@ -1477,7 +1474,6 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
     }
 
     private void cancelDownload() {
-        main.removeCallbacks(listsLater);
         if (downloading != null) downloading.cancel();
         downloading = null;
         hungry = reading = false;
@@ -1846,12 +1842,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
                 if (some && (!run.peeking() || Known.fresh(context, 60 * 60_000L))) {
                     downloading = null;
                     found(old);
-                    // The lists are a megabyte, and on a slow line they took the time of the very test that makes them needless.
-                    // When everybody here is silent further() asks for them at once.
-                    if (!PhoneOptions.defer(context) && !Known.fresh(context, 60 * 60_000L) && search == run && search.current() == Way.PUBLIC)
-                        main.postDelayed(listsLater = () -> {
-                            if (search == run && run.current() == Way.PUBLIC && applied == null && pending == null && downloading == null && !furthest) download(false);
-                        }, LISTS_LATER_MS);
+                    if (!PhoneOptions.defer(context) && !Known.fresh(context, 60 * 60_000L) && search == run && search.current() == Way.PUBLIC) download(false);
                 } else download(true);
             });
         }, "public-lists").start();
@@ -1963,22 +1954,14 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
                 downloading = null;
                 candidates = all;
                 if (search.current() != Way.PUBLIC || applied != null || pending != null) return;
-                CoreSession now = checking;
-                if (now == null || !heard) fresher(fresh, wait);
-                else main.postDelayed(listsLater = () -> { // he is opening the sites just now, and a new test would begin with nothing
-                    if (search == run && checking == now && search.current() == Way.PUBLIC && applied == null && pending == null) fresher(fresh, false);
-                }, LISTS_LATER_MS);
+                OpenNodes better = there(fresh).only(this::waits);
+                if (!better.nodes.isEmpty()) { // more of them live than of the old ones that are being tested
+                    if (search.share() > .4) search.patient();
+                    cancelCheck();
+                    check(better, true);
+                } else if (wait) further();
             });
         }, "public-lists").start();
-    }
-
-    private void fresher(OpenNodes fresh, boolean wait) {
-        OpenNodes better = there(fresh).only(this::waits);
-        if (!better.nodes.isEmpty()) { // more of them live than of the old ones that are being tested
-            if (search.share() > .4) search.patient();
-            cancelCheck();
-            check(better, true);
-        } else if (wait) further();
     }
 
     /** Every server of the last test is silent. Others that are here come next, then other lists, then another way. */
@@ -2347,7 +2330,6 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
 
     private void check(OpenNodes list, Way way, Network network, boolean more) {
         sorting = null;
-        heard = false;
         boolean strange = AutoWay.strange(way);
         Set<String> services = needed(context, saved.state);
         boolean asks = strange || !services.isEmpty(); // a free server has to open sites that are often blocked, and what is wanted
@@ -2473,7 +2455,6 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
                 }
                 if (row.getValue() <= 0) continue;
                 answeredKeys.add(candidate.key);
-                heard = true;
                 // No page of proof comes through a server that stops halfway. It is better than none, unless something is wanted of it.
                 boolean halfway = strange && report.cuts.contains(row.getKey());
                 if (halfway) cutKeys.add(candidate.key);

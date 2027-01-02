@@ -24,8 +24,6 @@ On a computer the servers that are already there go first: those that worked her
 
 About 20 seconds after connecting, the app reads the lists through the connection, at most twice a day. In them it finds spare servers for the time when the present one stops. It does not do that when you have chosen a country, and not on a line that counts as weak.
 
-The servers are asked together, but they load the pages of the check one after another, the quickest to answer first. Each check loads about 40 KB from every site, because some networks stop a connection after the first kilobytes. Twelve servers at once used to fill a slow phone line for ten seconds. If a server takes long, the next one begins beside it. Nothing is left out of the check: every site still has to open.
-
 ## A country in a title is a claim
 
 Titles of servers often name the wrong country. On 22 December 2026 we tried 445 servers for 24 countries from 16 lists that sort by country. 180 opened a page, and 114 of them came out in the country of their list.

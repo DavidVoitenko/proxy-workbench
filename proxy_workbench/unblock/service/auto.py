@@ -35,7 +35,6 @@ from .connection import REACHED, broken_promise
 from .countries import clean, of, only as in_country
 from .exit import hides, refusal
 from . import fast as service_fast
-from . import first_round
 from .jobs import Reported, blocking, code_of, job, report
 from .rules import APPS, allowed, avoided, clean_apps_mode, clean_programs, left_out
 from .shield import LATER, SEALED, Double, checked
@@ -1029,20 +1028,14 @@ class Auto(Double, Steps, FarWays):
 
         def stopped():
             return generation != self._generation
-        # A dozen greet at once, and the first of them to answer goes on, so a few need no order.
-        if head and len(nodes) > max(12, len(head)) and (len(head) >= 2 or not options.two_paths):
+        if head and len(nodes) > len(head) and (len(head) >= 2 or not options.two_paths):
             with suppress(UnblockError):
                 known = await blocking(service.sites.choose, head, settings, options, stopped, first=first,
-                                       budget=max(min(KNOWN, budget), budget / 3), want=2,
-                                       silent=None if options.weak_link else first_round.patience(
-                                           checks.get(node.key) for node in head))
+                                       budget=max(min(KNOWN, budget), budget / 3), want=2)
                 if not options.two_paths or len(known) >= 2:
                     return result
-        # A handful of strangers from yesterday: when they are silent, there are fresh ones behind them.
-        few = only == 'public' and first and len(nodes) <= 12 and not options.weak_link
         await blocking(service.sites.choose, nodes, settings, options, stopped, first=first,
-                       budget=max(5.0, end - time.monotonic()), want=3,
-                       silent=first_round.patience(checks.get(node.key) for node in nodes) if few else None)
+                       budget=max(5.0, end - time.monotonic()), want=3)
         return result
 
     async def _connect(self, way, extra):
