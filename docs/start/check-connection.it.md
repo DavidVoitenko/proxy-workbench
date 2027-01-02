@@ -17,7 +17,7 @@ Sei connesso e vuoi sapere se il server è buono? Un solo pulsante risponde a tr
 
 ## Verifica la connessione in questo browser
 
-Apri [VPN attiva?](https://proxyworkbench.com/vpn-check.html). **Verifica approfondita** è facoltativa: controlla il DNS tramite bash.ws, WebRTC tramite Cloudflare STUN e il tuo indirizzo visibile tramite Cloudflare. Questi servizi vedono l’indirizzo usato per il test. Chiudi la pagina per finire. Il risultato del browser non conferma come si connettono le altre app.
+Apri [VPN attiva?](https://proxyworkbench.com/vpn-check.it.html). **Verifica approfondita** è facoltativa: controlla il DNS tramite bash.ws, WebRTC tramite Cloudflare STUN e il tuo indirizzo visibile tramite Cloudflare. Questi servizi vedono l’indirizzo usato per il test. Chiudi la pagina per finire. Il risultato del browser non conferma come si connettono le altre app.
 
 Sul computer, **Dall’indirizzo di uscita** significa che l’app ha controllato l’indirizzo visto dai siti. **Dall’elenco** e **Dal nome o indirizzo del server** sono indicazioni orientative. Guarda l’ora del controllo. **Non ancora verificato** significa che non c’è ancora una misurazione.
 

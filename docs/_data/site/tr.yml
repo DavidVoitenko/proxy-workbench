@@ -325,6 +325,9 @@ download:
     portable: "Taşınabilir"
     portable_text: "ZIP kurulum gerektirmez: ayrı bir klasöre çıkarın."
     arm: "Arm tabanlı Windows 11’de uygulama x64 öykünmesiyle çalışır. İlk bağlantıda Arm ağ bileşenini indirir. Bu sürüm Arm tabanlı Windows 10’da çalışmaz."
+    arm_installer: "ARM için yükleyici"
+    arm_portable: "ARM için taşınabilir sürüm"
+    arm_text: "Snapdragon gibi ARM işlemcili bir dizüstü bilgisayarınız mı var? ARM dosyasını alın. Emin değil misiniz? **Ayarlar → Sistem → Hakkında → Sistem türü** yolunu açın. Normal dosya ARM için Windows 11’de de çalışır."
   mac:
     heading: "Mac"
     text: "Hangisi olduğunu bilmiyor musunuz? Apple menüsünü açıp **Bu Mac Hakkında** seçeneğine tıklayın. **Çip: Apple M…** yazıyorsa ilk dosyayı, **İşlemci: Intel** yazıyorsa ikinciyi seçin. macOS 11 veya üzeri gerekir."
@@ -336,6 +339,7 @@ download:
     appimage: "x86_64 için AppImage"
     appimage_arm: "ARM64 için AppImage"
     wheel: "Python paketi"
+    packages_text: "Debian, Ubuntu, Mint ve Kali için .deb dosyasını, Fedora ve openSUSE için .rpm dosyasını alın. Çift tıklayarak açın: uygulama menüye eklenir ve diğerleri gibi kaldırılabilir."
     wheel_text: "Paket için Python 3.11 veya daha yenisi gerekir. Paketi bir sanal ortama kurun, sonra `proxy-workbench` komutunu çalıştırın."
     setup: "Kurulum komutları"
     setup_path: manual
@@ -377,6 +381,7 @@ download:
       differs: "Bu dosyayı açmayın. Sağlama değeri, {version} sürümünün dosyaları arasında yok. Dosyayı silin ve yeniden indirin. Yine farklı çıkarsa GitHub’da bize sorun."
       failed: "Sayfa bu dosyayı okuyamadı. Aşağıda anlatıldığı gibi elle kontrol edin."
       proof: "Değerlerin aynı olması, dosyayı size gelene kadar kimsenin değiştirmediğini gösterir. Yayıncıyı doğrulamaz."
+      defender: "Microsoft Defender bu sürümün {n} dosyasının tamamını {date} tarihinde taradı ve hiçbir şey bulmadı. Tek bir tarayıcı bir şeyi kaçırabilir, bu yüzden sağlama toplamını da karşılaştırın."
     hand:
       title: "Elle kontrol edin"
       steps:
@@ -386,7 +391,7 @@ download:
       sums: "{version} sürümünün sağlama değerleri"
     open:
       title: "Dosyayı açın"
-      windows: "Dosyayı çalıştırın. Mavi pencerede önce **Ek bilgi**, sonra **Yine de çalıştır** seçeneğine tıklayın. Yükleyici İngilizcedir: **Next**, **Install** ve **Finish** düğmelerine basın. Uygulama tarayıcınızda bir sayfa olarak açılır. Daha sonra Başlat menüsünde bulabilirsiniz. Akıllı Uygulama Denetimi yüzünden **Yine de çalıştır** düğmesi yok mu? Aşağıdaki bağlantıya bakın."
+      windows: "Dosyayı çalıştırın. Mavi pencerede önce **Ek bilgi**, sonra **Yine de çalıştır** seçeneğine tıklayın. Yükleyici Windows dilinizi kullanır: **İleri**, **Kur** ve **Bitir** düğmelerine basın. Uygulama tarayıcınızda bir sayfa olarak açılır. Daha sonra Başlat menüsünde bulabilirsiniz. Akıllı Uygulama Denetimi yüzünden **Yine de çalıştır** düğmesi yok mu? Aşağıdaki bağlantıya bakın."
       mac: "İndirdiğiniz disk görüntüsünü açın ve Proxy Workbench’i **Uygulamalar** klasörüne sürükleyin. Uygulamayı oradan açın. Uyarıda **Çöp Sepeti’ne Taşı** yerine **Bitti** düğmesine basın. Ardından **Sistem Ayarları → Gizlilik ve Güvenlik** bölümünü açın, aşağı kaydırın ve **Yine de Aç** seçeneğine tıklayın. macOS 14 veya daha eskisinde bunun yerine **Vazgeç** düğmesine basın, Control tuşunu basılı tutarak uygulamaya tıklayın ve **Aç** seçeneğini seçin. Parolanızı isteyen Mac’in kendisidir; uygulama parolayı görmez."
       android: "İndirdiğiniz .apk dosyasını açın. Telefon sorarsa tarayıcının uygulama yüklemesine izin verin, Workbench VPN’i kurun ve ardından bu izni tekrar kapatın. Telefon dosyaya virüs derse durun."
       linux: "AppImage dosyasının özelliklerinden çalıştırılmasına izin verin, ardından açın. Uygulama tarayıcınızda bir sayfa olarak açılır."

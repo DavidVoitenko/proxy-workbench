@@ -34,7 +34,7 @@ Esto funciona en un ordenador y [en un teléfono Android](#en-un-teléfono-andro
 ## Desde la tabla de países
 
 - **En la aplicación.** Abra **Internet → Países** y pulse el icono de proxies junto a un país o **Proxies de este país** en la página del país. Se abrirá **Proxies** con ese país ya seleccionado. No se inicia ninguna búsqueda automáticamente: si la lista está vacía, la aplicación ofrece un botón **Iniciar búsqueda**.
-- **En el sitio web.** En la página de [proxies por país](https://proxyworkbench.com/proxies-country.html), el botón **Proxies de este país** de una tarjeta copia con un clic las direcciones listas para usar de ese país, una por línea. Pulse el nombre del país para abrir su lista completa y el filtro por protocolo.
+- **En el sitio web.** En la página de [proxies por país](https://proxyworkbench.com/proxies-country.es.html), el botón **Proxies de este país** de una tarjeta copia con un clic las direcciones listas para usar de ese país, una por línea. Pulse el nombre del país para abrir su lista completa y el filtro por protocolo.
 
 ## En un teléfono Android
 
