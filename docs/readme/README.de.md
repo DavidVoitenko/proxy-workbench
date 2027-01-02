@@ -444,7 +444,7 @@ Oder geben Sie eine Adresse ein, `127.0.0.1:8899`, und die App wechselt die Prox
 
 </details>
 
-[Alle Funktionen, jede in einer Zeile · 1456](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[Alle Funktionen, jede in einer Zeile · 1458](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 

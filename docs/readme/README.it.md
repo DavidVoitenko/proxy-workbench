@@ -444,7 +444,7 @@ Oppure inserisci un indirizzo, `127.0.0.1:8899`, e l’app cambia i proxy che ci
 
 </details>
 
-[Tutte le funzioni, una per riga · 1456](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[Tutte le funzioni, una per riga · 1458](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 

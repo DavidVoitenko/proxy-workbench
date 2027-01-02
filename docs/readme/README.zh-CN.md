@@ -444,7 +444,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 </details>
 
-[所有功能逐条列出 · 1456](https://proxyworkbench.com/functions.html)<sup>EN</sup>
+[所有功能逐条列出 · 1458](https://proxyworkbench.com/functions.html)<sup>EN</sup>
 
 <a id="guides"></a>
 
