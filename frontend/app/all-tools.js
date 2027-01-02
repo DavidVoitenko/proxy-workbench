@@ -42,6 +42,7 @@ const TOOL_TILES = {
   },
   safe: {
     kill: ['lock', 'violet', '#ob-kill'],
+    hide: ['shield', 'green', '#ob-hide'],
     chain: ['layers', 'violet', '#ob-guard-two'],
     blocklist: ['ban', 'rose', '#ob-ads | #blocklist-panel button'],
     vault: ['lock', 'violet', '#ob-vault > summary'],
@@ -399,14 +400,15 @@ async function readToolFacts() {
   if (JSON.stringify(toolFacts) !== before && currentTab === 'tools') drawTools();
 }
 
-let toolFactsAsked = false;
+let toolFactsAsked = null;
+/** Asked once: by the page with all tools or by the finder, whichever is opened first. */
+function askToolFacts() {
+  return toolFactsAsked ??= readToolFacts();
+}
 document.addEventListener('pwb:tab', () => {
   if (toolVisit && currentTab !== toolVisit.tab) leaveTool();
   if (currentTab !== 'tools') return;
-  if (!toolFactsAsked) {
-    toolFactsAsked = true;
-    readToolFacts();
-  }
+  askToolFacts();
   drawTools();
   const from = toolLeft;
   toolLeft = null;

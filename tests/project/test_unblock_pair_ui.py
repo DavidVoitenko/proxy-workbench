@@ -123,9 +123,9 @@ class PairPage(unittest.TestCase):
         from playwright.sync_api import expect
         self.stub.state.update(auto=dict(asked=True, running=False, steps=[]), options=dict(device=False))
         for source, checked, device, name, shield, place in [
-                ('personal', None, False, 'Office', 'Sites in the browser do not see your address', 'From the name or server address'),
-                ('public', False, True, 'Free server', 'Your address is hidden', 'From the list'),
-                ('personal', True, False, 'Netherlands', 'Sites see Netherlands, not you', 'From the exit address')]:
+                ('personal', None, False, 'Office', 'Sites in the browser do not see your address', 'Country by the name or address'),
+                ('public', False, True, 'Free server', 'Your address is hidden', 'Country by the list'),
+                ('personal', True, False, 'Netherlands', 'Sites see Netherlands, not you', 'Country checked')]:
             with self.subTest(source=source, checked=checked):
                 row = base.node(1, name='Office', source=source, country='NL', last=base.passed(84))
                 if checked is not None:
@@ -138,10 +138,12 @@ class PairPage(unittest.TestCase):
                 session['current'].update(country='DE', country_checked=True)
                 self.open()
                 expect(self.page.locator('#ob-place-name')).to_contain_text(name)
-                # The speed in words, where the country comes from and when the server was tested, see serverPlace.
+                # The speed in words and in numbers, and what a press does. Where the country comes from and when the server
+                # was tested, see serverPlace, is told on pointing and in the list behind the card.
                 pace = 'Fast connection' if checked else 'Country not checked yet'
-                expect(self.page.locator('#ob-place-speed')).to_have_text(
-                    re.compile(rf'^{re.escape(pace)} · {re.escape(place)} · Checked \S.*$'))
+                expect(self.page.locator('#ob-place-speed')).to_have_text(re.compile(rf'^{re.escape(pace)} · 84\sms$'))
+                expect(self.page.locator('#ob-place')).to_contain_text('Change the country')
+                self.assertRegex(self.page.locator('#ob-place').get_attribute('title'), rf' · {re.escape(place)} · Checked \S')
                 expect(self.page.locator('#ob-address-state')).to_have_text(shield)
                 expect(self.page.locator('#ob-check-open')).to_be_visible()
                 controls = self.page.evaluate("""() => [...document.querySelectorAll(

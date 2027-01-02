@@ -2339,7 +2339,7 @@ class Desktop(unittest.TestCase):
         area = self.page.locator('#ob-countries')
         expect(area.locator('#ob-country-fastest')).to_have_attribute('aria-pressed', 'true')
         expect(area.locator('.ob-line')).to_contain_text(['Office', 'Netherlands', 'Japan', 'France', 'United Kingdom'])
-        expect(area.locator('.ob-line').nth(1)).to_contain_text('fast · working 3 · in the lists 5')
+        expect(area.locator('.ob-line').nth(1)).to_contain_text('fast · 3 working of 5')
         # The others by name, with what the lists say and nothing that nobody has measured.
         expect(area.locator('.ob-line').nth(3)).to_contain_text('We will look for a server there')
         expect(area.locator('.ob-line').nth(4)).to_contain_text('In the lists: 9')
@@ -2596,7 +2596,7 @@ class Desktop(unittest.TestCase):
                 self.page.wait_for_timeout(500)
                 self.assertLessEqual(self.page.locator('#ob-home-ways').evaluate('item => item.getBoundingClientRect().bottom'), 900)
                 shown = self.page.evaluate("""() => [...document.querySelectorAll('#ob-hero button, #ob-home button, #ob-home a')].filter(item => item.checkVisibility()).map(item => item.id || item.dataset.obOpen)""")
-                self.assertEqual(shown, ['ob-connect', 'ob-place', 'ob-check-open', 'ob-home-own', 'ob-home-conf', 'ob-home-ways'])
+                self.assertEqual(shown, ['ob-connect', 'ob-place', 'ob-scope-whole', 'ob-check-open', 'ob-sd-hero', 'ob-home-own', 'ob-home-conf', 'ob-home-ways'])
 
     def test_another_server_and_a_star(self):
         from playwright.sync_api import expect

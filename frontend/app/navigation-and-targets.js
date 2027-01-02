@@ -81,7 +81,8 @@ function toolSearchScore(entry, terms) {
   const words = labels.split(/[^\p{L}\p{N}]+/u);
   const near = terms.every(term => words.includes(term)) ? .6 : terms.every(term => words.some(word => word.startsWith(term))) ? .3 : 0;
   if (terms.every(term => heading.includes(term))) return 3 + near;
-  return (entry.overview ? 2 : 1) + near;
+  // Letters in the middle of another word are no reason to put a whole page first.
+  return (entry.overview && near ? 2 : 1) + near;
 }
 
 function findToolDestinations() {
@@ -201,6 +202,12 @@ function setupToolFinder() {
     renderMatches();
     dialog.showModal();
     query.focus();
+    // Some tools are there only where the system can do it. The first answer comes while the person is typing.
+    if (!toolFactsAsked) askToolFacts().then(() => {
+      if (!dialog.open) return;
+      entries = findToolDestinations();
+      if (!results.contains(document.activeElement)) renderMatches();
+    });
   }
 
   opener.onclick = () => open(opener);

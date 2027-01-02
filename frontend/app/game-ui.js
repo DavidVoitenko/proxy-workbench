@@ -95,9 +95,10 @@ function setupGameUi(refresh) {
   function formatMetrics(stats) {
     if (!stats || typeof stats !== 'object') return label('ping.none');
     if (!stats.ok) return label('ping.noReply');
-    const delay = Number.isFinite(Number(stats.delay_ms)) ? `${fmtInt(stats.delay_ms)} ms` : label('ping.none');
-    const spread = Number.isFinite(Number(stats.spread_ms)) ? `${fmtInt(stats.spread_ms)} ms` : label('ping.none');
-    const loss = Number.isFinite(Number(stats.loss_pct)) ? `${fmtInt(stats.loss_pct)}%` : label('ping.none');
+    // `Number(null)` is 0: what nobody has measured must not become a number.
+    const ms = value => Number.isFinite(value) ? label('ms', {value: fmtInt(value)}) : label('ping.none');
+    const delay = ms(stats.delay_ms), spread = ms(stats.spread_ms);
+    const loss = Number.isFinite(stats.loss_pct) ? `${fmtInt(stats.loss_pct)}%` : label('ping.none');
     return label('ping.metrics', {delay, spread, loss});
   }
 
@@ -149,7 +150,8 @@ function setupGameUi(refresh) {
     cancel.hidden = !busy;
     if (pick) pick.disabled = busy || switching;
 
-    const current = natResult || gameView?.nat || null;
+    const whole = el('nat-whole'), current = natResult || gameView?.nat || null;
+    if (whole) whole.hidden = true;
     if (busy) {
       verdict.dataset.tone = '';
       write(verdict, label('running'));
@@ -182,8 +184,10 @@ function setupGameUi(refresh) {
       blocked: ['bad', 'nat.blocked'],
     };
     const [tone, textKey] = keyMap[kind] || ['warn', 'nat.unknown'];
-    verdict.dataset.tone = tone;
-    write(verdict, label(textKey));
+    // A server that suits games is no help while the games themselves go past it.
+    const past = current.suitable !== false && lastSession?.phase === 'connected' && lastSession.device !== true;
+    verdict.dataset.tone = past ? 'warn' : tone;
+    write(verdict, label(past ? 'nat.pastServer' : textKey));
     const rows = [
       [label('nat.udp'), label(current.udp ? 'yes' : 'no'), current.udp ? 'good' : 'bad'],
       [label('nat.replies'), fmtInt(current.servers_replied || 0)],
@@ -194,6 +198,7 @@ function setupGameUi(refresh) {
     addFactsRows(facts, rows);
     facts.hidden = false;
     if (pick) pick.hidden = current.suitable !== false;
+    if (whole) whole.hidden = !past;
   }
 
   function renderPing() {
@@ -204,6 +209,7 @@ function setupGameUi(refresh) {
     run.disabled = busy;
     cancel.hidden = !busy;
     const hidden = protectedOn();
+    if (el('ping-other')) el('ping-other').hidden = true;
     if (agree) {
       if (hidden) agree.checked = false;
       agree.disabled = hidden || busy;
@@ -246,8 +252,11 @@ function setupGameUi(refresh) {
       worse: 'ping.worse',
       unknown: 'ping.unknown',
     };
-    verdict.dataset.tone = toneMap[res.verdict] || '';
-    write(verdict, label(keyMap[res.verdict] || 'ping.unknown'));
+    // The first half of the comparison is a result of its own, and not too little data.
+    const first = res.before_source === 'live' && !res.after;
+    verdict.dataset.tone = first ? 'good' : toneMap[res.verdict] || '';
+    write(verdict, label(first ? 'ping.saved' : keyMap[res.verdict] || 'ping.unknown'));
+    if (el('ping-other')) el('ping-other').hidden = res.verdict !== 'worse';
     const sourceKey = res.before_source === 'live'
       ? 'ping.sourceLive'
       : res.before_source === 'previous'
@@ -257,14 +266,13 @@ function setupGameUi(refresh) {
       [label('ping.before'), `${formatMetrics(res.before)} (${label(sourceKey)})`],
     ];
     if (res.direct_note === 'device') {
-      rows.push([label('ping.note'), label('ping.deviceNote')]);
+      rows.push([label('ping.note'), label(res.before_source === 'none' ? 'ping.deviceEmpty' : 'ping.deviceNote')]);
     }
     if (res.after) {
       rows.push([label('ping.after'), formatMetrics(res.after)]);
     }
-    if (Number.isFinite(Number(res.delta_ms))) {
-      const sign = Number(res.delta_ms) > 0 ? '+' : '';
-      rows.push([label('ping.delta'), `${sign}${fmtInt(res.delta_ms)} ms`]);
+    if (Number.isFinite(res.delta_ms)) {
+      rows.push([label('ping.delta'), label('ms', {value: (res.delta_ms > 0 ? '+' : '') + fmtInt(res.delta_ms)})]);
     }
     addFactsRows(facts, rows);
     facts.hidden = false;
@@ -867,6 +875,7 @@ function setupGameUi(refresh) {
     else if (natBusy) natCancelPending = true;
   });
   el('server-pick')?.addEventListener('click', switchGameServer);
+  el('nat-whole')?.addEventListener('click', () => $('ob-device-switch')?.click());
   el('ping-run')?.addEventListener('click', runPing);
   el('ping-cancel')?.addEventListener('click', () => {
     if (pingJob) api('/api/unblock', {action: 'cancel', job: pingJob}).catch(() => {});
