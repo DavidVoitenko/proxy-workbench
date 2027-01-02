@@ -441,7 +441,8 @@ class SelfUpdate:
     def _finish_with_handover(self, exchange, installed, arguments, environment):
         from . import handover as update_handover
         lease, self._handover_lease = self._handover_lease, None
-        coordinator = update_handover.HandoverCoordinator(self.data, lease)
+        # The new version takes the connection while it starts, so it has as long for that as for the start itself.
+        coordinator = update_handover.HandoverCoordinator(self.data, lease, timeout=COMES_UP)
         try:
             if not self._now:
                 return 0

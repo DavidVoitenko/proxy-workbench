@@ -479,7 +479,7 @@ class Rollout(unittest.TestCase):
               patch.object(install.Exchange, 'apply') as exchange, patch.object(handover, 'HandoverCoordinator') as transfer):
             self.assertEqual(app.finish(), 0)
         exchange.assert_not_called()
-        transfer.assert_called_once_with(self.home, lease)
+        transfer.assert_called_once_with(self.home, lease, timeout=updates.COMES_UP)
         transfer.return_value.publish.assert_called_once_with('rollback')
         transfer.return_value.wait_accepted.assert_called_once()
         transfer.return_value.close.assert_called_once()
