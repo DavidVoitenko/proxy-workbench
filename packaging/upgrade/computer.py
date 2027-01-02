@@ -149,6 +149,9 @@ class Place:
             if "has no attribute 'atomic'" not in str(exc) or tuple(map(int, self.version().split('.'))) >= (4, 8):
                 raise
             say('the old version ended with its known error at the start; once more')
+            with suppress(Lost):                    # Its other parts end a moment later, and nobody is faster than that.
+                wait(lambda: not self.running(), 'it does not end', 20)
+            self.kill()
             return self._start(*arguments, program=program, env=env)
 
     def _start(self, *arguments, program=None, env=None):

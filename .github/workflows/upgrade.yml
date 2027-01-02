@@ -4,9 +4,6 @@ name: Update from old versions
 # that they have, the new one is put in their place, and everything that he would miss is compared.
 
 on:
-  push:
-    branches: [new48/upgrade]
-    paths: ['.github/workflows/upgrade.yml']
   workflow_dispatch:
     inputs:
       versions:
@@ -19,7 +16,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: upgrade-short-${{ github.ref }}
+  group: upgrade-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -34,7 +31,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - {system: Linux, os: ubuntu-22.04}
           - {system: Windows, os: windows-2025}
+          - {system: macOS, os: macos-15}
     defaults:
       run:
         shell: bash
@@ -88,9 +87,31 @@ jobs:
         with:
           path: dist
           key: ${{ steps.built.outputs.cache-primary-key }}
+      - name: Every choice, the update, the way back and forward again
+        id: choices
+        run: packaging/upgrade/machine.sh choices
+      - name: The portable kit, which has the data in its own folder
+        if: ${{ !cancelled() && steps.choices.outcome != 'skipped' && runner.os == 'Windows' }}
+        run: packaging/upgrade/machine.sh kit
+      - name: The update in the middle of a connection
+        if: ${{ !cancelled() && steps.choices.outcome != 'skipped' }}
+        run: packaging/upgrade/machine.sh connection
+      - name: Keys that are locked with the keychain
+        if: ${{ !cancelled() && steps.choices.outcome != 'skipped' && runner.os == 'macOS' }}
+        run: VERSIONS=new packaging/upgrade/machine.sh lock
+      - name: The old version updates itself from GitHub
+        if: ${{ !cancelled() && steps.choices.outcome != 'skipped' && runner.os != 'macOS' }}
+        run: packaging/upgrade/machine.sh own
       - name: A computer that goes off in the middle, and a full disk
-        if: ${{ !cancelled() && runner.os != 'macOS' }}
+        if: ${{ !cancelled() && steps.choices.outcome != 'skipped' && runner.os != 'macOS' }}
         run: packaging/upgrade/machine.sh broken
+      - name: The tests around updates on this system
+        if: ${{ !cancelled() }}
+        run: >-
+          python -m unittest tests.delivery.test_old_data tests.desktop.updates.test_older_profile tests.desktop.updates.test_newer_copy
+          tests.desktop.updates.test_self_update tests.desktop.updates.test_portable_acceptance150 tests.desktop.test_portable201
+          tests.desktop.test_platform_runtime tests.desktop.test_platform_tray tests.desktop.test_windows_setup tests.desktop.test_windows_login195
+          tests.desktop.test_macstable tests.desktop.test_desktop_recovery183 tests.web.test_light_start tests.gateway.rotation.test_rotation_settings
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: ${{ !cancelled() }}
         with:
