@@ -318,7 +318,7 @@ class FirstMinutes(unittest.TestCase):
     def test_a_key_of_hysteria_by_its_short_name_is_a_key(self):
         from playwright.sync_api import expect
         self.show('more-keys')
-        for line, kind in (('hy2://pass@friend.example.org:443#One', 'a server'), ('203.0.113.5:8080:login:pass', 'a proxy')):
+        for line, kind in (*((f'{name}://pass@friend.example.org:443#One', 'a server') for name in ('hy2', 'wg', 'anytls', 'mierus')), ('203.0.113.5:8080:login:pass', 'a proxy')):
             with self.subTest(line=line):
                 self.page.locator('#ob-text').fill(line)
                 expect(self.page.locator('#ob-paste-found')).to_contain_text(kind)
@@ -329,6 +329,50 @@ class FirstMinutes(unittest.TestCase):
         self.show('own')
         self.page.locator('#ob-own-status').click()
         expect(self.page.locator('#ob-own-message')).to_contain_text('has not set this server up yet')
+
+    def test_a_server_added_while_connected_is_one_press_away(self):
+        from playwright.sync_api import expect
+        self.connected()
+        self.show('more-keys')
+        self.page.locator('#ob-text').fill('hy2://pass@friend.example.org:443#One')
+        self.page.locator('#ob-add-run').click()
+        self.page.get_by_role('button', name='My servers', exact=True).first.click()
+        expect(self.page.locator('#ob-keys')).to_be_visible()
+
+    def test_the_phone_gets_the_server_that_was_just_set_up(self):
+        from playwright.sync_api import expect
+        self.stub.state['nodes'] = [ui.node(1, name='Of a friend', last=ui.passed(30))]
+        self.stub.do_server_install = lambda body: self.stub.job('server.install', lambda: self.stub.state['nodes'].append(
+            ui.node(700, name='My server', last=ui.passed(40))), dict(nodes=1, ids=[ui.node(700)['id']]))
+        self.show('own')
+        self.page.evaluate("document.querySelector('#ob-own-install').closest('[hidden]')?.removeAttribute('hidden')")
+        self.page.locator('#ob-own-install').evaluate('item => { item.disabled = false; item.click(); }')
+        self.page.locator('#ob-own-message').get_by_role('button', name='phone').click()
+        expect(self.page.locator('#ob-phone-key')).to_have_value(ui.node(700)['id'])
+
+    def test_a_cut_download_goes_on(self):
+        from playwright.sync_api import expect
+        self.stub.state['core'] = dict(self.stub.state['core'], installed=False, download_bytes=14_000_000)
+        self.stub.replies['auto.start'] = lambda body: self.stub.job('auto.start', lambda: None, code='download_failed')
+        self.show()
+        self.page.locator('#ob-connect').click()
+        expect(self.page.locator('#ob-main-message')).to_contain_text('the download goes on from there')
+        expect(self.page.locator('#ob-again')).to_be_visible()
+
+    def test_the_first_step_with_the_keyboard_leaves_no_empty_frame(self):
+        """The focus goes to a heading that only screen readers hear. The ring around it was an empty box on the first page."""
+        drawn = "(c => c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some(Boolean))(document.querySelector('.pw-focus-canvas'))"
+        self.stub.state['auto']['asked'] = False
+        self.page.goto(self.url)
+        self.page.locator('#first-run-unblock').wait_for()
+        self.page.keyboard.press('Tab')
+        self.page.wait_for_timeout(500)
+        self.assertTrue(self.page.evaluate(drawn))                     # A button keeps its ring.
+        self.page.locator('#first-run-unblock').focus()
+        self.page.keyboard.press('Enter')
+        self.until("document.activeElement.closest('.ob-sr') !== null")
+        self.page.wait_for_timeout(700)
+        self.assertFalse(self.page.evaluate(drawn))
 
     def test_the_search_understands_what_people_call_things(self):
         """Before the page with all tools was opened once, the finder did not know what this system can do."""

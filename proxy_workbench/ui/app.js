@@ -681,7 +681,7 @@ const messages = {
     'toast.gatewayCopied': 'Proxy address copied.',
     'api.label': 'API for your programs:',
     'api.copy': 'Copy',
-    'api.hint': 'Returns the latest export, filtered by protocol, country, latency and anonymity. See README → Local API.',
+    'api.hint': "Gives the proxies of the last export: /random one of them, /proxies the whole list. You can add country, protocol, max_latency, anonymity and limit.",
     'toast.apiCopied': 'API address copied.',
     'toast.copied': 'Copied {count} proxies.',
     'toast.copyEmpty': 'Nothing to copy on this page.',
@@ -9826,6 +9826,7 @@ const messages = {
     'workspace.unblock.err.noKeys': "First add a server link, read a QR code, or choose a way without a server.",
     'workspace.unblock.err.noneWork': "No server answered. Try another country or switch networks.",
     'workspace.unblock.err.component': "A part of the app did not download or does not start. Check the internet and try again.",
+    'workspace.unblock.err.downloadFailed': "A part of the app did not download. What has arrived is kept: try again, and the download goes on from there.",
     'workspace.unblock.err.busy': "The previous action is still running. Wait for it or press “Cancel”.",
     'workspace.unblock.err.expired': "Something changed since the review. Look through it again and confirm.",
     'workspace.unblock.err.consent': "Only public servers are left. First read about the risk and agree to it.",
@@ -10886,6 +10887,7 @@ const messages = {
     'workspace.unblock.undo.notAll': "Not everything yet: look at the lines without a tick.",
     'workspace.unblock.undo.data': "Delete my servers, passwords and results too?",
     'workspace.unblock.undo.facts': "Servers: {servers}. Passwords: {passwords}. On the disk: {size}.",
+    'workspace.unblock.undo.factsLocked': "Servers: unknown, the lock on your keys is closed. Passwords: {passwords}. On the disk: {size}.",
     'workspace.unblock.undo.risk': "They cannot be brought back. Files that the app made go too: copy the ones you need to another folder.",
     'workspace.unblock.undo.list': "What exactly goes",
     'workspace.unblock.undo.strange': "The app leaves these alone:",
@@ -11898,7 +11900,7 @@ const messages = {
     'workspace.unblock.check.speed.web': "Slow",
     'workspace.unblock.check.speed.webHint': "Enough for sites and music. Video may stop now and then.",
     'workspace.unblock.check.speed.slow': "Very slow",
-    'workspace.unblock.check.speed.slowHint': "Even sites will open slowly.",
+    'workspace.unblock.check.speed.slowHint': "Even sites will open slowly. The cause may be the server or your own internet.",
     'workspace.unblock.check.ip': "Address",
     'workspace.unblock.check.country': "Country",
     'workspace.unblock.check.provider': "Provider",
@@ -13341,7 +13343,7 @@ const messages = {
     'toast.gatewayCopied': 'Адрес прокси скопирован.',
     'api.label': 'API для своих программ:',
     'api.copy': 'Скопировать',
-    'api.hint': 'Отдаёт последний экспорт с фильтрами по протоколу, стране, задержке и анонимности. Подробнее: README → Local API.',
+    'api.hint': "Отдаёт прокси из последнего экспорта: /random один, /proxies весь список. Можно добавить country, protocol, max_latency, anonymity и limit.",
     'toast.apiCopied': 'Адрес API скопирован.',
     'toast.copied': 'Скопировано прокси: {count}.',
     'toast.copyEmpty': 'На этой странице нечего копировать.',
@@ -22486,6 +22488,7 @@ const messages = {
     'workspace.unblock.err.noKeys': "Сначала добавьте ссылку сервера, прочитайте QR-код или выберите способ без сервера.",
     'workspace.unblock.err.noneWork': "Серверы не ответили. Выберите другую страну или смените сеть.",
     'workspace.unblock.err.component': "Часть приложения не скачалась или не запускается. Проверьте интернет и попробуйте ещё раз.",
+    'workspace.unblock.err.downloadFailed': "Часть приложения не скачалась. Что успело скачаться, сохранено: попробуйте ещё раз, и загрузка продолжится с этого места.",
     'workspace.unblock.err.busy': "Предыдущее действие ещё не закончилось. Подождите или нажмите «Отмена».",
     'workspace.unblock.err.expired': "После просмотра что-то изменилось. Просмотрите ещё раз и подтвердите.",
     'workspace.unblock.err.consent': "Остались только публичные серверы. Сначала прочитайте о риске и согласитесь с ним.",
@@ -23546,6 +23549,7 @@ const messages = {
     'workspace.unblock.undo.notAll': "Ещё не всё: посмотрите строки без галочки.",
     'workspace.unblock.undo.data': "Удалить и мои серверы, пароли и результаты?",
     'workspace.unblock.undo.facts': "Серверы: {servers}. Пароли: {passwords}. На диске: {size}.",
+    'workspace.unblock.undo.factsLocked': "Серверы: неизвестно, замок для ключей закрыт. Пароли: {passwords}. На диске: {size}.",
     'workspace.unblock.undo.risk': "Вернуть их будет нельзя. Файлы, которые сделало приложение, тоже удалятся: нужные скопируйте в другую папку.",
     'workspace.unblock.undo.list': "Что именно удалится",
     'workspace.unblock.undo.strange': "Это приложение не трогает:",
@@ -24558,7 +24562,7 @@ const messages = {
     'workspace.unblock.check.speed.web': "Медленно",
     'workspace.unblock.check.speed.webHint': "Хватит для сайтов и музыки. Видео может останавливаться.",
     'workspace.unblock.check.speed.slow': "Очень медленно",
-    'workspace.unblock.check.speed.slowHint': "Даже сайты будут открываться долго.",
+    'workspace.unblock.check.speed.slowHint': "Даже сайты будут открываться долго. Причина может быть в сервере или в вашем интернете.",
     'workspace.unblock.check.ip': "Адрес",
     'workspace.unblock.check.country': "Страна",
     'workspace.unblock.check.provider': "Провайдер",
@@ -28737,8 +28741,9 @@ function createFocusRing(rootEl = document, opts = {}) {
   function onFocusIn(e) {
     if (!keyboardMode && !opts.alwaysShow) return;
     if (e.target instanceof HTMLElement && scope.contains(e.target)) {
-      // The lens draws a circular focus ring inside its oversized hit area.
-      moveTo(e.target.classList.contains('pw-lens') ? null : e.target);
+      // The lens draws a circular focus ring inside its oversized hit area. The heading of the page Internet is for screen
+      // readers only, and it hides a moment after it got the focus: a ring would be an empty frame there.
+      moveTo(e.target.classList.contains('pw-lens') || e.target.closest('#page-unblock > .page-heading') ? null : e.target);
     }
   }
 
@@ -35245,7 +35250,7 @@ const HELP_TREE = {
 {"id": "share", "name": "alltools.share.title", "guide": "help-relatives", "tool": "share", "keys": "~err.carrierNat ~err.port ~help.outdated ~help.full"},
 {"id": "devices", "name": "alltools.devices.title", "guide": "tv-console-router", "tool": "devices", "keys": "~err.manyDevices ~err.deviceGone ~err.wifiNone ~devices.noServer ~devices.noWireguard ~devices.masked ~devices.w.over ~tvinstall.refused ~tvinstall.unsafe ~tvinstall.unknown ~apple.failed ~apple.shield ~apple.ended ~apple.cancelFailed ~winhot.admin ~winhot.adapter ~winhot.busy ~winhot.failed"},
 {"id": "cable", "name": "~cable.title", "guide": "phone-android", "tool": "phone", "keys": "~cable.err.incompatible_update ~cable.err.insufficient_storage ~cable.err.downgrade_refused ~cable.err.device_policy_refused ~cable.err.installation_cancelled ~cable.err.android_verification_failed ~cable.err.invalid_apk ~cable.err.android_install_refused ~cable.err.installation_unconfirmed ~cable.err.device_changed ~cable.err.device_offline ~cable.err.primary_user_required ~cable.err.unsupported_abi ~cable.err.unsupported_adb ~cable.err.adb_server_version_mismatch ~cable.err.adb_server_required ~cable.err.adb_command_failed ~cable.err.android_tools_changed ~cable.err.package_state_unavailable ~cable.err.retained_package_or_state_changed ~cable.err.signer_mismatch ~cable.err.apk_signature_failed ~cable.err.altered ~cable.err.unverified ~cable.err.mirrors_failed ~cable.err.tool_timeout ~cable.err.confirm_expired ~cable.err.cancelled ~cable.err.fallback ~cable.state.no_adb ~cable.state.android_too_old"},
-{"id": "files", "name": "~receive.title", "guide": "without-internet", "tool": "handoff", "keys": "~tripkit.err.invalidCountry ~tripkit.err.noServers ~err.component ~err.mirrors ~err.badFile ~err.noFile ~err.upload ~err.notInFile ~err.wrongPassword ~err.needPassword ~err.nothingToShare ~err.bigCodes ~err.diskFull ~err.storage ~err.folder ~err.noDialog ~err.browserMissing ~undo.f.port_map_failed ~undo.f.session_busy ~undo.f.other error.fileNotReady error.fileTooLarge error.storage error.logHidden"},
+{"id": "files", "name": "~receive.title", "guide": "without-internet", "tool": "handoff", "keys": "~tripkit.err.invalidCountry ~tripkit.err.noServers ~err.component ~err.downloadFailed ~err.mirrors ~err.badFile ~err.noFile ~err.upload ~err.notInFile ~err.wrongPassword ~err.needPassword ~err.nothingToShare ~err.bigCodes ~err.diskFull ~err.storage ~err.folder ~err.noDialog ~err.browserMissing ~undo.f.port_map_failed ~undo.f.session_busy ~undo.f.other error.fileNotReady error.fileTooLarge error.storage error.logHidden"},
 {"id": "helpers", "name": "#help-others-connect", "guide": "help-others-connect", "keys": "~err.badAnswer ~err.notTask ~err.taskExpired ~err.nothingToReport ~family.badCode ~family.protected ~family.issue.sites ~family.issue.other ~nearby.protected ~nearby.offline ~nearby.blocked ~nearby.error"},
 {"id": "fields", "name": "shell.settings", "guide": "check-my-list", "keys": "~err.hours ~err.limits error.input error.limit error.maxTargets error.needTarget error.statusFormat error.statusRange error.headersJson error.urlRequired error.sourceRead error.clashUnsupported"}
 ],
@@ -36491,7 +36496,7 @@ function renderState(value) {
       $('gateway-stats').removeAttribute('title');
     }
   }
-  if ($('api-example')) $('api-example').textContent = value.api ? `${value.api}/random?protocol=socks5&format=txt` : '';
+  if ($('api-example')) $('api-example').textContent = value.api ? `${value.api}/random?format=txt` : '';
   const snapshotUnavailable = exportReport.reader_state === 'broken' ||
     Boolean(exportReport.profile && (snapshot.stale || snapshot.state === 'error'));
   document.querySelectorAll('[data-download]').forEach(node => { node.disabled = Boolean(node.dataset.downloadBusy) || snapshotUnavailable || !(value.downloads || []).includes(node.dataset.download) || (value.running && progress.phase === 'exporting'); });

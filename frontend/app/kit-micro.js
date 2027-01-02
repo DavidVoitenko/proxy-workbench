@@ -2667,8 +2667,9 @@ function createFocusRing(rootEl = document, opts = {}) {
   function onFocusIn(e) {
     if (!keyboardMode && !opts.alwaysShow) return;
     if (e.target instanceof HTMLElement && scope.contains(e.target)) {
-      // The lens draws a circular focus ring inside its oversized hit area.
-      moveTo(e.target.classList.contains('pw-lens') ? null : e.target);
+      // The lens draws a circular focus ring inside its oversized hit area. The heading of the page Internet is for screen
+      // readers only, and it hides a moment after it got the focus: a ring would be an empty frame there.
+      moveTo(e.target.classList.contains('pw-lens') || e.target.closest('#page-unblock > .page-heading') ? null : e.target);
     }
   }
 
