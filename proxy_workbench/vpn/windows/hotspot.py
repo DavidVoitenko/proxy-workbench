@@ -45,6 +45,9 @@ def _protected(service):
     session = connection.session
     view = service.shield.shown(connection.view())
     options = getattr(session, '_loaded', None)
+    # Tor carries no UDP: the console would ask for names and hear nothing.
+    if (view.get('current') or {}).get('tool') == 'tor':
+        return None
     if (view['phase'] == 'connected' and view['device'] and view['way'] in ('key', 'public', 'chain', 'double', 'sealed')
             and session.closes and session._locked and options and options.tun and options.platform == 'windows'
             and options.mode == 'all' and not (options.direct_apps or options.bypass_addresses or options.fail_open

@@ -548,6 +548,7 @@ export default {
     'check.connectTimeoutHint': 'Dead addresses fail sooner; the full request still gets the main timeout.',
     'check.failFast': 'Stop early when a proxy can no longer pass',
     'check.checkCertificates': 'Check certificates of other sites',
+    'check.checkCertificatesHint': "For public lists. Your own lists are left out, because each connection there may cost you money.",
     'results.certNotCompared': 'Certificates not compared',
     'results.certNotComparedHint': 'This SOCKS4 proxy does not accept site names, so the app could not check its certificates.',
     'check.failFastHint': 'Skips the remaining attempts once the success threshold is out of reach. Much faster on big lists.',
