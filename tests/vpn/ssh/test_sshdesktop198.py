@@ -322,6 +322,7 @@ class WindowsPermissions(unittest.TestCase):
         session.advapi = object()
         session.sid = sid = "S-1-5-21-1-2-3-1234"
         session.files = []
+        session.private = win._private
         session.stack = self.enterContext(ExitStack())
         root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         target = root / "files"
