@@ -300,13 +300,14 @@ class Strange:
                 service.truth.came_back(True, notice=False)
             return self._tell('noticeStrangePartly' if partly else 'noticeStrange', 'network_turned_on')
         offline = 'offline' in (connection.code, connection.reason, reply.get('code'))
-        no_card = not partly and service.options()['device'] and service_stay.card_failed(service, reply)
+        no_card = not partly and service.options()['device'] and service.promise.alone and service_stay.card_failed(service, reply)
         if service.promise.back():              # Nothing was promised, so nothing of the attempt stays on.
             self._note(strange_here=None)
             await _stopped(service)
-        if no_card:                             # The card did not come. At least the browser, and at once.
-            self._no_card, self._tries, self._after = place.sign, 0, 0.0
-        elif offline:                           # The network itself is not ready yet, and that is no news.
+        if no_card and self.place == place:     # The card did not come. At least the browser, and at once.
+            self._no_card = place.sign
+            return await self._turn_on(place)
+        if offline:                           # The network itself is not ready yet, and that is no news.
             self._tries, self._after = 0, time.monotonic() + AGAIN
         else:
             self._tell('noticeStrangeFailed', 'network_strange')

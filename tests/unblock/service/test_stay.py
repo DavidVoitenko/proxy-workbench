@@ -253,9 +253,9 @@ class SearchTests(search.Case):
 class CardTests(base.unittest.TestCase):
     def test_what_counts_as_a_trouble_of_the_card(self):
         """The browser alone is tried only when that can help. Without a server it would not, and the next attempt may bring both."""
-        def asked(code=None, reason=None, reply=(), steps=(), session=None, holding=False):
+        def asked(code=None, reason=None, reply=(), steps=(), session=None, holding=False, **settings):
             return stay.card_failed(base.SimpleNamespace(
-                connection=base.SimpleNamespace(code=code, reason=reason, session=session, holding=holding),
+                connection=base.SimpleNamespace(code=code, reason=reason, session=session, holding=holding, settings=settings),
                 auto=base.SimpleNamespace(steps=[dict(way=number, state='failed', code=item) for number, item in enumerate(steps)])), dict(reply))
 
         self.assertTrue(asked('tun_failed'))
@@ -265,6 +265,7 @@ class CardTests(base.unittest.TestCase):
         # Tor behind the whole computer, where the system does not tell which program has opened a connection.
         self.assertTrue(asked('tor_failed', 'local_helper_needs_bypass'))
         self.assertTrue(asked('nothing_worked', reply=dict(job='x'), steps=('no_working_node', 'kill_switch_unavailable')))
+        self.assertTrue(asked(reply=dict(job='x'), steps=('tun_failed',), session='the sites open as they are', without_server=True))
         self.assertFalse(asked('nothing_worked', steps=('kill_switch_unavailable',)))       # Of an older search.
         for code in ('nothing_worked', 'no_working_node', 'offline', 'no_pair', 'tor_failed', 'auth', None):
             self.assertFalse(asked(code), code)
@@ -296,11 +297,24 @@ class CafeTests(cafe.Case):
                 raise UnblockError('tun_failed')
             return start(session, nodes, options)
 
-        with mock.patch.object(base.Session, 'start', fail):
-            self.go(cafe.CAFE)
-            self.phase('connected')
-            cafe.until(lambda: self.told('noticeStrangePartly') == 1)
-        self.assertEqual((self.view()['device'], self.view()['system_proxy'], self.told('noticeStrangeFailed')), (False, True, 0))
+        reload = base.Session.reload
+
+        def change(session, nodes, options, finish=False):
+            if options.tun:                     # Also where a session that lets nothing through is there already.
+                raise UnblockError('tun_failed')
+            return reload(session, nodes, options, finish)
+
+        with mock.patch.object(base.Session, 'start', fail), mock.patch.object(base.Session, 'reload', change):
+            for number, wish in enumerate(({}, dict(kill_switch=True)), 1):
+                self.ok('save_options', **wish)
+                self.go(cafe.CAFE)
+                self.phase('connected')
+                cafe.until(lambda: self.told('noticeStrangePartly') == number)
+                cafe.until(lambda: self.view()['system_proxy'])
+                self.assertEqual((self.view()['device'], self.told('noticeStrangeFailed')), (False, 0))
+                self.ok('stop')
+                self.phase('stopped')
+                self.go(cafe.HOME, 'mine')
 
 
 class UndoTests(leave.UndoCase):

@@ -50,13 +50,14 @@ def with_search(service, reply):
 
 
 def card_failed(service, reply):
-    """Whether nothing is connected, and it was the card and not the servers. A search ends with "nothing worked" then,
-    because each of its ways has failed. Only its steps tell why."""
+    """Whether no server carries anything, and it was the card and not the servers. A search ends with "nothing worked" then,
+    or with the way without a server, because all others have failed. Only its steps tell why."""
     connection = service.connection
     codes = {reply.get('code'), connection.code, connection.reason}
     if 'job' in reply:
         codes |= {row['code'] for row in service.auto.steps if row['state'] == 'failed'}
-    return (connection.session is None or connection.holding) and bool(codes & FAILED)
+    return (connection.session is None or connection.holding or bool(connection.settings.get('without_server'))) and bool(
+        codes & FAILED)
 
 
 def comes_back(service):

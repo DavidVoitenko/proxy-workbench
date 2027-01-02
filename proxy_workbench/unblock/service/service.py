@@ -301,7 +301,8 @@ class Service:
                     if await blocking(self.network):
                         break
                     await service_wake.wait(self, 1)
-                if (connection.session is not None and not connection.holding or connection.starting or self.auto.active
+                if (connection.session is not None and not connection.holding and (whole or not self.promise.alone)      # His own.
+                        or connection.starting or self.auto.active
                         or not self._left_connected()):
                     return
                 partly = self.options()['device'] and not (whole and await blocking(service_stay.comes_back, self))
@@ -310,7 +311,7 @@ class Service:
                 reply = await by_itself(self, {**self.returning, **(
                     dict(remember=False, device=False, system_proxy=True) if partly else {})})
                 self.coming = False         # From here on the connection itself says what it does.
-                if not partly and self.options()['device']:
+                if self.options()['device']:
                     reply = service_stay.with_search(self, reply)
                 job = self.jobs.get(reply['job']) if 'job' in reply else None
                 while connection.starting or job is not None and job.state == 'running':
