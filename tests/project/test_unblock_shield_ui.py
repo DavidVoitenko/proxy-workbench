@@ -286,6 +286,8 @@ class ShieldTests(base.Desktop):
         expect(self.page.locator('#ob-route .ob-sphere-warp')).to_have_count(1)
         expect(self.page.locator('#ob-public-mark')).to_have_text('Sealed')
         expect(self.page.locator('#ob-public-mark')).to_have_class('badge warn')
+        expect(self.page.locator('#ob-address-state')).to_contain_text('Calls in the browser and some programs go past the connection')
+        self.stub.state['session'].update(device=True)
         expect(self.page.locator('#ob-address-state')).to_have_text('Sites see Japan, not you')
         area = self.guard()
         expect(area.locator('#ob-guard-now-text')).to_have_text('Sealed protection: Poland → Japan (Cloudflare)')
