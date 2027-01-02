@@ -23,7 +23,7 @@ import zipfile
 
 from proxy_workbench.base.branding import PRODUCT_VERSION
 from proxy_workbench.base.errors import VpnError
-from proxy_workbench.delivery import offline_pack
+from proxy_workbench.delivery import offline_pack, spare_note
 from proxy_workbench.gateway import server as gateway
 from proxy_workbench.network.dns import lab as dns_lab, system as dns_system
 from proxy_workbench.proxies.checks.geography import geoip
@@ -38,7 +38,7 @@ from proxy_workbench.unblock.nodes.profile import Options
 from proxy_workbench.unblock.nodes.store import Store
 from proxy_workbench.unblock.servers import portmap
 from proxy_workbench.unblock.service import moving as service_moving, service
-from proxy_workbench.unblock.sharing import family_address, family_links, friend, handoff, moving, trip_kit
+from proxy_workbench.unblock.sharing import door_invite, family_address, family_lan, family_links, friend, handoff, moving, trip_kit
 from proxy_workbench.unblock.ways import desync, psiphon, stun, tls_hello, tor_bridges
 from proxy_workbench.vpn.clients import nodes as client_nodes
 from proxy_workbench.vpn.home import dns as home_dns
@@ -92,7 +92,11 @@ LINKS = (
     f'wireguard://{KEY.replace("=", "%3D")}@example.com:51820?publickey={KEY.replace("=", "%3D")}&address=10.0.0.2%2F32&mtu=1280&reserved=1,2,3#Name',
     'socks5://user:password@example.com:1080#Name', 'http://user:password@example.com:8080#Name',
     'naive+https://user:password@example.com:443#Name', 'mierus://user:password@example.com?profile=default&port=2999&protocol=TCP#Name',
-    'ssh://user:password@example.com:22#Name', 'snell://password@example.com:443?version=4#Name')
+    'ssh://user:password@example.com:22#Name',
+    links.to_link(links.Node.build(dict(
+        type='trusttunnel', server='example.com', port=443, username='user', password='secret',
+        sni='example.com', quic=False, **{'health-check': True, 'client-fingerprint': 'chrome'}))),
+    'snell://password@example.com:443?version=4#Name')
 CLASH = f'''proxies:
   - {{name: one, type: ss, server: example.com, port: 8388, cipher: aes-128-gcm, password: "secret"}}
   - name: two
@@ -113,6 +117,9 @@ CLASH = f'''proxies:
     ports: 20000-30000
     password: |-
       secret
+  - {{name: tt, type: trusttunnel, server: example.com, port: 443, username: user, password: secret}}
+  - {{name: sq, type: shadowquic, server: example.com, port: 443, username: user, password: secret, sni: example.com}}
+  - {{name: su, type: sudoku, server: example.com, port: 443, key: secret}}
 proxy-groups:
   - {{name: all, type: select, proxies: [one, two]}}
 '''
@@ -205,6 +212,55 @@ def moved_family(text):
     change = family_address.read(text, FAMILY)
     told(change.place)
     usable([new for _, new in change.pairs])
+
+
+def _seal_phone(body):
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    return bytes(12) + AESGCM(bytes(32)).encrypt(bytes(12), body, family_lan._SEAL)
+
+
+def family_phone(raw):
+    """A sealed list of public servers from a phone, or damaged JSON inside a valid seal."""
+    if len(raw) < 28 or raw[:12] != bytes(12):
+        raw = _seal_phone(raw)
+    usable(family_lan._open_phone(bytes(32), raw))
+
+
+def _spare_signer():
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    private = Ed25519PrivateKey.from_private_bytes(bytes(range(32)))
+    public = private.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw).hex()
+    return private, public
+
+
+SPARE_KEY, SPARE_PUB = _spare_signer()
+SPARE_NOTE = spare_note.write(
+    version='4.8.0', made=1_800_000_000, withdrawn=['4.7.0'],
+    places=dict(github_raw='0' * 40),
+    files={'proxy-workbench-4.8.0-windows-x64.exe': dict(size=4, sha256='0' * 64, pieces=[[4, '0' * 64]])},
+    sign=SPARE_KEY.sign)
+
+
+def spare_note_read(raw):
+    """A signed note from a spare place, or damaged content with a valid signature."""
+    if not spare_note.ours(raw):
+        try:
+            text = raw.decode('utf-8')
+        except UnicodeDecodeError:
+            spare_note.read(raw, keys=(SPARE_PUB,))
+            return
+        raw = json.dumps(dict(
+            format=spare_note.FORMAT, text=text,
+            signature=base64.b64encode(SPARE_KEY.sign(spare_note.PURPOSE + raw)).decode('ascii'))).encode('utf-8')
+    note = spare_note.read(raw, keys=(SPARE_PUB,))
+    told(note.places)
+
+
+def door_invite_read(text):
+    invitation = door_invite.read(text, now=1_800_000_000)
+    told(invitation.public())
+    usable(invitation.nodes)
 
 
 # Files ------------------------------------------------------------------------
@@ -571,8 +627,11 @@ def domain_list(text):
     told(domain_blocklist.parse_text(text)[0])
 
 
-BUNDLE = json.dumps(dict(version=1, name='Example', sites=dict(one=dict(origin='https://example.com')),
-                         checks=[dict(id='home', site='one', path='/', statuses=[200], contains='ok')]))
+BUNDLE = json.dumps(dict(
+    version=1, name='Example', sites=dict(one=dict(origin='https://example.com')),
+    templates=dict(ok=dict(method='GET', rules=[dict(type='status', codes=[200])])),
+    checks=[dict(id='home', template='ok', site='one', path='/')]))
+DOOR_INVITE = door_invite.write('minecraft', [('tcp', 25565)], 2_000_000_000, [LINKS[0].replace('example.com', '8.8.8.8')])
 SOURCES = json.dumps(dict(schema_version=1, sources=[dict(url='https://example.com/list.txt', kind='http')]))
 WORDS = ('type=ws', 'type=grpc', 'type=xhttp', 'type=httpupgrade', 'type=kcp', 'security=tls', 'security=reality', 'pbk=' + URLKEY,
          'insecure=1', 'allowInsecure=1', '[Interface]', '[Peer]', 'proxies:', 'outbounds', 'servers', '://', 'vless://', 'ss://',
@@ -593,6 +652,10 @@ TARGETS = (
     Target('wireguard-conf', conf, (CONF.encode(),), (wireguard_profile.WireGuardProfileError,), WORDS),
     Target('family-link', family_link, (family_links.encode(links.parse_link(LINKS[5].replace('example.com', '8.8.8.8'))),), (UnblockError,), WORDS),
     Target('family-address', moved_family, (MOVED, _sealed(MOVED.encode())), (UnblockError,)),
+    Target('family-phone', family_phone, (NODES.encode(), _seal_phone(NODES.encode())), (UnblockError,)),
+    Target('door-invite', door_invite_read, (DOOR_INVITE,), (UnblockError,)),
+    Target('spare-note', spare_note_read, (SPARE_NOTE, json.loads(SPARE_NOTE)['text'].encode()), (spare_note.Refused,)),
+    Target('check-bundle', lambda raw: told(check_bundle.parse_bundle(raw).config), (BUNDLE.encode(),), (check_bundle.CheckBundleError,)),
     Target('shared-keys', shared_keys, (NODES.encode(),), (UnblockError,), WORDS),
     Target('other-computer', other_computer, (PART,), (UnblockError,), WORDS),
     Target('pwopen', pwopen, _bundles()),
