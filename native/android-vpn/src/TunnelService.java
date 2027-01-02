@@ -716,7 +716,10 @@ public final class TunnelService extends VpnService {
     public static void warp(Context context) { visible(context, "note_warp", "note_warp_more"); }
 
     /** Sites see a country that the person has left out, and nobody else answers. The connection stays, so the person has to know. */
-    public static void away(Context context) { visible(context, "daily_away_kept", "trouble_avoided"); }
+    public static void away(Context context) { visible(context, AWAY, "daily_away_kept", "trouble_avoided"); }
+    public static void awayOver(Context context) { context.getSystemService(NotificationManager.class).cancel(AWAY); }
+    /** A notice of its own: with "Always hide my address" every good message takes the third one away. */
+    private static final int AWAY = 9;
 
     /** The core has moved to a server that shares the address of this phone, such as one at home. */
     public static void home(Context context) { visible(context, "note_visible_home"); }
@@ -752,7 +755,9 @@ public final class TunnelService extends VpnService {
 
     private static void visible(Context context, String why) { visible(context, "note_visible", why); }
 
-    private static void visible(Context context, String title, String why) {
+    private static void visible(Context context, String title, String why) { visible(context, 3, title, why); }
+
+    private static void visible(Context context, int id, String title, String why) {
         boolean quiet = DiscreetStore.disguised(context);
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         NotificationChannel channel = new NotificationChannel(SEEN,
@@ -766,7 +771,7 @@ public final class TunnelService extends VpnService {
             .setStyle(new Notification.BigTextStyle().bigText(shownMessage)).setContentIntent(screen(context));
         if (quiet) notice.setVisibility(Notification.VISIBILITY_SECRET).addAction(action(context, "discreet_act_stop", STOP));
         else notice.addAction(action(context, "disconnect", STOP));
-        manager.notify(3, notice.build());
+        manager.notify(id, notice.build());
     }
 
     /**
@@ -1172,6 +1177,7 @@ public final class TunnelService extends VpnService {
         else PauseAlarm.clearPauseIfPaused(this);
         getSystemService(NotificationManager.class).cancel(2);
         hidden(this); // of a session before this one
+        awayOver(this);
         memory(this).edit().putBoolean("on", true).putString("last", kind(next.nodes)).apply();
         usesBackup = useBackup;
         usesCellularOnly = next.cellularOnly;
@@ -1275,6 +1281,7 @@ public final class TunnelService extends VpnService {
         lastNotification = null;
         memory(this).edit().putBoolean("on", false).apply();
         hidden(this);
+        awayOver(this);
         // "Block connections without VPN" goes on without this service.
         if (tellsLockdown() && locks()) {
             stopped = Arrays.copyOf(stopped, stopped.length + 1);
@@ -1722,7 +1729,8 @@ public final class TunnelService extends VpnService {
             facts.ordinary = health.ordinary;
             if (server) {
                 facts.key = nodes.used().get(report.now).key;
-                facts.country = exit != null && exit.country != null ? exit.country : health.stranger || health.pair ? null : Flag.code(health.server);
+                facts.seen = exit != null && exit.country != null;
+                facts.country = facts.seen ? exit.country : health.stranger || health.pair ? null : Flag.code(health.server);
                 facts.hidden = nodes.everything && exit != null ? exit.hidden : null;
             }
             if (phase() != Phase.WAITING && asked != null) {

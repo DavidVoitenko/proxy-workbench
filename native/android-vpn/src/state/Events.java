@@ -8,6 +8,7 @@ import java.util.Objects;
 import org.proxyworkbench.vpn.search.Countries;
 import org.proxyworkbench.vpn.servers.Flag;
 import org.proxyworkbench.vpn.session.Health;
+import org.proxyworkbench.vpn.session.Usage;
 
 /**
  * What the VPN of this phone has done, in the words of a closed list: when, what, why and which country. There is no place in it
@@ -26,7 +27,7 @@ public final class Events {
         LOST("daily_ev_lost"),          // no server answers, and sites that need none still open
         CLOSED("daily_ev_closed"),      // nothing opens until a server answers
         WORKS("daily_ev_works"),        // the same connection is back
-        NETWORK("daily_ev_network"),    // another Wi-Fi, or mobile data
+        NETWORK("daily_ev_network"),    // another Wi-Fi, mobile data, or the same one after a while without it
         NO_NETWORK("daily_ev_no_network"),
         OPEN("daily_ev_open"),          // sites see the address of this phone
         HIDDEN("daily_ev_hidden"),      // and now a server again
@@ -95,8 +96,9 @@ public final class Events {
         return text.toString();
     }
 
-    /** Also what a clock that was put back has left in the future. */
+    /** Also what a clock that was put back has left in the future. One that is not set yet says nothing about the age of a line. */
     boolean prune(long now) {
+        if (now < Usage.BORN) return false;
         boolean old = rows.removeIf(row -> now - row.at > KEEP_MS || row.at - now > 60_000);
         while (rows.size() > MOST) rows.remove(0);
         return old;
@@ -115,7 +117,14 @@ public final class Events {
         placeless = null;
     }
 
-    private void add(long at, What what, Why why, String country) { rows.add(new Event(at, what, why, country)); }
+    /** In the order of time: a loss comes into the list after ten seconds, and something else may have happened since it began. */
+    private Event add(long at, What what, Why why, String country) {
+        Event row = new Event(at, what, why, country);
+        int place = rows.size();
+        while (place > 0 && rows.get(place - 1).at > at) place--;
+        rows.add(place, row);
+        return row;
+    }
 
     // ---- The connection of now. Nothing of this is ever written ----
 
@@ -123,14 +132,15 @@ public final class Events {
     private String key, link;           // of the server and of the network. Only compared
     private Boolean open;               // sites see this phone
     private long lost, gone;            // since when no server answers, or there is no network. 0: neither
-    private Event placeless;            // a connection whose country is still to come
+    private Event placeless;            // a connection of which sites have not told the country yet
 
     /** One message of the service. Every value describes this moment. */
     public static final class Facts {
         public Health.State state = Health.State.OFF;
         public boolean ordinary;        // sites that need no server open now
         public String key;              // of the server that carries the traffic, or null without one
-        public String country;          // that sites see, or null while nobody has told
+        public String country;          // that sites see, or what the name of an own server says, or null while nobody has told
+        public boolean seen;            // sites have told it
         public Boolean hidden;          // sites see the server and not this phone. Null: unknown, or the person has sent sites past it
         public String link;             // anything that tells two networks apart, or null without a network
         public Why kind = Why.OTHER;    // of that network
@@ -139,6 +149,7 @@ public final class Events {
 
     /** Whether the list has changed. */
     public boolean step(Facts facts, long now) {
+        if (now < Usage.BORN) return false; // the connection comes into the list with the right time
         int before = rows.size();
         Event waiting = placeless;
         network(facts, now);
@@ -179,7 +190,7 @@ public final class Events {
         if (!on) begin(now, What.CONNECTED, Why.NONE, facts);
         else if (!using.equals(key)) begin(now, What.CHANGED, facts.cause, facts);
         else if (told) add(now, What.WORKS, Why.NONE, null);
-        else if (placeless != null && facts.country != null) {
+        else if (placeless != null && facts.seen) {
             int at = rows.lastIndexOf(placeless);
             if (at >= 0) rows.set(at, new Event(placeless.at, placeless.what, placeless.why, facts.country));
             placeless = null;
@@ -196,8 +207,8 @@ public final class Events {
     }
 
     private void begin(long now, What what, Why why, Facts facts) {
-        add(now, what, why, facts.country);
-        placeless = facts.country == null && facts.key != null ? rows.get(rows.size() - 1) : null;
+        Event row = add(now, what, why, facts.country);
+        placeless = facts.key != null && !facts.seen ? row : null;
     }
 
     /** The session is over. One that has never worked leaves nothing behind. */

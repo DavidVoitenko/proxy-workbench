@@ -57,9 +57,12 @@ public final class EventsStore {
         write(context);
     }
 
-    /** The first step of an app that does not stand out: neither the list nor the switch is left. */
+    /**
+     * The first step of an app that does not stand out: neither the list nor the switch is left. Nor does this class remember the
+     * connection of now, whose end it will not see. Otherwise the next one would stand in the list as a change of the server.
+     */
     public static void forget(Context context) {
-        if (events != null) events.clear();
+        events = null;
         memory(context).edit().clear().commit();
     }
 }

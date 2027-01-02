@@ -37,11 +37,12 @@ public enum Incoming {
         return page.find() ? "" : first; // of two addresses the person has to choose
     }
 
-    private static final Pattern SHARED_LINK = Pattern.compile("(?i)(?<![a-z0-9])https?://[^\\s<>\"]+");
+    private static final Pattern SHARED_LINK = Pattern.compile("(?i)(?<![a-z0-9=/])https?://[^\\s<>\"]+");
 
     /**
      * The site of a text that another app shares, or null. A browser sends the title and the address of a page, some apps only
-     * the address without "https". Several links to one site are one site, and between two sites the person has to choose.
+     * the address without "https". Several links to one site are one site, and between two sites the person has to choose. An
+     * address inside the link of another app, such as clash://install-config?url=https://..., is no site.
      */
     public static String site(String message) {
         String line = message.trim(), found = null;

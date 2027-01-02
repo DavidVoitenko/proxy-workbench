@@ -21,6 +21,11 @@ public final class Usage {
     /** So much may be missing in the file. The number of Android goes on, so nothing is lost with it. */
     static final long FLUSH = 1 << 20;
     private static final long HOUR_MS = 60 * 60_000L;
+    /**
+     * The first of December 2026. A phone or a television whose clock says less has not set it yet, as after a start without power.
+     * Whatever keeps its time waits until it is right, or the days of the last two months would look like the future.
+     */
+    public static final long BORN = 1_796_083_200_000L;
 
     public static final class Sum {
         public final long mobile, other;
@@ -41,9 +46,15 @@ public final class Usage {
     private long last = -1, at;     // the number of Android at the last look, and when that was
     private boolean mobile;         // the network since then
     private long unsaved, seen = -1; // bytes, and the day of the last look
-    private final ZoneId zone;
+    private ZoneId zone;
 
     public Usage(ZoneId zone) { this.zone = zone; }
+
+    /** Where the phone is now. A journey moves midnight. */
+    public Usage in(ZoneId zone) {
+        this.zone = zone;
+        return this;
+    }
 
     private static long day(long ms, ZoneId zone) { return Instant.ofEpochMilli(ms).atZone(zone).toLocalDate().toEpochDay(); }
 
@@ -54,7 +65,7 @@ public final class Usage {
      * network from now on, or null when there is none, and then the last one still counts. True when the sums should be written.
      */
     public boolean look(long total, Boolean mobile, long now, boolean save) {
-        if (total < 0) return false;
+        if (total < 0 || now < BORN) return false; // the number of Android goes on, so nothing is lost with this look
         boolean first = last < 0;
         long more = first ? 0 : total >= last ? total - last : total; // the phone was restarted, and the number began again
         long today = day(now, zone);
@@ -81,7 +92,12 @@ public final class Usage {
 
     private void prune(long today) {
         days.headMap(today - DAYS + 1).clear();
-        days.tailMap(today, false).clear(); // the clock was put back
+        // The clock was put back, or the phone has travelled west. No day lies in the future, and what went through then did so until now.
+        while (!days.isEmpty() && days.lastKey() > today) {
+            long[] later = days.remove(days.lastKey()), sums = days.computeIfAbsent(today, key -> new long[2]);
+            sums[0] += later[0];
+            sums[1] += later[1];
+        }
     }
 
     /** From this day to today, both of them included. */

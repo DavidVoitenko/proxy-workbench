@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.proxyworkbench.vpn.screens;
 
+import android.content.Intent;
+import android.provider.Settings;
 import android.text.InputType;
 import android.text.format.DateFormat;
 import android.widget.LinearLayout;
@@ -78,12 +80,14 @@ public final class TrafficScreen extends Screen {
             return true;
         });
         if (limit == 0) return;
+        if (UsageStore.silent(app)) p.row(p.group(page), "help", Parts.AMBER, t("auto_silent"), () -> app.launch( // and then no notice would come
+            new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, app.getPackageName()), -1, "error_generic"));
         long used = UsageStore.used(app);
         int percent = Usage.percent(used, limit);
         p.hint(page, "gauge", t("daily_use_state", UsageStore.text(used), UsageStore.text(limit)), percent >= Usage.FULL ? Parts.RED : percent >= Usage.NEAR ? Parts.AMBER : Parts.GREEN);
         Parts.Flow chips = p.chips(page);
         for (int size : LIMITS) p.chip(chips, null, UsageStore.text(size * GB), size * GB == limit, () -> set(size * GB));
-        Parts.Field typed = p.new Field(page, "gauge", t("daily_use_typed"), "7.5", false);
+        Parts.Field typed = p.new Field(page, "gauge", t("daily_use_typed"), t("daily_use_typed"), false);
         typed.edit.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         p.second(page, t("save"), () -> {
             double wanted;

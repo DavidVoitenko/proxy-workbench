@@ -43,7 +43,7 @@
     <string name="daily_ev_lost">The server stopped answering</string>
     <string name="daily_ev_closed">No server answered, the internet was closed</string>
     <string name="daily_ev_works">Working again</string>
-    <string name="daily_ev_network">Another network</string>
+    <string name="daily_ev_network">The phone joined a network</string>
     <string name="daily_ev_no_network">There was no network</string>
     <string name="daily_ev_open">Sites see the address of this phone</string>
     <string name="daily_ev_hidden">The address is hidden again</string>

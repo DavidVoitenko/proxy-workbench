@@ -195,6 +195,15 @@ public final class MomentTest {
         now = now(f -> { f.search = run; f.on = true; f.health = silent; f.nodes = OTHERS; f.wanted = "NL"; f.others = true; });
         expect(now.state == State.FAILED && now.reason == Reason.COUNTRY_SILENT && now.help.equals(Arrays.asList(Help.FASTEST, Help.RETRY, Help.OWN_SERVER)), "The country is silent");
         expect(now.on && !now(f -> f.refused = true).on, "The big button switches off what is still on");
+
+        // So do the countries that the person has left out, while the lost connection keeps everything closed. But not without the internet.
+        phone.country = false;
+        run.watch(Way.PUBLIC);
+        run.finish(AutoWay.AWAY);
+        Health offline = works(OTHERS, "\"why\":\"offline\"");
+        now = now(f -> { f.search = run; f.on = true; f.health = silent; f.nodes = OTHERS; f.others = true; });
+        expect(now.state == State.FAILED && now.reason == Reason.AVOIDED && now.help.get(0) == Help.COUNTRIES, "Nobody is left outside of these countries");
+        expect(now(f -> { f.search = run; f.on = true; f.health = offline; f.nodes = OTHERS; f.others = true; }).reason == Reason.NO_INTERNET, "The network comes first");
     }
 
     /** The page of a cafe comes before every server, also when Android finds it later than the search. */

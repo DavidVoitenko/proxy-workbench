@@ -28,7 +28,7 @@ public final class UsageStore {
     /** The names of the version that knew only today. */
     private static final String OLD_DAY = "day", OLD_TOTAL = "today_bytes", OLD_LAST = "last_uid_bytes";
     private static final String CHANNEL = "data";
-    private static final int NOTICE = 8; // TunnelService has 1 to 3, AutoUpdate 4, Safety 6 and 7
+    private static final int NOTICE = 8; // TunnelService has 1 to 3 and 9, AutoUpdate 4, Safety 6 and 7, AutoNetWatch 12
     private static Usage usage;
 
     private UsageStore() { }
@@ -47,7 +47,7 @@ public final class UsageStore {
                 memory.edit().remove(OLD_DAY).remove(OLD_TOTAL).remove(OLD_LAST).putString(DAYS, usage.save()).apply();
             }
         }
-        return usage;
+        return usage.in(zone);
     }
 
     /** Whether the phone uses mobile data now, or null without a network or below another VPN. */
@@ -95,6 +95,13 @@ public final class UsageStore {
     }
 
     // ---- The own limit. Without one nothing is told ----
+
+    /** Android shows none of these notices, because the person has turned them off for this app or for this kind. */
+    public static boolean silent(Context context) {
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        NotificationChannel channel = manager.getNotificationChannel(CHANNEL);
+        return !manager.areNotificationsEnabled() || channel != null && channel.getImportance() == NotificationManager.IMPORTANCE_NONE;
+    }
 
     /** Bytes in a month, or 0. */
     public static long limit(Context context) { return Math.max(0, memory(context).getLong(LIMIT, 0)); }

@@ -43,7 +43,7 @@
     <string name="daily_ev_lost">Сервер перестал отвечать</string>
     <string name="daily_ev_closed">Серверы не отвечали, интернет был закрыт</string>
     <string name="daily_ev_works">Снова работает</string>
-    <string name="daily_ev_network">Другая сеть</string>
+    <string name="daily_ev_network">Телефон подключился к сети</string>
     <string name="daily_ev_no_network">Сети не было</string>
     <string name="daily_ev_open">Сайты видят адрес телефона</string>
     <string name="daily_ev_hidden">Адрес снова скрыт</string>

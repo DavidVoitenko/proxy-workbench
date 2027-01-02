@@ -27,6 +27,9 @@ public final class SharedTest {
         same("", null);
         same("https://", null);
         same("trojan://x@one.example:443", null);
+        same("clash://install-config?url=https://list.example/all&name=Mine", null);    // of another app, and no site
+        same("hiddify://import/https://list.example/all", null);
+        same("https://news.example/go?to=https://shop.example/b", "news.example");
         same("xhttps://news.example/", null);   // the end of another word is no address
         if (Incoming.of("https://news.example/story") != Incoming.SUBSCRIPTION) throw new AssertionError("So the page asks what it is");
         System.out.println("Shared addresses OK");

@@ -93,6 +93,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
     private String carrier;         // the key of the server in use when this search began
     private boolean choosing;       // the page with the countries is open, and the next switch may change everything
     private String awayAsked;       // the connection for which that was in vain, so nobody asks again and again
+    private String awayNotice;      // the server about which a notice says so, or null
     private Previous former, last;  // the server in use when a change by hand began, and the one that the button returns to
     private Previous returning;     // that button was pressed: nothing but this server is tried
     private boolean returnAsked;    // and it has had its one turn
@@ -598,7 +599,9 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
     private Set<String> away() {
         if (context == null) return java.util.Collections.emptySet();
         Set<String> all = AwayStore.of(context);
-        return all.isEmpty() ? all : Away.chosen(Away.chosen(all, country(context)), Shield.first(context));
+        if (all.isEmpty()) return all;
+        all = Away.chosen(all, country(context));
+        return Shield.doubled(context) ? Away.chosen(all, Shield.first(context)) : all; // with one server nobody asks for a first one
     }
 
     private boolean closed(Set<String> away, OpenNodes.Node node) { return !away.isEmpty() && Away.closed(away, Known.place(context, node)); }
@@ -624,6 +627,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         if (code != null && Away.left(all, code) == null) prefs(app).edit().remove("country").apply();
         Shield.forget(app, all);
         RUN.awayAsked = null;
+        RUN.awayTold(null);
         RUN.missed = null;
         if (RUN.unmet == Trouble.Reason.AVOIDED) RUN.unmet = null;
         // A search that runs may be about to take a server there. Without one, update() looks at the connection of now. The pages
@@ -650,6 +654,14 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         RUN.unmet = null;
         RUN.refresh(); // before the look at the connection, see awayChanged()
         changed(app);
+    }
+
+    /** The notice about such a connection. It comes once for a server, and goes when it is no longer true or the page says it. */
+    private void awayTold(String server) {
+        if (server == null) {
+            if (awayNotice != null) TunnelService.awayOver(context);
+        } else if (!server.equals(awayNotice)) TunnelService.away(context);
+        awayNotice = server;
     }
 
     /** Where the server in use stands: what sites have just seen, or else what was seen earlier or its name says. */
@@ -1004,6 +1016,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
             RUN.originWay = null;
             RUN.previous = null;
             RUN.previousPick = prefs(owner).getString("auto_pick", null);
+            RUN.cause = wanted == null && leadsAway(owner, state) ? Events.Why.AWAY : Events.Why.HAND;
             RUN.search.move();
         } else if (mode.equals("search")) RUN.search.resume();
         else {
@@ -1120,6 +1133,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
             visible = true;
             if (told) TunnelService.hidden(context); // the page says it now
             told = false;
+            awayTold(null);
             if (search.reason().equals("clock") && Math.abs(offset() - wrong) > 60_000) chance = true; // it was put right
             changed();
             if (chance) main.post(this::again);
@@ -1399,6 +1413,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
             if (search.mark(Way.OWN) == AutoWay.Mark.FAILED) edit.putInt("tired_keys", ownKeysHash());
             edit.apply();
             offerPrevious();
+            if (unmet != Trouble.Reason.AVOIDED) awayTold(null); // another server has taken over
             cause = Events.Why.SILENT; // unless somebody asks for a change
             origin = null;
             calls = false; // whatever replaces this server later only has to work
@@ -1818,7 +1833,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         if (leaving) {
             if (Trouble.servers(search.given())) {
                 unmet = Trouble.Reason.AVOIDED;
-                if (TunnelService.changed == null) TunnelService.away(context);
+                if (TunnelService.changed == null) awayTold(TunnelService.lastKey());
             } else awayAsked = null; // the network was at fault, and the next look tries again
         }
         leaving = false;
@@ -1838,6 +1853,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
 
     @Override public void stop() {
         former = returning = last = null;
+        awayTold(null);
         main.removeCallbacks(peek);
         main.removeCallbacks(upgradeTick);
         upgrading = false;
@@ -2005,6 +2021,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         cause = Events.Why.HAND;
         former = returning = last = null;
         leaving = false;
+        awayTold(null);
         upgrading = false;
         main.removeCallbacks(upgradeTick);
         clearWork();

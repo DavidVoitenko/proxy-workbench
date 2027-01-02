@@ -10,8 +10,8 @@ Three VPN servers of our own run on this machine, and each one says in its log w
     Poland    the only one that opens the site which the browser shares
     Quick     its name says nothing. Only who asks through it learns in which country sites see it
 
-Countries that are left out, the way back to the previous server, a shared site, the list "What happened", and a file of a known
-size through mobile data and through Wi-Fi. Only for an emulator, which is thrown away afterwards.
+Countries that are left out, the way back to the previous server, a shared site, the list "What happened", a file of a known
+size through mobile data and through Wi-Fi, a disguise and a wrong clock. Only for an emulator, which is thrown away afterwards.
 """
 import argparse
 from contextlib import contextmanager
@@ -359,8 +359,15 @@ def day(phone, apk):
     phone.home()
     leave_out(phone, ("DE",), "DE")
     leave_out(phone, ("DE", here), here)
-    phone.home()
+    # Now the person leaves the app instead of the page. That counts too, and a notice tells how it has ended, until the page does.
+    phone.shell("input", "keyevent", "KEYCODE_HOME")
+    end = time.monotonic() + 150
+    while phone.text("daily_away_kept") not in phone.notices():
+        require(time.monotonic() < end, "No notice says that the connection leads through a country that is left out")
+        time.sleep(3)
+    phone.shell("am", "start", "-W", "-n", f"{APP}/{MAIN}")
     phone.sees(phone.text("trouble_avoided"), 120)
+    require(phone.text("daily_away_kept") not in phone.notices(), "The page says it now, and the notice is still there")
     phone.shot("nobody is left")
     phone.tab("face_countries")
     phone.shot("the page Countries")
@@ -496,14 +503,43 @@ def day(phone, apk):
     phone.tap(phone.text("discreet_app_calc"))
     time.sleep(2)
     require(not phone.saved("events"), "The disguised app keeps a list")
+    # The connection ends during the disguise. Afterwards the next one is the first line, and nothing tells of the one before.
+    phone.home()
+    phone.tap(phone.text("disconnect"))
+    phone.more("discreet_title")
     phone.tap(phone.text("discreet_app_default"))
-    print("10. The disguise leaves neither the list nor its switch", flush=True)
+    phone.shell("am", "start", "-W", "-n", f"{APP}/{MAIN}")
+    phone.home()
+    phone.tap(phone.text("connect"))
+    phone.carrier(seconds=120)
+    rows = events(phone)
+    require(rows and not any(phone.text("daily_ev_changed") in row for row in rows), f"The list knows a connection from the time of the disguise: {rows}")
+    print("10. The disguise leaves neither the list nor its switch, and the list begins anew", flush=True)
+
+    # 11. A phone or a television that has lost its time starts years ago. The sums of the days outlive that.
+    sums = traffic(phone)
+    phone.shell("am", "force-stop", APP)
+    clock(phone, time.time() - 7 * 365 * 86400)
+    phone.shell("am", "start", "-W", "-n", f"{APP}/{MAIN}")
+    phone.more("daily_use_title")
+    phone.shell("am", "force-stop", APP)
+    clock(phone, time.time())
+    phone.shell("am", "start", "-W", "-n", f"{APP}/{MAIN}")
+    after = traffic(phone)
+    require(all(now >= was for now, was in zip(after, sums)), f"A wrong clock has taken the traffic away: {sums} and then {after}")
+    print(f"11. The sums are still there after a start in another year: {after}", flush=True)
 
     log = phone.adb("logcat", "-d")
     wrong = [line for line in log.splitlines() if remote.BROKEN.search(line) and ("proxyworkbench" in line or "libowned" in line)]
     require(not wrong, "\n".join(wrong[:20]))
     require(SECRET not in log, "The address of the page stands in the log")
     require(SECRET not in phone.adb("shell", f"grep -rl {SECRET} /data/data/{APP} 2>/dev/null", check=False), "The address of the page was saved")
+
+
+def clock(phone, now):
+    """Set the clock of the emulator, which has to believe it."""
+    phone.shell("settings", "put", "global", "auto_time", "0")
+    phone.shell("date", "-u", time.strftime("%m%d%H%M%Y.%S", time.gmtime(now)))
 
 
 def traffic(phone):

@@ -31,6 +31,7 @@ public final class EventsTest {
         facts.state = state;
         facts.key = key;
         facts.country = country;
+        facts.seen = country != null;
         facts.hidden = hidden;
         events.step(facts, now);
     }
@@ -98,6 +99,50 @@ public final class EventsTest {
         d.list("0 CONNECTED NONE PL", "5 OPEN NONE", "15 HIDDEN NONE", "20 CHANGED SILENT", "20 OPEN NONE", "25 LOST NONE", "50 WORKS NONE");
     }
 
+    /** The name of an own server says one country, and sites see another one. They are right, as on the main page. */
+    private static void claims() {
+        EventsTest d = new EventsTest();
+        d.facts.state = Health.State.CONNECTED;
+        d.facts.key = ONE;
+        d.facts.country = "DE";
+        d.events.step(d.facts, d.now);
+        d.list("0 CONNECTED NONE DE");
+        d.wait(2).on(ONE, "PL");
+        d.list("0 CONNECTED NONE PL");
+        d.wait(60).on(ONE, "FR");           // what has stood there for a minute stays as it was
+        d.list("0 CONNECTED NONE PL");
+    }
+
+    /** A loss is written after ten seconds with the time of its beginning. Another network may have come in between. */
+    private static void order() {
+        EventsTest d = new EventsTest();
+        d.on(ONE, "PL");
+        d.wait(10).silent();
+        d.facts.link = STREET;
+        d.facts.kind = Events.Why.MOBILE;
+        d.wait(4).silent();
+        d.wait(8).silent();
+        d.list("0 CONNECTED NONE PL", "10 CLOSED NONE", "14 NETWORK MOBILE");
+    }
+
+    /** A television without power for its clock starts years ago. The list of the week must outlive that moment. */
+    private static void clock() {
+        EventsTest d = new EventsTest();
+        d.on(ONE, "PL");
+        String saved = d.events.save();
+        long before = T - 10 * 365 * 86_400_000L;
+        Events again = Events.read(saved, before);
+        expect(again.save().equals(saved), "A clock that is not set takes the list away");
+        Events.Facts facts = new Events.Facts();
+        facts.state = Health.State.CONNECTED;
+        facts.key = ONE;
+        facts.country = "PL";
+        facts.seen = true;
+        facts.link = HOME;
+        expect(!again.step(facts, before + 1000) && again.save().equals(saved), "A line with a wrong time");
+        expect(again.step(facts, T + 60_000) && again.latest().size() == 2, "The connection comes with the right time");
+    }
+
     /** What stands in the file, and what never does. */
     private static void file() throws Exception {
         EventsTest d = new EventsTest();
@@ -130,6 +175,9 @@ public final class EventsTest {
     public static void main(String[] args) throws Exception {
         day();
         addresses();
+        claims();
+        order();
+        clock();
         file();
         most();
         System.out.println("What happened OK");

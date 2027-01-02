@@ -69,6 +69,24 @@ public final class UsageTest {
         sum(again, "2027-01-01", 0, MB);                              // erased, and the old number does not come back
     }
 
+    /** The clock of a television without a battery begins years ago, and a flight to the west brings yesterday back. */
+    private static void clocks() {
+        Usage usage = new Usage(ZONE);
+        usage.look(0, true, at("2026-12-28T10:00"), false);
+        usage.look(10 * MB, true, at("2026-12-28T10:05"), false);
+        usage.look(30 * MB, true, at("2026-12-29T00:30"), false);
+        usage.look(34 * MB, true, at("2026-12-29T00:40"), false);
+        Usage again = Usage.read(usage.save(), ZONE);
+        expect(!again.look(2 * MB, true, at("2019-01-01T00:01"), true) && !again.look(5 * MB, true, at("2019-01-01T00:02"), true), "The clock is not set yet");
+        sum(again, "2026-12-01", 34 * MB, 0);
+        again.look(6 * MB, true, at("2026-12-29T09:00"), false);     // and now it is: nothing was lost, and nothing was counted twice
+        sum(again, "2026-12-01", 40 * MB, 0);
+        // 00:40 in Kyiv is still the evening before in New York.
+        again.in(ZoneId.of("America/New_York")).look(8 * MB, true, at("2026-12-29T01:00"), false);
+        sum(again, "2026-12-01", 42 * MB, 0);
+        expect(again.list().size() == 1 && again.list().get(0).date.equals(LocalDate.parse("2026-12-28")), "No day of the future");
+    }
+
     private static void files() {
         Usage quiet = new Usage(ZONE);
         long now = at("2026-12-29T10:00");
@@ -115,6 +133,7 @@ public final class UsageTest {
         even();
         networks();
         days();
+        clocks();
         files();
         limit();
         System.out.println("Traffic by days OK");

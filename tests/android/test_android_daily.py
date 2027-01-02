@@ -104,6 +104,20 @@ class Countries(unittest.TestCase):
         self.assertLess(back.index('origin = itself(origin);'), back.index('app.save(origin)'))
         self.assertIn('if (choosing ||', part(self.run_, 'private void leaveAway() {'))
 
+    def test_a_first_server_of_two_says_nothing_about_one_server(self):
+        # Chosen for two servers in a row once, that country was allowed again for every connection, while its page said it was left out.
+        self.assertIn('return Shield.doubled(context) ? Away.chosen(all, Shield.first(context)) : all;', part(self.run_, 'private Set<String> away() {'))
+
+    def test_the_notice_about_such_a_country_goes_when_it_is_no_longer_true(self):
+        service = read('TunnelService.java')
+        self.assertIn('visible(context, AWAY, "daily_away_kept", "trouble_avoided")', service)
+        self.assertNotRegex(service, r'int AWAY = [1-36];')     # hidden() takes the third one away after every good message
+        self.assertEqual(part(service, 'private static void visible(Context context, int id,').count('manager.notify(id,'), 1)
+        for method in ('public static void awayChanged(MainActivity app) {', 'private void taken(OpenNodes next) {', '@Override public void stop() {',
+                       '@Override public void onActivityStarted(Activity activity) {'):
+            self.assertIn('awayTold(null);', part(self.run_, method), method)
+        self.assertIn('if (unmet != Trouble.Reason.AVOIDED) awayTold(null);', part(self.run_, 'private void update() {'))
+
     def test_they_move_to_another_phone(self):
         store = read('state/MoveStore.java')
         self.assertIn('AwayStore.of(app)', store)
@@ -138,6 +152,10 @@ class WhatHappened(unittest.TestCase):
         self.assertIn('if (target.disguised()) EventsStore.forget(context);', quiet)
         self.assertRegex(quiet, r'KNOWN_PREFS = \{[^}]*"events"')
 
+    def test_nothing_is_remembered_over_a_disguise(self):
+        # Its end is not seen, so a list that only lost its lines took the next connection for a change of the server.
+        self.assertIn('events = null;', part(read('state/EventsStore.java'), 'public static void forget(Context context) {'))
+
 
 class TrafficByDays(unittest.TestCase):
     def test_nothing_wakes_the_phone_for_it_and_nothing_is_switched_off(self):
@@ -145,6 +163,10 @@ class TrafficByDays(unittest.TestCase):
         for word in ('AlarmManager', 'JobScheduler', 'postDelayed', 'WakeLock', 'stopService', 'disconnect('):
             self.assertNotIn(word, store)
         self.assertIn('getLong(LIMIT, 0)', store)      # no limit until the person sets one
+
+    def test_the_page_says_when_no_notice_would_come(self):
+        self.assertIn('if (UsageStore.silent(app)) p.row(', part(read('screens/TrafficScreen.java'), 'private void limit(Parts p) {'))
+        self.assertIn('areNotificationsEnabled()', read('session/UsageStore.java'))
 
     def test_the_network_before_gets_what_went_through_it(self):
         service = read('TunnelService.java')
