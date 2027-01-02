@@ -473,7 +473,8 @@ def server_command(fmt, config):
 
 def verify_routes(label, target, proxies, count=None):
     """Every request took exactly one proxy, every proxy had its turn, and nothing went out directly."""
-    check(not any(proxy.chaining_attempts for proxy in proxies), f'{label} chained proxies')
+    check(not any(proxy.chaining_attempts for proxy in proxies),
+          f'{label} chained proxies: {[proxy.destinations for proxy in proxies]}, target {target.port}')
     check(not target.direct, f'{label} sent {target.direct} requests directly')
     if proxies:
         check(all(target.via_proxy[proxy.name] for proxy in proxies), f'{label} missing route: {target.via_proxy}')

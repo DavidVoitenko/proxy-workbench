@@ -558,7 +558,8 @@ def provider_groups(rows):
 def _attach_freshness(row, freshness):
     entry = (freshness or {}).get(row['id']) or {}
     row.update(last_changed_day=entry.get('last_changed_day'), unchanged_days=entry.get('unchanged_days'),
-               abandoned=bool(entry.get('abandoned')), freshness_source=entry.get('freshness_source'))
+               last_checked_day=entry.get('last_checked_day'), abandoned=bool(entry.get('abandoned')),
+               freshness_source=entry.get('freshness_source'))
 
 
 def build_view(catalog, selection, runtime=None, query=None, *, redact=True, now=None, contributions=True,

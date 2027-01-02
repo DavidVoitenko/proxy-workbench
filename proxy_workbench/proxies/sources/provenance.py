@@ -347,9 +347,12 @@ def _write_source_provenance(db, run_id, plan, url, *, started_at, clock, http_s
         for row in db.execute('PRAGMA database_list'):
             name, filename = (row['name'], row['file']) if isinstance(row, dict) else (row[1], row[2])
             if name == 'main' and filename and filename != ':memory:':
-                abandoned.record_change(Path(filename).parent, plan.source_id,
-                                        values=values if delivered else None, body_sha256=body_sha256,
-                                        delivered=delivered, not_modified=not_modified, now=ended)
+                folder = Path(filename).parent
+                known = plan.source_id in abandoned.load_local_state(folder)
+                before = None if known else abandoned.db_change_fallback(db, [plan.source_id]).get(plan.source_id)
+                abandoned.record_change(folder, plan.source_id, values=values if delivered else None,
+                                        body_sha256=body_sha256, delivered=delivered, not_modified=not_modified,
+                                        before=before, now=ended)
                 break
     except Exception:
         # Optional freshness metadata must never prevent collection.

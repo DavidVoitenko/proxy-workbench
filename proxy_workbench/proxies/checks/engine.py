@@ -1034,7 +1034,7 @@ def _dispatch(p, args, resources=None):
                     report.update(stop_reason=skip_sources, stopped_early=True,
                                   sources_total=collection_run.previous.get('sources_total', 0))
                     return report
-                return await collect_to_size(
+                report = await collect_to_size(
                     db, args.collection, selected_sources, args.input,
                     want=args.want if args.command == 'collect' else 0,
                     **limits, **options,
@@ -1046,6 +1046,11 @@ def _dispatch(p, args, resources=None):
                     max_source_candidates=args.source_max_candidates,
                     max_source_redirects=args.source_max_redirects,
                     allow_private_endpoints=args.allow_private_endpoints, _batches=batches)
+                # A run with its own limits spends exactly what it was given. Without them one small file follows.
+                if all(limits[key] is None for key in limits) and not (batches is not None and batches.stopped):
+                    from ..sources import abandoned
+                    await abandoned.refresh_github_dates(args.data, report)
+                return report
 
             def save_collection(report):
                 atomic(args.data / 'sources-report.json', json.dumps(report, indent=2) + '\n')
