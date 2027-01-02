@@ -190,18 +190,20 @@ final class CardScreen extends Screen {
             row.put(MediaStore.Images.Media.IS_PENDING, 1);
             Uri place = gallery.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, row);
             if (place == null) throw new IOException();
-            try (OutputStream file = gallery.openOutputStream(place)) {
-                if (file == null) throw new IOException();
-                file.write(bytes);
-                file.flush();
+            try {
+                try (OutputStream file = gallery.openOutputStream(place)) {
+                    if (file == null) throw new IOException();
+                    file.write(bytes);
+                    file.flush();
+                }
+                row.clear();
+                row.put(MediaStore.Images.Media.IS_PENDING, 0);
+                // Without this the gallery would hide the picture and delete it after a week.
+                if (gallery.update(place, row, null, null) != 1) throw new IOException();
             } catch (IOException | RuntimeException full) {
                 gallery.delete(place, null, null);
                 throw full;
             }
-            row.clear();
-            row.put(MediaStore.Images.Media.IS_PENDING, 0);
-            // Without this the gallery would hide the picture and delete it after a week.
-            if (gallery.update(place, row, null, null) != 1) throw new IOException();
             return place;
         }, "card_saved");
     }

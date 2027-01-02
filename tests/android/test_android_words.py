@@ -39,6 +39,9 @@ class Picture(unittest.TestCase):
         # Both ways to save go through it, the gallery and a place that the person has chosen.
         self.assertEqual(self.card.count(' keep(() -> {'), 2)
         self.assertIn('if (gallery.update(place, row, null, null) != 1) throw new IOException();', self.card)
+        save = self.card[self.card.index('private void save()'):self.card.index('@Override public void picked(')]
+        self.assertLess(save.index('if (gallery.update(place, row, null, null) != 1) throw new IOException();'),
+                        save.index('gallery.delete(place, null, null);'))
 
     def test_no_button_stays_silent_while_the_picture_is_drawn(self):
         self.assertIn('app.notice(t("card_wait"))', self.card)
