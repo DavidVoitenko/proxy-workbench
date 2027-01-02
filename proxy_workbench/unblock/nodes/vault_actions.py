@@ -66,7 +66,8 @@ def vault_reset(service, agree):
     agreed(agree, 'confirm_required')
     pv = _vault_of(service)
     try:
-        result = pv.reset()
+        with may_ask():
+            result = pv.reset()
     except VaultError as exc:
         raise UnblockError(exc.code) from None
     _reset_store_cache(service)
