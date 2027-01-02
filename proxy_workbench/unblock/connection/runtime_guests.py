@@ -81,6 +81,9 @@ class Guests:
         with self._lock:
             self._documents += 1
 
+    def _without_guests(self, options):
+        return replace(options, guests=(), allow_public=self._options.allow_public) if getattr(options, 'guests', ()) else options
+
     def _put(self, core, nodes, options):
         """Another document for the running core. The route is the same before and after it."""
         strict, closes = self.strict(options, nodes), self.closes
@@ -102,7 +105,8 @@ class Guests:
             core.controller.close_connections(group)
         self._site_exits = {}
         with self._lock:
-            self._loaded, self._locked = strict, closes
+            # Without the visitors. Else the next look at the rule takes them for a change of a wish and sends them away.
+            self._loaded, self._locked = self._without_guests(strict), closes
         core.listen(self.port)
         current = self._current if self._current and self._still(self._current, options) else None
         if current or self.closes:

@@ -17,6 +17,8 @@ from tests.unblock.connection.test_unblock_runtime import node
 @dataclass(frozen=True)
 class Options(base.Options):
     game_mode: bool = False
+    guests: tuple = ()
+    allow_public: bool = False
 
 
 PROFILE = SimpleNamespace(**dict(vars(base.PROFILE), Options=Options))
@@ -85,6 +87,27 @@ class SuitingTests(base.SessionCase):
                                     'past.return_value': True})
         self.assertTrue(session.prefer({ids['c']: 1, ids['b']: 2}))
         self.assertEqual(self.current(session), 'b')
+
+
+class VisitTests(base.SessionCase):
+    def test_a_visit_is_as_long_as_its_question(self):
+        """The rule of the session is looked at once a second. It must not take the visitors for a changed wish."""
+        self.health(a=1, b=40)
+        session = self.session(profile=PROFILE)
+        session.rule = mock.Mock(**{'server.return_value': True, 'back.return_value': True, 'past.return_value': True})
+        session.start([node('a')], Options())
+        ticks = []
+        obey = session._obey
+        session._obey = lambda core: (ticks.append(1), obey(core))[1]
+
+        def ask(rows):
+            until = len(ticks) + 5
+            self.wait(lambda: len(ticks) >= until)
+            return [way[0].name for way, *_ in rows]
+        self.assertEqual(session.beside([(node('b'),)], ask), ['b'])
+        self.assertEqual(self.current(session), 'a')
+        # A wish that really changes meanwhile does end it.
+        self.assertIsNone(session.beside([(node('b'),)], lambda rows: (session.adjust(mode='all'), ask(rows))[1]))
 
 
 class Line:
