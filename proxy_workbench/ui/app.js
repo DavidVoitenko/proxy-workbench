@@ -12319,6 +12319,112 @@ const messages = {
     'workspace.unblock.tripkit.memoHint': "Memo inside: {memo}",
     'workspace.unblock.tripkit.err.invalidCountry': "Choose a valid two-letter country code.",
     'workspace.unblock.tripkit.err.noServers': "Could not load a fresh signed server list. Check your connection and try again.",
+    'programExport.label': "For another program",
+    'programExport.choose': "Choose a program…",
+    'programExport.download': "Download file",
+    'programExport.counts': "Included {included} of {total}. Skipped {skipped}.",
+    'programExport.skipProtocol': "Unsupported protocol: {count}",
+    'programExport.skipInvalid': "Invalid address: {count}",
+    'programExport.skipDuplicate': "Duplicates: {count}",
+    'programExport.skipLimit': "Over the limit: {count}",
+    'programExport.failClosed': "No usable proxies. This file refuses connections and never goes out directly.",
+    'programExport.formOnly': "Checked by form only, without running this client.",
+    'cat.unchangedDays': "Has not changed for {days} days",
+    'cat.abandonedSummary': "Enabled lists unchanged for {days}+ days: {count}.",
+    'cat.disableAbandoned': "Switch off the ones that stopped",
+    'toast.cat.abandonedDisabled': "Switched off stopped lists: {count}",
+    'openNetwork.warning': "This network accepted connections to unreachable test addresses ({opened} of {tested}). The quick filter was turned off for this check.",
+    'openNetwork.advice': "Sign in to the Wi-Fi page, turn off proxy or antivirus interception, run with --prefilter 0, or try another network.",
+    'scanPresets.disabled': "Disabled service: {name}",
+    'scanPresets.enabled': "Enabled service: {name}",
+    'proxyCompare.compare': "Compare",
+    'proxyCompare.title': "Compare proxies",
+    'proxyCompare.range': "Select 2–5 proxies to compare.",
+    'proxyCompare.baseline': "Reference proxy",
+    'proxyCompare.none': "No reference",
+    'proxyCompare.differences': "Differences only",
+    'proxyCompare.direction': "Differences are each value minus the reference. Rates use percentage points (pp).",
+    'proxyCompare.equal': "No differences in the saved measurements.",
+    'proxyCompare.points': "pp",
+    'proxyCompare.passed': "Passed",
+    'proxyCompare.total': "Total",
+    'proxyCompare.loading': "Reading saved results…",
+    'proxyCompare.failed': "Could not load all saved results. Refresh the table and try again.",
+    'proxyCompare.changed': "The selection or measurements changed. Refresh the table and select the proxies again.",
+    'proxyCompare.scope': "These results do not share a verified profile, collection, network and access configuration.",
+    'proxyCompare.hint': "Saved results only. Bold marks the highest success rate or lowest time in each row. A dash means no data.",
+    'proxyCompare.latest': "Last check",
+    'proxyCompare.requests': "Successful requests",
+    'proxyCompare.weakest': "Lowest service success rate",
+    'proxyCompare.history': "Successful checks · all",
+    'proxyCompare.median': "Recent median latency on success",
+    'proxyCompare.services': "Services · successful requests and median latency on success",
+    'proxyCompare.stopped': "Stopped early",
+    'proxyCompare.best': "Best measured value",
+    'sourceCompare.title': "Compare sources",
+    'sourceCompare.statusEmpty': "No measurements",
+    'sourceCompare.statusMeasured': "Measured sources: {measured} of {total}",
+    'sourceCompare.statusNone': "No measurements in this window",
+    'sourceCompare.statusFailed': "Refused",
+    'sourceCompare.hint': "Compares what is already measured: pass rate, overlap, unique contribution and cost per usable address. The network is not touched. Two sources with the same addresses are one publisher counted twice.",
+    'sourceCompare.sourcesLabel': "Source IDs",
+    'sourceCompare.minLabel': "Acceptance threshold",
+    'sourceCompare.windowsLabel': "Survival windows",
+    'sourceCompare.run': "Compare",
+    'sourceCompare.col.source': "Source",
+    'sourceCompare.col.state': "State",
+    'sourceCompare.col.offered': "Offered",
+    'sourceCompare.col.measured': "Measured",
+    'sourceCompare.col.passed': "Passed",
+    'sourceCompare.col.unknown': "Unknown",
+    'sourceCompare.col.admitted': "Usable",
+    'sourceCompare.col.rate': "Rate",
+    'sourceCompare.col.ci': "Confidence interval",
+    'sourceCompare.col.unique': "Unique addresses",
+    'sourceCompare.col.family': "Family",
+    'sourceCompare.emptyPrompt': "Enter sources and press Compare.",
+    'sourceCompare.smallSample': "small sample",
+    'sourceCompare.usableCount': "{count} usable",
+    'sourceCompare.nothingToCompare': "Nothing to compare.",
+    'sourceCompare.notesHeading': "What to know before reading the numbers",
+    'sourceCompare.overlapHeading': "Set overlap",
+    'sourceCompare.colShared': "Shared",
+    'sourceCompare.colOnlyA': "Only in A",
+    'sourceCompare.colOnlyB': "Only in B",
+    'sourceCompare.colVerdict': "Verdict",
+    'sourceCompare.overlapIdentical': "identical sets — the second adds no unique addresses",
+    'sourceCompare.overlapPartial': "partial overlap",
+    'sourceCompare.overlapEmpty': "No shared addresses in this comparison.",
+    'sourceCompare.familiesHeading': "Families and unique contribution",
+    'sourceCompare.colMembers': "Members",
+    'sourceCompare.colEndpoints': "Addresses",
+    'sourceCompare.colOwn': "Unique",
+    'sourceCompare.colIdentical': "Identical sets",
+    'sourceCompare.yes': "yes",
+    'sourceCompare.no': "no",
+    'sourceCompare.familiesEmpty': "No source shares its address set with another.",
+    'sourceCompare.costHeading': "Cost per usable address",
+    'sourceCompare.colSeconds': "Seconds",
+    'sourceCompare.colBytes': "Bytes",
+    'sourceCompare.colAttempts': "Attempts",
+    'sourceCompare.colNoCostReason': "Why there is no cost",
+    'sourceCompare.survivalHeading': "Survival by window",
+    'sourceCompare.colWindow': "Window",
+    'sourceCompare.colStart': "Start",
+    'sourceCompare.colEnd': "End",
+    'sourceCompare.colEntered': "Entered",
+    'sourceCompare.colAlive': "Survived",
+    'sourceCompare.colDead': "Died",
+    'sourceCompare.colCensored': "Not checked",
+    'sourceCompare.biasesHeading': "Biases that skew the numbers",
+    'sourceCompare.colCode': "Code",
+    'sourceCompare.colMeaning': "What it means",
+    'sourceCompare.colSources': "Sources",
+    'sourceCompare.suppliersHeading': "Two suppliers on equal terms",
+    'sourceCompare.equalTerms': "Equal terms",
+    'sourceCompare.needSource': "Enter at least one source.",
+    'sourceCompare.loading': "Comparing…",
+    'sourceCompare.failed': "Comparison failed: {error}",
   },
   ru: {
     // The page with all tools
@@ -24620,6 +24726,112 @@ const messages = {
     'workspace.unblock.tripkit.memoHint': "Памятка внутри: {memo}",
     'workspace.unblock.tripkit.err.invalidCountry': "Выберите страну из списка.",
     'workspace.unblock.tripkit.err.noServers': "Не удалось загрузить свежий подписанный список серверов. Проверьте связь и попробуйте ещё раз.",
+    'programExport.label': "Для другой программы",
+    'programExport.choose': "Выберите программу…",
+    'programExport.download': "Скачать файл",
+    'programExport.counts': "Подошло {included} из {total}. Пропущено {skipped}.",
+    'programExport.skipProtocol': "Неподдерживаемый протокол: {count}",
+    'programExport.skipInvalid': "Неверный адрес: {count}",
+    'programExport.skipDuplicate': "Повторы: {count}",
+    'programExport.skipLimit': "Сверх лимита: {count}",
+    'programExport.failClosed': "Нет подходящих прокси. Этот файл закрывает соединения и не выходит напрямую.",
+    'programExport.formOnly': "Проверено только по форме, без запуска этой программы.",
+    'cat.unchangedDays': "Не менялся {days} дн.",
+    'cat.abandonedSummary': "Включённых списков без изменений {days}+ дн.: {count}.",
+    'cat.disableAbandoned': "Выключить остановившиеся",
+    'toast.cat.abandonedDisabled': "Выключено остановившихся списков: {count}",
+    'openNetwork.warning': "Эта сеть «открыла» недоступные проверочные адреса ({opened} из {tested}). Быстрый фильтр для этой проверки выключен.",
+    'openNetwork.advice': "Войдите на странице Wi-Fi, выключите перехват в прокси или антивирусе, запустите с --prefilter 0 или смените сеть.",
+    'scanPresets.disabled': "Отключён сервис: {name}",
+    'scanPresets.enabled': "Включён сервис: {name}",
+    'proxyCompare.compare': "Сравнить",
+    'proxyCompare.title': "Сравнение прокси",
+    'proxyCompare.range': "Выберите от 2 до 5 прокси для сравнения.",
+    'proxyCompare.baseline': "Опорный прокси",
+    'proxyCompare.none': "Без опорного прокси",
+    'proxyCompare.differences': "Только различия",
+    'proxyCompare.direction': "Из каждого значения вычитается опорное. Разница долей указана в процентных пунктах (п. п.).",
+    'proxyCompare.equal': "В сохранённых измерениях нет различий.",
+    'proxyCompare.points': "п. п.",
+    'proxyCompare.passed': "Успешных",
+    'proxyCompare.total': "Всего",
+    'proxyCompare.loading': "Читаем сохранённые результаты…",
+    'proxyCompare.failed': "Не удалось загрузить все результаты. Обновите таблицу и повторите попытку.",
+    'proxyCompare.changed': "Выбор или измерения изменились. Обновите таблицу и выберите прокси заново.",
+    'proxyCompare.scope': "Не удалось подтвердить, что профиль, коллекция, сеть и параметры доступа совпадают.",
+    'proxyCompare.hint': "Только сохранённые результаты. Жирным выделены наибольшая доля успехов или наименьшее время в строке. Прочерк означает, что данных нет.",
+    'proxyCompare.latest': "Последняя проверка",
+    'proxyCompare.requests': "Успешные запросы",
+    'proxyCompare.weakest': "Худшая доля успехов по сервисам",
+    'proxyCompare.history': "Успешные проверки за всё время",
+    'proxyCompare.median': "Медиана задержки при успехе за последние проверки",
+    'proxyCompare.services': "Сервисы · успешные запросы и медиана задержки при успехе",
+    'proxyCompare.stopped': "Остановлено досрочно",
+    'proxyCompare.best': "Лучшее измеренное значение",
+    'sourceCompare.title': "Сравнение источников",
+    'sourceCompare.statusEmpty': "Нет измерений",
+    'sourceCompare.statusMeasured': "Измерено источников: {measured} из {total}",
+    'sourceCompare.statusNone': "Измерений в окне нет",
+    'sourceCompare.statusFailed': "Отказ",
+    'sourceCompare.hint': "Сравнение идёт по тому, что уже измерено: доля прошедших, пересечение наборов, уникальный вклад и цена одного пригодного адреса. Сеть при этом не трогается. Два источника с одинаковым набором адресов — это один издатель, посчитанный дважды.",
+    'sourceCompare.sourcesLabel': "Идентификаторы источников",
+    'sourceCompare.minLabel': "Порог приёмки",
+    'sourceCompare.windowsLabel': "Окон для выживания",
+    'sourceCompare.run': "Сравнить",
+    'sourceCompare.col.source': "Источник",
+    'sourceCompare.col.state': "Состояние",
+    'sourceCompare.col.offered': "Отдал",
+    'sourceCompare.col.measured': "Измерено",
+    'sourceCompare.col.passed': "Прошло",
+    'sourceCompare.col.unknown': "Неизвестно",
+    'sourceCompare.col.admitted': "Пригодно",
+    'sourceCompare.col.rate': "Доля",
+    'sourceCompare.col.ci': "Доверительный интервал",
+    'sourceCompare.col.unique': "Своих адресов",
+    'sourceCompare.col.family': "Семейство",
+    'sourceCompare.emptyPrompt': "Укажите источники и нажмите «Сравнить».",
+    'sourceCompare.smallSample': "выборка мала",
+    'sourceCompare.usableCount': "{count} пригодных",
+    'sourceCompare.nothingToCompare': "Сравнивать нечего.",
+    'sourceCompare.notesHeading': "Что нужно знать до чтения числа",
+    'sourceCompare.overlapHeading': "Пересечение наборов",
+    'sourceCompare.colShared': "Общих",
+    'sourceCompare.colOnlyA': "Только в A",
+    'sourceCompare.colOnlyB': "Только в B",
+    'sourceCompare.colVerdict': "Вердикт",
+    'sourceCompare.overlapIdentical': "одинаковые наборы — уникальный вклад второго равен нулю",
+    'sourceCompare.overlapPartial': "частичное совпадение",
+    'sourceCompare.overlapEmpty': "Общих адресов в этом сравнении нет.",
+    'sourceCompare.familiesHeading': "Семейства и уникальный вклад",
+    'sourceCompare.colMembers': "Участники",
+    'sourceCompare.colEndpoints': "Адресов",
+    'sourceCompare.colOwn': "Своих",
+    'sourceCompare.colIdentical': "Наборы идентичны",
+    'sourceCompare.yes': "да",
+    'sourceCompare.no': "нет",
+    'sourceCompare.familiesEmpty': "Ни один источник не делит набор адресов с другим.",
+    'sourceCompare.costHeading': "Цена одного пригодного адреса",
+    'sourceCompare.colSeconds': "Секунд",
+    'sourceCompare.colBytes': "Байт",
+    'sourceCompare.colAttempts': "Попыток",
+    'sourceCompare.colNoCostReason': "Почему нет цены",
+    'sourceCompare.survivalHeading': "Выживание по окнам",
+    'sourceCompare.colWindow': "Окно",
+    'sourceCompare.colStart': "Начало",
+    'sourceCompare.colEnd': "Конец",
+    'sourceCompare.colEntered': "Вошло",
+    'sourceCompare.colAlive': "Выжило",
+    'sourceCompare.colDead': "Умерло",
+    'sourceCompare.colCensored': "Не проверено",
+    'sourceCompare.biasesHeading': "Смещения, из-за которых число не вся правда",
+    'sourceCompare.colCode': "Код",
+    'sourceCompare.colMeaning': "Что это значит",
+    'sourceCompare.colSources': "Источники",
+    'sourceCompare.suppliersHeading': "Два поставщика на одинаковых условиях",
+    'sourceCompare.equalTerms': "Одинаковые условия",
+    'sourceCompare.needSource': "Укажите хотя бы один источник.",
+    'sourceCompare.loading': "Считаю…",
+    'sourceCompare.failed': "Сравнение не выполнено: {error}",
   }
 };
 
@@ -36332,6 +36544,41 @@ function renderResults(data) {
   applyColumns(resultState.columns);
 }
 
+// ---------------------------------------------------------------------------
+// Open-network warning banner (#33): shown only when unreachable canary ports
+// opened TCP connections during the check, never on a normal network.
+// ---------------------------------------------------------------------------
+function renderOpenNetworkWarning() {
+  const host = $('result-notes');
+  if (!host) return;
+  let banner = $('open-network-warning');
+  const info = (state?.progress?.open_network?.detected ? state.progress.open_network
+    : (state?.export?.open_network?.detected ? state.export.open_network : null));
+  if (!info) {
+    if (banner) {
+      banner.hidden = true;
+      banner.textContent = '';
+    }
+    return;
+  }
+  if (!banner) {
+    banner = document.createElement('p');
+    banner.id = 'open-network-warning';
+    banner.className = 'hint warn';
+    banner.dir = 'auto';
+    banner.setAttribute('role', 'alert');
+    host.prepend(banner);
+  }
+  banner.textContent = t('openNetwork.warning', {opened: fmt(info.opened || 0), tested: fmt(info.tested || 0)}) +
+    ' ' + t('openNetwork.advice');
+  banner.hidden = false;
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('pwb:state', renderOpenNetworkWarning);
+  document.addEventListener('pwb:language', renderOpenNetworkWarning);
+}
+
 function setupQualityChanges() {
   const panel = $('quality-changes');
   if (!panel) return;
@@ -39488,6 +39735,167 @@ async function bulkAction(op, extra={}) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// "For another program" export menu (keeps existing download buttons intact;
+// Command execution after export is deliberately excluded per #17).
+// ---------------------------------------------------------------------------
+const programExportState = {formats: [], meta: null, selected: '', generation: '', request: 0};
+
+function programExportAvailable() {
+  const exp = state && state.export;
+  if (!exp || !exp.published || exp.state === 'error') return false;
+  const emptyAtPublish = exp.empty_export === true && Number(exp.exported) === 0;
+  return !exp.stale || emptyAtPublish;
+}
+
+function renderProgramExportNote() {
+  const note = $('program-export-note');
+  if (!note) return;
+  const meta = programExportState.meta;
+  if (!programExportState.selected || !meta) {
+    note.textContent = '';
+    note.hidden = true;
+    note.classList.remove('warn');
+    return;
+  }
+  const reasons = meta.skipped_reasons || {};
+  const byProto = meta.skipped_by_protocol || {};
+  const protoText = Object.entries(byProto).sort().map(([name, count]) => `${name} × ${fmt(count)}`).join(', ');
+  const parts = [t('programExport.counts', {included: fmt(meta.included || 0), total: fmt(meta.total || 0), skipped: fmt(meta.skipped || 0)})];
+  if (Number(meta.skipped) > 0) {
+    const details = [];
+    if (reasons.unsupported_protocol) {
+      details.push(t('programExport.skipProtocol', {count: fmt(reasons.unsupported_protocol)}) + (protoText ? ` (${protoText})` : ''));
+    }
+    if (reasons.invalid_address) details.push(t('programExport.skipInvalid', {count: fmt(reasons.invalid_address)}));
+    if (reasons.duplicate) details.push(t('programExport.skipDuplicate', {count: fmt(reasons.duplicate)}));
+    if (reasons.limit) details.push(t('programExport.skipLimit', {count: fmt(reasons.limit)}));
+    if (details.length) parts.push(details.join('; ') + '.');
+  }
+  if (meta.fail_closed) parts.push(t('programExport.failClosed'));
+  if (meta.verification === 'form_only') parts.push(t('programExport.formOnly'));
+  note.textContent = parts.join(' ');
+  note.hidden = false;
+  note.classList.toggle('warn', Boolean(meta.fail_closed));
+}
+
+function syncProgramExportControls() {
+  const select = $('program-export-select');
+  const button = $('program-export-download');
+  const label = $('program-export-label');
+  if (!select || !button) return;
+  if (label) label.textContent = t('programExport.label');
+  button.textContent = t('programExport.download');
+  const placeholder = select.querySelector('option[value=""]');
+  if (placeholder) placeholder.textContent = t('programExport.choose');
+  const ready = programExportAvailable();
+  const busy = Boolean(state && state.running && state.progress?.phase === 'exporting');
+  select.disabled = !ready || busy;
+  button.disabled = !ready || busy || !select.value || Boolean(button.dataset.downloadBusy);
+  renderProgramExportNote();
+}
+
+async function refreshProgramExportPreview() {
+  const select = $('program-export-select');
+  const note = $('program-export-note');
+  if (!select) return;
+  const key = select.value;
+  const generation = state?.export?.generation || '';
+  programExportState.selected = key;
+  programExportState.generation = generation;
+  programExportState.meta = null;
+  const seq = ++programExportState.request;
+  syncProgramExportControls();
+  if (!key || !programExportAvailable()) return;
+  try {
+    const data = await api('/api/export-program?format=' + encodeURIComponent(key));
+    if (seq !== programExportState.request || select.value !== key) return;
+    programExportState.generation = state?.export?.generation || generation;
+    programExportState.meta = data;
+    renderProgramExportNote();
+  } catch (error) {
+    if (seq !== programExportState.request) return;
+    if (note) {
+      note.textContent = error.message || t('error.fileNotReady');
+      note.hidden = false;
+      note.classList.add('warn');
+    }
+  }
+}
+
+async function downloadProgramExport() {
+  const select = $('program-export-select');
+  const button = $('program-export-download');
+  if (!select || !button || !select.value || !programExportAvailable()) return;
+  const key = select.value;
+  const filename = programExportState.formats.find(item => item.key === key)?.filename || `${key}.txt`;
+  button.dataset.downloadBusy = '1';
+  button.disabled = true;
+  try {
+    const response = await guiFetch('/api/download/program/' + encodeURIComponent(key));
+    if (!response.ok) {
+      let detail = '';
+      try { const err = await response.json(); if (err && err.error) detail = serverText(err.error, {api:true, code:err.code}); } catch {}
+      throw new Error(detail || t('error.fileNotReady'));
+    }
+    await saveAsFallback(await response.blob(), filename);
+  } catch (error) {
+    toast(error.message || t('error.fileNotReady'), true);
+  } finally {
+    delete button.dataset.downloadBusy;
+    syncProgramExportControls();
+  }
+}
+
+async function loadProgramExportCatalog() {
+  const select = $('program-export-select');
+  if (!select || programExportState.formats.length) return;
+  try {
+    const data = await api('/api/export-program');
+    const items = Array.isArray(data?.formats) ? data.formats : [];
+    programExportState.formats = items;
+    const current = select.value;
+    select.innerHTML = `<option value="">${esc(t('programExport.choose'))}</option>` +
+      items.map(item => `<option value="${esc(item.key)}">${esc(item.title)}</option>`).join('');
+    if (current && items.some(item => item.key === current)) select.value = current;
+  } catch {}
+  syncProgramExportControls();
+}
+
+function setupProgramExportMenu() {
+  const host = document.querySelector('.results-tb-downloads');
+  if (!host || $('program-export-select')) return;
+  const wrap = document.createElement('span');
+  wrap.id = 'program-export-wrap';
+  wrap.className = 'tb-mini-field';
+  wrap.innerHTML = `<span id="program-export-label">${esc(t('programExport.label'))}</span>` +
+    `<select class="compact-select" id="program-export-select" aria-describedby="program-export-note">` +
+    `<option value="">${esc(t('programExport.choose'))}</option></select>` +
+    `<button type="button" class="button light chip" id="program-export-download" disabled>${esc(t('programExport.download'))}</button>`;
+  host.appendChild(wrap);
+  const note = document.createElement('p');
+  note.id = 'program-export-note';
+  note.className = 'hint';
+  note.dir = 'auto';
+  note.setAttribute('role', 'status');
+  note.hidden = true;
+  host.parentElement?.appendChild(note);
+  $('program-export-select').onchange = refreshProgramExportPreview;
+  $('program-export-download').onclick = downloadProgramExport;
+  document.addEventListener('pwb:state', () => {
+    syncProgramExportControls();
+    if (!programExportState.formats.length) loadProgramExportCatalog();
+    if (programExportState.selected && programExportAvailable() &&
+        (state?.export?.generation || '') !== programExportState.generation) {
+      refreshProgramExportPreview();
+    }
+  });
+  document.addEventListener('pwb:language', syncProgramExportControls);
+  loadProgramExportCatalog();
+}
+
+if (typeof document !== 'undefined') setupProgramExportMenu();
+
 async function currentSettingsPayload() {
   try {
     return await api('/api/settings');
@@ -41532,6 +41940,7 @@ function catalogRowHtml(row) {
       <span class="badge status-badge ${stateClass}" title="${esc(accessNote || '')}">${esc(stateLabel)}</span>
       <div>${supportBadge(row)}</div>
       <div class="text-muted">${esc(t('cat.age'))}: ${esc(age === null || age === undefined ? t('cat.ageNone') : relativeAge(age))}</div>
+      ${Number.isInteger(row.unchanged_days) && row.unchanged_days > 0 ? `<div class="${row.abandoned ? 'text-muted-warn' : 'text-muted'}">${esc(t('cat.unchangedDays', {days: fmt(row.unchanged_days)}))}</div>` : ''}
       ${!row.collectable ? `<div class="text-muted-warn">${esc(unreadable || closed)}</div>` : ''}
     </div>
     <div class="catalog-cell catalog-cell-data">${runtimeCell(runtime)}<div class="text-muted">${transportCell(runtime)}</div></div>
@@ -41550,6 +41959,31 @@ function catalogRowHtml(row) {
   </div>`;
 }
 
+function renderAbandonedSummary(view) {
+  const filters = document.querySelector('#catalog .catalog-filters');
+  if (!filters || !filters.parentElement) return;
+  let bar = $('catalog-abandoned-bar');
+  const summary = view && view.abandoned_summary;
+  const ids = Array.isArray(summary?.ids) ? summary.ids : [];
+  if (!ids.length) {
+    if (bar) bar.hidden = true;
+    return;
+  }
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'catalog-abandoned-bar';
+    bar.className = 'button-row';
+    filters.parentElement.insertBefore(bar, filters);
+  }
+  bar.hidden = false;
+  bar.innerHTML = `<span class="hint warn" dir="auto" role="status">${esc(t('cat.abandonedSummary', {
+    count: fmt(ids.length), days: fmt(summary.threshold_days || 30)
+  }))}</span>` +
+    `<button type="button" class="button light chip" id="catalog-disable-abandoned" dir="auto">${esc(t('cat.disableAbandoned'))}</button>`;
+  const btn = $('catalog-disable-abandoned');
+  if (btn) btn.onclick = () => catalogAction('/api/sources/toggle', {ids, disabled: true}, null, 'toast.cat.abandonedDisabled');
+}
+
 function renderCatalog(view) {
   catalogData = view;
   const rev = $('catalog-revision');
@@ -41557,6 +41991,7 @@ function renderCatalog(view) {
   renderCatalogFacets(view);
   renderCatalogSets(view);
   renderCatalogGroups(view);
+  renderAbandonedSummary(view);
   const rows = view.sources || [];
   const list = $('catalog-list');
   if (list) {
@@ -41620,7 +42055,7 @@ async function catalogAction(path, body, message, toastKey) {
       updateSourceCount();
       updateCodeEditors();
     }
-    if (toastKey) toast(t(toastKey, {count: fmt((value && (value.members || [1]).length) || 1)}));
+    if (toastKey) toast(t(toastKey, {count: fmt((value && (value.members || value.ids || [1]).length) || 1)}));
     else if (message) toast(message(value));
     await reloadCatalog();
   } catch (error) {
@@ -41662,6 +42097,10 @@ function setupCatalogListeners() {
   if (addSubmit) {
     addSubmit.onclick = submitNewSource;
   }
+
+  document.addEventListener?.('pwb:language', () => {
+    if (catalogData) renderCatalog(catalogData);
+  });
 }
 
 // Collections: the scope of a check and of the results view.

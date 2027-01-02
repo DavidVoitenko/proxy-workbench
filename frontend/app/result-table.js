@@ -39,6 +39,41 @@ function renderResults(data) {
   applyColumns(resultState.columns);
 }
 
+// ---------------------------------------------------------------------------
+// Open-network warning banner (#33): shown only when unreachable canary ports
+// opened TCP connections during the check, never on a normal network.
+// ---------------------------------------------------------------------------
+function renderOpenNetworkWarning() {
+  const host = $('result-notes');
+  if (!host) return;
+  let banner = $('open-network-warning');
+  const info = (state?.progress?.open_network?.detected ? state.progress.open_network
+    : (state?.export?.open_network?.detected ? state.export.open_network : null));
+  if (!info) {
+    if (banner) {
+      banner.hidden = true;
+      banner.textContent = '';
+    }
+    return;
+  }
+  if (!banner) {
+    banner = document.createElement('p');
+    banner.id = 'open-network-warning';
+    banner.className = 'hint warn';
+    banner.dir = 'auto';
+    banner.setAttribute('role', 'alert');
+    host.prepend(banner);
+  }
+  banner.textContent = t('openNetwork.warning', {opened: fmt(info.opened || 0), tested: fmt(info.tested || 0)}) +
+    ' ' + t('openNetwork.advice');
+  banner.hidden = false;
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('pwb:state', renderOpenNetworkWarning);
+  document.addEventListener('pwb:language', renderOpenNetworkWarning);
+}
+
 function setupQualityChanges() {
   const panel = $('quality-changes');
   if (!panel) return;

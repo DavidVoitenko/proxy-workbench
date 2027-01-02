@@ -4,6 +4,9 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- **Выгрузка прокси, списки и проверки.** В разделе **Результаты** появилось меню **Для другой программы** для 14 программ (тот же ключ в `proxy-workbench get --format` и обоих API, исправлены веса `parent` в 3proxy, показаны пропущенные адреса и причины, пустой список не выходит напрямую); программа замечает давно не менявшиеся списки и предлагает выключить их кнопкой; перед большой проверкой предупреждает о сети, где «открывается» любой адрес; добавлены проверки WhatsApp и LinkedIn (с оговоркой про звонки); исправлены примеры клиентов шлюза (`workbench` и свойство Java); слова из `source-compare.js`, `compare.js` и `scan-presets.js` перенесены в словари.
+- **Program exports, lists and checks.** **Results** adds the **For another program** menu for 14 external programs (same format key in `proxy-workbench get --format` and both APIs, fixed 3proxy `parent` weights, skip counts and reasons, fail-closed empty files); abandoned proxy lists show how many days they have not changed with an opt-in switch-off button; large checks warn when unreachable test addresses open and turn off the quick TCP filter for that run; ready checks for WhatsApp and LinkedIn are added (noting an opened page does not prove calls); gateway client examples are fixed (`workbench` username and Java tunneling property); fixed strings in `source-compare.js`, `compare.js` and `scan-presets.js` are moved to the dictionaries.
+
 ## [4.7.0] — 2026-12-30
 
 **Домашний интернет в поездке, набор в дорогу, помощь за три вопроса и приложение для Android 8. Новые функции выключены или ждут, пока вы сами их выберете.**

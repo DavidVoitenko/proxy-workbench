@@ -423,3 +423,164 @@ async function bulkAction(op, extra={}) {
     if (busyBtn) busyBtn.disabled = false;
   }
 }
+
+// ---------------------------------------------------------------------------
+// "For another program" export menu (keeps existing download buttons intact;
+// Command execution after export is deliberately excluded per #17).
+// ---------------------------------------------------------------------------
+const programExportState = {formats: [], meta: null, selected: '', generation: '', request: 0};
+
+function programExportAvailable() {
+  const exp = state && state.export;
+  if (!exp || !exp.published || exp.state === 'error') return false;
+  const emptyAtPublish = exp.empty_export === true && Number(exp.exported) === 0;
+  return !exp.stale || emptyAtPublish;
+}
+
+function renderProgramExportNote() {
+  const note = $('program-export-note');
+  if (!note) return;
+  const meta = programExportState.meta;
+  if (!programExportState.selected || !meta) {
+    note.textContent = '';
+    note.hidden = true;
+    note.classList.remove('warn');
+    return;
+  }
+  const reasons = meta.skipped_reasons || {};
+  const byProto = meta.skipped_by_protocol || {};
+  const protoText = Object.entries(byProto).sort().map(([name, count]) => `${name} × ${fmt(count)}`).join(', ');
+  const parts = [t('programExport.counts', {included: fmt(meta.included || 0), total: fmt(meta.total || 0), skipped: fmt(meta.skipped || 0)})];
+  if (Number(meta.skipped) > 0) {
+    const details = [];
+    if (reasons.unsupported_protocol) {
+      details.push(t('programExport.skipProtocol', {count: fmt(reasons.unsupported_protocol)}) + (protoText ? ` (${protoText})` : ''));
+    }
+    if (reasons.invalid_address) details.push(t('programExport.skipInvalid', {count: fmt(reasons.invalid_address)}));
+    if (reasons.duplicate) details.push(t('programExport.skipDuplicate', {count: fmt(reasons.duplicate)}));
+    if (reasons.limit) details.push(t('programExport.skipLimit', {count: fmt(reasons.limit)}));
+    if (details.length) parts.push(details.join('; ') + '.');
+  }
+  if (meta.fail_closed) parts.push(t('programExport.failClosed'));
+  if (meta.verification === 'form_only') parts.push(t('programExport.formOnly'));
+  note.textContent = parts.join(' ');
+  note.hidden = false;
+  note.classList.toggle('warn', Boolean(meta.fail_closed));
+}
+
+function syncProgramExportControls() {
+  const select = $('program-export-select');
+  const button = $('program-export-download');
+  const label = $('program-export-label');
+  if (!select || !button) return;
+  if (label) label.textContent = t('programExport.label');
+  button.textContent = t('programExport.download');
+  const placeholder = select.querySelector('option[value=""]');
+  if (placeholder) placeholder.textContent = t('programExport.choose');
+  const ready = programExportAvailable();
+  const busy = Boolean(state && state.running && state.progress?.phase === 'exporting');
+  select.disabled = !ready || busy;
+  button.disabled = !ready || busy || !select.value || Boolean(button.dataset.downloadBusy);
+  renderProgramExportNote();
+}
+
+async function refreshProgramExportPreview() {
+  const select = $('program-export-select');
+  const note = $('program-export-note');
+  if (!select) return;
+  const key = select.value;
+  const generation = state?.export?.generation || '';
+  programExportState.selected = key;
+  programExportState.generation = generation;
+  programExportState.meta = null;
+  const seq = ++programExportState.request;
+  syncProgramExportControls();
+  if (!key || !programExportAvailable()) return;
+  try {
+    const data = await api('/api/export-program?format=' + encodeURIComponent(key));
+    if (seq !== programExportState.request || select.value !== key) return;
+    programExportState.generation = state?.export?.generation || generation;
+    programExportState.meta = data;
+    renderProgramExportNote();
+  } catch (error) {
+    if (seq !== programExportState.request) return;
+    if (note) {
+      note.textContent = error.message || t('error.fileNotReady');
+      note.hidden = false;
+      note.classList.add('warn');
+    }
+  }
+}
+
+async function downloadProgramExport() {
+  const select = $('program-export-select');
+  const button = $('program-export-download');
+  if (!select || !button || !select.value || !programExportAvailable()) return;
+  const key = select.value;
+  const filename = programExportState.formats.find(item => item.key === key)?.filename || `${key}.txt`;
+  button.dataset.downloadBusy = '1';
+  button.disabled = true;
+  try {
+    const response = await guiFetch('/api/download/program/' + encodeURIComponent(key));
+    if (!response.ok) {
+      let detail = '';
+      try { const err = await response.json(); if (err && err.error) detail = serverText(err.error, {api:true, code:err.code}); } catch {}
+      throw new Error(detail || t('error.fileNotReady'));
+    }
+    await saveAsFallback(await response.blob(), filename);
+  } catch (error) {
+    toast(error.message || t('error.fileNotReady'), true);
+  } finally {
+    delete button.dataset.downloadBusy;
+    syncProgramExportControls();
+  }
+}
+
+async function loadProgramExportCatalog() {
+  const select = $('program-export-select');
+  if (!select || programExportState.formats.length) return;
+  try {
+    const data = await api('/api/export-program');
+    const items = Array.isArray(data?.formats) ? data.formats : [];
+    programExportState.formats = items;
+    const current = select.value;
+    select.innerHTML = `<option value="">${esc(t('programExport.choose'))}</option>` +
+      items.map(item => `<option value="${esc(item.key)}">${esc(item.title)}</option>`).join('');
+    if (current && items.some(item => item.key === current)) select.value = current;
+  } catch {}
+  syncProgramExportControls();
+}
+
+function setupProgramExportMenu() {
+  const host = document.querySelector('.results-tb-downloads');
+  if (!host || $('program-export-select')) return;
+  const wrap = document.createElement('span');
+  wrap.id = 'program-export-wrap';
+  wrap.className = 'tb-mini-field';
+  wrap.innerHTML = `<span id="program-export-label">${esc(t('programExport.label'))}</span>` +
+    `<select class="compact-select" id="program-export-select" aria-describedby="program-export-note">` +
+    `<option value="">${esc(t('programExport.choose'))}</option></select>` +
+    `<button type="button" class="button light chip" id="program-export-download" disabled>${esc(t('programExport.download'))}</button>`;
+  host.appendChild(wrap);
+  const note = document.createElement('p');
+  note.id = 'program-export-note';
+  note.className = 'hint';
+  note.dir = 'auto';
+  note.setAttribute('role', 'status');
+  note.hidden = true;
+  host.parentElement?.appendChild(note);
+  $('program-export-select').onchange = refreshProgramExportPreview;
+  $('program-export-download').onclick = downloadProgramExport;
+  document.addEventListener('pwb:state', () => {
+    syncProgramExportControls();
+    if (!programExportState.formats.length) loadProgramExportCatalog();
+    if (programExportState.selected && programExportAvailable() &&
+        (state?.export?.generation || '') !== programExportState.generation) {
+      refreshProgramExportPreview();
+    }
+  });
+  document.addEventListener('pwb:language', syncProgramExportControls);
+  loadProgramExportCatalog();
+}
+
+if (typeof document !== 'undefined') setupProgramExportMenu();

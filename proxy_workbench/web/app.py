@@ -1146,6 +1146,40 @@ class Handler(
                 return self.respond(200, self.app.cleanup_preview_view())
             if path.path == '/api/maintenance/retention-preview':
                 return self.respond(200, self.app.retention_preview_view(self.query_body(query)))
+            if path.path == '/api/export-program':
+                from proxy_workbench.proxies.export import programs
+                fmt = (query.get('format') or [''])[0].strip()
+                catalog = programs.list_programs()
+                if not fmt:
+                    return self.respond(200, dict(formats=catalog))
+                result, err = self.app.program_export(fmt)
+                if err is not None:
+                    status, body = err
+                    return self.respond(status, body)
+                meta = result.meta()
+                meta['format'] = meta.pop('key')
+                meta['formats'] = catalog
+                return self.respond(200, meta)
+            if path.path.startswith('/api/download/program/'):
+                fmt = path.path.rsplit('/', 1)[1].strip()
+                result, err = self.app.program_export(fmt)
+                if err is not None:
+                    status, body = err
+                    return self.respond(status, body)
+                raw = result.content.encode('utf-8')
+                try:
+                    self.send_response(200)
+                    self.send_header('Content-Type', result.content_type)
+                    self.send_header('Content-Length', str(len(raw)))
+                    self.send_header('Content-Disposition', f'attachment; filename="{result.filename}"')
+                    self.send_header('Cache-Control', 'no-store')
+                    self.send_header('X-Export-Included', str(result.included))
+                    self.send_header('X-Export-Skipped', str(result.skipped))
+                    self.end_headers()
+                    self.wfile.write(raw)
+                except ConnectionError:
+                    self.close_connection = True
+                return
             if path.path.startswith('/api/download/'):
                 name = path.path.rsplit('/', 1)[1]
                 if name not in DOWNLOADS:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime
+import hashlib
 import importlib.util
 import json
 from pathlib import Path
@@ -128,7 +129,22 @@ class MeasureAndSanitizeTests(unittest.TestCase):
             'alive': 1,
             'forged': 1,
             'checked_at': NOW,
+            'fingerprint': hashlib.sha256(b'45.10.1.1:8080\n45.10.1.2:1080').hexdigest(),
+            'last_changed': '2026-12-26',
         }])
+
+    def test_fingerprint_covers_the_unique_list_beyond_the_sample_without_publishing_addresses(self):
+        first = fresh_proxies.ProxyCandidate('45.10.1.1:8080', '45.10.1.1', 8080, ('http',))
+        second = fresh_proxies.ProxyCandidate('45.10.1.2:1080', '45.10.1.2', 1080, ('socks5',))
+        rows = fresh_proxy_lists.measure_repo_lists(
+            Path('/fake/engine'), {'alice/list': [second, first, second]}, sample=1,
+            runner=lambda *args, **kwargs: types.SimpleNamespace(stdout='[]', stderr='tested=1 forged=0'),
+            checked_at=NOW,
+        )
+        self.assertEqual(rows[0]['fingerprint'], hashlib.sha256(b'45.10.1.1:8080\n45.10.1.2:1080').hexdigest())
+        self.assertEqual(rows[0]['last_changed'], NOW[:10])
+        for candidate in (first, second):
+            self.assertNotIn(candidate.ip, json.dumps(rows))
 
     def test_measure_repo_lists_keeps_going_after_subprocess_error(self):
         by_repo = {
@@ -179,6 +195,39 @@ class MeasureAndSanitizeTests(unittest.TestCase):
         self.assertIsNone(fresh_proxy_lists.sanitize_proxy_lists({'schema': 2, 'checked_at': NOW, 'lists': []}))
         self.assertIsNone(fresh_proxy_lists.sanitize_proxy_lists({'schema': 1, 'checked_at': 'bad', 'lists': []}))
         self.assertIsNone(fresh_proxy_lists.sanitize_proxy_lists({'schema': 1, 'checked_at': NOW, 'lists': 'no'}))
+
+    def test_optional_freshness_fields_require_valid_hash_and_bounded_calendar_day(self):
+        row = dict(repo='alice/list', listed=10, checked=5, alive=2, forged=1, checked_at=NOW)
+        now = fresh_proxy_lists._parse_utc(NOW)
+
+        def clean(**fields):
+            return fresh_proxy_lists._sanitize_row(dict(row, **fields), allowed_map=None, max_dt=now)
+
+        self.assertEqual(clean(), row)
+        self.assertEqual(clean(fingerprint='A' * 16, last_changed='2026-12-27'),
+                         dict(row, fingerprint='a' * 16, last_changed='2026-12-27'))
+        for value in (None, 42, 'a' * 15, 'b' * 65, 'x' * 32, 'f' * 32 + '\n'):
+            with self.subTest(fingerprint=value):
+                self.assertIsNone(clean(fingerprint=value))
+        for value in (None, 42, '2026-02-29', '20261226', '2026-1-01', '2026-12-28'):
+            with self.subTest(last_changed=value):
+                self.assertIsNone(clean(last_changed=value))
+
+    def test_merge_tracks_content_across_checks_independently_of_counts(self):
+        def snapshot(stamp, **fields):
+            row = dict(repo='alice/list', listed=10, checked=5, alive=2, forged=1, checked_at=stamp)
+            return {'schema': 1, 'checked_at': stamp, 'lists': [dict(row, **fields)]}
+
+        previous = snapshot('2026-11-01T10:00:00Z', fingerprint='a' * 64, last_changed='2026-10-25')
+        new = snapshot(NOW, repo='Alice/List', fingerprint='a' * 64, last_changed=NOW[:10], alive=1)
+        same = fresh_proxy_lists.merge_proxy_lists(new, previous, now=NOW)
+        self.assertEqual(same['lists'], [dict(new['lists'][0], last_changed='2026-10-25')])
+        self.assertEqual(new['lists'][0]['last_changed'], NOW[:10])
+        changed = snapshot('2026-12-27T10:00:00Z', fingerprint='b' * 64)
+        updated = fresh_proxy_lists.merge_proxy_lists(changed, same)
+        self.assertEqual(updated['lists'], [dict(changed['lists'][0], last_changed='2026-12-27')])
+        legacy = snapshot(NOW)
+        self.assertEqual(fresh_proxy_lists.merge_proxy_lists(legacy, previous), legacy)
 
     def test_merge_keeps_only_latest_and_drops_old_entries(self):
         old_dt = (datetime.datetime(2026, 12, 26, 10, 0, tzinfo=datetime.timezone.utc)

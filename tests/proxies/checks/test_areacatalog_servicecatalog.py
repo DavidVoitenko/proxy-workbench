@@ -431,7 +431,7 @@ class UpdateAndPinningTests(MessageMixin, unittest.TestCase):
         preview = sc.preview_update(self.catalog, pinned)
         self.assertEqual(preview.set_state, 'current')
         self.assertFalse(preview.has_changes)
-        self.assertEqual([change.state for change in preview.changes], ['unchanged'] * 4)
+        self.assertEqual([change.state for change in preview.changes], ['unchanged'] * 5)
 
     def test_a_pinned_set_is_untouched_by_a_new_manifest(self):
         """F06: обновление определений не меняет молча уже сохранённый набор."""

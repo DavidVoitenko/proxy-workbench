@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from proxy_workbench.proxies.export.programs import EXPORT_FORMAT_KEYS
 from .v1_contract import API_PREFIX, MAX_PAGE_LIMIT
 from .v1_validation import (
     BATCH_ACTIONS, BATCH_LIMIT, CHECK_BODY, CHECK_LIMITS, CHECK_REUSE_BODY, CHECK_SEARCH_BODY,
@@ -965,7 +966,7 @@ ROUTES = (
                 Field('kind', 'string', default='selection',
                       choices=('published', 'selection', 'diagnostic')),
                 Field('format', 'string', default='json',
-                      choices=('json', 'txt', 'csv', 'pac', 'clash', 'singbox')),
+                      choices=EXPORT_FORMAT_KEYS),
                 Field('endpoint_ids', 'string', max_len=8192),
                 Field('include_secrets', 'bool', default=False)),
           sensitive=(('include_secrets', 'export.secret'),), tags=('exports',)),

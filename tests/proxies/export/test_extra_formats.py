@@ -85,15 +85,44 @@ class ExtraFormatsTests(unittest.TestCase):
         self.assertNotIn('evil', text)
         parents = [line for line in text.splitlines() if line.startswith('parent ')]
         self.assertEqual(parents, [
-            'parent 1000 http 198.51.100.1 8080',
-            'parent 1000 socks5 203.0.113.2 1080',
-            'parent 1000 socks4 192.0.2.3 4145',
-            'parent 1000 http 2001:db8::1 3128',
+            'parent 250 http 198.51.100.1 8080',
+            'parent 250 socks5 203.0.113.2 1080',
+            'parent 250 socks4 192.0.2.3 4145',
+            'parent 250 http 2001:db8::1 3128',
         ])
+        self.assertEqual(sum(int(line.split()[1]) for line in parents), 1000)
         self.assertIn('proxy -p3128 -i127.0.0.1', text)
         empty = service.render_threeproxy([])
         self.assertIn('deny *', empty)
         self.assertNotIn('allow *', empty)
+
+    def test_threeproxy_one_group_even_at_weight_boundary(self):
+        convert = _load_converter('threeproxy').convert
+        for size in (1, 2, 3, 7, 1000, 1001):
+            with self.subTest(size=size):
+                rows = [f'http://proxy.example:{i + 1}' for i in range(size)]
+                text = formats.threeproxy(rows, limit=size)
+                self.assertEqual(text, convert(rows) + '\n')
+                self.assertEqual(text, formats.threeproxy(rows))
+                weights = [int(line.split()[1]) for line in text.splitlines() if line.startswith('parent ')]
+                self.assertEqual(len(weights), min(size, 1000))
+                self.assertGreaterEqual(min(weights), 1)
+                self.assertEqual(sum(weights), 1000)
+
+    def test_threeproxy_deduplicates_before_limiting(self):
+        rows = ['socks5h://PROXY.example:1080', 'socks5://proxy.example:1080',
+                'http://[2001:0db8::1]:80', 'http://[2001:db8::1]:80', 'http://other.example:80']
+        parents = [line for line in formats.threeproxy(rows, limit=2).splitlines() if line.startswith('parent ')]
+        self.assertEqual(parents, ['parent 500 socks5 proxy.example 1080', 'parent 500 http 2001:db8::1 80'])
+
+    def test_threeproxy_rejects_ambiguous_and_unsafe_parents(self):
+        empty = 'nscache 65536\nauth iponly\ndeny *\nproxy -p3128 -i127.0.0.1\n'
+        self.assertEqual(formats.threeproxy([]), empty)
+        self.assertEqual(formats.threeproxy(['http://example.org:80'], limit=-1), empty)
+        for host in ('0.0.0.0', '::', '[::]', '[::ffff:0.0.0.0]', '0x0', '0', '0.0', '[fe80::1%25en0]',
+                     'a:b@example.org', 'a..b', 'a-.b', '-a', 'a' * 64, '$file', '999.0.0.1', '[::1]junk'):
+            with self.subTest(host=host):
+                self.assertEqual(formats.threeproxy([f'http://{host}:80']), empty)
 
     def test_threeproxy_enables_acl_and_does_not_downgrade_https_parents(self):
         convert = _load_converter('threeproxy').convert

@@ -31,7 +31,7 @@ LEGACY_PRESETS = {
 
 # Дополнения, которые требовалось исследовать по реальным endpoint contracts.
 RESEARCHED_PRESETS = ('reddit-home', 'x-home', 'tiktok-home', 'steam-store-home',
-                      'microsoft-oidc-discovery')
+                      'microsoft-oidc-discovery', 'whatsapp-home', 'linkedin-home')
 
 REQUIRED_SETS = ('basic', 'search', 'messengers', 'social', 'video', 'development', 'api', 'ai')
 
@@ -178,6 +178,30 @@ class HonestNamingTest(unittest.TestCase):
         self.assertIn('MTProto', not_proved)
         self.assertIn('звонки', not_proved.lower())
 
+    def test_whatsapp_and_linkedin_only_check_the_homepage(self):
+        cases = (
+            ('whatsapp-home', 'messengers', 'https://www.whatsapp.com/',
+             'Открытая страница не доказывает работу голосовых и видеозвонков.',
+             'An opened page does not prove voice or video calls.'),
+            ('linkedin-home', 'social', 'https://www.linkedin.com/',
+             'Открытая страница не доказывает вход в аккаунт, сообщения и звонки.',
+             'An opened page does not prove signing in, messages or calls.'),
+        )
+        for preset_id, category, url, ru, en in cases:
+            with self.subTest(preset=preset_id):
+                preset = self.catalog.preset(preset_id)
+                self.assertIn(preset_id, self.catalog.service_set(category).optional)
+                self.assertEqual(preset.categories, (category,))
+                self.assertEqual(preset.capability, 'homepage')
+                self.assertEqual(preset.verification, 'unverified_live')
+                self.assertEqual(preset.contract_source, url)
+                probe, = preset.probes
+                self.assertEqual((probe.url, probe.method, probe.statuses), (url, 'GET', (200,)))
+                self.assertIsNone(probe.contains)
+                self.assertIsNone(probe.sha256)
+                self.assertIn(ru, preset.not_proved_ru)
+                self.assertIn(en, preset.not_proved_en)
+
     def test_discord_preset_does_not_claim_websocket(self):
         preset = self.catalog.preset('discord-gateway')
         self.assertEqual(preset.capability, 'api')
@@ -230,7 +254,7 @@ class SearchAndSelectTest(unittest.TestCase):
 
     def test_category_filter_returns_only_that_category(self):
         messengers = self.ids(category='messengers')
-        self.assertEqual(sorted(messengers), ['discord-gateway', 'signal-home', 'telegram-home'])
+        self.assertEqual(sorted(messengers), ['discord-gateway', 'signal-home', 'telegram-home', 'whatsapp-home'])
 
     def test_capability_filter_separates_homepage_from_api(self):
         self.assertIn('openai-models', self.ids(capability='api'))

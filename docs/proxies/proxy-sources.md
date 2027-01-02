@@ -35,6 +35,14 @@ To get such a list back, find it in **Source catalog** and press **Add to the se
 
 There are 93 lists now. Five of them are new, and their authors allow the use of the lists: three have the MIT licence, and the two exports of [free-proxy-list.net](https://github.com/didsoft-ltd/free-proxy-list) have CC BY 4.0.
 
+### Notice abandoned lists and switch them off yourself
+
+After each collection, Proxy Workbench saves a content fingerprint and the UTC day of the last change in `source-freshness.json` (without storing raw proxy addresses). It also reads `last_changed` dates from the GitHub check file `proxy-lists.json` (`packaging/fresh_proxy_lists.py`) when present, and picks the newer date.
+
+- In **Source catalog**, rows that have not changed show **Has not changed for N days**.
+- When enabled built-in lists have gone 30 days or more without changing, a bar above the filters shows their count and a button: **Switch off the ones that stopped**.
+- The app never switches off or removes lists you chose on your own. Downloads pause only after you press the button, and your own custom lists stay untouched.
+
 ## Try a list by URL before adding it
 
 1. On **Sources**, find **Source catalog**.
