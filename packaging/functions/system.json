@@ -2119,6 +2119,19 @@
   "guide_ok": true
  },
  {
+  "id": "system-48-asked",
+  "group": "Приватность",
+  "level": "simple",
+  "ru": "Посмотреть, куда программа ходила сама",
+  "en": "See what the program contacted",
+  "what_ru": "Показывает в памяти живой список имён сайтов, к которым обращалась сама программа с запуска, с причиной, числом обращений и отметкой «напрямую» или «через VPN».",
+  "what_en": "Shows an in-memory live list of host names the program itself contacted since start, with the reason, count, and whether each went directly or via VPN.",
+  "where": "Интернет → Все способы и настройки → Куда программа ходила сама",
+  "where_en": "Internet → All ways and settings → What the program contacted",
+  "guide": "docs/program/what-it-asks.md",
+  "guide_ok": true
+ },
+ {
   "id": "system-45-rollout",
   "group": "Обновления",
   "level": "simple",
