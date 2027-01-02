@@ -324,6 +324,9 @@ download:
     portable: "Bản di động"
     portable_text: "Tệp ZIP không cần cài đặt: giải nén vào thư mục riêng."
     arm: "Trên Windows 11 cho Arm, ứng dụng chạy qua trình giả lập x64 và tải thành phần mạng cho Arm khi kết nối lần đầu. Bản này không chạy trên Windows 10 cho Arm."
+    arm_installer: "Bộ cài cho ARM"
+    arm_portable: "Bản di động cho ARM"
+    arm_text: "Dùng laptop có bộ xử lý ARM như Snapdragon? Hãy chọn tệp cho ARM. Không chắc? Mở **Cài đặt → Hệ thống → Giới thiệu → Loại hệ thống**. Tệp thông thường cũng chạy được trên Windows 11 cho ARM."
   mac:
     heading: "Mac"
     text: "Chưa biết chọn bản nào? Mở menu Apple rồi chọn **Giới thiệu về máy Mac này**. Nếu thấy **Chip: Apple M…**, chọn tệp đầu. Nếu thấy **Bộ xử lý: Intel**, chọn tệp thứ hai. Cần macOS 11 trở lên."
@@ -335,6 +338,7 @@ download:
     appimage: "AppImage cho x86_64"
     appimage_arm: "AppImage cho ARM64"
     wheel: "Gói Python"
+    packages_text: "Trên Debian, Ubuntu, Mint và Kali hãy chọn tệp .deb, trên Fedora và openSUSE chọn tệp .rpm. Nhấp đúp để mở: ứng dụng sẽ có trong menu và có thể gỡ như mọi ứng dụng khác."
     wheel_text: "Gói cần Python 3.11 trở lên. Cài trong môi trường ảo rồi chạy `proxy-workbench`."
     setup: "Lệnh cài đặt"
     setup_path: manual
@@ -376,6 +380,7 @@ download:
       differs: "Đừng mở tệp này. Mã kiểm tra không thuộc các tệp của {version}. Xóa tệp rồi tải lại. Nếu mã vẫn khác, hãy liên hệ với chúng tôi trên GitHub."
       failed: "Trang không đọc được tệp này. Hãy tự kiểm tra theo hướng dẫn bên dưới."
       proof: "Mã trùng khớp cho biết không ai thay đổi tệp trên đường truyền. Mã không xác minh nhà phát hành."
+      defender: "Microsoft Defender đã quét toàn bộ {n} tệp của phiên bản này vào ngày {date} và không phát hiện gì. Một trình quét có thể bỏ sót, nên hãy đối chiếu cả mã kiểm tra."
     hand:
       title: "Tự kiểm tra"
       steps:
@@ -385,7 +390,7 @@ download:
       sums: "Mã kiểm tra của {version}"
     open:
       title: "Mở"
-      windows: "Chạy tệp. Trong cửa sổ màu xanh, chọn **Thông tin khác**, rồi **Vẫn chạy**. Trong bộ cài, nhấn **Next**, **Install** rồi **Finish**. Ứng dụng sẽ mở thành một trang trong trình duyệt. Sau này, bạn tìm lại ứng dụng trong menu Start. Không thấy nút **Vẫn chạy** do Smart App Control? Xem liên kết bên dưới."
+      windows: "Chạy tệp. Trong cửa sổ màu xanh, chọn **Thông tin khác**, rồi **Vẫn chạy**. Bộ cài hiển thị theo ngôn ngữ Windows của bạn: nhấn **Tiếp**, **Cài đặt** rồi **Hoàn tất**. Ứng dụng sẽ mở thành một trang trong trình duyệt. Sau này, bạn tìm lại ứng dụng trong menu Start. Không thấy nút **Vẫn chạy** do Smart App Control? Xem liên kết bên dưới."
       mac: "Mở tệp đã tải rồi kéo Proxy Workbench vào **Applications**. Mở ứng dụng từ đó. Trong cảnh báo, nhấn **Xong**, đừng chọn **Chuyển vào thùng rác**. Sau đó mở **Cài đặt hệ thống → Quyền riêng tư & Bảo mật**, cuộn xuống và chọn **Vẫn mở**. Trên macOS 14 trở về trước, hãy nhấn **Hủy**, sau đó giữ phím Control, nhấn vào ứng dụng và chọn **Mở**. Chính máy Mac hỏi mật khẩu, ứng dụng không thấy mật khẩu đó."
       android: "Mở tệp .apk đã tải. Khi điện thoại hỏi, hãy cho phép trình duyệt cài ứng dụng, cài Workbench VPN, rồi tắt lại quyền đó. Nếu điện thoại báo tệp là vi-rút, hãy dừng lại."
       linux: "Cho phép chạy tệp AppImage trong phần thuộc tính tệp, rồi mở tệp. Ứng dụng sẽ mở thành một trang trong trình duyệt."

@@ -4847,6 +4847,19 @@
   "guide_ok": true
  },
  {
+  "id": "vpn-hosting-memory",
+  "group": "Подключение",
+  "level": "simple",
+  "ru": "Запоминать, какие хостинги проходят в вашей сети",
+  "en": "Remember which hosting companies pass in your network",
+  "what_ru": "При следующем поиске первыми идут серверы тех хостингов, которые открывали страницы в этой же сети. Подсчёт хранится только на устройстве, ни один сервер не выбрасывается.",
+  "what_en": "The next search begins with servers of the companies that opened pages in this very network. The counts stay on the device, and no server is left out.",
+  "where": "Работает само: Интернет → Подключиться; в Android → Подключить",
+  "where_en": "Runs by itself: Internet → Connect; on Android → Connect",
+  "guide": "docs/vpn/server-lists.md",
+  "guide_ok": true
+ },
+ {
   "id": "vpn-45-country-source",
   "group": "Страны и серверы",
   "level": "simple",
@@ -4870,6 +4883,19 @@
   "where": "Интернет → Добавить сервер → Прочитать QR-код сервера",
   "where_en": "Internet → Add a server → Read a server QR code",
   "guide": "docs/start/i-have-a-key.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-app-proof",
+  "group": "Ключи и подписки",
+  "level": "simple",
+  "ru": "Увидеть, какая версия чужого приложения открыла страницу с нашим ключом",
+  "en": "See which version of another app has opened a page with our key",
+  "what_ru": "Раз в неделю и перед выпуском ключи своего сервера проверяются в v2rayNG, sing-box, Hiddify, Xray и Mihomo. Рядом с приложением видны версия и дата.",
+  "what_en": "Once a week and before a release, keys of an own server are checked in v2rayNG, sing-box, Hiddify, Xray and Mihomo. The version and the date stand beside the app.",
+  "where": "Интернет → Все способы и настройки → Подключить телефон, телевизор, приставку или роутер → Выбрать другое приложение; proxy-workbench vpn-compat --apps",
+  "where_en": "Internet → All ways and settings → Connect a phone, TV, box or router → Choose another app; proxy-workbench vpn-compat --apps",
+  "guide": "docs/phone/device-bundle.md",
   "guide_ok": true
  },
  {
@@ -5234,6 +5260,19 @@
   "where": "Интернет → Все способы и настройки → Что открывается и что не так с сайтом",
   "where_en": "Internet → All ways and settings → What opens and what is wrong with a site",
   "guide": "docs/vpn/site-fit.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-networks-laboratory",
+  "group": "Диагностика VPN",
+  "level": "simple",
+  "ru": "Посмотреть, что программа открывает за разными фильтрами",
+  "en": "See what the app opens behind different filters",
+  "what_ru": "Таблица на сайте показывает шесть видов сетей: бесплатные серверы, свой сервер и совсем без сервера. Это проверка в лаборатории, а не в настоящей сети.",
+  "what_en": "A table on the website shows six kinds of networks: free servers, a server of your own and no server at all. It is a check in a laboratory, not in a real network.",
+  "where": "Сайт → Что работает у операторов → Что открывает какую сеть",
+  "where_en": "Website → What works by operator → What opens which network",
+  "guide": "docs/vpn/server-lists.md",
   "guide_ok": true
  },
  {
@@ -5910,6 +5949,19 @@
   "where": "Интернет, под словами «Пока не получилось»",
   "where_en": "Internet, below “Not yet”",
   "guide": "docs/program/everyday-help.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-status-page",
+  "group": "Диагностика VPN",
+  "level": "simple",
+  "ru": "Проверить, работают ли бесплатные серверы сейчас",
+  "en": "Check whether free servers are working now",
+  "what_ru": "На странице status и по команде /status в боте Telegram видно одно из трёх состояний по данным роботов GitHub, последние семь дней, какие сервисы открываются, свежую версию и шаги помощи. Неизвестное состояние не выдаётся за сбой.",
+  "what_en": "The status page and /status in the Telegram bot show one of three states from GitHub robot runs, the last seven days, which services open, the newest version and troubleshooting steps. Missing data is never shown as an outage.",
+  "where": "Сайт → /status.ru.html · Бот Telegram → /status",
+  "where_en": "Website → /status.html · Telegram bot → /status",
+  "guide": "docs/program/manual.ru.md",
   "guide_ok": true
  }
 ]

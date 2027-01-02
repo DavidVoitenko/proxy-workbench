@@ -58,7 +58,7 @@ const appleHomeState = (() => {
   }
 
   function links() {
-    const guide = name => 'https://proxyworkbench.com/start/' + name + (lang === 'ru' ? '.ru' : '') + '.html';
+    const guide = name => guideLink(name);
     el('guide').href = guide({auto: 'apple-tv', own: 'iphone-built-in-vpn', wifi: 'phone-iphone'}[mode]);
     el('guide').textContent = label(mode === 'auto' ? 'guide' : 'steps');
     el('shortcuts').href = guide('iphone-auto-vpn');
