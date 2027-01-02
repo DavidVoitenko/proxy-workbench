@@ -41,6 +41,7 @@ Không. macOS không báo đáng tin cậy cho ứng dụng biết chương trì
 
 - **Safari vẫn hiện quốc gia cũ của bạn.** Tạm dừng iCloud Private Relay trong cài đặt macOS hoặc bật [**Entire computer** (Toàn bộ máy tính)](whole-computer.vi.md) ([hướng dẫn Safari](safari-mac.vi.md)).
 - **Không thấy nút Open Anyway.** Hãy mở ứng dụng một lần trước để macOS ghi nhận; nút này sẽ hiện ra trong khoảng một giờ.
+- **Không có nút Done.** Máy của bạn dùng macOS 14 trở về trước. Nhấn **Cancel**, giữ phím Control và nhấn vào ứng dụng trong **Applications**, chọn **Open** rồi chọn **Open** lần nữa.
 - **Một VPN khác đang chạy.** Ngắt kết nối VPN kia trước, hoặc xem [Đã kết nối nhưng không mở được gì](connected-but-nothing-opens.vi.md).
 - **Mất mạng sau khi ứng dụng bị đóng đột ngột.** Mở lại Proxy Workbench để khôi phục cài đặt proxy, hoặc làm theo [Khôi phục mạng sau khi dùng VPN](fix-internet.vi.md).
 

@@ -49,7 +49,7 @@ Wybierz opis, który pasuje do Ciebie. Na każdej stronie znajdziesz kilka krót
 
 - **Działają tylko niektóre strony, na przykład banki:** [otwierają się tylko dozwolone strony](allowed-sites-only.pl.md).
 - **Nie otwiera się jedna strona:** [znajdź przyczynę](site-does-not-open.pl.md).
-- **Aplikacja nie działa:** [znajdź swój komunikat](it-does-not-work.pl.md).
+- **Aplikacja nie działa:** [znajdź swój komunikat](messages.pl.md) · [Trzy pytania i jeden krok](it-does-not-work.pl.md#tree)
 - **Połączono, ale nic się nie otwiera:** [pięć przyczyn](connected-but-nothing-opens.pl.md).
 
 ## Inny VPN

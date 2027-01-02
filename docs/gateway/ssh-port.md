@@ -704,7 +704,7 @@ This is a foreground session. Keep the command running while using it.
 The default subscription is a Base64 list. For
 [sing-box for Android](#import-a-temporary-profile-in-sing-box-for-android),
 include `--sing-box` on both the preview and the approved launch.
-**After 3.2.0, from source**, choose [`--mihomo`](#import-a-temporary-profile-in-mihomo)
+**Since 3.3.0** you can choose [`--mihomo`](#import-a-temporary-profile-in-mihomo)
 for a local JSON file and a matching HTTPS subscription. Choose one
 format per session. Changing it requires a new review.
 
@@ -815,7 +815,7 @@ all bytes. With `--check-nodes`, a service refusal stops the checks. If
 only one path is reachable, `preferred_row` identifies the first passing
 row. No listener is selected for an application automatically.
 
-**After 3.2.0, from source.** Add `--require-all-nodes` alongside
+**Since 3.3.0.** Add `--require-all-nodes` alongside
 `--check-nodes` before preview if every entry in the subscription should
 work before handoff. Check `all_nodes_required: true` and
 `service_requests: 2` in the preview and keep both flags for confirmation.
@@ -869,7 +869,7 @@ review for each new session.
 
 ### Verify the subscription before sending it to the server
 
-**After 3.2.0, from source.** On macOS or Linux, a server owner can
+**Since 3.3.0.** On macOS or Linux, a server owner can
 require an offline check of the exact JSON before the first SSH
 connection. Use a private UTF-8 server requirements file. For
 `--sing-box`, use the local sing-box 1.14.11 executable for this computer.
@@ -949,7 +949,7 @@ session is running.
 
 ### Import a temporary profile in Mihomo
 
-**After 3.2.0, from source.** Add `--mihomo` to a saved or manual host
+**Since 3.3.0.** Add `--mihomo` to a saved or manual host
 command before preview. Omit `--sing-box`. For an optional local check,
 use the [Mihomo preview and confirmation](#verify-the-subscription-before-sending-it-to-the-server)
 above. Otherwise use the [normal confirmation](#review-start-and-stop).

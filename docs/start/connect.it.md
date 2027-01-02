@@ -29,6 +29,8 @@ order: 1
 
 ## Se non ha funzionato
 
+[Tre domande, un passo](it-does-not-work.it.md#tree)
+
 - **«Non ancora».** Internet funziona, ma questa rete ha bloccato tutti i modi trovati dall’app. Premi **Riprova**.
 - **Non è servito.** Lascia l’app aperta e connettiti a un’altra rete Wi-Fi o all’hotspot di un telefono. Per un’ora e mezza l’app rileva una nuova rete e cerca di nuovo da sola. Non succede nulla? Premi **Riprova**.
 - **«Questa rete chiede prima di accedere o pagare.»** Apri un sito qualsiasi nel browser e fallo lì. La ricerca continua da sola.

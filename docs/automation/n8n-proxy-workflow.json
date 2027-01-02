@@ -18,15 +18,41 @@
       "parameters": {}
     },
     {
+      "id": "b6d9f3a1-4c28-4e71-9a10-2e3f4a5b6c07",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [220, 0],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d1e2f3a4-6b7c-4d8e-9f0a-1b2c3d4e5f01",
+              "name": "pageUrl",
+              "value": "https://example.org/",
+              "type": "string"
+            },
+            {
+              "id": "d1e2f3a4-6b7c-4d8e-9f0a-1b2c3d4e5f02",
+              "name": "gatewayPort",
+              "value": 8899,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
       "id": "b6d9f3a1-4c28-4e71-9a10-2e3f4a5b6c02",
       "name": "Check gateway status",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [240, 0],
+      "position": [440, 0],
       "retryOnFail": false,
       "parameters": {
         "method": "GET",
-        "url": "http://127.0.0.1:8899/status",
+        "url": "={{ 'http://127.0.0.1:' + $json.gatewayPort + '/status' }}",
         "authentication": "none",
         "options": {
           "timeout": 10000,
@@ -44,7 +70,7 @@
       "name": "Gateway has proxies",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
-      "position": [480, 0],
+      "position": [660, 0],
       "parameters": {
         "conditions": {
           "options": {
@@ -71,18 +97,29 @@
       }
     },
     {
+      "id": "b6d9f3a1-4c28-4e71-9a10-2e3f4a5b6c08",
+      "name": "Stop: no proxies",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [900, 120],
+      "parameters": {
+        "errorType": "errorMessage",
+        "errorMessage": "The gateway answered, but its pool has no working proxies. Add or check proxies in Proxy Workbench, then run again."
+      }
+    },
+    {
       "id": "b6d9f3a1-4c28-4e71-9a10-2e3f4a5b6c04",
       "name": "Fetch page via proxy",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [740, -60],
+      "position": [900, -60],
       "retryOnFail": false,
       "parameters": {
         "method": "GET",
-        "url": "https://example.org/",
+        "url": "={{ $('Settings').first().json.pageUrl }}",
         "authentication": "none",
         "options": {
-          "proxy": "http://127.0.0.1:8899",
+          "proxy": "={{ 'http://127.0.0.1:' + $('Settings').first().json.gatewayPort }}",
           "timeout": 15000,
           "allowUnauthorizedCerts": false,
           "redirect": {
@@ -104,7 +141,7 @@
       "name": "Response is 2xx",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
-      "position": [1000, -60],
+      "position": [1120, -60],
       "parameters": {
         "conditions": {
           "options": {
@@ -131,20 +168,50 @@
       }
     },
     {
+      "id": "b6d9f3a1-4c28-4e71-9a10-2e3f4a5b6c09",
+      "name": "Page fetched",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [1360, -120],
+      "parameters": {}
+    },
+    {
+      "id": "b6d9f3a1-4c28-4e71-9a10-2e3f4a5b6c0a",
+      "name": "Stop: refused or failed",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [1360, 20],
+      "parameters": {
+        "errorType": "errorMessage",
+        "errorMessage": "={{ 'The page answered with status ' + ($json.statusCode ?? 'unknown') + '. Do not change the address to get around a refusal. 407: check the gateway password. 403 or 429: stop. 502: check the gateway pool.' }}"
+      }
+    },
+    {
       "id": "b6d9f3a1-4c28-4e71-9a10-2e3f4a5b6c06",
       "name": "Setup notes",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [0, 200],
+      "position": [0, 220],
       "parameters": {
         "width": 640,
-        "height": 180,
-        "content": "## Proxy Workbench local gateway\n1. Start a local gateway on port 8899 (or update the port in both HTTP Request nodes).\n2. Replace https://example.org/ in Fetch page via proxy with your permitted URL.\n3. Keep Retry On Fail off and TLS checks on. Stop on 403, 407, 429 or 502.\n4. Do not paste a gateway password into a shared workflow. In Docker, 127.0.0.1 points to the container itself; see docs/automation/n8n-rotating-proxy.md."
+        "height": 200,
+        "content": "## Proxy Workbench local gateway\n1. Start a local gateway (default port 8899).\n2. Open **Settings**: enter a page address you are allowed to read and the gateway port.\n3. Click **Execute workflow**. Keep Retry On Fail off and TLS checks on.\n\nNo password is stored here. If the gateway has one, use a private port without a password. In Docker, 127.0.0.1 points to the container itself; see docs/automation/n8n-rotating-proxy.md."
       }
     }
   ],
   "connections": {
     "Manual start": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
       "main": [
         [
           {
@@ -175,7 +242,13 @@
             "index": 0
           }
         ],
-        []
+        [
+          {
+            "node": "Stop: no proxies",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Fetch page via proxy": {
@@ -183,6 +256,24 @@
         [
           {
             "node": "Response is 2xx",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Response is 2xx": {
+      "main": [
+        [
+          {
+            "node": "Page fetched",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop: refused or failed",
             "type": "main",
             "index": 0
           }

@@ -20,7 +20,7 @@
 
 | Action | Destination and controls |
 | --- | --- |
-| Updates | Once a day the app asks `api.github.com` (or `github.com`) for a new release and downloads files from GitHub. Turn it off in **Auto-update** behind the gear or with `PROXY_WORKBENCH_UPDATES=off`. |
+| Updates | Once a day the app asks `api.github.com` (or `github.com`) for a new release and downloads files from GitHub. Turn it off in **Auto-update** behind the gear or with `PROXY_WORKBENCH_UPDATES=off`. If you turned on **Backup download places**, `raw.githubusercontent.com`, `cdn.jsdelivr.net`, `proxyworkbench.com` and your own address see the request too when GitHub does not respond or does not give the file. On Android your own address is asked at every check. |
 | Links to GitHub | Discussions, releases and report forms open `github.com` in your browser. Nothing is posted until you submit it. |
 | Block ads and trackers | Only after you switch it on: downloads the public list from `adguardteam.github.io`, again once every 7 days while connected. |
 | Collect and check proxies | List hosts from your selected sources see your IP. Disable downloads or pass `--no-sources` to check local files only. Checks target `https://example.com/` by default; use `--no-gateway` to leave the local gateway off. |
@@ -40,6 +40,22 @@ Bundled destinations come from [source-catalog.json](../proxy_workbench/source-c
 
 For every optional file, cache, HAR review, local listener, and diagnostic artifact, see the [Technical privacy reference](privacy-technical.md).
 
+## Browser extension
+
+This part is about the [extension for browsers](start/extension.md) from a browser store or from our archive.
+
+- **What we collect: nothing.** The extension has no account, analytics, identifiers or crash reports and sends nothing to the project.
+- **What stays in your browser.** Proxy source, country, site list, exceptions, theme, language and the accepted warning. If you enter your own proxy, its address, login and password stay there too. The browser does not encrypt them separately, so anyone who can open your browser profile can read them. Removing the extension deletes all of it.
+- **What the extension reads.** When you open its window, it reads the address of the current tab to offer **Only this site**. It does not read or change pages and keeps no history.
+- **What goes through a proxy.** After you click **Connect**, the browser sends its traffic through the proxy that you chose. The owner of the proxy sees your IP address and which sites you open. Strangers run the free proxies, and the extension asks you to confirm this before the first one. Through them it sends only HTTPS and WSS.
+- **Your own proxy.** The login and password go only to that proxy.
+- **What the extension contacts.** It reads the public proxy list from `raw.githubusercontent.com` or, if that does not answer, from `raw.githack.com` and `cdn.jsdelivr.net`. It opens `www.gstatic.com` through the proxy to check that it works. **Check IP and WebRTC** asks `api64.ipify.org` for your address and shows it only to you. These services see the address of the request.
+- **How to stop.** Click **Disconnect** and the previous browser settings return.
+
+The extension uses data only to route this browser through the proxy that you chose. We do not sell data, do not pass it to others for any other purpose and do not use it for advertising or credit decisions. The use of information received from browser interfaces complies with the Chrome Web Store User Data Policy, including the Limited Use requirements.
+
+Questions: `contact@proxyworkbench.com`.
+
 ## Open internet
 
 Each address is contacted only after you press the matching button, except for updates, server lists on the phone, the daily reserve check, and features you turn on to start automatically.
@@ -48,6 +64,8 @@ Each address is contacted only after you press the matching button, except for u
 - **Sealed and Double protection** keep sites hidden from the first server (and your address hidden from the second server or Cloudflare WARP).
 - **Android app** stores recent crash notes locally for 14 days without sites, servers or addresses, and sends nothing to the project.
 - **Live servers page** shows charts from our own checks on GitHub every three hours (`history.json`: up to 90 days, under 200 KB) and from voluntary public GitHub reports once at least five people stand behind a number. The app itself sends nothing about its users and counts nobody.
+- **Exit through your home while travelling.** After **Check my home network** the app asks the router and `stun.cloudflare.com` for the address of your home. While the exit is on, it repeats this question from time to time to notice a new address.
+- **Helping others get online.** The button **Open the Snowflake site** opens `snowflake.torproject.org` in the browser. The app itself never contacts this site.
 - **VPN check** starts only when you press a button. The browser asks `www.cloudflare.com` (`/cdn-cgi/trace`) for your visible address and country and may also use `1.1.1.1` or `2606:4700:4700::1111`. It contacts `stun.cloudflare.com` for WebRTC. **Check deeper** adds a DNS check through `bash.ws` and six temporary names. These services see the address used for the request. The page does not store the result.
 - **iPhone and iPad**. On `iphone.html` you can add our profile to the free sing-box app or install an unsigned VPN Gate profile in Settings. We are not responsible for the servers. The page loads no `telegram.org` script and never reads your Telegram name or phone number. Choosing a country or a profile with controls loads a list from `raw.githubusercontent.com` or `cdn.jsdelivr.net`. **Show last check** retrieves check details and the VPN Gate file from GitHub.
 - **Home Screen shortcut** (`my.html`) opens a web page. The sing-box app starts the VPN, optionally through a shortcut you set up. On either page, **Check VPN** contacts `www.cloudflare.com`. Saving an offline copy keeps the page, profile selection, country, check time and public server counts on this device. Turn the option off to remove the copy.

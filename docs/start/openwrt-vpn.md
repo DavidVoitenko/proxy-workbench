@@ -29,12 +29,12 @@ Free public server lists are checked and signed by this project, but they can go
 
 ## Install and connect
 
-1. Download [`luci-app-proxy-workbench_4.6.1-r1_all.ipk`](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/luci-app-proxy-workbench_4.6.1-r1_all.ipk) and [its SHA-256 checksum](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.6.1/luci-app-proxy-workbench_4.6.1-r1_all.ipk.sha256) from release 4.6.1. Copy both files to `/tmp` on the router without renaming them.
+1. Download [`luci-app-proxy-workbench_4.7.0-r1_all.ipk`](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/luci-app-proxy-workbench_4.7.0-r1_all.ipk) and [its SHA-256 checksum](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.7.0/luci-app-proxy-workbench_4.7.0-r1_all.ipk.sha256) from release 4.7.0. Copy both files to `/tmp` on the router without renaming them.
 2. Connect to the router over SSH and check the download.
 
    ```sh
    cd /tmp
-   sha256sum -c luci-app-proxy-workbench_4.6.1-r1_all.ipk.sha256
+   sha256sum -c luci-app-proxy-workbench_4.7.0-r1_all.ipk.sha256
    ```
 
    Continue only if the result shows the exact `.ipk` name above and `OK`. Otherwise download both files again.
@@ -43,7 +43,7 @@ Free public server lists are checked and signed by this project, but they can go
    ```sh
    opkg update
    opkg install sing-box
-   opkg install /tmp/luci-app-proxy-workbench_4.6.1-r1_all.ipk
+   opkg install /tmp/luci-app-proxy-workbench_4.7.0-r1_all.ipk
    proxy-workbench-vpn status
    ```
 

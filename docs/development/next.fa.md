@@ -10,7 +10,6 @@
 - فایل‌های نصب ویندوز و مک را امضای دیجیتال کنیم و حفظ تنظیمات پس از به‌روزرسانی را بررسی کنیم.
 - Workbench VPN را در Google Play و F-Droid منتشر کنیم.
 - بازی آنلاین و گفت‌وگوی صوتی را روی کنسولی آزمایش کنیم که از اتصال VPN به‌اشتراک‌گذاشته‌شده با گوشی استفاده می‌کند.
-- تغییر نشانی سرور مشترک را برای همهٔ اعضای خانواده آسان‌تر کنیم.
 - بررسی امنیت VPN و برنامهٔ اندروید را به کارشناسان مستقل بسپاریم و نتایج را منتشر کنیم.
 
 [به اولویت‌ها رأی بدهید](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas) · [ایده‌ای پیشنهاد کنید](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) · [نقشهٔ تعاملی به زبان روسی](https://proxyworkbench.com/roadmap.html)

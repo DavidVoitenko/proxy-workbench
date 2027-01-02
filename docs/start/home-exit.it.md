@@ -2,7 +2,7 @@
 layout: guide
 lang: it
 title: "Usare la connessione di casa in viaggio"
-description: "Lascia il computer acceso e sostituisci HOST con un indirizzo raggiungibile dall’esterno. L’anteprima non apre porte. Con CGNAT può servire un nodo intermedio."
+description: "Usare la connessione di casa in viaggio. IPv4 passa da casa. IPv6 può uscire direttamente. Configura inoltro, NAT e DNS a casa."
 entrance: open
 order: 34.3
 ---

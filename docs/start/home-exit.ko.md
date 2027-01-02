@@ -2,7 +2,7 @@
 layout: guide
 lang: ko
 title: "여행 중 집 인터넷 사용하기"
-description: "집 컴퓨터를 켜 두고 HOST를 외부에서 접속 가능한 주소로 바꾸세요. 미리보기는 포트를 열지 않습니다. CGNAT 환경에서는 중계 서버가 필요할 수 있습니다."
+description: "여행 중 집 인터넷 사용하기. IPv4는 집을 거칩니다. IPv6는 직접 연결될 수 있습니다. 집에서 패킷 전달, NAT, DNS를 설정하세요."
 entrance: open
 order: 34.3
 ---

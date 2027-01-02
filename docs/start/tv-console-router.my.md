@@ -16,7 +16,7 @@ order: 16
 | စက် | ဘာက ကူညီမလဲ | ကွန်ပျူတာ ဖွင့်ထားရန် လိုပါသလား |
 | --- | --- | --- |
 | [PlayStation (PS5, PS4)](playstation.my.md), [Nintendo Switch နှင့် Switch 2](nintendo-switch.my.md), ပရောက်စီဆက်တင် ပါသော တီဗီ | Android ဖုန်း သို့မဟုတ် ကွန်ပျူတာမှ လိပ်စာနှင့် ပို့တ် | လိုသည် (သို့မဟုတ် ဖုန်း) |
-| [Android 10 ထက် နိမ့်သော ဖုန်း](#old-phone) | ကွန်ပျူတာမှ လိပ်စာနှင့် ပို့တ် | လိုသည် |
+| [Android 8 ထက် နိမ့်သော ဖုန်း](#old-phone) | ကွန်ပျူတာမှ လိပ်စာနှင့် ပို့တ် | လိုသည် |
 | [Android TV, Google TV, တီဗီဘောက်စ်များ, Fire TV](android-tv.my.md) | တီဗီပေါ်တွင် တိုက်ရိုက် ထည့်ထားသော ကျွန်ုပ်တို့၏ အက်ပ် | မလိုပါ |
 | [Xbox (Series X, Series S, One)](xbox.my.md) | Windows ဟော့စပေါ့၊ Windows မှ Ethernet ကြိုး၊ ရောက်တာ သို့မဟုတ် [ကြိုးတပ် Linux ဂိတ်ဝေး](home-gateway.my.md) | လိုသည်၊ သို့မဟုတ် ရောက်တာ / Linux |
 | [Apple TV (tvOS)](apple-tv.my.md) | အခမဲ့ App Store အက်ပ် (tvOS 17+)၊ [ကြိုးတပ် Linux ဂိတ်ဝေး](home-gateway.my.md)၊ ရောက်တာ၊ AirPlay မျက်နှာပြင်ထပ်ဟပ်မှု သို့မဟုတ် HDMI | မလိုပါ (အက်ပ်/ရောက်တာ) / Linux |
@@ -42,7 +42,7 @@ order: 16
 
 <a id="old-phone"></a>
 
-## Android 10 ထက် နိမ့်သော ဖုန်း
+## Android 8 ထက် နိမ့်သော ဖုန်း
 
 1. **Address** (လိပ်စာ) နှင့် **Port** (ပို့တ်) ရရန် ကွန်ပျူတာတွင် အထက်ပါ အဆင့် ၁ မှ ၃ အထိ လုပ်ဆောင်ပါ။
 2. ဖုန်းတွင် **Settings → Wi-Fi** (သို့မဟုတ် **Network & internet → Wi-Fi**) ကို ဖွင့်ပါ။ အိမ်သုံး Wi-Fi ကွန်ရက်ကို ဖိထားပါ သို့မဟုတ် ၎င်း၏ ဆက်တင်အိုင်ကွန်ကို နှိပ်ပြီး **Modify network** ကို ရွေးပါ။

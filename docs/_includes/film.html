@@ -5,4 +5,8 @@ The short film of one press on the phone, in the language of the page. Whoever h
 {%- assign still = "/assets/screenshots/readme/android-on.webp" -%}
 {%- capture own_still -%}|/assets/screenshots/readme/android-on.{{ lang }}.webp|{%- endcapture -%}
 {%- if shots contains own_still -%}{%- assign still = own_still | remove: "|" -%}{%- endif -%}
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="{{ still | relative_url }}">{% include shot.html name="readme/android-film" alt=film_alt width="480" height="1066" %}</picture>
+{%- comment -%} The same film as AVIF is less than half as heavy (packaging/site/pictures.py). {%- endcomment -%}
+{%- assign light_film = "/assets/small/screenshots/readme/android-film.avif" -%}
+{%- capture own_film -%}|/assets/small/screenshots/readme/android-film.{{ lang }}.avif|{%- endcapture -%}
+{%- if shots contains own_film -%}{%- assign light_film = own_film | remove: "|" -%}{%- endif -%}
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="{{ still | relative_url }}"><source type="image/avif" srcset="{{ light_film | relative_url }}">{% include shot.html name="readme/android-film" alt=film_alt width="480" height="1066" %}</picture>

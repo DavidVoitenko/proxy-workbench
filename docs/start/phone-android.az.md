@@ -11,7 +11,7 @@ order: 2
 
 [English](phone-android.md)
 
-Telefonlar üçün Workbench VPN adlı pulsuz tətbiq var. Kompüter və hesab lazım deyil. Android 10 və sonrakı versiyalı telefonlar və [planşetlər](tablet.az.md) üçündür.
+Telefonlar üçün Workbench VPN adlı pulsuz tətbiq var. Kompüter və hesab lazım deyil. Android 8 və sonrakı versiyalı telefonlar və [planşetlər](tablet.az.md) üçündür.
 
 **Lazım olan düymə: Qoşul**
 
@@ -78,7 +78,7 @@ Faylı heç vaxt onun ifadəsi ilə birlikdə göndərməyin. Tətbiqin köhnə 
 
 Telefonun nə yazdığına baxın.
 
-- **“Paketin təhlilində problem var idi”.** Çox vaxt telefon köhnə olur. **Ayarlar**, sonra **Telefon haqqında** bölməsini açın: Android 10 və ya daha yenisi lazımdır. Daha köhnə telefonda tətbiq işləməyəcək, amma telefonu [kompüterdən keçirmək olar](tv-console-router.az.md). Android versiyası uyğundursa, fayl tam yüklənməyib: onu silin və yenidən yükləyin.
+- **“Paketin təhlilində problem var idi”.** Çox vaxt telefon köhnə olur. **Ayarlar**, sonra **Telefon haqqında** bölməsini açın: Android 8 və ya daha yenisi lazımdır. Daha köhnə telefonda tətbiq işləməyəcək, amma telefonu [kompüterdən keçirmək olar](tv-console-router.az.md). Android versiyası uyğundursa, fayl tam yüklənməyib: onu silin və yenidən yükləyin.
 - **“Bu tətbiq telefonunuza uyğun gəlmədiyi üçün quraşdırılmadı”.** Bu, yanlış fayldır. [Yükləmə səhifəsində](https://proxyworkbench.com/download.az.html#android) böyük düyməyə toxunun: həmin fayl demək olar ki, bütün telefonlara uyğundur. O da quraşdırılmırsa və telefon köhnədirsə ya da TV pristavkasıdırsa, düymənin altındakı digər faylları açın və `ARMv7` götürün. Chromebook və ya emulyator üçün `x86-64` lazımdır.
 - **“Bu paketin mövcud paket ilə ziddiyətinə görə tətbiq quraşdırılmadı”.** Telefonda başqa yerdən quraşdırılmış Workbench VPN artıq var. Onu silin və bizim səhifədəki faylı quraşdırın.
 - **Samsung telefonu quraşdırmağa və ya yeniləməyə icazə vermir.** Buna Auto Blocker qoruması mane olur. **Ayarlar**, sonra **Təhlükəsizlik və məxfilik**, sonra **Auto Blocker** bölməsini açın. Onu söndürün, tətbiqi quraşdırın və yenidən yandırın.
@@ -109,7 +109,7 @@ Kompüterdəki Proxy Workbench-də **All ways and settings → Phone and other d
 
 Kompüterdə Android Platform Tools (`adb`) yoxdursa, kart rəsmi Google keçidini göstərir ([developer.android.com/tools/releases/platform-tools](https://developer.android.com/tools/releases/platform-tools)). ZIP faylını yükləyin, içində `platform-tools` qovluğu olacaq şəkildə **Yükləmələr** qovluğunda açın və **Check again** (Yenidən yoxla) düyməsinə basın (və ya `platform-tools` qovluğunu standart Android SDK qovluğuna qoyun: Windows-da `%USERPROFILE%\AppData\Local\Android\Sdk\`, macOS-da `~/Library/Android/sdk/`, Linux-da `~/Android/Sdk/`). Proqram `adb`-ni heç vaxt gizli yükləmir.
 
-Telefonda Android 10 və ya daha yenisi olmalıdır. Eyni və ya daha yeni versiya artıq quraşdırılıbsa, kart bunu göstərir. Başqa biri tərəfindən imzalanmış nüsxə heç vaxt avtomatik silinmir. Tətbiq quraşdırılıb telefonda açıldıqdan sonra **Tərtibatçı seçimləri** bölməsində **USB sazlama** seçimini yenidən söndürün.
+Telefonda Android 8 və ya daha yenisi olmalıdır. Eyni və ya daha yeni versiya artıq quraşdırılıbsa, kart bunu göstərir. Başqa biri tərəfindən imzalanmış nüsxə heç vaxt avtomatik silinmir. Tətbiq quraşdırılıb telefonda açıldıqdan sonra **Tərtibatçı seçimləri** bölməsində **USB sazlama** seçimini yenidən söndürün.
 
 ## İşləmədi
 

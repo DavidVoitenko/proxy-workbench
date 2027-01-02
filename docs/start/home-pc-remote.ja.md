@@ -2,7 +2,7 @@
 layout: guide
 lang: ja
 title: "外出先から自宅のパソコンに接続する"
-description: "自宅のパソコンの電源を入れたままにし、HOST を外部から接続できるアドレスに置き換えます。プレビューでポートは開きません。CGNAT では中継が必要な場合があります。"
+description: "外出先から自宅のパソコンに接続する：Moonlight、Steam Link、TCP。自宅のパソコンの電源を入れたままにします。CGNAT では中継が必要な場合があります。"
 entrance: open
 order: 34.4
 ---
