@@ -80,6 +80,9 @@ jobs:
           gofmt -d seedtool.go honesttool.go honesttool_test.go
           go vet -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier . || true
           go test -count=1 -mod=readonly -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -run 'TestPlacedNodes|TestHonest|Seed|TestOnlyProxies|TestOpens' -v . 2>&1 | grep -E '^(=== RUN|---|FAIL|ok|panic|\s+\S+_test.go)' | grep -v '=== RUN'
+      - if: always()
+        shell: bash -o pipefail {0}
+        run: python -m unittest tests.project.test_package_files tests.project.test_live_check tests.project.test_live_numbers tests.project.test_workflow_pins tests.project.test_workflow_security tests.project.test_doc_links tests.android.test_android_limits tests.android.test_android_release tests.unblock.service.test_seed_start tests.unblock.service.test_unblock_auto tests.unblock.service.test_unblock_countries 2>&1 | tail -60
       # The package closednets changes the same robot and joins first.
       - if: always()
         shell: bash -o pipefail {0}
