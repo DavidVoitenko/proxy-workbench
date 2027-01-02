@@ -19,12 +19,12 @@ Vào Cài đặt → Giới thiệu về điện thoại (xem [Hỗ trợ Huawei
 
 | Phiên bản hệ thống | Có chạy được Workbench VPN không? | Cần làm gì |
 | --- | --- | --- |
-| EMUI 10 đến 14 | Có, nếu thiết bị hỗ trợ Android 10 trở lên | Cài trực tiếp Workbench VPN theo hướng dẫn bên dưới |
-| HarmonyOS 2 đến 4 có hỗ trợ ứng dụng Android | Có, nếu thiết bị hỗ trợ Android 10 trở lên | Cài trực tiếp Workbench VPN theo hướng dẫn bên dưới |
-| EMUI 9 trở xuống (Android 9 trở xuống) | Không | Dùng proxy Wi-Fi từ [máy tính](tv-console-router.vi.md#old-phone) hoặc [điện thoại khác](share-from-phone.vi.md) |
+| EMUI 8 đến 14 | Có, nếu thiết bị hỗ trợ Android 8 trở lên | Cài trực tiếp Workbench VPN theo hướng dẫn bên dưới |
+| HarmonyOS 2 đến 4 có hỗ trợ ứng dụng Android | Có, nếu thiết bị hỗ trợ Android 8 trở lên | Cài trực tiếp Workbench VPN theo hướng dẫn bên dưới |
+| EMUI 5 trở xuống (Android 7 trở xuống) | Không | Dùng proxy Wi-Fi từ [máy tính](tv-console-router.vi.md#old-phone) hoặc [điện thoại khác](share-from-phone.vi.md) |
 | HarmonyOS NEXT / HarmonyOS 5+ | Không | Không chạy tệp `.apk` Android; dùng proxy từ [máy tính](tv-console-router.vi.md), [điện thoại khác](share-from-phone.vi.md) hoặc [bộ định tuyến](home-router.vi.md) |
 
-## Cài đặt trên EMUI 10+ hoặc HarmonyOS 2 đến 4 (Android)
+## Cài đặt trên EMUI 8+ hoặc HarmonyOS 2 đến 4 (Android)
 
 1. Mở [trang tải xuống](https://proxyworkbench.com/download.vi.html#android) rồi tải tệp `.apk` loại `ARM64`.
 2. Mở Cài đặt → Bảo mật (hoặc Bảo mật & quyền riêng tư) → Cài đặt khác → Cài đặt ứng dụng từ nguồn bên ngoài, rồi cho phép trình duyệt của bạn.
@@ -36,7 +36,7 @@ Máy chủ miễn phí thuộc về người lạ, họ thấy bạn vào nhữn
 
 ## Nếu không hoạt động
 
-- Tệp không mở được hoặc báo không tương thích. Thiết bị của bạn có thể chạy HarmonyOS NEXT (5+) hoặc EMUI 9 trở xuống. Hãy dùng proxy Wi-Fi từ [máy tính](tv-console-router.vi.md) hoặc [điện thoại Android](share-from-phone.vi.md), hoặc [bộ định tuyến với máy chủ riêng](home-router.vi.md).
+- Tệp không mở được hoặc báo không tương thích. Thiết bị của bạn có thể chạy HarmonyOS NEXT (5+) hoặc EMUI 5 trở xuống. Hãy dùng proxy Wi-Fi từ [máy tính](tv-console-router.vi.md) hoặc [điện thoại Android](share-from-phone.vi.md), hoặc [bộ định tuyến với máy chủ riêng](home-router.vi.md).
 - Hệ thống báo phần mềm độc hại hoặc vi-rút. Dừng lại ngay và đừng bỏ qua cảnh báo; kiểm tra mã SHA-256 của tệp trên trang tải xuống.
 - VPN bị ngắt khi tắt màn hình. Kiểm tra cài đặt pin Khởi chạy ứng dụng ở bước 5.
 

@@ -16,7 +16,7 @@ order: 16
 | 기기 | 도움이 되는 방법 | 컴퓨터를 계속 켜 두어야 하나요? |
 | --- | --- | --- |
 | [PlayStation (PS5, PS4)](playstation.ko.md), [Nintendo Switch 및 Switch 2](nintendo-switch.ko.md), 프록시 설정이 있는 TV | Android 휴대전화나 컴퓨터의 주소와 포트 | 예 (또는 휴대전화) |
-| [Android 10 미만 휴대전화](#old-phone) | 컴퓨터의 주소와 포트 | 예 |
+| [Android 8 미만 휴대전화](#old-phone) | 컴퓨터의 주소와 포트 | 예 |
 | [Android TV, Google TV, 셋톱박스, Fire TV](android-tv.ko.md) | TV에 직접 설치하는 우리 앱 | 아니요 |
 | [Xbox (Series X, Series S, One)](xbox.ko.md) | Windows 핫스팟, Windows의 유선 LAN 케이블, 공유기 또는 [유선 Linux 게이트웨이](home-gateway.ko.md) | 예, 또는 공유기 / Linux |
 | [Apple TV (tvOS)](apple-tv.ko.md) | 무료 App Store 앱(tvOS 17+), [유선 Linux 게이트웨이](home-gateway.ko.md), 공유기, AirPlay 미러링 또는 HDMI | 아니요 (앱/공유기) / Linux |
@@ -42,7 +42,7 @@ order: 16
 
 <a id="old-phone"></a>
 
-## Android 10 미만 휴대전화
+## Android 8 미만 휴대전화
 
 1. 위의 컴퓨터 단계 1~3을 따라 **Address** (주소)와 **Port** (포트)를 확인하세요.
 2. 휴대전화에서 **설정 → Wi-Fi** (또는 **네트워크 및 인터넷 → Wi-Fi**)를 여세요. 집 Wi-Fi 네트워크를 길게 누르거나 설정 아이콘을 눌러 **네트워크 수정**을 선택하세요.

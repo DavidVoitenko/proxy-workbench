@@ -2,7 +2,7 @@
 layout: guide
 lang: vi
 title: "Chơi Minecraft với bạn bè"
-description: "Để máy tính ở nhà hoạt động. Thay HOST bằng địa chỉ truy cập được từ bên ngoài. Xem trước không mở cổng. Nếu dùng CGNAT, bạn có thể cần máy chủ trung gian."
+description: "Chơi Minecraft với bạn bè: Java, Bedrock, LAN. Để máy tính ở nhà hoạt động. Nếu dùng CGNAT, bạn có thể cần máy chủ trung gian."
 entrance: open
 order: 34.5
 ---

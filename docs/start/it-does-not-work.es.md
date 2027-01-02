@@ -11,22 +11,231 @@ order: 1
 
 [English](it-does-not-work.md)
 
-**iPhone / iPad**. Compruebe el perfil elegido y el interruptor de la VPN en sing-box. Si falla el atajo, active la VPN desde la app. Actualice la lista de servidores, pruebe otro país y repita la comprobación. [Cómo usar las opciones](iphone-auto-switch.es.md) · [Sin aplicaciones ni App Store](iphone-built-in-vpn.es.md)
-
 En un ordenador, elija **Internet** a la izquierda y mire el mensaje grande: ahí se indica qué está pasando. En un teléfono Android, empiece por [¿Todo está bien?](#todo-está-bien). ¿No ve **Internet** a la izquierda? Descargue la versión 4.0.0 o posterior desde la [página de descarga](https://proxyworkbench.com/download.es.html).
 
 **El botón que necesita: Volver a intentarlo**
 
-## Qué dice el mensaje
+<!-- help-tree: written by packaging/help_tree.py -->
+<a id="tree"></a>
 
-| Lo que ve | Qué hacer |
-| --- | --- |
-| **Sin conexión** | Pulse el botón redondo grande. |
-| **Buscando servidor** durante más de tres minutos | Pulse el botón para detener la búsqueda y vuelva a pulsarlo. |
-| **Está conectado** o **Activado, sin servidor**, pero un sitio sigue sin abrirse | Recargue la página. ¿Sigue sin abrirse? Pulse **Todas las opciones y ajustes** y después **Averiguar por qué no abre un sitio**; [escriba su dirección](site-does-not-open.es.md). |
-| **Conexión débil** | Espere un minuto. La aplicación está buscando otro servidor. |
-| **Aún no ha salido** | Pulse **Volver a intentarlo** y pruebe otra red Wi-Fi o el punto de acceso de un teléfono. |
-| **Sin internet** | Compruebe la red Wi-Fi o el cable. La aplicación no puede ayudarle si no tiene conexión a internet. |
+## Tres preguntas, un paso
+
+**¿Qué dispositivo?**
+
+<a id="computer"></a>
+
+<details markdown="1">
+<summary>Ordenador</summary>
+
+**¿Qué ve?**
+
+<a id="off"></a>
+
+<details markdown="1">
+<summary>No conectado</summary>
+
+Pulse el botón redondo grande.<br>[Abra sitios bloqueados con un botón](connect.es.md)
+
+</details>
+
+<a id="search"></a>
+
+<details markdown="1">
+<summary>Buscando servidor durante más de tres minutos</summary>
+
+Pulse el botón para detener la búsqueda y vuelva a pulsarlo.<br>[Abra sitios bloqueados con un botón](connect.es.md)
+
+</details>
+
+<a id="not-yet"></a>
+
+<details markdown="1">
+<summary>Todavía no</summary>
+
+**¿Qué red?**
+
+- **En casa o con internet móvil**<br>Active el punto de acceso del teléfono, selecciónelo en la lista de redes Wi‑Fi del ordenador y vuelva a intentarlo.<br>[Abra sitios bloqueados con un botón](connect.es.md)
+- **En un hotel, una cafetería o un aeropuerto**<br>Esta red primero le pide que inicie sesión o pague. Abra cualquier sitio en el navegador y hágalo: la búsqueda continuará sola.<br>[Wi-Fi de hotel, cafetería o aeropuerto](hotel-wifi.es.md)
+- **En el trabajo o en la escuela**<br>En un ordenador del trabajo o de la escuela, pregunte al administrador. En su propio dispositivo, pase a internet móvil.<br>[Un sitio está bloqueado en la red del colegio o la universidad](school-or-university-block.es.md)
+- **Aquí solo se abren algunos sitios**<br>En esta red ahora solo se abren sitios permitidos. Pruebe otra red, como el Wi-Fi de casa, o una clave pensada para estas restricciones.<br>[Solo se abren los sitios permitidos](allowed-sites-only.es.md)
+
+</details>
+
+<a id="offline"></a>
+
+<details markdown="1">
+<summary>Sin internet</summary>
+
+**¿Qué red?**
+
+- **En casa o con internet móvil**<br>No hay internet. Revise el Wi-Fi o el cable y vuelva a intentarlo.<br>[Conectado, pero no se abre nada](connected-but-nothing-opens.es.md)
+- **En un hotel, una cafetería o un aeropuerto**<br>Esta red le pide iniciar sesión o pagar primero, y el acceso a internet está bloqueado para ocultar su dirección. Pulse «Desconectar», inicie sesión y vuelva a conectar.<br>[Wi-Fi de hotel, cafetería o aeropuerto](hotel-wifi.es.md)
+- **En el trabajo o en la escuela**<br>En un ordenador del trabajo o de la escuela, pregunte al administrador. En su propio dispositivo, pase a internet móvil.<br>[Un sitio está bloqueado en la red del colegio o la universidad](school-or-university-block.es.md)
+
+</details>
+
+<a id="weak"></a>
+
+<details markdown="1">
+<summary>Conexión débil</summary>
+
+No hay que hacer nada: la aplicación busca otro servidor<br>[Compruebe la velocidad y la dirección](check-connection.es.md)
+
+</details>
+
+<a id="bare"></a>
+
+<details markdown="1">
+<summary>Activado, sin servidor</summary>
+
+Conectar a través de un servidor<br>[Conectado, pero no se abre nada](connected-but-nothing-opens.es.md)
+
+</details>
+
+<a id="site"></a>
+
+<details markdown="1">
+<summary>¿No se abre un sitio?</summary>
+
+La conexión ya está activa. Recargue la página del sitio.<br>[No se abre un sitio o una aplicación de mensajería](site-does-not-open.es.md)
+
+</details>
+
+<a id="nothing"></a>
+
+<details markdown="1">
+<summary>Conectado, pero no se abre nada</summary>
+
+El servidor no funciona ahora. Compruébelo más tarde o use otro.<br>[Conectado, pero no se abre nada](connected-but-nothing-opens.es.md)
+
+</details>
+
+<a id="proxy"></a>
+
+<details markdown="1">
+<summary>Su servidor no responde.</summary>
+
+Este proxy no responde. Revise la dirección y el puerto o consulte al vendedor.<br>[Conéctese a través de su propio proxy](own-proxy.es.md)
+
+</details>
+
+<a id="after-vpn"></a>
+
+<details markdown="1">
+<summary>Reparar internet después de una VPN</summary>
+
+¿Desactivó una VPN y se quedó sin acceso? Inspeccione los ajustes de este equipo sin cambiar nada ni abrir sitios. Los nombres de programas son pistas, la causa puede ser otra.<br>[Reparar internet después de una VPN](fix-internet.es.md)<br>[Se ha quedado sin internet del todo](#gone)
+
+</details>
+
+<a id="start"></a>
+
+<details markdown="1">
+<summary>El sistema no le deja abrir la aplicación.</summary>
+
+Consulte [cómo abrirla de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download) (en inglés).
+
+</details>
+
+[Todos los mensajes de la aplicación](messages.es.md#computer)
+
+</details>
+
+<a id="android"></a>
+
+<details markdown="1">
+<summary>Teléfono Android</summary>
+
+**¿Qué ve?**
+
+[¿Todo está bien?](#health)
+
+<a id="android-blocked"></a>
+
+<details markdown="1">
+<summary>Internet funciona, pero esta red bloquea todo lo que probamos.</summary>
+
+**¿Qué red?**
+
+- **En casa o con internet móvil**<br>Elegir otra red<br>[Abra sitios bloqueados en un teléfono Android](phone-android.es.md)
+- **En un hotel, una cafetería o un aeropuerto**<br>Esta red le pide iniciar sesión primero en su propia página. Después, la búsqueda empieza automáticamente.<br>[Wi-Fi de hotel, cafetería o aeropuerto](hotel-wifi.es.md)
+- **En el trabajo o en la escuela**<br>En un ordenador del trabajo o de la escuela, pregunte al administrador. En su propio dispositivo, pase a internet móvil.<br>[Un sitio está bloqueado en la red del colegio o la universidad](school-or-university-block.es.md)
+- **Aquí solo se abren algunos sitios**<br>En esta red ahora solo se abren sitios autorizados.<br>[Solo se abren los sitios permitidos](allowed-sites-only.es.md)
+
+</details>
+
+<a id="android-offline"></a>
+
+<details markdown="1">
+<summary>Hay red, pero internet no responde.</summary>
+
+No hay internet. Revise el Wi-Fi, los datos móviles o el saldo y vuelva a intentarlo.<br>[Conectado, pero no se abre nada](connected-but-nothing-opens.es.md)
+
+</details>
+
+<a id="android-country"></a>
+
+<details markdown="1">
+<summary>Ningún servidor de este país responde ahora.</summary>
+
+Usar el país más rápido<br>[Elija un país](choose-country.es.md)
+
+</details>
+
+<a id="android-vpn"></a>
+
+<details markdown="1">
+<summary>Hay otra VPN activada y bloquea esta aplicación.</summary>
+
+Abrir ajustes de VPN<br>[Cómo desactivar o eliminar cualquier VPN](turn-off-vpn.es.md)
+
+</details>
+
+<a id="android-permission"></a>
+
+<details markdown="1">
+<summary>Android necesita su permiso para conectarse.</summary>
+
+Android no recibió su permiso para la VPN. Toque el botón otra vez y acepte en la ventana de Android.<br>[¿Qué permisos necesita Workbench VPN en Android?](android-permissions.es.md)
+
+</details>
+
+<a id="android-site"></a>
+
+<details markdown="1">
+<summary>¿No se abre un sitio?</summary>
+
+La conexión ya está activa. Vuelva a cargar la página del sitio.<br>[No se abre un sitio o una aplicación de mensajería](site-does-not-open.es.md)
+
+</details>
+
+[Todos los mensajes de la aplicación](messages.es.md#android)
+
+</details>
+
+<a id="iphone"></a>
+
+<details markdown="1">
+<summary>iPhone y Apple TV</summary>
+
+**iPhone / iPad**. Compruebe el perfil elegido y el interruptor de la VPN en sing-box. Si falla el atajo, active la VPN desde la app. Actualice la lista de servidores, pruebe otro país y repita la comprobación. [Cómo usar las opciones](iphone-auto-switch.es.md) · [Sin aplicaciones ni App Store](iphone-built-in-vpn.es.md)
+
+</details>
+
+<a id="tv"></a>
+
+<details markdown="1">
+<summary>Televisor y consola</summary>
+
+- [Un televisor, una consola o un router](tv-console-router.es.md)
+- [Android TV, Google TV, TV boxes, Apple TV, Samsung y LG](android-tv.es.md)
+- [Fire TV Stick: instale nuestra aplicación VPN](fire-tv.es.md)
+- [PlayStation: PS5 y PS4 a través de una VPN](playstation.es.md)
+- [Xbox a través de una VPN: punto de acceso, cable o router](xbox.es.md)
+- [Nintendo Switch y Switch 2 a través de una VPN](nintendo-switch.es.md)
+
+</details>
+<!-- /help-tree -->
 
 ## Su propio proxy no responde
 
@@ -36,6 +245,8 @@ En un ordenador, elija **Internet** a la izquierda y mire el mensaje grande: ah�
 
 <!-- screenshot: ../assets/screenshots/open/keys-checked.png | alt: Lista de servidores después de comprobarlos, con los tiempos y la marca No funciona -->
 
+<a id="gone"></a>
+
 ## Se ha quedado sin internet del todo
 
 Haga una foto de esta parte ahora: sin internet no podrá volver a abrirla.
@@ -44,6 +255,8 @@ Haga una foto de esta parte ahora: sin internet no podrá volver a abrirla.
 2. ¿La aplicación no se inicia? Desactive el proxy manualmente.
    - **Windows:** abra **Configuración → Red e Internet → Proxy** y busque **Configuración manual del proxy**. En Windows 11, pulse el botón junto a **Usar un servidor proxy**, desactive el interruptor y pulse **Guardar**. En Windows 10, desactive **Usar un servidor proxy**.
    - **Mac:** abra **Ajustes del Sistema → Red**, elija su conexión y después **Detalles → Proxies**. Desactive **Proxy web (HTTP)** y **Proxy web seguro (HTTPS)** y pulse **Aceptar**.
+
+<a id="health"></a>
 
 ## ¿Todo está bien?
 

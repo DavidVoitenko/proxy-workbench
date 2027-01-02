@@ -19,12 +19,12 @@ Settings → About phone bo‘limini tekshiring ([Huawei yordam](https://consume
 
 | Tizim versiyasi | Workbench VPN ishlaydimi? | Nima qilish kerak |
 | --- | --- | --- |
-| EMUI 10 dan 14 gacha | Agar qurilma Android 10 yoki undan yangisini qo‘llab-quvvatlasa | Quyida Workbench VPN’ni to‘g‘ridan-to‘g‘ri o‘rnating |
-| Android ilovalarini qo‘llaydigan HarmonyOS 2 dan 4 gacha | Agar qurilma Android 10 yoki undan yangisini qo‘llab-quvvatlasa | Quyida Workbench VPN’ni to‘g‘ridan-to‘g‘ri o‘rnating |
-| EMUI 9 yoki eskiroq (Android 9 yoki eskiroq) | Yo‘q | [Kompyuter](tv-console-router.uz.md#old-phone) yoki [boshqa telefon](share-from-phone.uz.md)dan Wi-Fi proksisidan foydalaning |
+| EMUI 8 dan 14 gacha | Agar qurilma Android 8 yoki undan yangisini qo‘llab-quvvatlasa | Quyida Workbench VPN’ni to‘g‘ridan-to‘g‘ri o‘rnating |
+| Android ilovalarini qo‘llaydigan HarmonyOS 2 dan 4 gacha | Agar qurilma Android 8 yoki undan yangisini qo‘llab-quvvatlasa | Quyida Workbench VPN’ni to‘g‘ridan-to‘g‘ri o‘rnating |
+| EMUI 5 yoki eskiroq (Android 7 yoki eskiroq) | Yo‘q | [Kompyuter](tv-console-router.uz.md#old-phone) yoki [boshqa telefon](share-from-phone.uz.md)dan Wi-Fi proksisidan foydalaning |
 | HarmonyOS NEXT / HarmonyOS 5+ | Yo‘q | Android `.apk` fayllarini ishga tushirmaydi; [kompyuter](tv-console-router.uz.md), [boshqa telefon](share-from-phone.uz.md) yoki [router](home-router.uz.md)dan proksi ishlating |
 
-## EMUI 10+ yoki HarmonyOS 2-4 (Android) ga o‘rnatish
+## EMUI 8+ yoki HarmonyOS 2-4 (Android) ga o‘rnatish
 
 1. [Yuklab olish sahifasini](https://proxyworkbench.com/download.uz.html#android) oching va `ARM64` `.apk` faylini yuklab oling.
 2. Settings → Security (yoki Security & privacy) → More settings → Install apps from external sources bo‘limini oching va brauzeringizga ruxsat bering.
@@ -36,7 +36,7 @@ Bepul serverlar begona odamlarga tegishli va ular qaysi saytlarni ochganingizni 
 
 ## Ishlamasa
 
-- Fayl ochilmayapti yoki mos emas deyapti. Qurilmangizda HarmonyOS NEXT (5+) yoki EMUI 9 va eskiroq versiya bo‘lishi mumkin. [Kompyuter](tv-console-router.uz.md) yoki [Android telefon](share-from-phone.uz.md)dan Wi-Fi proksi yoki [o‘z serveringiz bilan router](home-router.uz.md)dan foydalaning.
+- Fayl ochilmayapti yoki mos emas deyapti. Qurilmangizda HarmonyOS NEXT (5+) yoki EMUI 5 va eskiroq versiya bo‘lishi mumkin. [Kompyuter](tv-console-router.uz.md) yoki [Android telefon](share-from-phone.uz.md)dan Wi-Fi proksi yoki [o‘z serveringiz bilan router](home-router.uz.md)dan foydalaning.
 - Tizim zararli dastur yoki virus haqida xabar berdi. Darhol to‘xtang va ogohlantirishni chetlab o‘tmang; yuklab olish sahifasida faylning SHA-256 qiymatini tekshiring.
 - Ekran o‘chganda VPN uzilib qolyapti. 5-qadamdagi batareya App launch sozlamasini tekshiring.
 

@@ -1,1 +1,3 @@
-<span class="site-svc-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="{{ '/assets/services.svg' | relative_url }}#svc-{{ include.id }}"></use></svg></span>
+{%- comment -%} The signs of our own places stand on every page and have a small file, the other services are in services.svg. {%- endcomment -%}
+{%- assign sign_sheet = "/assets/services.svg" -%}{%- case include.id -%}{%- when "telegram" or "youtube" or "tiktok" or "instagram" -%}{%- assign sign_sheet = "/assets/links.svg" -%}{%- endcase -%}
+<span class="site-svc-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="{{ sign_sheet | relative_url }}#svc-{{ include.id }}"></use></svg></span>

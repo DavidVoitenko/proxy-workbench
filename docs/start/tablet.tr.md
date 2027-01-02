@@ -2,7 +2,7 @@
 layout: guide
 lang: tr
 title: "Tablet için VPN: Android ve iPad"
-description: "Android tablete (Android 10 veya sonrası) Workbench VPN yükleyin ya da iPad’de açık listemizle ücretsiz bir App Store uygulaması kullanın."
+description: "Android tablete (Android 8 veya sonrası) Workbench VPN yükleyin ya da iPad’de açık listemizle ücretsiz bir App Store uygulaması kullanın."
 entrance: open
 order: 3.5
 ---
@@ -11,13 +11,13 @@ order: 3.5
 
 [English](tablet.md)
 
-Evet, tabletlerde çalışır. Android tablet (Android 10 veya daha yeni) ücretsiz **Workbench VPN** uygulamamızı doğrudan çalıştırır. iPad (iPadOS 15 veya daha yeni) açık sunucu listemizle ücretsiz bir App Store uygulaması üzerinden ya da bilgisayar veya Android telefon üzerinden bağlanır.
+Evet, tabletlerde çalışır. Android tablet (Android 8 veya daha yeni) ücretsiz **Workbench VPN** uygulamamızı doğrudan çalıştırır. iPad (iPadOS 15 veya daha yeni) açık sunucu listemizle ücretsiz bir App Store uygulaması üzerinden ya da bilgisayar veya Android telefon üzerinden bağlanır.
 
 **İhtiyacınız olan düğme: Bağlan**
 
 ## Android tablette
 
-Android 10 veya daha yeni bir sürüm gerekir, hesap gerekmez.
+Android 8 veya daha yeni bir sürüm gerekir, hesap gerekmez.
 
 1. Tablette [indirme sayfasını](https://proxyworkbench.com/download.tr.html#android) açın ve Android dosyasına (`.apk`) dokunun. Önce `ARM64` alın; tablet reddederse `ARMv7` (Chromebook veya emülatörde `x86-64`) kullanın.
 2. İndirilen dosyayı açın. İstendiğinde tarayıcınızın uygulama yüklemesine izin verin, ardından **Yükle** seçeneğine dokunun.

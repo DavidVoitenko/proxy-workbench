@@ -10,7 +10,6 @@
 - توقيع ملفات التثبيت لنظامي Windows وMac رقميًا والتأكد من بقاء الإعدادات بعد التحديث.
 - نشر Workbench VPN على Google Play وF-Droid.
 - تجربة اللعب عبر الإنترنت والدردشة الصوتية على جهاز ألعاب يستخدم اتصال VPN يشاركه الهاتف.
-- تسهيل تغيير عنوان الخادم المشترك لجميع أفراد العائلة.
 - تكليف جهة مستقلة بمراجعة أمان شبكة VPN وتطبيق Android ونشر النتائج.
 
 [التصويت على الأولويات](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas) · [اقتراح فكرة](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) · [خريطة تفاعلية باللغة الروسية](https://proxyworkbench.com/roadmap.html)

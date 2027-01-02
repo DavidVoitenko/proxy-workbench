@@ -49,7 +49,7 @@ order: 0
 
 - <b>只有少数网站能用，例如银行：</b>[只能打开获准的网站](allowed-sites-only.zh-CN.md)。
 - <b>有一个网站打不开：</b>[查找原因](site-does-not-open.zh-CN.md)。
-- <b>应用无法使用：</b>[查找对应的提示](it-does-not-work.zh-CN.md)。
+- <b>应用无法使用：</b>[查找对应的提示](messages.zh-CN.md) · [三个问题，一个步骤](it-does-not-work.zh-CN.md#tree)
 - <b>已连接，但什么都打不开：</b>[五个原因](connected-but-nothing-opens.zh-CN.md)。
 
 ## 其他 VPN

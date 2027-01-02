@@ -372,6 +372,8 @@ check of your own HTTP or [HTTPS service](#read-a-verified-https-post). Choose i
 [private collection and profile revision](#read-a-private-collection-directly).
 The ordinary `scan` CLI accepts GET and HEAD only. The Broker reads the saved
 measurement without sending a request, loading secrets or replaying a POST.
+Here `--profile` takes the 20-character ID of that check, digits and `a` to
+`f`. A name such as `owned` gives `invalid_arguments`.
 
 ```sh
 python -m proxy_workbench proxybroker find "$@" --types HTTP --post -f json
@@ -406,7 +408,7 @@ setting it to `False`.
 
 ### Read a verified HTTPS POST
 
-**After 3.2.0, from source.** If your authorized integration already
+**Since 3.3.0.** If your authorized integration already
 measured a single empty POST to your own HTTPS service, use the same
 [private collection and revision](#read-a-private-collection-directly).
 Include both switches.
@@ -985,7 +987,7 @@ asyncio.run(main())
 
 ### Use the first result before the queue is complete
 
-**After 3.2.0, from source.** Place `ProxyPool` in an `async with`
+**Since 3.3.0.** Place `ProxyPool` in an `async with`
 block for early delivery from a local queue. A consumer can borrow
 a fresh HTTP result while another is still waiting for HTTPS.
 See [stream_app.py](../../examples/proxybroker/stream_app.py). Run it
@@ -1678,7 +1680,7 @@ for check in report["checks"]:
 
 ### Require a verified HTTPS check before serving
 
-**After 3.2.0, from source.** In **My proxies**, check your authenticated
+**Since 3.3.0.** In **My proxies**, check your authenticated
 file account against your own HTTPS service. Use a GET that returns 200
 with a trusted certificate for that hostname. Close Desktop. Place
 `--verify-ssl` or `-ssl` once **before** `serve`. For an account whose
@@ -1729,7 +1731,7 @@ on a subsequent readiness check. The Desktop owner retains the port.
 
 ### Require a personal POST check
 
-**After 3.2.0, from source.** Use this option only for a test endpoint
+**Since 3.3.0.** Use this option only for a test endpoint
 you operate. **Even an empty POST can change server state.** Before
 confirming, make sure that the service accepts an empty POST without
 creating a resource, starting a job or making a purchase.

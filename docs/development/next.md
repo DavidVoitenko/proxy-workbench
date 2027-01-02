@@ -14,7 +14,6 @@ The order may change.
 - Sign the Windows and Mac installers and check that updates preserve your settings.
 - Publish Workbench VPN on Google Play and F-Droid.
 - Test online games and voice chat on a console using a phone’s VPN connection.
-- Make it easier to change the server address for everyone in a family.
 - Arrange an independent security review of the VPN and the Android app and publish the findings.
 
 [Vote for a priority](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas) · [Suggest an idea](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) · [See the interactive roadmap in Russian](https://proxyworkbench.com/roadmap.html)
@@ -31,7 +30,6 @@ The order may change.
 - Подписать установщики для Windows и Mac и проверить, сохраняются ли настройки при обновлении.
 - Опубликовать Workbench VPN в Google Play и F-Droid.
 - Проверить онлайн-игры и голосовой чат на приставке при раздаче VPN с телефона.
-- Упростить смену адреса общего сервера для всей семьи.
 - Организовать независимую проверку безопасности VPN и приложения для Android и опубликовать результаты.
 
 [Проголосовать за приоритеты](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas) · [Предложить идею](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) · [Открыть интерактивную карту](https://proxyworkbench.com/roadmap.html)
