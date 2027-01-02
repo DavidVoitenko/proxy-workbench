@@ -109,14 +109,14 @@ def parse_opens(raw) -> dict | None:
             return None
         try:
             data = json.loads(bytes(raw).decode('utf-8'))
-        except (UnicodeDecodeError, ValueError):
+        except (ValueError, RecursionError):
             return None
     elif type(raw) is str:
         if len(raw.encode('utf-8', errors='replace')) > MAX_BYTES:
             return None
         try:
             data = json.loads(raw)
-        except ValueError:
+        except (ValueError, RecursionError):
             return None
     elif type(raw) is dict:
         data = raw

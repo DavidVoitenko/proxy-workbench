@@ -292,7 +292,7 @@ def _parse_envelope(raw: bytes):
     ciphertext = data[offset + header_len + NONCE_BYTES:]
     try:
         header = json.loads(header_bytes.decode('utf-8'))
-    except (ValueError, UnicodeError) as exc:
+    except (ValueError, RecursionError) as exc:
         raise VaultCorruptError('sealed vault header is not valid JSON') from exc
     if (type(header) is not dict or header.get('v') != ENVELOPE_VERSION
             or not isinstance(header.get('backend'), str)
