@@ -23,8 +23,10 @@ from ..jobs import action, blocking
 
 
 MINUTES = 5, 15, 60
-#: Further away than this the clock of the computer was changed. A pause is over then, and an end that was wished for is forgotten.
+#: Further away than this the clock of the computer was changed, and an end that was wished for is forgotten.
 MOST = 24 * 3600
+#: A pause never has more than its own minutes left, and so many seconds for a clock that is set right meanwhile.
+SLACK = 60
 #: Seconds that the servers have to answer after a pause before a notice says that they do not.
 SOON = 30.0
 #: A choice of a server says that the person wants to go through it now. `start` and `auto.start` tell `Promise.press`.
@@ -59,8 +61,9 @@ class Pause:
             self._service.private.set(pause=record or None)
 
     def _ahead(self, record):
-        """Whether its end is still to come."""
-        return 0 < record['until'] - self._wall() <= MOST
+        """Whether its end is still to come. Whose clock goes back by hours must not stay without the VPN for hours."""
+        most = record.get('minutes', MINUTES[-1]) * 60 + SLACK if record['kind'] == 'pause' else MOST
+        return 0 < record['until'] - self._wall() <= most
 
     @property
     def active(self):
@@ -77,12 +80,17 @@ class Pause:
     def possible(self):
         """Whether there is a connection to pause. One that serves other devices is not only his."""
         connection, service = self._service.connection, self._service
-        if service.extra.get('gateway') or connection.settings.get('listen'):
+        if self.shared():
             return False
         if self.active:
             return True
         return (connection.session is not None and not connection.holding and not service.auto.running
                 and connection.view()['phase'] == 'connected')
+
+    def shared(self):
+        """Whether other devices are inside of this connection. The hotspot of Windows would end with the first second."""
+        service = self._service
+        return bool(service.extra.get('gateway') or service.connection.settings.get('listen') or 'winhot' in service.tools)
 
     def start(self, minutes, agree=False):
         if minutes not in MINUTES:
@@ -92,8 +100,12 @@ class Pause:
         if self._service.promise.closed_wish() and not agree:
             raise UnblockError('shows_address')
         self._left, self._back = False, None
-        self._keep(dict(kind='pause', until=self._wall() + minutes * 60, agreed=self._wishes(),
-                        way=self._service.private.get('resume') or dict(action='start')))
+        before, until = self._record, self._wall() + minutes * 60
+        off = before['until'] if before.get('kind') == 'off' else before.get('off')
+        self._keep(dict(kind='pause', until=until, minutes=minutes, agreed=self._wishes(),
+                        # A pause of a pause: the core may have ended meanwhile, and then only the first one knows the way.
+                        way=before.get('way') or self._service.private.get('resume') or dict(action='start'),
+                        **(dict(off=off) if off and off > until else {})))      # "Turn off in an hour" goes on behind it.
         self._service.event('paused')
         self._look()
 
@@ -126,12 +138,18 @@ class Pause:
         """The person connects."""
         if self.kind == 'pause':
             self._left, self._back = True, None
-            self._keep({})
+            self._keep(self._behind())
+        elif self._record and not self._ahead(self._record):
+            self._keep({})                      # An hour of a connection that has ended by itself. This one is another.
 
     def disconnected(self):
         self._left, self._back = True, None
         if self._record:
             self._keep({})
+
+    def _behind(self):
+        """What is left when a pause is over: the end of the connection that he had asked for before it."""
+        return dict(kind='off', until=self._record['off']) if self._record.get('off') else {}
 
     def _wishes(self):
         """The promises that are wanted now, as short words."""
@@ -163,34 +181,42 @@ class Pause:
         """After a start of the application: wait for the end of a pause that was on. False when nothing is to come back."""
         from .. import wake as service_wake
         service = self._service
+        if self.kind == 'pause':
+            self._left, self._waited = False, True
+            try:
+                while self.active and not service._closed:
+                    await service_wake.wait(service, 1.0)
+                if self.kind == 'pause' and not service._closed:
+                    self._over()
+            finally:
+                self._waited = False
+            if self._left or service._closed or service.promise.disconnected:
+                return False
         if self.kind == 'off' and self._record['until'] <= self._wall():
             self._keep({})                      # The hour has ended while the application was closed.
             await self._off(told=False)
             return False
-        if self.kind != 'pause':
-            return True
-        self._left, self._waited = False, True
-        try:
-            while self.active and not service._closed:
-                await service_wake.wait(service, 1.0)
-            if self.kind == 'pause' and not service._closed:
-                self._over()
-        finally:
-            self._waited = False
-        return not (self._left or service._closed or service.promise.disconnected)
+        return True
 
     async def _off(self, told=True):
         from ..actions import _stopped
-        await _stopped(self._service)
-        self._service.event('turned_off')
-        if told:
+        service = self._service
+        on = service.connection.view()['phase'] != 'stopped'
+        service.strange.asked('stop')           # It is his word too: an unfamiliar network does not turn the VPN on again.
+        await _stopped(service)
+        if on or not told:                      # Else it has ended by itself before, and that was told then.
+            service.event('turned_off')
+        if on and told:
             self._tell('noticeTurnedOff')
 
     def _over(self, quiet=False):
         """The pause is over. The session takes its servers again, and one that is gone begins anew."""
         service, connection = self._service, self._service.connection
-        way = self._record.get('way')
-        self._keep({})
+        with self._lock:                        # A press and the clock may come at the same moment.
+            if self.kind != 'pause':
+                return
+            way = self._record.get('way')
+            self._keep(self._behind())
         self._left, self._back = False, None if quiet else time.monotonic() + SOON
         service.truth.forget()                  # What sites see is measured anew. Whoever hides waits for that behind a closed door.
         service.auto.unmeasured()
@@ -236,11 +262,11 @@ class Pause:
     # For the page and the menu
 
     def view(self):
-        """`can`: whether a pause is possible now. `asks`: whether the person has to agree first."""
+        """`can`: whether a pause is possible now. `asks`: whether the person has to agree first. `shared`: why it is not."""
         record = self._record
         live = bool(record) and self._ahead(record)
         return dict(kind=record['kind'] if live else None, until=int(record['until']) if live else None,
-                    can=self.possible(), asks=self._service.promise.closed_wish())
+                    can=self.possible(), asks=self._service.promise.closed_wish(), shared=self.shared())
 
 
 @action('pause.start', minutes=int, agree=(bool, False))

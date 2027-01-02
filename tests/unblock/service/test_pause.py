@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 import json
+import threading
 import time
 from types import SimpleNamespace
 from unittest import mock
@@ -18,6 +19,7 @@ from proxy_workbench.unblock.nodes.links import parse_link
 from proxy_workbench.unblock.nodes.model import CLOSED, UnblockError
 from proxy_workbench.unblock.service import countries as service_countries
 from proxy_workbench.unblock.service.controls import pause as service_pause, previous as service_previous
+from proxy_workbench.unblock.service.strange import Place
 from tests.unblock.service.test_unblock_service import Case, Session, link, until
 
 
@@ -52,10 +54,10 @@ class PauseTests(Desk):
     def test_sites_go_directly_inside_the_same_session_and_the_same_server_takes_over(self):
         before = self.connect('One', 'Two', system_proxy=True)
         settings = dict(until(lambda: self.adapter.fields))
-        self.assertEqual(self.state()['pause'], dict(kind=None, until=None, can=True, asks=False))
+        self.assertEqual(self.state()['pause'], dict(kind=None, until=None, can=True, asks=False, shared=False))
         view = self.rest()
         self.assertEqual((view['running'], view['sites'], view['way'], view['address_hidden']), (True, 'direct', None, None))
-        self.assertEqual(self.state()['pause'], dict(kind='pause', until=int(self.now) + 900, can=True, asks=False))
+        self.assertEqual(self.state()['pause'], dict(kind='pause', until=int(self.now) + 900, can=True, asks=False, shared=False))
         self.assertTrue(self.direct())
         self.assertEqual(self.adapter.fields, settings, 'the browser keeps its port, and the port sends it directly')
         self.assertTrue(self.sessions[-1].serving())
@@ -89,6 +91,11 @@ class PauseTests(Desk):
         self.assertFalse(self.paused())
         self.service.connection.settings = {**self.service.connection.settings, 'listen': dict(port=1, password='x')}
         self.assertEqual(self.act('pause.start', minutes=15)['code'], 'not_running', 'other devices use this one')
+        self.assertTrue(self.state()['pause']['shared'], 'the page says why')
+        self.service.connection.settings = {**self.service.connection.settings, 'listen': None}
+        self.assertTrue(self.state()['pause']['can'])
+        with mock.patch.dict(self.service.tools, winhot=SimpleNamespace(view=dict, refresh=None, node=None, way=None)):
+            self.assertEqual((self.service.pause.possible(), self.service.pause.shared()), (False, True), 'a pause would end the hotspot')
 
     def test_back_at_once_and_another_length(self):
         self.connect('One')
@@ -205,6 +212,42 @@ class PauseTests(Desk):
         self.phase('connected')
         self.assertFalse(self.direct())
 
+    def test_five_minutes_do_not_become_hours_when_the_clock_is_set_right(self):
+        self.connect('One')
+        self.rest(5)
+        self.now -= 45                          # Some seconds are usual and change nothing.
+        time.sleep(.1)
+        self.assertTrue(self.paused())
+        self.now -= 3 * 3600
+        self.phase('connected')
+        self.assertFalse(self.direct())
+
+    def test_a_longer_pause_still_knows_the_way_back(self):
+        self.connect('One')
+        self.service.private.set(resume=dict(action='start', only='own', loyal=True))
+        self.rest(5)
+        self.sessions[-1].phase = 'off'
+        until(lambda: self.service.connection.session is None)
+        self.ok('pause.start', minutes=60)
+        self.assertEqual(self.service.pause._record['way'], dict(action='start', only='own', loyal=True))
+
+    def test_a_press_and_the_clock_end_it_once(self):
+        self.connect('One')
+        self.rest()
+        pause, keep, came = self.service.pause, self.service.pause._keep, []
+
+        def slow(record):                       # The second one comes while the first is still at its work.
+            time.sleep(.05)
+            keep(record)
+        with mock.patch.object(pause, '_keep', slow), mock.patch.object(pause, 'tick', mock.AsyncMock(return_value=True)), \
+                mock.patch.object(self.service, 'event', lambda code, *_, **more: came.append(code)):
+            threads = [threading.Thread(target=pause._over) for _ in range(2)]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join()
+        self.assertEqual(came.count('pause_over'), 1)
+
     def test_the_core_ends_during_the_pause_and_the_connection_comes_back(self):
         self.connect('One', system_proxy=True)
         self.rest()
@@ -309,11 +352,27 @@ class RestartTests(Desk):
         self.assertFalse(self.service._left_connected())
 
 
+class OtherProcessTests(Desk):
+    def test_a_command_from_another_process_does_not_end_it_there(self):
+        """The terminal hands its command to the application. By itself it has no connection, and must not begin one."""
+        self.service.close()
+        self.service = self.make(control=True)
+        self.connect('One', 'Two')
+        self.rest()
+        other, began = self.make(), []
+        self.addCleanup(other.close)
+        with mock.patch.object(other.loop, 'submit', lambda work: (began.append(work), work.close())):
+            self.assertTrue(other.act(dict(action='select', id=self.ident('Two')))['ok'])
+        self.assertEqual(began, [])
+        until(lambda: (self.view()['current'] or {}).get('name') == 'Two')
+        self.assertEqual(self.phase('connected')['current']['name'], 'Two', 'the application itself has ended the pause')
+
+
 class LaterTests(Desk):
     def test_the_connection_ends_after_an_hour(self):
         self.connect('One', system_proxy=True)
         reply = self.ok('pause.later')
-        self.assertEqual(reply['pause'], dict(kind='off', until=int(self.now) + 3600, can=True, asks=False))
+        self.assertEqual(reply['pause'], dict(kind='off', until=int(self.now) + 3600, can=True, asks=False, shared=False))
         self.assertEqual(self.phase('connected')['sites'], 'connection')
         self.assertFalse(self.direct())
         self.ok('start')                        # Another choice does not take the hour back.
@@ -324,6 +383,71 @@ class LaterTests(Desk):
         self.phase('stopped')
         self.assertFalse(self.adapter.fields)
         self.assertIn('noticeTurnedOff', self.truths.asked)
+
+    def test_an_hour_of_a_connection_that_has_ended_does_not_end_the_next_one(self):
+        self.connect('One')
+        self.ok('pause.later')
+        self.sessions[-1].phase = 'off'         # The process of the administrator is gone, for example.
+        until(lambda: self.service.connection.session is None)
+        self.service.close()
+        self.service = self.make()
+        self.service.open()
+        self.now += 90000
+        self.ok('start')
+        self.phase('connected')
+        time.sleep(.2)
+        self.assertEqual(self.view()['phase'], 'connected')
+        self.assertNotIn('turned_off', self.codes())
+
+    def test_nobody_hears_that_it_was_turned_off_when_it_was_off_already(self):
+        self.connect('One')
+        self.ok('pause.later')
+        self.sessions[-1].phase = 'off'
+        until(lambda: self.service.connection.session is None)
+        self.service.notices._page = None
+        self.now += 3601
+        until(lambda: self.service.pause.kind is None)
+        time.sleep(.1)
+        self.assertNotIn('noticeTurnedOff', self.truths.asked)
+        self.assertNotIn('turned_off', self.codes())
+
+    def test_a_pause_in_the_hour_does_not_take_it_back(self):
+        self.connect('One')
+        self.ok('pause.later')
+        self.rest(5)
+        self.now += 301
+        self.phase('connected')
+        until(lambda: self.state()['pause']['kind'] == 'off')
+        self.assertEqual(self.state()['pause']['until'], 1_800_003_600)
+        self.rest(5)
+        self.ok('start')
+        self.phase('connected')
+        self.assertEqual(self.state()['pause']['kind'], 'off')
+        self.ok('pause.start', minutes=60)      # Its end is behind that hour, and the page has just said that the VPN comes back then.
+        self.now += 3601
+        self.phase('connected')
+        time.sleep(.1)
+        self.assertEqual((self.view()['phase'], self.state()['pause']['kind']), ('connected', None))
+
+    def test_both_have_ended_while_the_application_was_closed(self):
+        self.connect('One')
+        self.ok('pause.later')
+        self.rest(5)
+        self.service.close()
+        self.now += 7200
+        self.service = self.make()
+        self.service.open()
+        until(lambda: 'turned_off' in self.codes())
+        self.assertFalse(self.view()['running'])
+
+    def test_an_unfamiliar_network_does_not_turn_it_on_again(self):
+        self.connect('One')
+        self.ok('save_options', strange_on=True)
+        self.service.strange.place = Place('cafe')
+        self.ok('pause.later')
+        self.now += 3601
+        self.phase('stopped')
+        self.assertEqual(self.service.private.get('strange_off'), 'cafe')
 
     def test_it_can_be_taken_back(self):
         self.connect('One')

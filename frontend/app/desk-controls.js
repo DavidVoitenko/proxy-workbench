@@ -45,6 +45,10 @@ function createDeskControls(kit) {
     el('pause-ask').hidden = !asked;
     el('pause-times').hidden = Boolean(asked);
     for (const item of lengths) item.disabled = !pause.can || kit.busy('pause');
+    // Buttons that cannot be pressed have a reason: the tools lead here without a connection too.
+    const why = pause.can ? kit.tools().wifi?.running === true && 'pause.wifi' : pause.shared ? 'pause.shared' : session().phase !== 'connected' && 'ip.off';
+    el('pause-why').hidden = !why;
+    write(el('pause-why'), why ? label(why) : '');
     el('pause-off').hidden = Boolean(asked) || resting || !pause.can;
     write(el('pause-off'), label(off ? 'pause.offCancel' : 'pause.off60'));
     el('pause-off-at').hidden = !off;

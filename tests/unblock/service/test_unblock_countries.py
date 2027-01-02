@@ -10,7 +10,7 @@ from urllib.parse import quote
 from proxy_workbench.unblock.connection import controller
 from proxy_workbench.unblock.nodes import public_nodes
 from proxy_workbench.unblock.service import (
-    auto as service_auto, countries as service_countries, sites as service_sites, steps as service_steps,
+    auto as service_auto, countries as service_countries, service as service_service, sites as service_sites, steps as service_steps,
 )
 from proxy_workbench.unblock.nodes.links import parse_link
 from proxy_workbench.unblock.nodes.model import Node, UnblockError
@@ -292,6 +292,16 @@ class AnotherCountryTests(auto.Case):
         self.assertEqual((state['options']['country'], state['auto']['running'], state['auto']['code']), ('NL', False, None))
         self.assertEqual({key: state['auto']['country'][key] for key in ('country', 'known', 'left')}, dict(country='FI', known=1, left=1))
         self.assertEqual((self.sessions, self.service.auto.way), ([self.session], 'public'))
+        self.assertNotIn('stop', self.session.log)
+
+    def test_the_menu_next_to_the_clock_keeps_the_choice_too(self):
+        panel = service_service.Panel(SimpleNamespace(app=SimpleNamespace()))
+        panel.service = self.service
+        self.assertTrue(panel.go('FI')['ok'])
+        until(lambda: any(job['state'] == 'failed' for job in self.ok('state')['jobs']))
+        until(lambda: not self.service.auto._gate.locked())
+        state = self.ok('state')
+        self.assertEqual((state['session']['phase'], state['session']['current']['name'], state['options']['country']), ('connected', self.name, 'NL'))
         self.assertNotIn('stop', self.session.log)
 
     def test_the_fastest_one_does_not_end_it_either(self):
