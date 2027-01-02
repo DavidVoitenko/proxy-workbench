@@ -23,6 +23,7 @@ sys.path.insert(0, str(ROOT / 'native/android-vpn/tests/device'))
 import remote                                                       # noqa: E402
 
 APP, PORT = 'org.proxyworkbench.vpn', 8077
+DOOR = '198.51.100.7'               # Nobody has this address. A name would need a names service of the hotel too.
 TEXT = dict(en=('Harbor Hotel', 'Guest Wi-Fi', 'Room number', 'Sign in'), ru=('Отель «Гавань»', 'Wi-Fi для гостей', 'Номер комнаты', 'Войти'))
 PAGE = '''<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>{0}</title><style>
 body{{margin:0;padding:12vh 24px;font:18px/1.5 sans-serif;color:#1c2b33;background:#f3efe6}}h1{{margin:0;font-size:30px}}p{{margin:4px 0 28px;color:#5d6b73}}
@@ -43,7 +44,7 @@ class Hotel(BaseHTTPRequestHandler):
         if self.path.startswith('/start'):
             return self.say(PAGE.format(*TEXT[self.lang]))
         self.send_response(302)
-        self.send_header('Location', 'http://wifi.harbor-hotel.example/start')
+        self.send_header('Location', f'http://{DOOR}/start')
         self.send_header('Content-Length', '0')
         self.end_headers()
 
@@ -114,9 +115,9 @@ def stay(device, lang):
     until(lambda: device.visible([words['health_btn_sign_in']]), 'the self-check does not name the sign-in', 60)
     device.shot(f'{lang} health')
     tap(device, words['health_btn_sign_in'])
-    until(lambda: device.visible([TEXT[lang][0]]), 'the page of the hotel is not shown')
-    time.sleep(2)
+    time.sleep(6)
     device.shot(f'{lang} sign-in')
+    until(lambda: device.visible([TEXT[lang][0]]), 'the page of the hotel is not shown')
     tap(device, TEXT[lang][3])
     until(lambda: not device.visible([words['sign_in_past']]), 'the page does not close after the sign-in', 90)
     device.shot(f'{lang} after')
