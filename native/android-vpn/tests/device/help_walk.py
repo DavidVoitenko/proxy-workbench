@@ -115,6 +115,13 @@ def labels(step):
     return remote.plain(TEXTS[own[step["open"]]])
 
 
+def alone(person):
+    """Whether Android has no network at all. Airplane mode leaves the cable of a television alone."""
+    line = person.shell("dumpsys connectivity | grep -m 1 'Active default network'", check=False)
+    print("The network:", line.strip() or "unknown", flush=True)
+    return line.strip().endswith("none")
+
+
 def answers(person):
     """Every way through the questions ends in one step."""
     count = 0
@@ -149,6 +156,7 @@ def main():
     help_ = shown("Help in three questions")[0]
     try:
         flight(person, True)
+        alone(person)
         person.shell("appops", "set", APP, "ACTIVATE_VPN", "allow")
         person.shell("am", "start", "-W", "-n", f"{APP}/{MAIN}")
         time.sleep(4)
@@ -182,6 +190,9 @@ def main():
         person.back(3)
 
         # And an error of the main page. Without a network nothing connects, and the server of a stranger is not even asked about.
+        if not alone(person):
+            print("This device still has a network, so nothing fails on its main page", flush=True)
+            return
         person.tab("Home")
         person.press(remote.plain(TEXTS["connect"]))        # there are two Russian words for "Connect"
         person.press(shown("Without strangers’ servers")[0])

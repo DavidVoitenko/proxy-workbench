@@ -42,9 +42,13 @@ class Phone(Device):
     rooted = True       # like the emulators for developers. The image of a television is as closed as one in a shop
 
     async def pid(self):
-        value = await self.shell("pidof " + APP + " || true")
-        require(not value or re.fullmatch(r"[1-9][0-9]{1,7}", value), "Ambiguous VPN process")
-        return value
+        value = ""
+        for _ in range(5):          # while one process ends, the next one can be there already
+            value = await self.shell("pidof " + APP + " || true")
+            if not value or re.fullmatch(r"[1-9][0-9]{1,7}", value):
+                return value
+            await asyncio.sleep(1)
+        raise RuntimeError(f"Ambiguous VPN process: {value[:60]}")
 
     async def report(self, previous=None):
         start = time.monotonic()
