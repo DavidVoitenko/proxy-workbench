@@ -6,6 +6,7 @@ from contextlib import suppress
 import ipaddress
 import json
 import os
+from pathlib import Path
 import socket
 import sys
 import threading
@@ -531,6 +532,19 @@ class Actions(fixture.Case):
         self.assertTrue(self.service.left_behind())
         self.service.loop.run(self.service.close_ports())
         self.assertEqual((self.ports.log[-1], self.service.marks.get('door')), ('recover', None))
+
+    def test_another_computer_is_told_what_stays_here(self):
+        self.assertEqual(self.ok('moving.look')['left'], ['results'])
+        self.open()
+        shown = self.ok('homepc.preview', preset='desktop', ttl_seconds=3600)
+        self.ok('homepc.enable', confirm=shown['confirm'])
+        left = self.ok('moving.look')['left']
+        self.assertEqual(left, ['results', 'home_door', 'home_devices'])
+        names = (Path(__file__).parents[3] / 'proxy_workbench/ui/leave.js').read_text('utf-8')
+        from proxy_workbench.unblock.terminal import leave
+        for name in (*left, 'home_exit'):                           # Each of them has a line on the page and in the terminal.
+            self.assertIn(f"'{name}'", names)
+            self.assertIn(name, leave._LEFT)
 
     def test_an_expired_or_foreign_text(self):
         self.assertEqual(self.act('visit.open', code='hello', agree=True)['code'], 'invalid_invite')

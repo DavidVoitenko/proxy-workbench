@@ -120,6 +120,7 @@ class HomePcWindow(unittest.TestCase):
 
             box = self.page.locator('#ob-homepc')
             expect(box).to_be_visible()
+            box.locator('#ob-homepc-files > summary').click()       # The files are the second way.
             expect(box.locator('#ob-homepc-status')).to_contain_text('Доступ закрыт' if lang == 'ru' else 'Access is closed')
             expect(box.locator('#ob-homepc-active')).to_be_hidden()
 

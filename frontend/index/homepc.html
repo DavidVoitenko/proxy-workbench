@@ -5,7 +5,86 @@
       </button>
       <details class="ob-section" id="ob-homepc">
         <summary><span data-i18n="workspace.unblock.homepc.title">Home computer from another city</span></summary>
-        <p class="hint" data-i18n="workspace.unblock.homepc.hint">Closed by default. Choose what to open and set an expiry time. Only your second device gets access over WireGuard.</p>
+        <p class="hint" data-i18n="workspace.unblock.homepc.hint">Open one port of this computer for one person: a game, the screen or files. Everything else stays closed, and the access ends by itself at the hour you choose.</p>
+
+        <div class="ob-lines" id="ob-door-live" hidden>
+          <p id="ob-door-now" role="status"></p>
+          <div id="ob-door-notes"></div>
+          <ul class="ob-nodes" id="ob-door-list" data-tool-exclude></ul>
+          <div class="ob-actions">
+            <button type="button" class="button primary" id="ob-door-again" hidden data-i18n="workspace.unblock.door.openAgain">Open again</button>
+            <button type="button" class="button light" id="ob-door-stop" hidden data-i18n="workspace.unblock.homepc.turnOff">Turn off access</button>
+          </div>
+        </div>
+        <div class="ob-review" id="ob-door-code" data-tool-exclude hidden></div>
+
+        <form id="ob-door-form" autocomplete="off">
+          <div class="ob-fields two">
+            <label><span data-i18n="workspace.unblock.homepc.what">What to open</span>
+              <select id="ob-door-kind" autocomplete="off">
+                <option value="minecraft_java">Minecraft Java</option>
+                <option value="minecraft_bedrock">Minecraft Bedrock</option>
+                <option value="desktop" data-i18n="workspace.unblock.homepc.s.desktop">Desktop (RDP)</option>
+                <option value="screen" data-i18n="workspace.unblock.homepc.s.vnc">Screen sharing (VNC)</option>
+                <option value="files" data-i18n="workspace.unblock.homepc.s.files">Files (SFTP / SSH)</option>
+                <option value="folders" data-i18n="workspace.unblock.homepc.s.smb">Shared folders (SMB)</option>
+                <option value="moonlight">Moonlight</option>
+                <option value="other" data-i18n="workspace.unblock.homepc.s.custom">Custom port</option>
+              </select>
+            </label>
+            <label><span data-i18n="workspace.unblock.door.for">Who the invitation is for</span><input id="ob-door-name" type="text" maxlength="40" autocomplete="off" spellcheck="false" placeholder="Friend" data-i18n-placeholder="workspace.unblock.door.friend"></label>
+            <label id="ob-door-port-box"><span data-i18n="workspace.unblock.homepc.port">Port</span><input id="ob-door-port" type="number" min="1" max="65535" dir="ltr" autocomplete="off"></label>
+            <label id="ob-door-protocol-box" hidden><span data-i18n="workspace.unblock.homepc.protocol">Protocol</span>
+              <select id="ob-door-protocol" autocomplete="off">
+                <option value="tcp">TCP</option>
+                <option value="udp">UDP</option>
+                <option value="both">TCP + UDP</option>
+              </select>
+            </label>
+            <label><span data-i18n="workspace.unblock.homepc.hours">Access lifetime, hours</span><input id="ob-door-hours" type="number" required min="1" max="720" value="6" autocomplete="off"></label>
+          </div>
+          <p class="hint" id="ob-door-port-hint" data-i18n="workspace.unblock.door.portHint">An empty port means the usual one. A Minecraft Java world that you open to the LAN gets another port: the app can find it.</p>
+          <div class="ob-days">
+            <button type="button" class="button light compact" data-door-hours="1" data-i18n="workspace.unblock.homepc.h1">1 hour</button>
+            <button type="button" class="button light compact" data-door-hours="6" data-i18n="workspace.unblock.homepc.h6">6 hours</button>
+            <button type="button" class="button light compact" data-door-hours="24" data-i18n="workspace.unblock.help.day1">1 day</button>
+            <button type="button" class="button light compact" data-door-hours="168" data-i18n="workspace.unblock.help.day7">7 days</button>
+          </div>
+          <label class="check-label" id="ob-door-hand-box" hidden><input type="checkbox" id="ob-door-hand" autocomplete="off"><span data-i18n="workspace.unblock.homeexit.myself">I have opened the port on the router myself</span></label>
+          <p class="hint" data-i18n="workspace.unblock.door.sees">Your router opens a port for the invitation, and the guest sees your home address. The program behind the port takes the guest for this very computer, so give it a password if it can have one. Leave the computer on and do not let it sleep.</p>
+          <div class="ob-actions">
+            <button type="submit" class="button primary" data-i18n="workspace.gameUi.invite.create">Create invitation</button>
+            <button type="button" class="button light" id="ob-door-find" data-i18n="workspace.unblock.door.find">Find my Minecraft world</button>
+          </div>
+        </form>
+        <div class="ob-job" data-ob-job="door.open door.again door.find" hidden></div>
+        <div id="ob-door-message" role="status"></div>
+        <div class="ob-review" id="ob-door-verdict" role="status" hidden></div>
+
+        <details id="ob-door-visit">
+          <summary data-i18n="workspace.unblock.door.have">I have an invitation</summary>
+          <div class="ob-lines" id="ob-door-visit-live" hidden>
+            <p id="ob-door-visit-now" role="status"></p>
+            <div id="ob-door-visit-use"></div>
+            <div class="ob-actions">
+              <button type="button" class="button primary" id="ob-door-visit-again" hidden data-i18n="workspace.unblock.door.openAgain">Open again</button>
+              <button type="button" class="button light" id="ob-door-visit-stop" hidden data-i18n="workspace.unblock.disconnect">Disconnect</button>
+              <button type="button" class="button light" id="ob-door-visit-forget" hidden data-i18n="workspace.unblock.networks.forget">Forget</button>
+            </div>
+          </div>
+          <form id="ob-door-visit-form" autocomplete="off">
+            <label><span data-i18n="workspace.unblock.door.paste">Paste the message or the invitation</span><textarea id="ob-door-visit-text" dir="ltr" rows="3" maxlength="12000" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="PWDOOR1-…"></textarea></label>
+            <div class="ob-actions"><button type="submit" class="button light" data-i18n="workspace.unblock.preview">See what will change</button></div>
+          </form>
+          <div class="ob-review" id="ob-door-visit-review" role="status" hidden></div>
+          <div class="ob-job" data-ob-job="visit.open" hidden></div>
+          <div id="ob-door-visit-message" role="status"></div>
+        </details>
+        <p class="hint"><a id="ob-door-guide" target="_blank" rel="noopener noreferrer" data-i18n="workspace.unblock.homeexit.guide">How it works, step by step</a></p>
+
+        <details id="ob-homepc-files">
+        <summary data-i18n="workspace.unblock.door.files">Another way: WireGuard files</summary>
+        <p class="hint" data-i18n="workspace.unblock.door.filesHint">For people who use WireGuard already. The app only makes the files and does not see who is connected. WireGuard opens every service of this computer to that device, not only the chosen ports.</p>
         <p class="hint" data-i18n="workspace.unblock.homepc.tunnelStays">The profile for this computer works in WireGuard on its own. When you close access or the time is over, turn that tunnel off in WireGuard too, or apply the new profile.</p>
         <p id="ob-homepc-status" class="hint" role="status"></p>
         <div class="ob-risk" id="ob-homepc-protected" hidden>
@@ -114,5 +193,6 @@
         </details>
 
         <div id="ob-homepc-message" role="status"></div>
+        </details>
       </details>
     </div>

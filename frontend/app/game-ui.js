@@ -835,6 +835,30 @@ function setupGameUi(refresh) {
     schedulePoll();
   }
 
+  // One port by invitation comes first. The WireGuard files stay for those who use them, folded below.
+  (function invitesByDoor() {
+    const card = el('invite-card'), title = $('ob-game-invite-title');
+    if (!card || !title || !$('ob-homepc')) return;
+    const said = (node, key) => {
+      node.dataset.i18n = key;
+      node.textContent = t(key);
+      return node;
+    };
+    const files = make('details'), actions = make('div', 'ob-actions');
+    files.id = 'ob-game-invite-files';
+    files.append(said(make('summary'), 'workspace.unblock.door.files'), ...[...card.childNodes].filter(node => node !== title));
+    for (const [id, cls, key, detail] of [['friend', 'button primary', 'workspace.gameUi.invite.friend', {kind: 'minecraft_java'}],
+      ['join', 'button light', 'workspace.unblock.door.have', {join: true}]]) {
+      const open = said(make('button', cls + ' ob-net-btn'), key);
+      open.type = 'button';
+      open.id = 'ob-game-invite-' + id;
+      open.dataset.obOpen = 'homepc';
+      open.addEventListener('click', () => document.dispatchEvent(new CustomEvent('pwb:door', {detail})));
+      actions.append(open);
+    }
+    card.append(said(make('p', 'hint'), 'workspace.gameUi.invite.lead'), actions, files);
+  })();
+
   el('mode')?.addEventListener('change', toggleGameMode);
   el('nat-run')?.addEventListener('click', runNat);
   el('nat-cancel')?.addEventListener('click', () => {

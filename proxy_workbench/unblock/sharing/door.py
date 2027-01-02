@@ -136,6 +136,14 @@ def kept(data):
     return (_folder(data) / 'unblock' / 'friend.json').exists()
 
 
+def invited(data, now=None):
+    """Whether some invitation of this computer is still good. Starts nothing."""
+    with suppress(UnblockError, AttributeError, KeyError, TypeError):
+        rows = friend.portmap.load_private(_folder(data) / 'unblock' / 'friend.json', {}).get('guests', ())
+        return any(row['expires'] > (time.time() if now is None else now) for row in rows)
+    return False
+
+
 class HomeDoor(HomeExit):
     """`friend.Sharing` whose guests reach one port of this computer. `admit` → a text; `stop` ends every open line."""
 
@@ -277,4 +285,4 @@ class HomeDoor(HomeExit):
             again=not running and any(not row['over'] for row in guests))
 
 
-__all__ = ['DoorRelay', 'HELLO', 'HomeDoor', 'KINDS', 'kept', 'ports_of', 'rules']
+__all__ = ['DoorRelay', 'HELLO', 'HomeDoor', 'KINDS', 'invited', 'kept', 'ports_of', 'rules']

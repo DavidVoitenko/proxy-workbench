@@ -9589,7 +9589,7 @@ const messages = {
     'workspace.unblock.family.copyReport': "Copy report",
     'workspace.unblock.family.cancel': "Cancel",
     'workspace.unblock.homepc.title': "Home computer from another city",
-    'workspace.unblock.homepc.hint': "Closed by default. Choose what to open and set an expiry time. Only your second device gets access over WireGuard.",
+    'workspace.unblock.homepc.hint': "Open one port of this computer for one person: a game, the screen or files. Everything else stays closed, and the access ends by itself at the hour you choose.",
     'workspace.unblock.homepc.statusClosed': "Access is closed.",
     'workspace.unblock.homepc.statusOpen': "Open · active: {active}, connected now: {connected}, waiting: {pending}.",
     'workspace.unblock.homepc.devicesSummary': "Devices with access: {count} · connected now: {connected}.",
@@ -9674,6 +9674,51 @@ const messages = {
     'workspace.unblock.family.changed': "The list changed. Check My servers.",
     'workspace.unblock.family.expired': "Access is paused. Check the guest’s expiry and usage.",
     'workspace.unblock.family.badLink': "Use the complete link from Family and friends, up to 2048 characters, for a supported encrypted server.",
+    'workspace.unblock.door.for': "Who the invitation is for",
+    'workspace.unblock.door.friend': "Friend",
+    'workspace.unblock.door.portHint': "An empty port means the usual one. A Minecraft Java world that you open to the LAN gets another port: the app can find it.",
+    'workspace.unblock.door.sees': "Your router opens a port for the invitation, and the guest sees your home address. The program behind the port takes the guest for this very computer, so give it a password if it can have one. Leave the computer on and do not let it sleep.",
+    'workspace.unblock.door.find': "Find my Minecraft world",
+    'workspace.unblock.door.found': "An open world is found, port {port}.",
+    'workspace.unblock.door.notFound': "No open world here. In the game press Esc, choose “Open to LAN” and search again.",
+    'workspace.unblock.door.ready': "The invitation for {name} works until {time}. Send it in a private message: whoever has this text can come in.",
+    'workspace.unblock.door.copy': "Copy the message for the guest",
+    'workspace.unblock.door.copyCode': "Copy only the invitation",
+    'workspace.unblock.door.message': "This invitation opens {what} on my computer for you. It works until {time}.",
+    'workspace.unblock.door.messageHow': "Install Proxy Workbench on your computer, open “{title}” there, then “{have}”, and paste this whole message.",
+    'workspace.unblock.door.show': "Show the invitation",
+    'workspace.unblock.door.confirmRemove': "Take the access away from {name}? Open connections end at once.",
+    'workspace.unblock.door.open': "The access is open. Connected now: {names}.",
+    'workspace.unblock.door.openEmpty': "The access is open. Nobody is connected yet.",
+    'workspace.unblock.door.shut': "The access is closed.",
+    'workspace.unblock.door.was': "The access was open when the app closed. Earlier invitations still fit: open it again if you want.",
+    'workspace.unblock.door.openAgain': "Open again",
+    'workspace.unblock.door.closed': "The access is closed, and open connections have ended. The invitations wait until their time is over.",
+    'workspace.unblock.door.over': "the time is over",
+    'workspace.unblock.door.here': "connected now",
+    'workspace.unblock.door.silent': "Nothing answers at port {port}. Start the game or the program on the home computer.",
+    'workspace.unblock.door.vpn': "A VPN for the whole computer is on, so nobody can get to this computer. Turn it off or leave it only for the browser.",
+    'workspace.unblock.door.have': "I have an invitation",
+    'workspace.unblock.door.paste': "Paste the message or the invitation",
+    'workspace.unblock.door.joinWhat': "It opens {what} of another computer here: {ports}, until {time}.",
+    'workspace.unblock.door.joinSees': "Whoever has invited you sees your address. Open it only if you know who sent it.",
+    'workspace.unblock.door.join': "Open the invitation",
+    'workspace.unblock.door.reached': "The other computer answers. The access is open until {time}.",
+    'workspace.unblock.door.unreached': "The other computer does not answer. It may be off or asleep, or its owner has closed the access. The app keeps trying.",
+    'workspace.unblock.door.visitAgain': "Your last invitation: {what}, works until {time}.",
+    'workspace.unblock.door.use.minecraft_java': "In Minecraft open Multiplayer: the world shows up in the list by itself. If it does not, add the server {address}.",
+    'workspace.unblock.door.use.minecraft_bedrock': "In Minecraft open Servers, add a server with the address 127.0.0.1 and the port {port}.",
+    'workspace.unblock.door.use.desktop': "In the remote desktop program connect to {address}.",
+    'workspace.unblock.door.use.screen': "In the screen sharing program (VNC) connect to {address}.",
+    'workspace.unblock.door.use.files': "In the program for files (SFTP) or SSH enter the server 127.0.0.1 and the port {port}.",
+    'workspace.unblock.door.use.folders': "On macOS and Linux open smb://{address}. The Explorer of Windows does not accept another port: open the files by SFTP there.",
+    'workspace.unblock.door.use.moonlight': "In Moonlight add the computer 127.0.0.1.",
+    'workspace.unblock.door.use.other': "Connect your program to {address}.",
+    'workspace.unblock.door.err.bad': "This is not a whole invitation. Copy the complete text that begins with PWDOOR1-.",
+    'workspace.unblock.door.err.over': "The time of this invitation is over. Ask for a new one.",
+    'workspace.unblock.door.err.portTaken': "Another program holds the port that is needed here. Close it and try again.",
+    'workspace.unblock.door.files': "Another way: WireGuard files",
+    'workspace.unblock.door.filesHint': "For people who use WireGuard already. The app only makes the files and does not see who is connected. WireGuard opens every service of this computer to that device, not only the chosen ports.",
     'workspace.unblock.homeexit.title': "Exit through your home while travelling",
     'workspace.unblock.homeexit.hint': "Away from home, your phone or laptop goes online through this computer, and sites see your home address. Leave the computer on and do not let it sleep.",
     'workspace.unblock.homeexit.check': "Check my home network",
@@ -10773,6 +10818,8 @@ const messages = {
     'workspace.unblock.move.left.access_keys': "Access keys to cloud providers",
     'workspace.unblock.move.left.home_exit': "Codes of your own devices for the exit through your home: they lead to this computer",
     'workspace.unblock.move.left.guests': "Invitations for people close to you: they lead to this computer",
+    'workspace.unblock.move.left.home_door': "Invitations to a port of this computer",
+    'workspace.unblock.move.left.home_devices': "Devices with WireGuard files for this computer",
     'workspace.unblock.move.left.programs': "Tor and other additional programs",
     'workspace.unblock.move.left.ssh_key': "The SSH key file of your server: copy it yourself",
     'workspace.unblock.move.left.locked': "“My proxies”: unlock them with their password and make the file again",
@@ -12028,6 +12075,8 @@ const messages = {
     'workspace.gameUi.err.tooManyDomains': "You can add up to 20 server domains.",
     'workspace.gameUi.err.busy': "Another check is already running. Wait a moment.",
     'workspace.gameUi.invite.title': "Invite a friend to Minecraft",
+    'workspace.gameUi.invite.lead': "Your friend gets one message, and the world shows up in the game by itself. Both computers need Proxy Workbench.",
+    'workspace.gameUi.invite.friend': "Invite a friend",
     'workspace.gameUi.invite.hint': "Creates a one-port invitation for Minecraft Java or Bedrock. WireGuard itself does not limit ports. Before connecting, allow only the chosen ports in the firewall of this computer.",
     'workspace.gameUi.invite.preset': "Game edition",
     'workspace.gameUi.invite.java': "Minecraft Java (TCP 25565)",
@@ -21890,7 +21939,7 @@ const messages = {
     'workspace.unblock.family.copyReport': "Копировать отчёт",
     'workspace.unblock.family.cancel': "Отказаться",
     'workspace.unblock.homepc.title': "Домашний компьютер из другого города",
-    'workspace.unblock.homepc.hint': "По умолчанию закрыто. Выберите, что открыть, и задайте срок действия. Доступ получит только ваше второе устройство через WireGuard.",
+    'workspace.unblock.homepc.hint': "Откройте один порт этого компьютера одному человеку: для игры, экрана или файлов. Всё остальное останется закрытым, а в выбранный час доступ закроется сам.",
     'workspace.unblock.homepc.statusClosed': "Доступ закрыт.",
     'workspace.unblock.homepc.statusOpen': "Открыто · активно: {active}, подключено сейчас: {connected}, ждёт активации: {pending}.",
     'workspace.unblock.homepc.devicesSummary': "Устройств с доступом: {count} · подключено сейчас: {connected}.",
@@ -21975,6 +22024,51 @@ const messages = {
     'workspace.unblock.family.changed': "Список изменился. Проверьте раздел «Мои серверы».",
     'workspace.unblock.family.expired': "Доступ приостановлен. Проверьте срок и расход гостя.",
     'workspace.unblock.family.badLink': "Нужна целая ссылка из раздела «Близкие» до 2048 знаков на поддерживаемый сервер с шифрованием.",
+    'workspace.unblock.door.for': "Для кого приглашение",
+    'workspace.unblock.door.friend': "Друг",
+    'workspace.unblock.door.portHint': "Если порт пуст, берётся обычный. Мир Minecraft Java, открытый для сети, получает другой порт: программа может найти его сама.",
+    'workspace.unblock.door.sees': "Роутер откроет порт для приглашения, и гость увидит ваш домашний адрес. Программа за этим портом примет гостя за сам этот компьютер, поэтому поставьте в ней пароль, если он там бывает. Не выключайте компьютер и не давайте ему заснуть.",
+    'workspace.unblock.door.find': "Найти мой мир Minecraft",
+    'workspace.unblock.door.found': "Открытый мир найден, порт {port}.",
+    'workspace.unblock.door.notFound': "Открытого мира здесь нет. В игре нажмите Esc, выберите «Открыть для сети» и повторите поиск.",
+    'workspace.unblock.door.ready': "Приглашение для {name} работает до {time}. Отправьте его личным сообщением: войти сможет каждый, у кого есть этот текст.",
+    'workspace.unblock.door.copy': "Скопировать сообщение для гостя",
+    'workspace.unblock.door.copyCode': "Скопировать только приглашение",
+    'workspace.unblock.door.message': "Это приглашение открывает для вас {what} на моём компьютере. Оно работает до {time}.",
+    'workspace.unblock.door.messageHow': "Установите Proxy Workbench на свой компьютер, откройте там «{title}», затем «{have}» и вставьте всё это сообщение.",
+    'workspace.unblock.door.show': "Показать приглашение",
+    'workspace.unblock.door.confirmRemove': "Забрать доступ у {name}? Открытые соединения сразу прервутся.",
+    'workspace.unblock.door.open': "Доступ открыт. Сейчас подключены: {names}.",
+    'workspace.unblock.door.openEmpty': "Доступ открыт. Пока никто не подключился.",
+    'workspace.unblock.door.shut': "Доступ закрыт.",
+    'workspace.unblock.door.was': "Доступ был открыт, когда программа закрылась. Прежние приглашения ещё подходят: откройте его снова, если хотите.",
+    'workspace.unblock.door.openAgain': "Открыть снова",
+    'workspace.unblock.door.closed': "Доступ закрыт, открытые соединения прерваны. Приглашения подождут, пока не выйдет их время.",
+    'workspace.unblock.door.over': "время вышло",
+    'workspace.unblock.door.here': "сейчас подключён",
+    'workspace.unblock.door.silent': "На порту {port} никто не отвечает. Запустите игру или программу на домашнем компьютере.",
+    'workspace.unblock.door.vpn': "Включён VPN для всего компьютера, поэтому войти на этот компьютер не может никто. Отключите его или оставьте только для браузера.",
+    'workspace.unblock.door.have': "У меня есть приглашение",
+    'workspace.unblock.door.paste': "Вставьте сообщение или приглашение",
+    'workspace.unblock.door.joinWhat': "Здесь откроется {what} другого компьютера: {ports}, до {time}.",
+    'workspace.unblock.door.joinSees': "Тот, кто вас пригласил, увидит ваш адрес. Открывайте, только если знаете, от кого приглашение.",
+    'workspace.unblock.door.join': "Открыть приглашение",
+    'workspace.unblock.door.reached': "Другой компьютер отвечает. Доступ открыт до {time}.",
+    'workspace.unblock.door.unreached': "Другой компьютер не отвечает. Возможно, он выключен, спит или владелец закрыл доступ. Программа пробует дальше.",
+    'workspace.unblock.door.visitAgain': "Ваше последнее приглашение: {what}, работает до {time}.",
+    'workspace.unblock.door.use.minecraft_java': "В Minecraft откройте «Сетевую игру»: мир появится в списке сам. Если его нет, добавьте сервер {address}.",
+    'workspace.unblock.door.use.minecraft_bedrock': "В Minecraft откройте «Серверы» и добавьте сервер с адресом 127.0.0.1 и портом {port}.",
+    'workspace.unblock.door.use.desktop': "В программе удалённого рабочего стола подключитесь к {address}.",
+    'workspace.unblock.door.use.screen': "В программе для показа экрана (VNC) подключитесь к {address}.",
+    'workspace.unblock.door.use.files': "В программе для файлов (SFTP) или SSH укажите сервер 127.0.0.1 и порт {port}.",
+    'workspace.unblock.door.use.folders': "В macOS и Linux откройте smb://{address}. Проводник Windows не принимает другой порт: там откройте файлы по SFTP.",
+    'workspace.unblock.door.use.moonlight': "В Moonlight добавьте компьютер 127.0.0.1.",
+    'workspace.unblock.door.use.other': "Подключите свою программу к {address}.",
+    'workspace.unblock.door.err.bad': "Это не целое приглашение. Скопируйте полностью текст, который начинается с PWDOOR1-.",
+    'workspace.unblock.door.err.over': "Время этого приглашения вышло. Попросите новое.",
+    'workspace.unblock.door.err.portTaken': "Нужный порт занят другой программой. Закройте её и попробуйте снова.",
+    'workspace.unblock.door.files': "Другой способ: файлы WireGuard",
+    'workspace.unblock.door.filesHint': "Для тех, кто уже пользуется WireGuard. Программа только готовит файлы и не видит, кто подключён. WireGuard открывает этому устройству все службы компьютера, а не только выбранные порты.",
     'workspace.unblock.homeexit.title': "Выход через свой дом в поездке",
     'workspace.unblock.homeexit.hint': "В поездке телефон или ноутбук выходит в интернет через этот компьютер, и сайты видят ваш домашний адрес. Оставьте компьютер включённым и не давайте ему уснуть.",
     'workspace.unblock.homeexit.check': "Проверить домашнюю сеть",
@@ -23074,6 +23168,8 @@ const messages = {
     'workspace.unblock.move.left.access_keys': "Ключи доступа к облачным хостерам",
     'workspace.unblock.move.left.home_exit': "Коды своих устройств для выхода через дом: они ведут на этот компьютер",
     'workspace.unblock.move.left.guests': "Приглашения для близких: они ведут на этот компьютер",
+    'workspace.unblock.move.left.home_door': "Приглашения к порту этого компьютера",
+    'workspace.unblock.move.left.home_devices': "Устройства с файлами WireGuard для этого компьютера",
     'workspace.unblock.move.left.programs': "Tor и другие дополнительные программы",
     'workspace.unblock.move.left.ssh_key': "Файл SSH-ключа вашего сервера: скопируйте его сами",
     'workspace.unblock.move.left.locked': "«Мои прокси»: откройте их паролем и сделайте файл ещё раз",
@@ -24329,6 +24425,8 @@ const messages = {
     'workspace.gameUi.err.tooManyDomains': "Можно добавить до 20 доменов серверов.",
     'workspace.gameUi.err.busy': "Другая проверка уже идёт. Подождите немного.",
     'workspace.gameUi.invite.title': "Пригласить друга в Minecraft",
+    'workspace.gameUi.invite.lead': "Друг получит одно сообщение, и мир сам появится у него в игре. Proxy Workbench нужен на обоих компьютерах.",
+    'workspace.gameUi.invite.friend': "Пригласить друга",
     'workspace.gameUi.invite.hint': "Создаёт приглашение на один порт для Minecraft Java или Bedrock. Сам WireGuard порты не ограничивает. До подключения разрешите в сетевом экране этого компьютера только выбранные порты.",
     'workspace.gameUi.invite.preset': "Издание игры",
     'workspace.gameUi.invite.java': "Minecraft Java (TCP 25565)",
@@ -29075,7 +29173,273 @@ function createHomeExitPage({el, label, node, button, write, picture, tools, tas
   }
   return {render};
 }
-// Remote home computer access: closed by default, explicit expiry required, secrets stay only in memory.
+// One port of this computer for one person, and the way in with such an invitation. The text of an invitation is a key:
+// it lives only in this window and never in the shared state.
+function createHomeDoor({el, label, node, button, tools, task, work, notice, copy, openSection}) {
+  const part = id => el('door-' + id), panel = el('homepc');
+  const text = (key, values) => label('door.' + key, values);
+  const names = {desktop: 'homepc.s.desktop', screen: 'homepc.s.vnc', files: 'homepc.s.files', folders: 'homepc.s.smb', other: 'homepc.s.custom'};
+  const brands = {minecraft_java: 'Minecraft Java', minecraft_bedrock: 'Minecraft Bedrock', moonlight: 'Moonlight'};
+  const kindName = kind => brands[kind] || label(names[kind] || names.other);
+  const usual = {minecraft_java: 25565, minecraft_bedrock: 19132, desktop: 3389, screen: 5900, files: 22, folders: 445};
+  const moment = stamp => new Date(stamp * 1000).toLocaleString(lang, {dateStyle: 'short', timeStyle: 'short'});
+  const ltr = value => '\u2066' + value + '\u2069', quoted = name => '\u2068' + name + '\u2069';
+  const portList = rows => ltr((Array.isArray(rows) ? rows : []).map(row => row.protocol.toUpperCase() + ' ' + row.port).join(', '));
+  const write = (item, value) => { if (item.textContent !== value) item.textContent = value; };
+  const lines = (box, rows) => {
+    const shown = rows.filter(Boolean);
+    if (box.dataset.shown === shown.join('\n')) return;
+    box.dataset.shown = shown.join('\n');
+    box.replaceChildren(...shown.map(row => node('p', 'hint', row)));
+  };
+  const actions = (...items) => {
+    const row = node('div', 'ob-actions');
+    row.append(...items.filter(Boolean));
+    return row;
+  };
+  const home = () => tools().homepc?.door || {}, visit = () => tools().homepc?.visit || {};
+  // The router has refused. The check of the home network says why and what helps.
+  const closed = new Set(['carrier_nat', 'port_map_failed', 'no_public_address']);
+  const errors = {
+    blocked_by_protection: 'homepc.err.protected', vpn_is_on: 'door.vpn', invalid_invite: 'door.err.bad', invite_expired: 'door.err.over',
+    port_busy: 'door.err.portTaken', invalid_port: 'homepc.err.port', invalid_ttl: 'homepc.err.ttl', invalid_name: 'homepc.err.label',
+    guest_not_found: 'homepc.err.notFound', storage_failed: 'homepc.err.storage',
+  };
+  let code = null, codeLang = '', listed = '', used = '', verdict = null, verdictLang = '', found = null, foundLang = '', wasOn = false;
+
+  const run = (area, action) => work(area, async () => {
+    try { await action(); }
+    catch (error) {
+      if (!Object.hasOwn(errors, error.code)) throw error;
+      notice(area, {key: errors[error.code], tone: 'bad',
+        buttons: error.code === 'blocked_by_protection' ? [['shield.title', () => openSection('guard')]] : []});
+    }
+    if (!el(area + '-message').matches(':empty')) el(area + '-message').scrollIntoView({block: 'nearest'});
+  });
+
+  // The owner ---------------------------------------------------------------------
+
+  function hideCode() {
+    code = null;
+    codeLang = '';
+    part('code').replaceChildren();
+    part('code').hidden = true;
+  }
+  /** What the friend needs, in the language of the one who invites. */
+  const message = made => [text('message', {what: kindName(made.kind), time: moment(made.expires)}),
+    text('messageHow', {title: label('homepc.title'), have: text('have')}), 'https://proxyworkbench.com/', made.code].join('\n\n');
+  function showCode(made, scroll = true) {
+    code = made;
+    codeLang = lang;
+    const shown = node('code', '', made.code);
+    shown.dir = 'ltr';
+    shown.translate = false;
+    part('code').replaceChildren(node('p', '', text('ready', {name: quoted(made.name), time: moment(made.expires)})), shown,
+      actions(button('door.copy', () => copy('door', message(made)), 'button primary'), button('door.copyCode', () => copy('door', made.code)),
+        button('phone.hide', hideCode)));
+    part('code').hidden = false;
+    if (scroll) part('code').scrollIntoView({block: 'nearest'});
+  }
+
+  function advice({state, why, port, computer, address}) {
+    if (['ready', 'vpn', 'offline'].includes(state)) return [];
+    const help = (key, values) => label('homeexit.do.' + key, values), forward = port && computer && help('forward', {port, computer});
+    if (state === 'by_hand') return [help('upnp'), forward, address && help('compare', {address}), help('other')];
+    if (why === 'private') return [help('bridge'), forward, help('other')];
+    return [help('provider'), help('other')];
+  }
+  const byHand = () => verdict?.state === 'by_hand' || verdict?.why === 'private' || home().by_hand === true;
+  function drawVerdict() {
+    part('hand-box').hidden = !byHand();
+    if (verdictLang === lang + JSON.stringify(verdict)) return;
+    verdictLang = lang + JSON.stringify(verdict);
+    const box = part('verdict');
+    box.hidden = !verdict;
+    if (!verdict) return box.replaceChildren();
+    const rows = node('ul');
+    rows.append(...[verdict.why && label('homeexit.why.' + verdict.why), ...advice(verdict)].filter(Boolean).map(row => node('li', '', row)));
+    box.replaceChildren(node('strong', '', label('homeexit.s.' + verdict.state)), rows);
+  }
+
+  const opened = async start => {
+    verdict = null;
+    drawVerdict();
+    try { return await start(); }
+    catch (error) {
+      if (!closed.has(error.code)) throw error;
+      verdict = await task('homeexit.check');
+      drawVerdict();
+      part('verdict').scrollIntoView({block: 'nearest'});
+      if (['ready', 'offline'].includes(verdict.state)) throw error;
+      return null;
+    }
+  };
+
+  function syncKind() {
+    const kind = part('kind').value, fixed = kind === 'moonlight', other = kind === 'other';
+    part('port-box').hidden = fixed;
+    part('protocol-box').hidden = !other;
+    part('port').required = other;
+    part('port').placeholder = usual[kind] || '';
+    part('find').hidden = kind !== 'minecraft_java';
+    part('port-hint').hidden = !kind.startsWith('minecraft');
+  }
+  part('kind').addEventListener('change', () => {
+    part('port').value = '';
+    syncKind();
+    notice('door');
+  });
+  for (const item of panel.querySelectorAll('[data-door-hours]')) item.addEventListener('click', () => { part('hours').value = item.dataset.doorHours; });
+  part('find').addEventListener('click', () => run('door', async () => {
+    const reply = await task('door.find'), port = reply.ports?.[0];
+    if (port) part('port').value = port;
+    notice('door', port ? {key: 'door.found', values: {port}, tone: 'good'} : {key: 'door.notFound'});
+  }));
+  part('form').addEventListener('submit', event => {
+    event.preventDefault();
+    const kind = part('kind').value, port = kind === 'moonlight' ? null : Number(part('port').value) || null;
+    const wish = {kind, ...(port && {port}), ...(kind === 'other' && {protocol: part('protocol').value}),
+      name: part('name').value.trim() || text('friend'), hours: Number(part('hours').value), forwarded: byHand() && part('hand').checked, agree: true};
+    run('door', async () => {
+      const reply = await opened(() => task('door.open', wish));
+      if (reply?.invite && panel.open) showCode(reply.invite);
+    });
+  });
+  part('again').addEventListener('click', () => run('door', () => opened(() => task('door.again', {agree: true}))));
+  part('stop').addEventListener('click', () => run('door', async () => {
+    hideCode();
+    await task('door.stop');
+    notice('door', {key: 'door.closed', tone: 'good'});
+  }));
+
+  function guestRow(row, on) {
+    const item = node('li', 'ob-guest'), name = node('strong', 'ob-name', row.name);
+    const show = !row.over && on && button('door.show', () => run('door', async () => showCode((await task('door.code', {guest: row.id})).invite)), 'button light compact');
+    const remove = button('devices.remove', () => {
+      if (!window.confirm(text('confirmRemove', {name: quoted(row.name)}))) return;
+      return run('door', async () => {
+        await task('door.remove', {guest: row.id});
+        if (code?.guest === row.id) hideCode();
+      });
+    }, 'button light compact');
+    for (const key of [show, remove].filter(Boolean)) key.setAttribute('aria-label', key.textContent + ' · ' + row.name);
+    const state = row.over ? text('over') : row.connected ? text('here') : row.seen ? label('homeexit.seen', {time: moment(row.seen)}) : label('homeexit.never');
+    const keys = node('span', 'ob-actions');
+    keys.append(...[show, remove].filter(Boolean));
+    item.append(name, node('span', 'hint', [state, kindName(row.kind), portList(row.ports), label('homepc.until', {date: moment(row.expires)})].join(' · ')), keys);
+    if (row.outdated && !row.over) item.append(node('p', 'hint', label('help.outdated')));
+    for (const port of row.silent || []) item.append(node('p', 'hint', text('silent', {port})));
+    return item;
+  }
+  function renderHome() {
+    const view = home(), on = view.running === true, guests = Array.isArray(view.guests) ? view.guests : [];
+    part('live').hidden = !on && !guests.length;
+    part('stop').hidden = !on;
+    part('again').hidden = on || view.again !== true;
+    const good = guests.filter(row => !row.over), here = good.filter(row => row.connected).map(row => quoted(row.name));
+    write(part('now'), on ? view.phase !== 'running' ? label('homeexit.restoring') : here.length ? text('open', {names: here.join(', ')}) : text('openEmpty')
+      : view.stopped_by_protection ? label('homepc.stoppedByProtection') : view.waiting ? text('was') : text('shut'));
+    lines(part('notes'), [on && view.only_ipv6 && label('homeexit.s.ipv6'), view.storage_error && label('homepc.err.storage')]);
+    const signature = lang + on + JSON.stringify(guests);
+    if (signature !== listed) {
+      listed = signature;
+      part('list').replaceChildren(...guests.map(row => guestRow(row, on)));
+    }
+    if (code && codeLang !== lang) showCode(code, false);
+    // What no longer opens anything must not be sent.
+    if (code && wasOn && !on) hideCode();
+    wasOn = on;
+    drawVerdict();
+    syncKind();
+  }
+
+  // The guest -----------------------------------------------------------------------
+
+  function forgetFound() {
+    found = null;
+    part('visit-review').replaceChildren();
+    part('visit-review').hidden = true;
+  }
+  function showFound() {
+    foundLang = lang;
+    part('visit-review').replaceChildren(node('p', '', text('joinWhat', {what: kindName(found.kind), ports: portList(found.ports), time: moment(found.until)})),
+      node('p', 'hint', text('joinSees')), actions(button('door.join', () => {
+        const {typed} = found;
+        run('door-visit', async () => {
+          await task('visit.open', {code: typed, agree: true});
+          part('visit-text').value = '';
+          forgetFound();
+        });
+      }, 'button primary'), button('homepc.cancel', forgetFound)));
+    part('visit-review').hidden = false;
+  }
+  part('visit-text').addEventListener('input', forgetFound);
+  part('visit-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const typed = part('visit-text').value.trim();
+    forgetFound();
+    notice('door-visit');
+    if (typed) run('door-visit', async () => {
+      found = {...await task('visit.read', {code: typed}), typed};
+      showFound();
+      part('visit-review').scrollIntoView({block: 'nearest'});
+    });
+  });
+  part('visit-again').addEventListener('click', () => run('door-visit', () => task('visit.open', {agree: true})));
+  part('visit-stop').addEventListener('click', () => run('door-visit', () => task('visit.stop')));
+  part('visit-forget').addEventListener('click', () => run('door-visit', () => task('visit.stop', {forget: true})));
+
+  function renderVisit() {
+    const view = visit(), on = view.running === true;
+    part('visit-live').hidden = !on && view.again !== true;
+    part('visit-form').hidden = on;
+    part('visit-stop').hidden = !on;
+    part('visit-again').hidden = part('visit-forget').hidden = on || view.again !== true;
+    if (on || view.again) {
+      write(part('visit-now'), on ? view.reached ? text('reached', {time: moment(view.until)}) : text('unreached')
+        : view.stopped_by_protection ? label('homepc.stoppedByProtection') : text('visitAgain', {what: kindName(view.kind), time: moment(view.until)}));
+    }
+    const rows = on ? view.ports || [] : [], first = rows[0];
+    const signature = lang + JSON.stringify([on, view.kind, rows, view.silent]);
+    if (signature !== used) {
+      used = signature;
+      part('visit-use').replaceChildren(...!first ? [] : [
+        node('p', '', text('use.' + (view.kind in usual || view.kind === 'moonlight' ? view.kind : 'other'), {address: ltr(first.address), port: ltr(first.here)})),
+        ...rows.length > 1 && view.kind !== 'moonlight' ? [node('p', 'hint', ltr(rows.map(row => row.protocol.toUpperCase() + ' ' + row.address).join(', ')))] : [],
+        ...(view.silent || []).map(port => node('p', 'hint', text('silent', {port})))]);
+    }
+    if (on && found) forgetFound();
+    if (found && foundLang !== lang) showFound();
+  }
+
+  /** From the page of the games: the right choice is made already. */
+  document.addEventListener('pwb:door', event => {
+    const {kind, join} = event.detail || {};
+    if (kind) {
+      part('kind').value = kind;
+      syncKind();
+    }
+    part('visit').open = Boolean(join);
+    setTimeout(() => part(join ? 'visit-text' : 'name').focus(), 0);
+  });
+
+  function clear() {
+    hideCode();
+    forgetFound();
+    part('visit-text').value = '';
+    verdict = null;
+    drawVerdict();
+    notice('door');
+    notice('door-visit');
+  }
+  function render() {
+    renderHome();
+    renderVisit();
+    part('guide').href = 'https://proxyworkbench.com/start/home-pc-remote' + (lang === 'en' ? '' : lang === 'zh' ? '.zh-CN' : '.' + lang) + '.html';
+  }
+  return {render, clear};
+}
+// Home computer: one port by invitation (`home-door.js`) and, as another way, WireGuard files. Secrets stay only in memory.
 function createHomePcPage({el, label, node, button, picture, tools, task, work, notice, copy, saveFile, openSection, day}) {
   const part = id => el('homepc-' + id), panel = el('homepc');
   const nearby = el('ways')?.querySelector('[data-ob-open="nearby"]');
@@ -29085,6 +29449,7 @@ function createHomePcPage({el, label, node, button, picture, tools, task, work, 
   else el('help').before(panel);
 
   const text = (key, values) => label('homepc.' + key, values);
+  const door = createHomeDoor({el, label, node, button, tools, task, work, notice, copy, openSection});
   const clearBox = box => { box.replaceChildren(); box.hidden = true; };
   const hide = box => { box.hidden = true; };
   const line = (...items) => {
@@ -29179,6 +29544,7 @@ function createHomePcPage({el, label, node, button, picture, tools, task, work, 
   };
 
   const clear = () => {
+    door.clear();
     cancelPreview();
     wipeSecrets();
     notice('homepc');
@@ -29409,6 +29775,7 @@ function createHomePcPage({el, label, node, button, picture, tools, task, work, 
 
   function render() {
     if (!panel.open) return;
+    door.render();
     const state = statusOf();
     const livePeers = Array.isArray(state.peers)
       ? state.peers.filter(item => item.state === 'pending' || item.state === 'active')
@@ -29432,16 +29799,17 @@ function createHomePcPage({el, label, node, button, picture, tools, task, work, 
     part('status').hidden = showProtected;
     part('status').textContent = showProtected
       ? ''
-      : state.running && livePeers.length
+      : (state.files ?? state.running) && livePeers.length
         ? text('statusOpen', {active: counts.active || 0, connected: counts.connected || 0, pending: counts.pending || 0})
         : text('statusClosed');
     part('label').placeholder = text('labelDefault');
 
-    const hasActiveSection = livePeers.length > 0 || Boolean(state.running);
+    const working = Boolean(state.files ?? state.running);      // `running` is also true for an invitation.
+    const hasActiveSection = livePeers.length > 0 || working;
     part('active').hidden = !hasActiveSection;
     if (!hasActiveSection || state.stopped_by_protection) clearHostProfile();
     // While access is open, the line above already says how many devices there are.
-    const told = !showProtected && state.running && livePeers.length > 0;
+    const told = !showProtected && working && livePeers.length > 0;
     part('summary').hidden = told || !livePeers.length;
     part('summary').textContent = livePeers.length && !told
       ? text('devicesSummary', {count: livePeers.length, connected: counts.connected || 0})
@@ -32137,6 +32505,30 @@ function setupGameUi(refresh) {
     renderInvite();
     schedulePoll();
   }
+
+  // One port by invitation comes first. The WireGuard files stay for those who use them, folded below.
+  (function invitesByDoor() {
+    const card = el('invite-card'), title = $('ob-game-invite-title');
+    if (!card || !title || !$('ob-homepc')) return;
+    const said = (node, key) => {
+      node.dataset.i18n = key;
+      node.textContent = t(key);
+      return node;
+    };
+    const files = make('details'), actions = make('div', 'ob-actions');
+    files.id = 'ob-game-invite-files';
+    files.append(said(make('summary'), 'workspace.unblock.door.files'), ...[...card.childNodes].filter(node => node !== title));
+    for (const [id, cls, key, detail] of [['friend', 'button primary', 'workspace.gameUi.invite.friend', {kind: 'minecraft_java'}],
+      ['join', 'button light', 'workspace.unblock.door.have', {join: true}]]) {
+      const open = said(make('button', cls + ' ob-net-btn'), key);
+      open.type = 'button';
+      open.id = 'ob-game-invite-' + id;
+      open.dataset.obOpen = 'homepc';
+      open.addEventListener('click', () => document.dispatchEvent(new CustomEvent('pwb:door', {detail})));
+      actions.append(open);
+    }
+    card.append(said(make('p', 'hint'), 'workspace.gameUi.invite.lead'), actions, files);
+  })();
 
   el('mode')?.addEventListener('change', toggleGameMode);
   el('nat-run')?.addEventListener('click', runNat);

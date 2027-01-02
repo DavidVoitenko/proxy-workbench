@@ -1,4 +1,4 @@
-// Remote home computer access: closed by default, explicit expiry required, secrets stay only in memory.
+// Home computer: one port by invitation (`home-door.js`) and, as another way, WireGuard files. Secrets stay only in memory.
 function createHomePcPage({el, label, node, button, picture, tools, task, work, notice, copy, saveFile, openSection, day}) {
   const part = id => el('homepc-' + id), panel = el('homepc');
   const nearby = el('ways')?.querySelector('[data-ob-open="nearby"]');
@@ -8,6 +8,7 @@ function createHomePcPage({el, label, node, button, picture, tools, task, work, 
   else el('help').before(panel);
 
   const text = (key, values) => label('homepc.' + key, values);
+  const door = createHomeDoor({el, label, node, button, tools, task, work, notice, copy, openSection});
   const clearBox = box => { box.replaceChildren(); box.hidden = true; };
   const hide = box => { box.hidden = true; };
   const line = (...items) => {
@@ -102,6 +103,7 @@ function createHomePcPage({el, label, node, button, picture, tools, task, work, 
   };
 
   const clear = () => {
+    door.clear();
     cancelPreview();
     wipeSecrets();
     notice('homepc');
@@ -332,6 +334,7 @@ function createHomePcPage({el, label, node, button, picture, tools, task, work, 
 
   function render() {
     if (!panel.open) return;
+    door.render();
     const state = statusOf();
     const livePeers = Array.isArray(state.peers)
       ? state.peers.filter(item => item.state === 'pending' || item.state === 'active')
@@ -355,16 +358,17 @@ function createHomePcPage({el, label, node, button, picture, tools, task, work, 
     part('status').hidden = showProtected;
     part('status').textContent = showProtected
       ? ''
-      : state.running && livePeers.length
+      : (state.files ?? state.running) && livePeers.length
         ? text('statusOpen', {active: counts.active || 0, connected: counts.connected || 0, pending: counts.pending || 0})
         : text('statusClosed');
     part('label').placeholder = text('labelDefault');
 
-    const hasActiveSection = livePeers.length > 0 || Boolean(state.running);
+    const working = Boolean(state.files ?? state.running);      // `running` is also true for an invitation.
+    const hasActiveSection = livePeers.length > 0 || working;
     part('active').hidden = !hasActiveSection;
     if (!hasActiveSection || state.stopped_by_protection) clearHostProfile();
     // While access is open, the line above already says how many devices there are.
-    const told = !showProtected && state.running && livePeers.length > 0;
+    const told = !showProtected && working && livePeers.length > 0;
     part('summary').hidden = told || !livePeers.length;
     part('summary').textContent = livePeers.length && !told
       ? text('devicesSummary', {count: livePeers.length, connected: counts.connected || 0})

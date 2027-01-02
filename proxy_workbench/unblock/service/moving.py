@@ -9,6 +9,7 @@ import time
 
 from proxy_workbench.base.held import patiently
 from ..sharing import moving
+from ..sharing.moving import ways_in
 from ..nodes.model import MAX_NAME, UnblockError
 from ..servers.portmap import save_private
 from .jobs import blocking, job, report
@@ -96,6 +97,7 @@ def _left(service):
         found.append('guests')
     if (service.folder / 'home-exit' / 'unblock' / 'friend.json').exists():
         found.append('home_exit')
+    found += ways_in(service.data)
     if service.private.get('programs', {}) or service.private.get('tor'):
         found.append('programs')
     if service.private.get('server'):
