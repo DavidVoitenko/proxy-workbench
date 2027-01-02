@@ -22,6 +22,24 @@
    - In **VS Code (REST Client)**, keep `@token = {{$processEnv PROXY_WORKBENCH_KEY}}`.
    - In **JetBrains HTTP Client**, switch to the commented `@token = {{$env.PROXY_WORKBENCH_KEY}}` line instead.
 
+## Postman
+
+Import [`proxy-workbench.postman_collection.json`](proxy-workbench.postman_collection.json)
+using **Import → File** in Postman. It contains the same nine read-only
+requests as `requests.http`, with the health and version requests unauthenticated
+by default.
+
+1. In the collection's **Variables** tab, leave `baseUrl` at
+   `http://127.0.0.1:8765` (or set it to your own local API address).
+2. Set `token` to your scoped API key in your local/current variable value.
+   Keep the saved/shared value empty, and do not export or commit the key.
+3. Run **Check service health**. A running local API should return HTTP 200.
+   Use **List collections visible to this API key** to fill `collectionId` before
+   sending either collection-specific request.
+
+Use the same read permissions listed below; the collection does not submit
+jobs or change collections.
+
 ## Required permissions
 
 | Request | Permission |
