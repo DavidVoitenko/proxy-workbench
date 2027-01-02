@@ -2596,7 +2596,7 @@ class Desktop(unittest.TestCase):
                 self.page.wait_for_timeout(500)
                 self.assertLessEqual(self.page.locator('#ob-home-ways').evaluate('item => item.getBoundingClientRect().bottom'), 900)
                 shown = self.page.evaluate("""() => [...document.querySelectorAll('#ob-hero button, #ob-home button, #ob-home a')].filter(item => item.checkVisibility()).map(item => item.id || item.dataset.obOpen)""")
-                self.assertEqual(shown, ['ob-connect', 'ob-place', 'ob-check-open', 'ob-home-own', 'ob-home-conf', 'ob-home-ways'])
+                self.assertEqual(shown, ['ob-connect', 'ob-place', 'ob-check-open', 'ob-sd-hero', 'ob-home-own', 'ob-home-conf', 'ob-home-ways'])
 
     def test_another_server_and_a_star(self):
         from playwright.sync_api import expect
