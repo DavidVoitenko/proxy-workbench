@@ -105,7 +105,7 @@ class Ruled:
     @property
     def paused(self):
         """Whether the person has asked for some minutes without the VPN. The servers stay, see `service.pause`."""
-        return bool(getattr(self.rule, 'paused', False))
+        return getattr(self.rule, 'paused', False) is True
 
     @property
     def closes(self):
