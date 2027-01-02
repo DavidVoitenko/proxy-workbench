@@ -372,6 +372,21 @@ finish([], None)
         self.assertEqual((self.version(), self.left()), (OLD, [self.program.name]))
         return updater
 
+    def test_folders_that_were_moved_to_another_disk(self):
+        (self.home / 'other disk').mkdir()
+        self.cache.symlink_to(self.home / 'other disk')
+        self.data = self.data.rename(self.home / 'other data')
+        (self.home / 'data').symlink_to(self.data)
+        self.data = self.home / 'data'
+        updater = self.updater()
+        updater.action({'action': 'self-fallback', 'enabled': True})
+        self.assertTrue(updater.status()['fallback_enabled'])
+        updater.look()
+        self.assertEqual((updater.status()['phase'], updater.status()['code']), ('ready', ''))
+        self.quit(updater)
+        self.assertEqual(self.version(), NEW)
+        self.assertFalse(list((self.cache / self_update.FOLDER).glob('proxy*')))
+
     def test_a_wrong_checksum_is_thrown_away(self):
         self.github.sums[self.name] = '0' * 64
         self.refused('wrong_checksum')

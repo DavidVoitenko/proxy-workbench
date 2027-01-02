@@ -91,7 +91,10 @@ class SelfUpdate:
 
     def __init__(self, data, cache, *, place=None, source=None, clock=time.time, current=PRODUCT_VERSION,
                  port=lambda: None, leave=lambda: False, start=None):
-        self.data, self.folder = Path(data), Path(cache) / FOLDER
+        data, cache = Path(data), Path(cache)
+        if os.name == 'posix':          # A home or a folder for temporary files that was moved to another disk, behind a link.
+            data, cache = data.resolve(), cache.resolve()
+        self.data, self.folder = data, cache / FOLDER
         self.place = install.detect() if place is None else place
         self.source = release.Release() if source is None else source
         self.current, self.clock, self.port, self.leave = current, clock, port, leave
