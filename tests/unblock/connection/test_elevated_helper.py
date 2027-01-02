@@ -1031,7 +1031,7 @@ class WindowsRulesTests(unittest.TestCase):
                 mock.patch.object(here, 'reserved', lambda: __import__('contextlib').nullcontext()), \
                 mock.patch.object(self.windows.os, 'unlink', lambda path: order.append(('unlink', str(path)))), \
                 mock.patch.object(here, 'unregister', lambda: order.append(('unregister',))), \
-                mock.patch.object(here, '_leftovers', lambda *_: order.append(('leftovers',))), \
+                mock.patch.object(here, '_leftovers', lambda *_, **__: order.append(('leftovers',))), \
                 mock.patch.object(here, '_later', lambda: order.append(('later',))):
             here.remove()
         self.assertEqual(order, [('unlink', rf'C:\Program Files\proxy-workbench-helper\{helper.RECORD}'),
@@ -1102,6 +1102,24 @@ class WindowsRulesTests(unittest.TestCase):
             ('close', 77),
             ('rmdir', r'C:\Program Files\proxy-workbench-device'),
         ])
+
+    def test_windows_leftovers_cleans_orphans_only_during_own_install(self):
+        import tempfile
+        here = self.windows.Windows()
+        with tempfile.TemporaryDirectory() as root:
+            folder = Path(root) / 'proxy-workbench-helper'
+            fresh = Path(root) / '.proxy-workbench-helper-new-live'
+            dead = Path(root) / '.proxy-workbench-helper-new-dead'
+            fresh.mkdir()
+            dead.mkdir()
+            deleted = []
+            with mock.patch.object(type(here), 'folder', folder), \
+                    mock.patch.object(here, '_install_locked', lambda: True), \
+                    mock.patch.object(here, '_delete', lambda path: deleted.append(Path(path).name)):
+                here._leftovers(keep=None, own_install=False)
+                self.assertEqual(deleted, [])
+                here._leftovers(keep=fresh, own_install=True)
+                self.assertEqual(deleted, [dead.name])
 
 
 if __name__ == '__main__':

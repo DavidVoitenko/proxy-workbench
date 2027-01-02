@@ -414,7 +414,7 @@ class Place:
     def _delete(self, folder):
         shutil.rmtree(folder, ignore_errors=True)
 
-    def _leftovers(self, keep=None):
+    def _leftovers(self, keep=None, *, own_install=False):
         """Of an attempt that was killed. Never touches a directory held by a live installer."""
         for rest in self.folder.parent.glob(f'.{self.folder.name}-*'):
             if rest != keep and not self._staging_locked(rest):
@@ -640,7 +640,7 @@ class Unix(Place):
             with suppress(OSError):
                 os.unlink(self.folder / RECORD)
             self._delete(self.folder)
-            self._leftovers(keep)
+            self._leftovers(keep, own_install=own_install)
         self.unregister()
         if self.exists(keep) or self.listening():
             raise UnblockError('helper_left')

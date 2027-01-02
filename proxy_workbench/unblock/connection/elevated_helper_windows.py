@@ -404,7 +404,13 @@ class Windows(helper.Place):
             if exc.winerror not in (_ABSENT, _DELETED):
                 raise
 
-    def _leftovers(self, keep=None):
+    def _leftovers(self, keep=None, *, own_install=False):
+        if own_install:
+            # This installer holds the single global install lock, so every other leftover folder is orphaned.
+            for rest in self.folder.parent.glob(f'.{self.folder.name}-*'):
+                if rest != keep:
+                    self._delete(rest)
+            return
         super()._leftovers(keep)
         if keep is None and not self._install_locked():
             with suppress(OSError):
@@ -423,11 +429,11 @@ class Windows(helper.Place):
                 os.unlink(self.folder / helper.RECORD)
             self.unregister()
             if self._own:
-                self._leftovers(keep)
+                self._leftovers(keep, own_install=own_install)
                 return self._later()
             self._end_others(keep)
             self._delete(self.folder)
-            self._leftovers(keep)
+            self._leftovers(keep, own_install=own_install)
         end = time.monotonic() + 10
         while self.exists(keep):
             if time.monotonic() > end:
