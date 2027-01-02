@@ -10,7 +10,7 @@ the other servers of the same look: how many of its servers answered, and how ma
 Old looks count less every day. All of this is an order and nothing more, no server is ever left out.
 
 The same rules are in native/android-vpn/src/search/Hosting.java, and tests/fixtures/hosting_memory.json is read by the
-tests of both.
+tests of both. Only `front` is for the computer alone: the phone tells a cut server from a whole one within the same wave.
 """
 from __future__ import annotations
 
@@ -27,6 +27,8 @@ OTHERS = 4
 #: How far a company can move forward or back.
 LEAST, MOST = .25, 2.0
 MOST_COMPANIES = 40
+#: From here on a company counts as one that passes, and up to here as a closed one. See `front`.
+PASSES, CLOSED = 1.5, .5
 _NUMBER = re.compile(r'\s*·\s*AS(\d{1,10})(?=\s*(?:\(\d+\))?$)')
 
 
@@ -97,3 +99,20 @@ def order(items, network_of, known, now):
         return items
     ranked = [((place + 1) / worth(known, network_of(item), now) ** 2, place) for place, item in enumerate(items)]
     return [items[place] for _, place in sorted(ranked)]
+
+
+def front(items, network_of, known, now, some):
+    """The same items for the first wave of a search, which ends at the first answers.
+
+    The servers of a company that cuts connections answer as quickly as the others, so a few of them in the first wave are
+    enough to fill it. `some` servers of the companies that pass here begin, and those of the closed ones come after everybody
+    else. This is for one wave: the next one follows `order`, so a company that was judged wrongly gets its turn soon.
+    """
+    items = list(items)
+    if not known:
+        return items
+    worths = [worth(known, network_of(item), now) for item in items]
+    best = [place for place, value in enumerate(worths) if value >= PASSES][:some]
+    taken = set(best)
+    fine = [place for place, value in enumerate(worths) if value > CLOSED and place not in taken]
+    return [items[place] for place in (*best, *fine, *(place for place, value in enumerate(worths) if value <= CLOSED))]

@@ -104,6 +104,29 @@ class Memory(unittest.TestCase):
         self.memory.hosted(rows, before)
         self.assertEqual(set(self.saved['passing']), {'home'})
 
+    def test_the_first_wave_begins_with_those_that_pass_and_ends_with_the_closed_ones(self):
+        # Found by packaging/closed_networks: the first wave ends with the first answers, and a cut server answers as quickly as
+        # any other. Four servers that work stood among 220 of two closed companies, and nobody came to them.
+        rest = [server(number, 24940 if number % 2 else 64500 + number) for number in range(200)]
+        good = [server(1000 + number, 13335) for number in range(4)]
+        for place, node in zip((60, 100, 140, 180), good, strict=True):
+            rest.insert(place, node)
+        now = int(time.time())
+        before = {node.key for node in self.memory.first(rest)}
+        self.assertFalse(before & {node.key for node in good})
+        self.saved['passing'] = {'home': dict(at=now, kinds=dict(tls=[9, 9]), hosts={'13335': [3, .2, now], '24940': [0, 4, now]})}
+        first = self.memory.first(rest)
+        self.assertEqual([node.key for node in first[:4]], [node.key for node in good])
+        self.assertEqual(len(first), passing.FIRST)
+        self.assertNotIn(24940, {hosting.number(node.name) for node in first})
+        self.assertEqual({node.key for node in self.memory.order(rest)}, {node.key for node in rest})
+        # Where the closed company is all there is, its servers are asked at once.
+        self.assertEqual(len(self.memory.first([node for node in rest if hosting.number(node.name) == 24940])), passing.FIRST)
+        # A company that passes gets a quarter of the wave before the others, and not all of it.
+        many = [server(number, 24941 if number < 150 else 13335) for number in range(200)]
+        wave = [hosting.number(node.name) for node in self.memory.first(many)]
+        self.assertEqual(wave[:17], [13335] * 16 + [24941])
+
     def test_kinds_keep_their_turn(self):
         nodes = [node for pair in zip(self.nodes, (server(number, 13335, 'ss') for number in range(80)), strict=True) for node in pair]
         before = [passing.kind(node) for node in self.memory.order(nodes)]

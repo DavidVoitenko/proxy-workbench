@@ -220,7 +220,8 @@ class Passing:
 
         `chosen` by the person is among them, whatever its kind is. After this look `order` follows what was learned.
         """
-        nodes = [*chosen, *(node for node in self.order(nodes) if node not in chosen)]
+        nodes = [*chosen, *hosting.front([node for node in self.order(nodes) if node not in chosen],
+                                         lambda node: hosting.number(node.name), self._hosted(), time.time(), FIRST // 4)]
         if sum(good for good, _ in self._counts('kinds').values()) >= 3:
             head = list(nodes[:FIRST])
             if len(nodes) > FIRST:
