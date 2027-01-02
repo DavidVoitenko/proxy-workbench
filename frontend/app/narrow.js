@@ -467,6 +467,30 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
   document.addEventListener('pwb:language', showCountries);
   showCountries();
 
+  // The count is visible before the search and stays in sync with #quick-count under "More settings".
+  const countInput = $('quick-count'), countSelect = $('shell-count-select');
+  function showCount() {
+    if (!countInput || !countSelect) return;
+    const value = String(countInput.value || '20').trim();
+    countSelect.querySelector('[data-custom]')?.remove();
+    if (value && ![...countSelect.options].some(option => option.value === value)) {
+      const custom = new Option(value, value);
+      custom.dataset.custom = '';
+      countSelect.add(custom);
+    }
+    countSelect.value = value || '20';
+  }
+  if (countInput && countSelect) {
+    countSelect.addEventListener('change', () => {
+      countInput.value = countSelect.value;
+      countInput.dispatchEvent(new Event('input', {bubbles: true}));
+      countInput.dispatchEvent(new Event('change', {bubbles: true}));
+    });
+    countInput.addEventListener('input', showCount);
+    countInput.addEventListener('change', showCount);
+    showCount();
+  }
+
   function completeHost() {
     const value = address.value.trim();
     if (activeMode !== 'advanced' && /^[^\s/:?#]+(?::[0-9]+)?(?:[/?#]\S*)?$/.test(value)) {

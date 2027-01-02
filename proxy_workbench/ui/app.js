@@ -543,6 +543,7 @@ const messages = {
     'unit.min': 'min',
     'unit.ms_badge': 'ms',
     'geo.countries': 'Countries',
+    'quickStart.multiCountries': "Multiple countries (comma-separated codes)",
     'geo.countriesHint': 'ISO codes. Other countries are skipped before checking, so the scan is much shorter.',
     'want.label': 'Stop after finding',
     'want.hint': '0 — check everything. Otherwise the scan ends as soon as this many proxies match.',
@@ -10933,6 +10934,7 @@ const messages = {
     'workspace.unblock.reserve.note': "A reserve for the day when only approved sites open. Nothing can be downloaded then, so the app collects working public servers in advance and tries those at approved addresses first.",
     'shell.moreSettings': "More settings",
     'shell.country': "Country",
+    'shell.count': "How many to find",
     'shell.anyCountry': "Any country",
     'shell.foundMinute': "Found this minute",
     'shell.checkedOf': "Checked {done} of {total}",
@@ -13761,6 +13763,7 @@ const messages = {
     'unit.min': 'мин',
     'unit.ms_badge': 'мс',
     'geo.countries': 'Страны',
+    'quickStart.multiCountries': "Несколько стран (коды через запятую)",
     'geo.countriesHint': 'ISO-коды. Адреса из других стран пропускаются ещё до проверки, поэтому проход намного короче.',
     'want.label': 'Остановиться после',
     'want.hint': '0 — проверить всё. Иначе проверка завершится, как только найдётся столько подходящих прокси.',
@@ -24151,6 +24154,7 @@ const messages = {
     'workspace.unblock.reserve.note': "Запас на день, когда открываются только одобренные сайты. Тогда уже ничего не скачать, поэтому приложение заранее собирает рабочие публичные серверы и сначала пробует те, у которых одобренный адрес.",
     'shell.moreSettings': "Ещё настройки",
     'shell.country': "Страна",
+    'shell.count': "Сколько найти",
     'shell.anyCountry': "Любая страна",
     'shell.foundMinute': "Найдено за минуту",
     'shell.checkedOf': "Проверено {done} из {total}",
@@ -50064,6 +50068,30 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
   countryCodes.addEventListener('change', showCountries);
   document.addEventListener('pwb:language', showCountries);
   showCountries();
+
+  // The count is visible before the search and stays in sync with #quick-count under "More settings".
+  const countInput = $('quick-count'), countSelect = $('shell-count-select');
+  function showCount() {
+    if (!countInput || !countSelect) return;
+    const value = String(countInput.value || '20').trim();
+    countSelect.querySelector('[data-custom]')?.remove();
+    if (value && ![...countSelect.options].some(option => option.value === value)) {
+      const custom = new Option(value, value);
+      custom.dataset.custom = '';
+      countSelect.add(custom);
+    }
+    countSelect.value = value || '20';
+  }
+  if (countInput && countSelect) {
+    countSelect.addEventListener('change', () => {
+      countInput.value = countSelect.value;
+      countInput.dispatchEvent(new Event('input', {bubbles: true}));
+      countInput.dispatchEvent(new Event('change', {bubbles: true}));
+    });
+    countInput.addEventListener('input', showCount);
+    countInput.addEventListener('change', showCount);
+    showCount();
+  }
 
   function completeHost() {
     const value = address.value.trim();

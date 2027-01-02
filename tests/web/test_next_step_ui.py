@@ -140,5 +140,21 @@ class Page(unittest.TestCase):
         expect(self.page.locator('#keys-purpose')).to_have_attribute('placeholder', 'читает опубликованный список')
 
 
+    def test_the_simple_check_page_shows_how_many_and_labels_multiple_countries(self):
+        from playwright.sync_api import expect
+        self.page.add_init_script("localStorage.setItem('proxy-workbench-start-tab-v1', 'scan'); localStorage.setItem('proxy-workbench-advanced-v1', 'no')")
+        self.open('scan')
+        count = self.page.locator('#shell-count-select')
+        expect(count).to_be_visible()
+        expect(count).to_have_value('20')
+        self.assertEqual(self.page.locator('#quick-count').input_value(), '20')
+        count.select_option('50')
+        expect(self.page.locator('#quick-count')).to_have_value('50')
+        count.select_option('100')
+        expect(self.page.locator('#quick-count')).to_have_value('100')
+        self.page.locator('#quick-count').evaluate("el => { el.value = '35'; el.dispatchEvent(new Event('change', {bubbles: true})); }")
+        expect(count).to_have_value('35')
+        expect(self.page.locator('#quick-countries').locator('..')).to_contain_text('Несколько стран')
+
 if __name__ == '__main__':
     unittest.main()
