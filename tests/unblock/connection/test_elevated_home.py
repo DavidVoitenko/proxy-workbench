@@ -206,11 +206,11 @@ class WindowsTests(Case):
         self.assertEqual(self.calls, [('shut', 4, True), ('forward', 4, True), ('forward', 22, True), ('way', 4, 22, (TV,))])
         self.calls.clear()
         self.road.load(None)
-        self.assertEqual(self.calls, [('way ends', 22)])
+        self.assertEqual(self.calls, [('way ends', 22), ('forward', 22, False)])
         self.road.load(23)
         self.calls.clear()
         self.road.close()
-        self.assertEqual(self.calls, [('way ends', 23), ('forward', 4, False), ('unshut',)])
+        self.assertEqual(self.calls, [('way ends', 23), ('forward', 23, False), ('forward', 4, False), ('unshut',)])
 
     def test_a_new_adapter_with_the_old_number_passes_nothing_on(self):
         self.road.open(22)

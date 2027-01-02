@@ -194,11 +194,14 @@ class Windows:
 
     def load(self, link):
         """The old way ends before the new one begins. Between the two the closing filter holds alone."""
+        system, before = _windows(), self.link
         way, self._way, self.link = self._way, None, None
         if way is not None:
             way.close()
+            if before != link:
+                with suppress(UnblockError):    # That adapter may be gone already.
+                    system.forward(before, False)
         if link:
-            system = _windows()
             system.forward(link, True)
             self._way = system.way(self._index, link, self._devices)
             self.link = link

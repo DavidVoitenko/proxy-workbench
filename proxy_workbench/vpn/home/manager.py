@@ -58,8 +58,12 @@ def numbers(own, card, device, mode):
 
 
 def own_servers(service):
-    """Encrypted servers of the person. Only they get a fixed port."""
-    return [dict(id=public['id'], name=public.get('name') or public['id']) for entry, public in service.entries()
+    """Encrypted servers of the person. Only they get a fixed port. A locked vault shows none of them."""
+    try:
+        rows = list(service.entries())
+    except UnblockError:
+        return []
+    return [dict(id=public['id'], name=public.get('name') or public['id']) for entry, public in rows
             if entry.enabled and entry.node.source == 'personal'
             and (entry.node.kind == 'wireguard' or public.get('security') in ('tls', 'reality'))]
 

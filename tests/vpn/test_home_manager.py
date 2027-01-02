@@ -123,6 +123,12 @@ class Everything(Case):
         self.assertEqual((self.manager.status()['on'], self.service.tools, self.service.device.known), (False, {}, False))
         self.assertEqual(self.manager.status()['saved']['devices'], [TV, BOX])
 
+    async def test_a_locked_vault_does_not_take_the_page_down(self):
+        self.assertEqual(await self.codes(), [])
+        self.assertEqual([row['id'] for row in self.manager.status()['servers']], [MINE])
+        self.service.entries = mock.Mock(side_effect=UnblockError('vault_locked'))
+        self.assertEqual((self.manager.status()['servers'], self.manager.status()['on']), ([], True))
+
     async def test_what_speaks_against_it_is_named_and_nothing_is_asked_of_the_system(self):
         service, connection = self.service, self.service.connection
         self.assertEqual(await self.codes([]), ['invalid_device'])
