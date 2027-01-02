@@ -32,12 +32,13 @@ public final class AwayScreen extends Screen {
     private TextView now;
     private String query = "";
     private Runnable rest = () -> { };
-    private boolean changed;
+    private String before;
 
     @Override public String title() { return t("daily_away_title"); }
 
     @Override public void build() {
         AutoRun.choosing();
+        before = AwayStore.version(app);
         p = new Parts(this);
         p.head(title(), false, true);
         p.lead(page, t("daily_away_lead"), false);
@@ -99,7 +100,6 @@ public final class AwayScreen extends Screen {
         p.text(row, Countries.name(code), "");
         p.toggle(row, AwayStore.closed(app, code), on -> {
             AwayStore.set(app, code, on);
-            changed = true;
             say();
             return true;
         });
@@ -108,8 +108,8 @@ public final class AwayScreen extends Screen {
     @Override public void leave() {
         if (rows != null) rows.removeCallbacks(rest);
         super.leave();
-        boolean told = changed;
-        changed = false;
+        boolean told = before != null && !AwayStore.version(app).equals(before);
+        before = AwayStore.version(app);
         // Not in the middle of the change to another page: a new search draws the pages again.
         new Handler(Looper.getMainLooper()).post(() -> {
             if (told) AutoRun.awayChanged(app);
@@ -117,5 +117,8 @@ public final class AwayScreen extends Screen {
         });
     }
 
-    @Override public void resumed() { AutoRun.choosing(); }
+    @Override public void resumed() {
+        AutoRun.choosing();
+        before = AwayStore.version(app);
+    }
 }

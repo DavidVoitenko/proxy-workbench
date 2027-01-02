@@ -182,6 +182,10 @@ public final class PhoneMoveTest {
         PhoneMove.Snapshot chosen = PhoneMove.parseSettings(PhoneMove.settingsJson(plain).replace("\"country\":null", "\"country\":\"DE\""), Collections.emptyList());
         same(chosen.country, "DE", "the chosen one");
         same(PhoneMove.merge(chosen, arrived, PhoneMove.Mode.ADD, false).away, Collections.singletonList("PL"), "the chosen country stays");
+        PhoneMove.Snapshot staleFirstOne = PhoneMove.parseSettings(PhoneMove.settingsJson(plain).replace("\"shield_first\":null", "\"shield_first\":\"DE\""), Collections.emptyList());
+        same(PhoneMove.merge(staleFirstOne, arrived, PhoneMove.Mode.ADD, false).away, Arrays.asList("DE", "PL"), "stale shieldFirst in ONE mode does not drop avoided country");
+        PhoneMove.Snapshot activeFirstTwo = PhoneMove.parseSettings(PhoneMove.settingsJson(phone(true, false, "TWO", nothing)).replace("\"shield_first\":null", "\"shield_first\":\"DE\""), Collections.emptyList());
+        same(PhoneMove.merge(activeFirstTwo, arrived, PhoneMove.Mode.ADD, false).away, Collections.singletonList("PL"), "active shieldFirst in TWO mode drops avoided country");
         for (String bad : new String[]{"[\"Germany\"]", "[1]"})
             refuse(bad.equals("[1]") ? "invalid_json" : "invalid_field", () -> PhoneMove.parseSettings(json.replaceFirst("\"away\":\\[[^\\]]*\\]", "\"away\":" + bad), Collections.emptyList()));
     }

@@ -649,7 +649,10 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
     public static void choosing() { RUN.choosing = true; }
 
     /** It was closed without a change. */
-    public static void chosen() { RUN.choosing = false; }
+    public static void chosen() {
+        RUN.choosing = false;
+        changed();
+    }
 
     /** "Try again" after a search in vain for a server outside of these countries. */
     public static void leaveAgain(MainActivity app) {
@@ -683,9 +686,10 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
     private void leaveAway() {
         if (choosing || saved == null || search.running() || TunnelService.health.state != Health.State.CONNECTED || saved.state.tor() || TunnelService.starting()) return;
         Set<String> away = away();
+        String[] route = Shield.activePlaces();
         String place = away.isEmpty() ? null : placeNow();
-        if (Away.seen(away, place) != Away.Seen.CLOSED || pinnedByHand(context, saved.state)) return;
-        String asked = TunnelService.lastKey() + ' ' + place + ' ' + AwayStore.version(context) + ' '
+        if (Away.seen(away, route, place) != Away.Seen.CLOSED || pinnedByHand(context, saved.state)) return;
+        String asked = TunnelService.lastKey() + ' ' + (route == null ? "" : route[0] + ' ') + place + ' ' + AwayStore.version(context) + ' '
             + context.getSystemService(ConnectivityManager.class).getActiveNetwork();
         if (asked.equals(awayAsked)) return;
         beside(context, saved);
@@ -1034,7 +1038,11 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
 
     /** The saved choice is known to stand in a country that the person has left out. */
     private static boolean leadsAway(Context context, OpenNodes state) {
-        return state.index() >= 0 && !pinnedByHand(context, state) && AwayStore.closed(context, Known.place(context, state.nodes.get(state.index())));
+        if (state.index() < 0 || pinnedByHand(context, state)) return false;
+        Set<String> away = AwayStore.of(context);
+        if (Shield.doubled(context)) away = Away.chosen(away, Shield.first(context));
+        OpenNodes.Node node = state.nodes.get(state.index());
+        return Away.seen(away, Shield.pairPlaces(node), Known.place(context, node)) == Away.Seen.CLOSED;
     }
 
     /** With this choice sites see a server and not the phone, once it works. */
@@ -1805,7 +1813,8 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         denied = false;
         mute = false; // the connection from before goes on. When it is lost too, the next round asks
         String asked = country(context);
-        if (!saved.state.save().equals(origin.save())) {
+        boolean switched = !saved.state.save().equals(origin.save());
+        if (switched) {
             origin = itself(origin);
             if (app == null ? !save(origin) : !app.save(origin)) return null;
             if (app != null) saved = app.store;
@@ -1824,7 +1833,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
             if (site == null) prefs(context).edit().putBoolean("services_rest", true).apply();
         }
         sought = false;
-        cause = Events.Why.BACK; // for the case that another one has carried the traffic for a moment
+        cause = switched ? Events.Why.BACK : Events.Why.SILENT; // only if another server carried traffic for a moment
         if (returning != null) {
             missed = null; // the country was part of the way back, and nobody has asked for it
             if (Trouble.servers(search.given())) {

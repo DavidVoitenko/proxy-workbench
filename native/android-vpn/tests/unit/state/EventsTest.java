@@ -111,6 +111,15 @@ public final class EventsTest {
         d.list("0 CONNECTED NONE PL");
         d.wait(60).on(ONE, "FR");           // what has stood there for a minute stays as it was
         d.list("0 CONNECTED NONE PL");
+        // If a claimed country drops for 15s and then reconnects with a confirmed country, the initial row is still corrected.
+        EventsTest r = new EventsTest();
+        r.facts.state = Health.State.CONNECTED;
+        r.facts.key = ONE;
+        r.facts.country = "DE";
+        r.events.step(r.facts, r.now);
+        r.wait(10).silent();
+        r.wait(15).on(ONE, "PL");
+        r.list("0 CONNECTED NONE PL", "10 CLOSED NONE", "25 WORKS NONE");
     }
 
     /** A loss is written after ten seconds with the time of its beginning. Another network may have come in between. */
@@ -140,7 +149,8 @@ public final class EventsTest {
         facts.seen = true;
         facts.link = HOME;
         expect(!again.step(facts, before + 1000) && again.save().equals(saved), "A line with a wrong time");
-        expect(again.step(facts, T + 60_000) && again.latest().size() == 2, "The connection comes with the right time");
+        expect(!again.ended(Events.What.OFF, before + 2000) && again.save().equals(saved), "An end with a wrong time leaves no row");
+        expect(again.step(facts, T + 60_000) && again.latest().size() == 2 && again.latest().get(0).what == Events.What.CONNECTED, "The connection comes with the right time");
     }
 
     /** What stands in the file, and what never does. */
