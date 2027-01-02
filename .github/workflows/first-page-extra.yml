@@ -57,7 +57,7 @@ jobs:
                   stub.replies['usual'] = dict(ok=True, rows=[dict(name='silent', open='routes', promise=False, alone=False, value=None, count=None, back=dict(action='save_options', tell_lost=True), now=None)])
                   page = browser.new_page(locale='ru-RU', viewport=dict(width=size[0], height=size[1]), service_workers='block'); page.set_default_timeout(60000)
                   page.add_init_script(f"localStorage.setItem('proxy-workbench-theme', '{theme}'); localStorage.setItem('proxy-workbench-lang', 'ru')")
-                  def route(r, stub=stub):
+                  def route(r):
                       if not r.request.url.startswith(url): return r.abort()
                       if r.request.url == url + 'api/unblock': return r.fulfill(json=stub.handle(r.request.post_data_json))
                       return r.continue_()
@@ -68,7 +68,7 @@ jobs:
                   stub.replies['usual'] = dict(ok=True, rows=[dict(name='country', open='countries', promise=False, alone=False, value='DE', count=None, back=back, now=back), dict(name='mode', open='routes', promise=False, alone=False, value='except', count=3, back=back, now=back), dict(name='avoid', open='avoid', promise=False, alone=True, value=None, count=2, countries=['NL', 'FR'], back=back, now=back), dict(name='hide', open='guard', promise=True, alone=False, value=None, count=None, back=None, now=None)])
                   page = browser.new_page(viewport=dict(width=size[0], height=size[1]), service_workers='block'); page.set_default_timeout(60000)
                   page.add_init_script(f"localStorage.setItem('proxy-workbench-lang', '{lang}')")
-                  def route(r, stub=stub):
+                  def route(r):
                       if not r.request.url.startswith(url): return r.abort()
                       if r.request.url == url + 'api/unblock': return r.fulfill(json=stub.handle(r.request.post_data_json))
                       return r.continue_()
