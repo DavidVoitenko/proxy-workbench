@@ -6,6 +6,7 @@ The format follows Keep a Changelog and semantic versioning.
 
 - Document the .NET 8+ C# local gateway client and its password authentication.
 - Document PHP cURL and Guzzle clients for the local gateway.
+- Skip broken proxy URLs in the Glider converter and refuse to emit a config when none are usable.
 
 ## [4.7.0] — 2026-12-30
 
