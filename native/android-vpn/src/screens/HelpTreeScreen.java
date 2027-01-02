@@ -206,7 +206,7 @@ public final class HelpTreeScreen extends Screen {
             case "connect": return t("connect");
             case "home": return t("face_home");
             case "countries": return t("face_countries");
-            default: return screen(open).title();
+            default: Screen target = screen(open); return target == null ? "" : target.title();
         }
     }
 
@@ -226,7 +226,7 @@ public final class HelpTreeScreen extends Screen {
                 break;
             case "home": app.home("", Ui.IDLE); break;
             case "countries": app.tab(1); break;
-            default: app.open(screen(open));
+            default: Screen target = screen(open); if (target != null) app.open(target);
         }
     }
 }

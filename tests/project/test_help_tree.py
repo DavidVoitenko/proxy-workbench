@@ -63,6 +63,10 @@ class HelpTreeTests(unittest.TestCase):
         for word in ('Look.Download', 'HttpURLConnection', 'java.net', 'WebView'):
             self.assertNotIn(word, page)
         self.assertEqual(page.count('Pages.open('), 1)
+        label = page[page.index('private String label('):page.index('private void act(')]
+        act = page[page.index('private void act('):]
+        self.assertIn('Screen target = screen(open); return target == null ? "" : target.title();', label)
+        self.assertIn('Screen target = screen(open); if (target != null) app.open(target);', act)
 
     def test_every_message_has_a_step_or_is_a_calm_state(self):
         self.assertEqual(TOOL['gaps'](self.data, self.catalogs['en'], self.phone), [],

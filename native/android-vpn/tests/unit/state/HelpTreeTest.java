@@ -72,6 +72,7 @@ public final class HelpTreeTest {
             && HelpTree.guide("connect", "uk").endsWith("/connect.uk.html"), "Other languages");
         // A long address would make no code that a phone can read from a television.
         for (HelpTree.Group group : tree.groups) expect(HelpTree.guide(group.guide, "zh").length() < Television.ADDRESS, group.guide);
+        expect(HelpTree.clean("Up to %1$d servers, %s left, %d ms, %2$s").equals("Up to … servers, … left, … ms, …"), "All placeholders");
         System.out.println("Help tree OK: " + tree.groups.size() + " groups, " + file.length() / 1024 + " KB");
     }
 }

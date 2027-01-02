@@ -115,9 +115,12 @@ public final class HelpTree {
 
     // ---- Words ----
 
+    /** Replaces printf-style string and integer placeholders with an ellipsis. */
+    static String clean(String text) { return text.replaceAll("%(?:[0-9]+\\$)?[sd]", "…"); }
+
     /** The words in the language of the app. A part that changes, such as a number, becomes three dots. */
     public String say(String name) {
-        if (name.startsWith("%")) return Lang.t(name.substring(1)).replaceAll("%[0-9]+\\$s", "…");
+        if (name.startsWith("%")) return clean(Lang.t(name.substring(1)));
         Object own = words.get(Lang.t("language_code")), english = words.get("en");
         Object text = own == null ? null : Json.object(own).get(name);
         if (text == null) text = Json.object(english).get(name);

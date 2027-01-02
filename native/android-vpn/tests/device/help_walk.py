@@ -27,7 +27,7 @@ ANDROID = next(device for device in TREE["tree"] if device["id"] == "android")
 def say(name):
     """As HelpTree.say() does it."""
     text = TEXTS[name[1:]] if name.startswith("%") else TREE["words"]["ru"][name]
-    return remote.plain(re.sub(r"%\d\$s", "…", text))
+    return remote.plain(re.sub(r"%(?:\d+\$)?[sd]", "…", text))
 
 
 class Person(Device):

@@ -26,6 +26,10 @@ class Help(unittest.TestCase):
                     steps += 1
         self.assertGreaterEqual(steps, 9)
 
+    def test_say_replaces_all_format_placeholders(self):
+        with patch.dict(help_walk.TEXTS, {'tmp_fmt': 'Up to %1$d servers, %s left, %d ms, %2$s'}):
+            self.assertEqual(help_walk.say('%tmp_fmt'), 'Up to … servers, … left, … ms, …')
+
     def test_it_runs_with_the_keys_on_a_television_and_with_a_finger_on_a_phone(self):
         workflow = (ROOT / '.github/workflows/android-tv.yml').read_text(encoding='utf-8')
         self.assertIn('''tests/device/help_walk.py packages/workbench-vpn-x86_64-test.apk "$SERIAL" ${{ matrix.device == 'pixel' && '--finger' || '' }}''', workflow)
