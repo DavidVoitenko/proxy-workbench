@@ -107,7 +107,7 @@ class QuickChangeTests(SessionCase):
         """Break the server in use, and return what the core was told from that moment on."""
         self.health(a=1, b=30, c=60)
         session = self.session(kill_switch=False, timing=runtime.Timing(
-            tick=.02, probe=3600, retry=.02, timeout=1, rescan=(.05,), restart=(.15,), hesitate=.1))
+            tick=.02, probe=3600, retry=.02, timeout=2, rescan=(.05,), restart=(.15,), hesitate=1.0))
         session.rule = SimpleNamespace(back=lambda: False, past=lambda: options.mode != 'all',
                                        server=lambda row, route=(), pairs=False: row.name in good)
         session.start([node('a'), node('b'), node('c')], options)

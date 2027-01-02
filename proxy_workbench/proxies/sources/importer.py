@@ -29,8 +29,10 @@ import hashlib
 import io
 import ipaddress
 import json
+import os
 import re
 import sqlite3
+import stat
 import time
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -320,8 +322,22 @@ class ImportSource:
     @classmethod
     def from_path(cls, path, *, channel: str = 'file') -> 'ImportSource':
         path = Path(path)
+        flags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NONBLOCK', 0)
         try:
-            data = path.read_bytes()
+            fd = os.open(path, flags)
+            with os.fdopen(fd, 'rb') as handle:
+                info = os.fstat(handle.fileno())
+                if not stat.S_ISREG(info.st_mode):
+                    raise ImportFormatError(
+                        f'Файл «{path.name}» не является обычным файлом.',
+                        detail={'name': path.name})
+                if info.st_size > MAX_IMPORT_BYTES:
+                    raise ImportTooLarge(
+                        f'Файл «{path.name}» больше {MAX_IMPORT_BYTES // (1024 * 1024)} МБ.',
+                        detail={'name': path.name, 'bytes': info.st_size, 'limit': MAX_IMPORT_BYTES})
+                data = handle.read(MAX_IMPORT_BYTES + 1)
+        except ImportProblem:
+            raise
         except OSError as exc:
             raise ImportFormatError(
                 f'Файл «{path.name}» не прочитан: {exc.strerror or exc}.',
@@ -727,8 +743,40 @@ def _parse_txt(text: str, require_scheme: bool, policy: EndpointPolicy) -> list:
     return _mark_duplicates(rows)
 
 
+_USER_COLUMNS = frozenset({'user', 'username', 'login'})
+_PASS_COLUMNS = frozenset({'pass', 'password', 'passwd', 'pwd'})
+
+
+def _extract_column_credentials(columns: Sequence, get_value: Callable[[int, str], str]) -> tuple:
+    user = password = None
+    unsupported = False
+    for index, column in enumerate(columns):
+        folded = _fold(column)
+        if folded not in CREDENTIAL_COLUMNS:
+            continue
+        value = get_value(index, column).strip()
+        if not value:
+            continue
+        if folded in _USER_COLUMNS:
+            if user is not None:
+                unsupported = True
+            user = value
+        elif folded in _PASS_COLUMNS:
+            if password is not None:
+                unsupported = True
+            password = value
+        else:
+            unsupported = True
+    if unsupported:
+        return None, True
+    if user or password:
+        return (user or '', password or ''), False
+    return None, False
+
+
 def _cell_row(number: int, cells: dict, credentials: tuple, columns: Sequence,
-              policy: EndpointPolicy) -> ImportRow:
+              policy: EndpointPolicy, *, column_credentials: tuple | None = None,
+              unsupported_credentials: bool = False) -> ImportRow:
     """One CSV record or one JSON object, whatever the transport.
 
     `credentials` names the credential-shaped columns the *file* offers, not the
@@ -747,6 +795,9 @@ def _cell_row(number: int, cells: dict, credentials: tuple, columns: Sequence,
         return ImportRow(number, REJECTED, ROW_CREDENTIALS,
                          detail=(f'колонки: {", ".join(credentials)}' if credentials
                                  else 'userinfo в адресе'), sample=sample)
+    if policy.stores_credentials and unsupported_credentials:
+        return ImportRow(number, REJECTED, ROW_CREDENTIALS,
+                         detail=f'колонки: {", ".join(credentials)}', sample=sample)
     if not host or not port:
         missing = [role for role in ('host', 'port') if not cells.get(role)]
         return ImportRow(number, REJECTED, ROW_MISSING_FIELD,
@@ -758,8 +809,6 @@ def _cell_row(number: int, cells: dict, credentials: tuple, columns: Sequence,
         if host.count(':') > 1 and '[' not in host:     # An IPv6 address in a column of its own has no brackets.
             host = f'[{host}]'
         value = f'{scheme}://{host}:{port}' if scheme else f'{host}:{port}'
-    column_credentials = ((cells.get('username') or cells.get('user') or ''),
-                          (cells.get('password') or cells.get('pass') or '')) if credentials else None
     result = _classify(value, policy)
     parsed, reason = result[0], result[1]
     inline = result[2] if len(result) > 2 else None
@@ -824,9 +873,23 @@ def _parse_csv(text: str, mapping: ColumnMapping | None, policy: EndpointPolicy,
             mapping = suggestion.mapping
     resolved = _resolve(mapping, columns)
     credentials = _credential_columns(header or ())
-    rows = [_cell_row(line, {role: (record[index].strip() if index < len(record) else '')
-                             for role, index in resolved.items()}, credentials, columns, policy)
-            for line, record in body]
+    rows = []
+    for line, record in body:
+        col_creds, bad_creds = (
+            _extract_column_credentials(
+                header,
+                lambda idx, _col, rec=record: rec[idx] if idx < len(rec) else '',
+            )
+            if (policy.stores_credentials and header and credentials)
+            else (None, False)
+        )
+        rows.append(_cell_row(
+            line,
+            {role: (record[index].strip() if index < len(record) else '')
+             for role, index in resolved.items()},
+            credentials, columns, policy,
+            column_credentials=col_creds, unsupported_credentials=bad_creds,
+        ))
     return _mark_duplicates(rows), mapping, ((), ()), False, suggestion, tuple(header or ())
 
 
@@ -883,7 +946,18 @@ def _parse_json(text: str, mapping: ColumnMapping | None, policy: EndpointPolicy
             continue
         cells = {role: str(item.get(columns[position], '')).strip()
                  for role, position in resolved.items()}
-        rows.append(_cell_row(index, cells, credentials, columns, policy))
+        col_creds, bad_creds = (
+            _extract_column_credentials(
+                columns,
+                lambda _idx, col, obj=item: '' if obj.get(col) is None else str(obj.get(col)),
+            )
+            if (policy.stores_credentials and credentials)
+            else (None, False)
+        )
+        rows.append(_cell_row(
+            index, cells, credentials, columns, policy,
+            column_credentials=col_creds, unsupported_credentials=bad_creds,
+        ))
     return _mark_duplicates(rows), mapping, ((), ()), False, suggestion, ()
 
 

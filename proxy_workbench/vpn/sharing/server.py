@@ -977,7 +977,9 @@ class Subscriptions:
         deadline = time.monotonic() + timeout
         number = None
         while True:
-            if not self._lock.acquire(timeout=max(0, deadline - time.monotonic())):
+            # Allow one brief lock handoff (e.g. expiry sweep or finishing GET write)
+            # before reporting busy, while deadline still bounds polling.
+            if not self._lock.acquire(timeout=max(0.2, deadline - time.monotonic())):
                 raise VpnError('busy')
             try:
                 report = self._refresh_reports.get(key)
@@ -1036,7 +1038,9 @@ class Subscriptions:
         deadline = time.monotonic() + timeout
         numbers = {}
         while True:
-            if not self._lock.acquire(timeout=max(0, deadline - time.monotonic())):
+            # Allow one brief lock handoff (e.g. expiry sweep or finishing GET write)
+            # before reporting busy, while deadline still bounds polling.
+            if not self._lock.acquire(timeout=max(0.2, deadline - time.monotonic())):
                 raise VpnError('busy')
             try:
                 # A second tab can forget a receipt while this wait sleeps.

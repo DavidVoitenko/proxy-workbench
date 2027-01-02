@@ -93,18 +93,23 @@ function open(url) {
 function share() {
   if (sharePending) return;
   if (!supported('8.0') || !tg.Serverless?.call || !tg.shareMessage) return open(shareUrl(u));
-  const timer = setTimeout(() => {
-    sharePending = false;
-    open(shareUrl(u));
-  }, 5000);
-  sharePending = timer;
-  tg.Serverless.call('share', {}, (error, data) => {
+  const fallback = () => {
     if (sharePending !== timer) return;
     clearTimeout(timer);
     sharePending = false;
-    if (error || typeof data?.id !== 'string' || data.id.length > 256) open(shareUrl(u));
-    else tg.shareMessage(data.id);
-  });
+    open(shareUrl(u));
+  };
+  const timer = setTimeout(fallback, 5000);
+  sharePending = timer;
+  try {
+    tg.Serverless.call('share', {}, (error, data) => {
+      if (sharePending !== timer) return;
+      clearTimeout(timer);
+      sharePending = false;
+      if (error || !data?.id || typeof data.id !== 'string' || data.id.length > 256) open(shareUrl(u));
+      else try { tg.shareMessage(data.id); } catch { open(shareUrl(u)); }
+    });
+  } catch { fallback(); }
 }
 
 function theme() {
