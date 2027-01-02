@@ -195,7 +195,10 @@ def _host_command(argv):
             if sys.platform != 'win32' or len(argv) != 3 or argv[1] != '--for-setup' or not argv[2]:
                 return 2
             return _quit_running(layout, reason='uninstall', expected_program=argv[2])
-        return _quit_running(layout, reason='uninstall' if argv[1:] == ['--uninstall'] else 'command')
+        if argv[1:] == ['--uninstall']:
+            link_handler.left_over(layout)          # Otherwise a click on a server link would look for a program that is gone.
+            return _quit_running(layout, reason='uninstall')
+        return _quit_running(layout, reason='command')
     if command == '--new-gateway-password':
         return _new_gateway_password(layout)
     location = os.environ.get(UPDATE_MANIFEST_ENV)

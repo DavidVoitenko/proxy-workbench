@@ -104,6 +104,15 @@ class Windows(Place):
         self.assertEqual(registry.user['Software\\Classes\\ss\\shell\\open\\command'][''], 'other.exe "%1"')
         self.assertNotIn(links.MARK, registry.user['Software\\Classes\\ss'])
 
+    def test_the_uninstaller_takes_the_entry_out_and_an_update_does_not(self):
+        registry = self.registry()
+        links.turn(self.layout, True)
+        with patch.object(desktop, 'resolve_layout', return_value=self.layout), patch.object(commands, '_quit_running', return_value=0):
+            self.assertEqual(commands.main(['--quit']), 0)
+            self.assertTrue(registry.user)
+            self.assertEqual(commands.main(['--quit', '--uninstall']), 0)
+        self.assertEqual(registry.user, {})
+
     def test_a_moved_program_is_not_called_on(self):
         self.registry()
         links.turn(self.layout, True)

@@ -171,6 +171,7 @@ class Options:
     first_login: str = ''              # Our own two questions about a new site get in by it, see `service.first_way`.
     first_direct: tuple = ()           # Exact names whose pages open better past the server, for now
     first_vpn: tuple = ()              # The same for the other way, where only listed sites go through the server
+    sign_in_login: str = ''            # The window with the sign-in page of a hotel goes past the server by it, for some minutes
 
     def __post_init__(self):
         for item in fields(self):
@@ -205,6 +206,8 @@ class Options:
         if (self.first_login or self.first_direct or self.first_vpn) and (
                 self.pairs or self.chain or self.proving or self.gateway or self.lan):
             raise UnblockError('invalid_option', 'first_login')
+        if type(self.sign_in_login) is not str or self.sign_in_login and not re.fullmatch('signin-[a-f0-9]{16}', self.sign_in_login):
+            raise UnblockError('invalid_option', 'sign_in_login')
         for name in ('first_direct', 'first_vpn'):
             value = getattr(self, name)
             if len(value) > MAX_FIRST or len(set(value)) != len(value) or not all(map(_page_name, value)):
@@ -1383,6 +1386,9 @@ def build(nodes, options, *, mixed_port, control_port=None, secret=None, passwor
         first = [f'IN-USER,{options.proving},{OPEN}', 'MATCH,REJECT']
         if password is not None:
             config['authentication'].append(f'{options.proving}:{options.proving}')
+    if options.sign_in_login and password is not None:      # Without accounts nobody could be told apart by a login.
+        first.insert(0, f'IN-USER,{options.sign_in_login},DIRECT')
+        config['authentication'].append(f'{options.sign_in_login}:{options.sign_in_login}')
     config.update({
         'mode': 'rule', 'log-level': 'silent', 'tcp-concurrent': True,
         # On even when the person turned IPv6 off: a node may only have an IPv6 address, and the
