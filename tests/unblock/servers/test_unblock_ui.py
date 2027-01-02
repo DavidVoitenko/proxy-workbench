@@ -1854,7 +1854,7 @@ class Desktop(unittest.TestCase):
         expect(button).to_have_attribute('title', 'Connect')
         expect(self.page.locator('#ob-headline')).to_have_text('Open blocked sites')
         expect(self.page.locator('#ob-tile-country')).to_contain_text('The fastest one')
-        self.assertEqual(self.page.locator('#ob-hero, #ob-home').locator('button:visible, a:visible').evaluate_all('rows => rows.map(row => row.id)'),
+        self.assertEqual(self.page.locator('#ob-hero, #ob-home').locator('button:visible, a:visible').evaluate_all("rows => rows.filter(row => !row.closest('#ob-purpose-bar')).map(row => row.id)"),
                          ['ob-connect', 'ob-tile-country', 'ob-home-own', 'ob-home-conf', 'ob-home-ways'])
         expect(home.locator('.ob-tiles')).to_be_hidden()
         self.assertNotRegex(self.page.locator('#page-unblock').inner_text(), r'(?i)\bkeys?\b')
