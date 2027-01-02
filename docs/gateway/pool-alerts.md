@@ -38,7 +38,7 @@ Changing `--min` between runs applies to the next reading and can raise an alert
 
 ### Missed schedule runs
 
-If the data directory contains the Workbench database (`proxies.sqlite3`), each check also reads recent schedule runs. The database is opened read-only and never written. The rule is the same as for the GUI's schedule alerts. An enabled, unpaused schedule counts as missing runs when its latest run merged at least two missed slots, or when its two latest finished runs were `failed`, `skipped` or `timed_out`.
+If the data directory contains the Workbench database (`proxies.sqlite3`), each check also reads recent schedule runs. The database is opened read-only and never written. The rule is the same as for the GUI's schedule alerts. An enabled, unpaused schedule counts as missing runs when its latest run merged at least two missed slots (times outside the run window or in quiet hours do not count), or when its two latest finished runs were `failed`, `skipped` or `timed_out`.
 
 - The first readable observation is a quiet baseline. Misses that happened before the monitor first looked raise nothing.
 - When one or more schedules start missing runs, a single `missed` event is raised with `count` (schedules that started missing) and `total` (all schedules currently missing). A schedule raises again only after a successful run.

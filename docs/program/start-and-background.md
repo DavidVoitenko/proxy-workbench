@@ -86,7 +86,7 @@ Keep the app running. It checks your HTTP, HTTPS and SOCKS5 proxies from **Inter
 
 - **Check completed** and **Check failed** tell you how a check ended.
 - **Below minimum and recovery** compares full checks before the export limit. Keep the same threshold to hear when the result recovers.
-- **Pool minimums and missed schedules** uses **Minimum** on each pool. Zero silences that pool. Two missed or failed runs in a row trigger a schedule alert.
+- **Pool minimums and missed schedules** uses **Minimum** on each pool. Zero silences that pool. Two missed or failed runs in a row trigger a schedule alert. Hours outside the run window and quiet hours do not count as missed.
 
 Keep the tab open for these alerts. Press the bell at the top to see the last 20 messages.
 
