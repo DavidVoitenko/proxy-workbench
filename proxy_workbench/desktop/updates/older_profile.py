@@ -4,9 +4,10 @@ An AppImage keeps its data in `<its file name>.profile`, and the name of each pu
 Windows keeps them in its own folder, which has the version in its name too. So whoever downloaded the next version and opened
 it found an empty program: no servers, no keys, no settings. All of it was still there, beside the old file.
 
-The data are copied. The old copy stays whole with everything that it has, and can be opened again or deleted. Only names that
-our releases have are looked at, only in the same folder, only a profile with our mark that belongs to the same person, and
-only once: a copy that has data of its own is never touched.
+The data are copied. The old copy stays whole with everything that it has, and can be opened again or deleted. Only a new file
+that still has the name of its release looks for them, only in the same folder, only a profile with our mark that belongs to
+the same person, and only once: a copy that has data of its own is never touched. The older file may have been given a shorter
+name, as the guide for Linux does.
 """
 from __future__ import annotations
 
@@ -54,17 +55,18 @@ def _version(path, pattern):
 
 
 def find(base, *, linux, version=PRODUCT_VERSION):
-    """The profile of the older copy that was used last, as (its data folder, its version), or None."""
+    """The profile of the older copy that was used last, as (its data folder, its version or its name), or None."""
     pattern = _IMAGE if linux else _KIT
     if _version(base, pattern) is None:         # A name of the person's own: he wants a copy apart.
         return None
     found = []
     with suppress(OSError):
         for path in _neighbours(base, linux):
-            older = None if path == base else _version(path, pattern)
-            data = path / 'data'
-            if older is None or desktop.compare_versions(version, older) <= 0:
+            older, data = _version(path, pattern), path / 'data'
+            renamed = linux and older is None and path.name.endswith('.AppImage.profile')
+            if path == base or not renamed and (older is None or desktop.compare_versions(version, older) <= 0):
                 continue
+            older = older or path.name.removesuffix('.profile')
             with suppress(OSError, ValueError):
                 if _ours(path) and _ours(data) and not _unused(data):
                     used = data / 'gui-address.json'
@@ -91,8 +93,8 @@ def _closed(data, version):
             control.wait_for_release(layout, timeout=control.QUIT_WAIT_S, read=desktop.read_instance)
     lock = desktop.InstanceLock(layout)
     if desktop.interface_holder(layout) or not lock.acquire():
-        raise ValueError(tr(f'Версия {version} ещё работает. Закройте её и откройте эту программу снова: она возьмёт ваши данные.',
-                            f'Version {version} is still running. Quit it and open this program again: it takes your data along.'))
+        raise ValueError(tr(f'Прежняя программа ({version}) ещё работает. Закройте её и откройте эту программу снова: она возьмёт ваши данные.',
+                            f'The earlier program ({version}) is still running. Quit it and open this program again: it takes your data along.'))
     return lock
 
 
@@ -122,9 +124,9 @@ def bring(base, argv, *, linux, version=PRODUCT_VERSION):
         needed = _size(data)
         if shutil.disk_usage(base.parent).free < needed + ROOM:
             raise ValueError(tr(
-                f'Рядом лежат данные версии {older}, но для их копии не хватает места. Освободите {(needed + ROOM) // 1024 ** 2 + 1} МБ '
+                f'Рядом лежат данные прежней программы ({older}), но для их копии не хватает места. Освободите {(needed + ROOM) // 1024 ** 2 + 1} МБ '
                 'и откройте программу снова.',
-                f'The data of version {older} are here, but there is no room for a copy of them. Free '
+                f'The data of the earlier program ({older}) are here, but there is no room for a copy of them. Free '
                 f'{(needed + ROOM) // 1024 ** 2 + 1} MB and open the program again.'))
         remove_tree(stage, ignore_errors=True)
         try:
@@ -132,8 +134,8 @@ def bring(base, argv, *, linux, version=PRODUCT_VERSION):
                 name for name in names if name.endswith('.lock') or Path(folder) == data and name in LEFT_OUT])
         except (OSError, shutil.Error) as exc:
             remove_tree(stage, ignore_errors=True)
-            raise ValueError(tr(f'Не удалось скопировать данные версии {older}. Они целы. Проверьте место на диске и откройте '
-                                'программу снова.', f'Could not copy the data of version {older}. They are whole. Check the free '
+            raise ValueError(tr(f'Не удалось скопировать данные прежней программы ({older}). Они целы. Проверьте место на диске и откройте '
+                                'программу снова.', f'Could not copy the data of the earlier program ({older}). They are whole. Check the free '
                                 'disk space and open the program again.')) from exc
         if os.name == 'posix':
             stage.chmod(0o700)
@@ -143,7 +145,7 @@ def bring(base, argv, *, linux, version=PRODUCT_VERSION):
     finally:
         lock.release()
     if sys.stderr is not None:
-        print(tr(f'Данные взяты из версии {older}, которая лежит рядом. Прежняя копия осталась как была.',
-                 f'The data were taken from version {older} beside this file. The earlier copy stays as it was.'),
+        print(tr(f'Данные взяты у прежней программы ({older}), которая лежит рядом. Прежняя копия осталась как была.',
+                 f'The data were taken from the earlier program ({older}) beside this file. The earlier copy stays as it was.'),
               file=sys.stderr, flush=True)
     return older

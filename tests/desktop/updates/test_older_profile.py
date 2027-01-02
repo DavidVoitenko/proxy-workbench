@@ -102,6 +102,17 @@ class OlderProfile(unittest.TestCase):
         self.assertIsNone(self.bring(base=apart))
         self.assertFalse(apart.exists())
 
+    def test_an_older_file_with_a_shorter_name_counts_too(self):
+        """The guide for Linux calls the file Workbench.AppImage. The next one is opened with the name of its release."""
+        if not self.linux:
+            return
+        self.used('4.6.1', 'older', at=1_000)
+        self.used('4.7.0', at=2_000).parent.rename(self.folder / 'Workbench.AppImage.profile')
+        self.assertEqual(self.bring(), 'Workbench.AppImage')
+        self.assertEqual(self.read(self.base(NEW)), 'mine')
+        # The other way round he has chosen the name of the new file himself, and it is a copy apart.
+        self.assertIsNone(self.bring(base=self.folder / 'Other.AppImage.profile'))
+
     def test_what_is_not_ours_is_not_read(self):
         foreign = self.base('4.7.0') / 'data'
         foreign.mkdir(parents=True)

@@ -40,7 +40,7 @@ An AppImage keeps its data beside itself, in a folder with the name of the file 
 
 - The old copy stays whole. Make sure that everything is there, then delete it together with its data folder.
 - The disk needs room for a second copy. If there is not enough, the app tells you how much to free and changes nothing.
-- Keep the names of the downloaded files. The app treats a file with another name as a separate copy and starts afresh. To give it your data, give the new file exactly the name of the old one and put it in the same place.
+- Do not rename the new file before its first start: the app treats a file with a name of your own as a separate copy and starts afresh. There is another way too: give the new file exactly the name of the old one and put it in the same place.
 
 ## Go back to an earlier version
 
