@@ -764,13 +764,17 @@ def _write_search_file(data, entries, more):
     try:
         fd, temp_path = tempfile.mkstemp(dir=target_dir, prefix='.' + SEARCH_FILE + '.')
         try:
-            with suppress(OSError):
-                os.fchmod(fd, 0o600)
-            with os.fdopen(fd, 'wb') as stream:
-                stream.write(payload)
-                stream.flush()
+            stream = os.fdopen(fd, 'wb')
         except BaseException:
+            with suppress(OSError):
+                os.close(fd)
             raise
+        with stream:
+            if hasattr(os, 'fchmod'):
+                with suppress(OSError, NotImplementedError):
+                    os.fchmod(stream.fileno(), 0o600)
+            stream.write(payload)
+            stream.flush()
         with suppress(OSError):
             os.chmod(temp_path, 0o600)
         for attempt in range(5):

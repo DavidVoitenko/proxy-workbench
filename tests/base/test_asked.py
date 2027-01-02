@@ -33,13 +33,13 @@ PACKAGE = ROOT / 'proxy_workbench'
 
 @contextmanager
 def mock_dns_to_loopback(target_port):
-    """Resolve ``*.mock`` to 127.0.0.1 while firing a real socket.getaddrinfo audit event."""
+    """Resolve ``*.mock`` to 127.0.0.1 while feeding a synthetic socket.getaddrinfo event to asked._audit."""
     real_getaddrinfo = socket.getaddrinfo
 
     def fake_getaddrinfo(host, port, family=0, type=0, proto=0, flags=0):
         name = host.decode('ascii', 'ignore') if isinstance(host, bytes) else host
         if isinstance(name, str) and name.rstrip('.').lower().endswith('.mock'):
-            sys.audit('socket.getaddrinfo', name, port, family, type, proto, flags)
+            asked._audit('socket.getaddrinfo', (name, port, family, type, proto, flags))
             return real_getaddrinfo('127.0.0.1', port or target_port, family, type, proto, flags | socket.AI_NUMERICHOST)
         if name in ('127.0.0.1', '::1', 'localhost', None):
             return real_getaddrinfo(host, port, family, type, proto, flags)
@@ -198,7 +198,7 @@ class AskedRecorderTests(unittest.TestCase):
             sys.audit('urllib.Request', secret_url, None, {}, 'GET')
             # Bare IPs, loopback, and private addresses must be ignored
             for ignored in ('127.0.0.1', '::1', 'localhost', '192.168.1.10', '10.0.0.5', '1.1.1.1', '2606:4700:4700::1111', '[::1]'):
-                sys.audit('socket.getaddrinfo', ignored, 443, 0, 0, 0, 0)
+                asked._audit('socket.getaddrinfo', (ignored, 443, 0, 0, 0, 0))
 
             service = SimpleNamespace(
                 data=data,
@@ -236,8 +236,10 @@ class AskedRecorderTests(unittest.TestCase):
                 "with asked.child(data):\n"
                 "    sys.audit('socket.getaddrinfo', 'child-search.mock', 443, 0, 0, 0, 0)\n"
                 "    sys.audit('socket.getaddrinfo', 'child-search.mock', 443, 0, 0, 0, 0)\n"
+                "    sys.audit('socket.gethostbyname', 'child-modem.mock')\n"
             )
             env = dict(os.environ, PYTHONPATH=str(ROOT))
+            env.pop('WORKBENCH_TEST_OFFLINE_LOG', None)
             proc = subprocess.run([sys.executable, '-c', code], env=env, cwd=str(ROOT), capture_output=True, text=True, check=True)
             self.assertEqual(proc.returncode, 0)
 
@@ -250,6 +252,9 @@ class AskedRecorderTests(unittest.TestCase):
             self.assertIn('parent-only.mock', rows1)
             self.assertIn('child-search.mock', rows1)
             self.assertEqual(rows1['child-search.mock']['count'], 2)
+            self.assertIn('child-modem.mock', rows1)
+            self.assertTrue(rows1['child-modem.mock']['direct'])
+            self.assertEqual(rows1['child-modem.mock']['count'], 1)
             # Repeat read must not double-count child rows
             _, rows2 = self._rows_by_host(data=data)
             self.assertEqual(rows2['child-search.mock']['count'], 2)
@@ -382,7 +387,7 @@ class AskedRecorderTests(unittest.TestCase):
         class RacingProxyHandler(BaseHTTPRequestHandler):
             def do_GET(self):
                 # Simulate another thread resolving the same host directly while proxied request is in flight.
-                sys.audit('socket.getaddrinfo', 'race-host.mock', 443, 0, 0, 0, 0)
+                asked._audit('socket.getaddrinfo', ('race-host.mock', 443, 0, 0, 0, 0))
                 body = b'proxied'
                 self.send_response(200)
                 self.send_header('Content-Length', str(len(body)))
@@ -416,8 +421,23 @@ class AskedRecorderTests(unittest.TestCase):
             _stop_server(proxy, proxy_thread)
             _stop_server(target, target_thread)
 
+    def test_write_search_file_works_without_os_fchmod(self):
+        attrs = {name: getattr(os, name) for name in dir(os) if name != 'fchmod'}
+        os_without_fchmod = SimpleNamespace(**attrs)
+        with tempfile.TemporaryDirectory() as tmp:
+            data = Path(tmp)
+            with patch.object(asked, 'os', os_without_fchmod):
+                with asked.child(data):
+                    asked._note_direct('win-no-fchmod.mock')
+            search_file = data / asked.SEARCH_FILE
+            self.assertTrue(search_file.is_file())
+            doc = json.loads(search_file.read_text(encoding='utf-8'))
+            self.assertIn('win-no-fchmod.mock', doc['entries'])
+            leftovers = [p.name for p in data.iterdir() if p.name.startswith('.' + asked.SEARCH_FILE + '.')]
+            self.assertEqual(leftovers, [])
+
     def test_gethostbyname_idna_and_malformed_hosts(self):
-        sys.audit('socket.gethostbyname', 'modem-host.mock')
+        asked._audit('socket.gethostbyname', ('modem-host.mock',))
         asked._note_direct('пример.рф')
         asked._note_direct('xn--e1afmkfd.xn--p1ai')
         for bad in ('a..b.mock', '.leading.mock', 'bad#frag.mock', 'bad\\slash.mock'):

@@ -15,6 +15,7 @@ class WorkerCertificateFlagTests(unittest.TestCase):
         self.home = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.home)
         self.app = gui.App(self.home)
+        self.addCleanup(self.app.close)
         conn, _ = schema.open_db(self.home / schema.DB_FILENAME)
         try:
             conn.execute(
